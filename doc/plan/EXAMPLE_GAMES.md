@@ -1,0 +1,3 @@
+Example games (doc/plan/EXAMPLE_GAMES.md)
+
+Describe in detail at least two example games from your Basic Game genre or Complex Game variations that differ significantly in their functionality. These example games should help clarify the abstractions you plan to use in your design, so explain why you chose them and clearly identify their functional commonalities and differences. Note, they do not need to be the final ones you implement.

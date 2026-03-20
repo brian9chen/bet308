@@ -1,0 +1,5 @@
+Design Overview (doc/plan/DESIGN_PLAN.md)
+
+Write your design goals (i.e., what is encapsulated and what is flexible), and the design's primary architecture (i.e., what is closed and what is open) without committing to any concrete implementation (i.e., do not reference specific standard Java classes, data structures, or code). This should address both separate programs and any APIs they may both use to eliminate duplication. This should emphasize the abstractions you plan to create to capture your game or genre's key commonalities and differences. Note, it is very reasonable that much discussion will focus primarily on class and method names!
+
+Describe how your intended design will handle your team's goals for the project's basic and extended functionality using APIs to provide services and and collaborate together. Include a picture of how the modules are related (these pictures can be hand drawn and scanned, written in Markdown, saved from an online CRC card template, screen shots from a UML design program, created with a standard drawing program, or scanned in hand drawn images).
