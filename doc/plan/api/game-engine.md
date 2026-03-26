@@ -144,4 +144,4 @@ Examples:
 - `resetRound()` clears hands/zones but keeps the session running.
 
 ## Considerations
-Undo/load works by restoring a `GameState` and calling `replaceState()`.
+Undo/load works by restoring a `GameState` and calling `replaceState()`. Persisted snapshots loaded from disk are **JSON** (see **Persistence** API and `doc/SCOPE_PLANNING.md`).

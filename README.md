@@ -26,9 +26,9 @@ This project implements an authoring environment and player for multiple related
 
  * Main class:
 
- * Data files needed: 
+ * Data files needed: JSON game specifications (authoring output) and optional JSON save files; place examples under `data/` as needed.
 
- * Interesting data files:
+ * Interesting data files: `.json` bundles describing rules, decks/zones, and layout; any packaged bot or config JSON the README should mention by path.
 
  * Key/Mouse inputs:
 

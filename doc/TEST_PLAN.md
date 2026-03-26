@@ -1,5 +1,7 @@
 # Test plan
 
+**Sprint 1 product goal:** An **end-to-end Blackjack** session in a **working** state (load from **JSON** or bundled spec, play full rounds through the engine and UI). Scenarios below target that demo first; see `doc/SPRINT_MILESTONES.md`.
+
 ## Strategies for testable APIs
 
 We discussed at least two concrete strategies so behavior can be verified without a full UI or saved files:
@@ -38,7 +40,7 @@ Each block has **four** scenarios: at least one **sad** path marked *(sad)*.
 
 | # | Scenario | Steps | Expected outcome | Design support |
 |---|----------|--------|------------------|----------------|
-| C1 | Happy: start War from valid JSON | Compile spec → **`GameEngine.startSession`** with two human seats | **`GamePhase`** is playable; draw zone has cards; **`roundNumber`** initialized | **`GameSessionSetup`**, **`GameEngine`**, **`GameRules.setupDeck`**
+| C1 | Happy: start **Blackjack** from valid JSON | Compile spec → **`GameEngine.startSession`** with seats + dealer | **`GamePhase`** is **`BETTING`** or first playable phase; draw zone has cards; **`roundNumber`** initialized | **`GameSessionSetup`**, **`GameEngine`**, **`GameRules.setupDeck`**
 | C2 | *(sad)* Missing **gameId** in spec | **`GameSpecCompiler.compile`** with empty **gameId** | **`InvalidGameSpecException`** (or validation error message); no session created | **`GameSpecCompiler`**, **`InvalidGameSpecException`**
 | C3 | Boundary: max human players | Request **`maxHumanPlayers()`** seats + one extra in UI layer | Engine or setup rejects extra seat before **`startSession`** | **`EngineConfig.maxHumanPlayers()`**, setup validation
 | C4 | Zero: new round after complete exhausted deck | **`resetRound`** when rules declare deck exhausted | Clean hands/zones per rules; phase returns to betting or end-of-game per config | **`GameSession.resetRound()`**, rules hook
@@ -92,7 +94,7 @@ Each block has **four** scenarios: at least one **sad** path marked *(sad)*.
 
 | # | Scenario | Steps | Expected outcome | Design support |
 |---|----------|--------|------------------|----------------|
-| ML1 | Happy: register War rules | **`GameRegistry.register("WAR", factory)`** then **`listGameIds()`** | Contains **WAR** | **`GameRegistry`**, **`GameRulesFactory`**
+| ML1 | Happy: register **Blackjack** rules | **`GameRegistry.register("BLACKJACK", factory)`** then **`listGameIds()`** | Contains **BLACKJACK** (or team’s chosen id) | **`GameRegistry`**, **`GameRulesFactory`**
 | ML2 | *(sad)* **`getFactory`** unknown id | **`getFactory("MISSING")`** | **`Optional.empty()`** or **`UnknownGameException`** when loading | **`GameRegistry.getFactory`**
 | ML3 | Custom deck: non-rank attributes | **`setupDeck`** builds 108 attribute-only cards | Zones contain expected count | **`RulesSetupContext`**, **`CardInstance.attributes()`**
 | ML4 | Validation rejects illegal **`GameAction`** | **`validateAction`** with wrong **`ActionType`** for phase | **`ValidationResult.valid()`** false with message | **`GameRules.validateAction`**
@@ -119,4 +121,4 @@ Each block has **four** scenarios: at least one **sad** path marked *(sad)*.
 
 ## Note on evolving games
 
-Sprint 1 emphasizes **War** (see `doc/SPRINT_MILESTONES.md`); scenarios above that mention Blackjack-specific actions remain valid as **API** tests once **`GameRules`** for Blackjack is in place. We will add **networked** sad paths (disconnect, stale action) when Sprint 3 APIs are fixed.
+**Sprint 1** is **Blackjack E2E**; **Sprint 2** expands tests to **all shipped games** in the player; **Sprint 3** adds **authoring** (invalid **GameSpec**, compile errors) and **extension** tests (e.g. **networked** sad paths: disconnect, stale action). See `doc/SPRINT_MILESTONES.md`.

@@ -8,14 +8,16 @@ Brian Chen, Michael Setji, Ashley Ruan, Andrew Li, Michael Lei, Lydia Jung, Alle
 
 ### Project Goals
 
-We chose to work on the card games genre with a betting theme (adding stakes to games that are inherently about betting). These are the games that we are interested in potentially implementing:
+We work in the **card games** space with a **betting** theme (stakes on games where wagering is already central). **Board games and other non-card titles are out of scope.**
+
+**Games we may implement:**
 
 - Blackjack
 - Set
 - Ultimate Poker
 - High/Low
 
-Against bot/other players:
+**Against bot / other players:**
 
 - Texas Hold’em
 - PLO
@@ -34,6 +36,15 @@ Against bot/other players:
 - AI-driven bots for each of the games that we create
 - Networked players—player accounts and balances that persist across multiple sessions
 
+### Data files (JSON)
+
+We standardize on **JSON** for portable data the apps read and write:
+
+- **Game definitions** produced by the authoring tool (rules config, deck/card attributes, zone layout metadata) and loaded by the player to start a session
+- **Saved games** (mid-session snapshots of state, with a schema version for compatibility)
+- **Optional auxiliary data** such as bot strategy tables when those are data-driven
+
+Human-readable resources (e.g. rules text for the help panel) stay separate; interchange between tools and the runtime for structured game data is **JSON**, not a binary format.
 
 ### Project Extensions
 
@@ -50,23 +61,9 @@ Against bot/other players:
 
 ### Sprint Progress Goals
 
-- From website
-- Sprint 1: implement the most basic version of the APIs, focusing on a simple, testable, core
-- Sprint 2: implement the team's planned first priority features
-- Sprint 3: implement the team's planned second priority features
-- Complete: implement the team's complete functionality
+Progress details and API ownership live in `doc/SPRINT_MILESTONES.md`. At a high level:
 
-**Sprint 1**
-
-- Implement basic abstractions behind the card games
-- One working card game done
-
-**Sprint 2**
-
-- Complete basic implementations of all planned games
-
-**Sprint 3**
-
-- Extensions
-
-**Complete**
+- **Sprint 1:** Core APIs plus an **end-to-end Blackjack** experience in a **working** state: **JSON** (or bundled) game description, full round flow from **bet through dealer resolution and payouts**, minimal but real UI; see `doc/SPRINT_MILESTONES.md`
+- **Sprint 2:** **All games** the team plans to deliver are **working** in the **player runtime** (each playable end-to-end with **JSON**/bundled data as designed). Authoring can lag; focus is **complete player coverage** for the scoped titles.
+- **Sprint 3:** **Authoring environment** is **fully usable** (edit specs, decks, rules config, validate, **JSON** export/load). **Extensions** ship here: **basic** (AI players, profiles/save across sessions, help) and **challenging** (e.g. **networked** players), aligned with **Project Extensions** below.
+- **Sprint 4 / complete:** Polish, UX, bugfix buffer, and demo prep for the **card games** above—see `doc/SPRINT_MILESTONES.md`

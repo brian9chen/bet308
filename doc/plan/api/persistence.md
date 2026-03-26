@@ -6,6 +6,8 @@ This API handles save/load/undo so the game doesn’t lose state:
 - load game
 - undo last action
 
+On-disk saves use **JSON**: **`SerializedState`** wraps JSON text plus a **schema version** so older files can be rejected or migrated predictably. (Same project-wide convention as authoring output—see `doc/SCOPE_PLANNING.md`.)
+
 We use exceptions for bad files instead of crashing. The JavaFX file chooser stays in the View.
 
 ## Classes

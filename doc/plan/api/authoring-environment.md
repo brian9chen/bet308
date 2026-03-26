@@ -7,6 +7,8 @@ This API is for the authoring tool. The goal is to let someone build a playable 
 
 We want the authoring GUI in `view` to talk only to interfaces in `authoring`. If the author creates something invalid, we return a clear error.
 
+**Interchange:** **`GameSpec`** and related definitions are **saved to and loaded from `.json` files** (or equivalent JSON text). That is the single canonical format shared with the player runtime—see `doc/SCOPE_PLANNING.md` (“Data files (JSON)”).
+
 ## Classes
 ```java
 package oogasalad.api.authoring;
@@ -16,7 +18,7 @@ import java.util.Map;
 
 /**
  * A lightweight “game description” produced by the authoring environment.
- * It is intentionally data-like so we can save it to JSON later.
+ * It is intentionally data-like so it maps cleanly to JSON on disk.
  */
 public interface GameSpec {
     String gameId();
