@@ -103,7 +103,8 @@ Larry must read these before beginning any task:
 
 - `doc/plan/DESIGN_PLAN.md`
 - `doc/plan/api`
-- `doc/plan/usecases`
+- `doc/BACKLOG.md`
+- `doc/TEST_PLAN.md`
 
 
 #### Code Design
