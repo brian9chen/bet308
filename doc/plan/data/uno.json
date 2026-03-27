@@ -1,0 +1,42 @@
+{
+  "gameId": "uno",
+  "displayName": "UNO",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "deck": {
+    "type": "custom",
+    "attributes": ["color", "symbol", "action"],
+    "cards": [
+      { "color": "red", "symbol": "5" },
+      { "color": "blue", "symbol": "skip", "action": "SKIP" },
+      { "color": "wild", "symbol": "wild", "action": "CHANGE_COLOR" },
+      { "color": "wild", "symbol": "draw4", "action": "DRAW_FOUR" }
+    ]
+  },
+  "zones": [
+    "DRAW",
+    "DISCARD",
+    "PLAYER_HAND"
+  ],
+  "phases": [
+    "PLAY",
+    "DRAW",
+    "RESOLVE_EFFECT"
+  ],
+  "rules": {
+    "type": "matching",
+    "matchCriteria": ["color", "symbol"],
+    "allowWild": true,
+    "effects": {
+      "SKIP": "skip_next_player",
+      "REVERSE": "reverse_order",
+      "DRAW_TWO": "next_player_draw_2",
+      "DRAW_FOUR": "next_player_draw_4"
+    },
+    "winCondition": {
+      "emptyHand": true
+    }
+  }
+}

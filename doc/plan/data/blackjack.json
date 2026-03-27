@@ -1,0 +1,49 @@
+{
+  "gameId": "blackjack",
+  "displayName": "Blackjack",
+  "players": {
+    "min": 1,
+    "max": 4,
+    "dealer": true
+  },
+  "deck": {
+    "type": "standard",
+    "attributes": ["rank", "suit", "value"],
+    "aceValues": [1, 11],
+    "numDecks": 1
+  },
+  "zones": [
+    "DRAW",
+    "PLAYER_HAND",
+    "DEALER_HAND",
+    "DISCARD"
+  ],
+  "phases": [
+    "BETTING",
+    "DEALING",
+    "PLAYER_TURN",
+    "DEALER_TURN",
+    "RESOLUTION"
+  ],
+  "rules": {
+    "type": "accumulation",
+    "targetScore": 21,
+    "bustThreshold": 21,
+    "dealerPolicy": {
+      "hitBelow": 17,
+      "hitSoft17": false
+    },
+    "actions": [
+      "HIT",
+      "STAND",
+      "DOUBLE",
+      "SPLIT",
+      "SURRENDER"
+    ],
+    "payout": {
+      "blackjack": 1.5,
+      "win": 1.0,
+      "push": 0
+    }
+  }
+}

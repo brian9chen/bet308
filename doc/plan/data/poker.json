@@ -1,0 +1,43 @@
+{
+  "gameId": "poker",
+  "displayName": "Poker (Texas Hold'em)",
+  "players": {
+    "min": 2,
+    "max": 6,
+    "dealer": true
+  },
+  "deck": {
+    "type": "standard",
+    "attributes": ["rank", "suit"]
+  },
+  "zones": [
+    "DRAW",
+    "PLAYER_HAND",
+    "COMMUNITY",
+    "DISCARD",
+    "POT"
+  ],
+  "phases": [
+    "DEAL",
+    "PRE_FLOP",
+    "FLOP",
+    "TURN",
+    "RIVER",
+    "SHOWDOWN"
+  ],
+  "rules": {
+    "type": "ranking",
+    "handSize": 5,
+    "communityCards": true,
+    "betting": {
+      "allowCheck": true,
+      "allowRaise": true,
+      "allowFold": true,
+      "allowAllIn": true
+    },
+    "evaluation": {
+      "rankingSystem": "standard_poker",
+      "compareBestHand": true
+    }
+  }
+}
