@@ -1,60 +1,76 @@
-# Sprint milestones and ownership
+# Sprint Milestones and Ownership
 
-## How we manage scope
+## Project management and prioritization plan
 
-We prioritize a **thin vertical slice** first: **Sprint 1 delivers end-to-end Blackjack** (working betting-to-payout loop + minimal UI + **JSON** load path). **Sprint 2** brings **all planned player-facing games** to a **working** state in the runtime. **Sprint 3** delivers the **authoring environment** end-to-end plus **project extensions** (basic and challenging—see `doc/SCOPE_PLANNING.md`). **Sprint 4** is **polish** and **demo** prep (no new game genres; **card games** only—see `doc/SCOPE_PLANNING.md`). Highest-risk items (authoring validation, network sync) land when their sprint begins.
+We prioritize a thin vertical slice first, then broaden game coverage, then complete extension features, and finally finish with integration polish and demo hardening.
 
-**Data on disk:** Game descriptions from authoring and **saved sessions** use **JSON** (`.json`) as the shared interchange format—see `doc/SCOPE_PLANNING.md`.
+Priority order:
+1. **Core playable loop** (engine + rules + player runtime + UI for Blackjack).
+2. **Runtime completeness** for all games we commit to ship.
+3. **Authoring and extension capabilities** (AI bots, AI suggestions, profiles/help, multiplayer).
+4. **Stability and demo readiness** (bug fixing, UX cleanup, test depth, fallback behavior).
 
-API ownership uses **primary** (lead for design and integration) and **secondary** (reviews, adjacent features). We reconfirm responsibilities at each sprint kickoff.
+**Data interchange standard:** game definitions and saved sessions use **JSON** (`.json`) across authoring/player/persistence flows.
+
+We assign each API area with **primary** ownership (lead implementation + integration) and **secondary** ownership (review + adjacent support). We repeat ownership and highest-priority feature assignment at the beginning of each sprint.
 
 ---
 
-## Rough timeline
+## Rough timeline (Mar 26 to end of April)
 
-| Sprint | Focus | Deliverables (expected) |
-|--------|--------|-------------------------|
-| **1** | **Blackjack (end-to-end)** | **Working vertical slice:** load a **Blackjack** game from **JSON** (or bundled default spec), run full rounds—**betting → deal → player actions (hit/stand at minimum) → dealer draw → payouts → new round**—through the session coordinator, **Blackjack** rules, and a **minimal but functional table UI**. Split/insurance/double can be staggered inside Sprint 1 if time allows; core loop must be demoable. |
-| **2** | **All games (player)** | Every game the team has **committed to ship** (see `doc/SCOPE_PLANNING.md` and `doc/BACKLOG.md`) runs **end-to-end** in the **player**: load from **JSON**/bundled specs where applicable, playable rounds, stable UI per title. **Authoring** may still be minimal or developer-assisted; priority is **runtime completeness**. |
-| **3** | **Authoring + extensions** | **Authoring environment** is **working**: create/edit **GameSpec**, card attributes, rule knobs, zones/layout hints, validate, and export/load **JSON** for the player. **Extensions** in scope: **basic** (AI players, profiles/persistence across sessions, help) and **challenging** (e.g. **networked** players)—integrated without breaking Sprint 2 games. |
-| **4** | Polish | UX pass, performance and bugfix buffer, **demo** and documentation prep for the **card games** in `doc/SCOPE_PLANNING.md`. Optional: extra **JSON**-driven rule variants or skins for titles already in scope. No new major feature milestones—finish residual work from earlier sprints only. |
+| Sprint | Dates (target) | Focus | Deliverables (expected) |
+|--------|----------------|-------|-------------------------|
+| **1** | **Mar 26 - Apr 1** | **Blackjack vertical slice** | End-to-end Blackjack working: load JSON or bundled spec, betting, deal, hit/stand, dealer resolution, payout, next round, minimal functional table UI, and core tests. |
+| **2** | **Apr 2 - Apr 8** | **All planned games in player runtime** | All planned titles runnable end-to-end in player runtime with stable phase/action flow per game; strengthen shared model/rules abstractions and test coverage. |
+| **3** | **Apr 9 - Apr 16** | **Authoring + AI extension APIs** | Authoring environment usable (create/edit/validate/export/import `GameSpec` JSON). Add API wiring for AI bots and AI suggestions, including an LLM adapter boundary with deterministic fallback strategies. |
+| **4** | **Apr 17 - Apr 24** | **Multiplayer + integration hardening** | Multiplayer foundation (session join/seat sync, remote action submission path, disconnect/error handling baseline) integrated with engine/event APIs; AI suggestion/bot flows tested in at least one shipped game. |
+| **Final buffer** | **Apr 25 - Apr 30** | **Polish and demo readiness** | Bugfix and UX pass, documentation cleanup, regression tests, fallback behavior for network/API failures, and demo rehearsal for committed scope. |
 
-**Extensions (Sprint 3):** See **Project Extensions** in `doc/SCOPE_PLANNING.md` (artificial players, profiles, help system, networked players, etc.). Authoring is **part of Sprint 3**, not a stretch goal.
+---
+
+## Extension features we plan to include
+
+- **Artificial players (bots)** for supported games.
+- **AI move suggestions** for human players (hint/recommendation mode).
+- **LLM integration wiring** through a dedicated adapter API so model-specific code stays outside rules/engine.
+- **Player profiles and persistence across sessions**.
+- **Help system** (rules/help content surfaced in UI).
+- **Networked multiplayer** (challenging extension).
 
 ---
 
 ## API responsibility matrix
 
-Areas refer to `doc/plan/api/` (engine, game model, game rules, authoring, player runtime, persistence, plugin/event, UI rendering).
+Areas refer to `doc/plan/api/` (engine, game model, game rules, authoring, player runtime, persistence, plugin/event, UI rendering), plus extension APIs for AI and multiplayer integration.
 
 | Teammate | Primary API focus | Secondary API focus |
 |----------|-------------------|---------------------|
-| **Carrie Hang** | Engine / session lifecycle | Authoring → compiled spec handoff |
-| **Michael Lei** | Game rules + registry / plugins | Game model (state shape) |
-| **Andrew Li** | Player runtime (intents, betting flow) | Game rules (bet validation hooks) |
-| **Michael Setji** | Game rules (player decision paths) | Player runtime (action mapping) |
-| **Brian Chen** | Game rules (dealer / resolution) | Engine (phase transitions) |
-| **Ashley Ruan** | UI rendering | Player runtime (enablement, feedback) |
-| **Lydia Jung** | Persistence + navigation | Engine (`replaceState`, undo boundaries) |
-| **Allen Yao** | Multiplayer / seats / bots | Engine (turn order), event bus |
-| **Larry (LLM)** | Test scaffolding, JUnit, concrete class PRs | QA scenarios vs. published APIs |
+| **Carrie Hang** | Engine / session lifecycle | Authoring to compiled-game handoff |
+| **Michael Lei** | Game rules + registry / plugins | Game model state shape |
+| **Andrew Li** | Player runtime (intents, betting flow, hint UI hooks) | Game rules validation hooks |
+| **Michael Setji** | Game rules (player decision paths) | Player runtime action mapping |
+| **Brian Chen** | Game rules (dealer / resolution) | Engine phase transitions |
+| **Ashley Ruan** | UI rendering | Player runtime enablement/feedback |
+| **Lydia Jung** | Persistence + navigation + profiles | Engine restore/undo boundaries |
+| **Allen Yao** | Multiplayer / seats / bots / AI integration plumbing | Engine turn order + event bus |
+| **Larry (LLM teammate)** | Test scaffolding, JUnit, API contract tests | QA scenarios against published APIs |
 
 ---
 
-## Sprint 1 — use case ownership (Blackjack, end-to-end)
+## Sprint 1 specific use case ownership (first week of coding)
 
-Goal: **`doc/BACKLOG.md`** scenarios for **Blackjack** through a **complete playable round** (setup, bet, deal, play, dealer, settle, repeat). Deliverable is a **working state** demo, not a stub ruleset.
+Goal for Sprint 1: deliver a complete playable Blackjack round (setup, betting, deal, player actions, dealer resolution, payout, replay) in a working state.
 
 | Person | Sprint 1 responsibilities (use cases / outcomes) |
 |--------|--------------------------------------------------|
-| **Carrie Hang** | Load **Blackjack** from **JSON** (or default spec): **`BETTING`** phase, dealer + player seats, deck/zones (e.g. UC-01–06 themes). |
-| **Michael Lei** | Register **Blackjack** rules; **`setupDeck`**, validation, **`applyAction`**, **`resolveRound`** for the core loop (natural 21, bust, basic payouts). |
-| **Andrew Li** | **Betting:** place/adjust bet, table min, balance checks; commit before deal (UC-07–12 subset as needed for E2E). |
-| **Michael Setji** | **Player actions:** **hit / stand** wired to engine (keyboard + buttons); split/double/surrender if team pulls them into Sprint 1. |
-| **Brian Chen** | **Dealer:** hole card reveal, draw-to-threshold, **push / bust / blackjack** resolution with engine events (UC-19–24 themes). |
-| **Ashley Ruan** | **Table UI:** cards face-up/down, deal motion, active player highlight, controls match phase (UC-25–30 subset). |
-| **Lydia Jung** | **JSON** game/session path: load spec for startup; optional save/restore if time (UC-31–32 themes). |
-| **Allen Yao** | **Seats & turns:** lobby/player count, **`activePlayerId`** enforcement, optional single bot seat deferred if it blocks E2E. |
-| **Larry** | **JUnit** for **Blackjack** rules + engine (bust, invalid action, dealer resolution, empty deck if applicable). |
+| **Carrie Hang** | Load Blackjack from JSON/default spec; initialize `BETTING` phase, seats, and deck/zones (UC-01 to UC-06 themes). |
+| **Michael Lei** | Register Blackjack rules; implement `setupDeck`, action validation/application, and round resolution for natural 21/bust/basic payouts. |
+| **Andrew Li** | Betting interaction flow: place/adjust/commit bets with min-table and balance checks (UC-07 to UC-12 subset needed for E2E). |
+| **Michael Setji** | Player turn actions: hit/stand wiring, with split/double/surrender as stretch if core loop is stable. |
+| **Brian Chen** | Dealer turn execution and settle outcomes: reveal, draw policy, push/bust/blackjack outcome handling. |
+| **Ashley Ruan** | Table UI baseline: card rendering (face-up/down), active player highlight, action controls by phase. |
+| **Lydia Jung** | JSON load/start path and optional save/restore scaffolding if it does not block Sprint 1 E2E. |
+| **Allen Yao** | Seats/turn-order enforcement and single-session action ownership (`activePlayerId` gating). |
+| **Larry** | JUnit coverage for Blackjack rules/engine integration (invalid action, bust, dealer resolution, payout path). |
 
-**Sprint 2** onward broadens to the full game list; **Sprint 3** adds authoring + extensions. We refresh this table each sprint planning meeting.
+At the start of each subsequent sprint, we will repeat this process and reassign the highest-priority use cases based on remaining scope and risk.
