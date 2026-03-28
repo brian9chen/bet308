@@ -62,8 +62,8 @@ oogasalad_team02/
 │   │   │   │   │   ├── PokerRules.java      # Poker implementation
 │   │   │   │   │   └── UnoRules.java        # Uno implementation
 │   │   │   │   └── config/              # JSON parsing and game factory
-│   │   │   │       ├── GameConfig.java  # POJO for deserialized game JSON
-│   │   │   │       ├── CardConfig.java  # POJO for deserialized card/deck JSON
+│   │   │   │       ├── GameConfig.java  # Class for deserialized game JSON
+│   │   │   │       ├── CardConfig.java  # Class for deserialized card/deck JSON
 │   │   │   │       └── GameFactory.java # Builds a GameEngine from a config path
 │   │   │   │
 │   │   │   ├── view/                  # In-game JavaFX UI — no game logic
