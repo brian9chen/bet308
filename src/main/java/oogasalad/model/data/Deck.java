@@ -10,14 +10,12 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * A mutable, ordered stack of {@link Card}s used as a draw pile before or during play. Order is
- * defined as {@linkplain #iterator() bottom-first}: index {@code 0} is the bottom of the deck;
- * the {@linkplain #drawFromTop() top card} is the last index. This matches a physical deck built
- * by stacking cards—the next card dealt comes off the top.
+ * Mutable ordered stack of cards for a draw pile before or during play. Index 0 is the bottom of the
+ * deck and the last index is the top; the next card dealt is taken from the top. That matches a
+ * physical deck built by stacking cards.
  *
- * Rules code chooses how lists of {@code Card}s are built (e.g. multiple copies for a shoe),
- * {@link #shuffle(Random) shuffles}, and moves cards to {@link Pile}s or hands. This class does not
- * encode game logic.
+ * Rules code decides how card lists are built (for example multiple copies for a shoe), when to
+ * shuffle, and how cards move to piles or hands. This class does not encode game logic.
  *
  * @author Brian Chen
  */
@@ -31,8 +29,8 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * Creates a deck whose bottom-to-top order matches {@code bottomToTop}. The given collection
-     * is copied; later changes to it do not affect this deck.
+     * Creates a deck whose bottom-to-top order matches the given collection. The collection is
+     * copied, so later changes to it do not affect this deck.
      *
      * @param bottomToTop cards from bottom (first element) to top (last element)
      */
@@ -48,47 +46,45 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * @return {@code true} if there are no cards
+     * @return true if there are no cards
      */
     public boolean isEmpty() {
         return cards.isEmpty();
     }
 
     /**
-     * Removes every card. Useful when resetting a table while reusing the same {@link Deck}
-     * instance.
+     * Removes every card. Useful when resetting a table while reusing the same deck instance.
      */
     public void clear() {
         cards.clear();
     }
 
     /**
-     * Places a card under the current stack (becomes the new bottom if the deck was empty).
+     * Places a card under the current stack (the new bottom if the deck was empty).
      *
-     * @param card card to add; must not be {@code null}
-     * @throws NullPointerException if {@code card} is {@code null}
+     * @param card card to add; must not be null
+     * @throws NullPointerException if card is null
      */
     public void addToBottom(Card card) {
         cards.add(0, Objects.requireNonNull(card, "card"));
     }
 
     /**
-     * Appends a card on top of the stack (drawn next by {@link #drawFromTop()}).
+     * Appends a card on top of the stack; drawFromTop takes it next.
      *
-     * @param card card to add; must not be {@code null}
-     * @throws NullPointerException if {@code card} is {@code null}
+     * @param card card to add; must not be null
+     * @throws NullPointerException if card is null
      */
     public void addToTop(Card card) {
         cards.add(Objects.requireNonNull(card, "card"));
     }
 
     /**
-     * Adds {@code toAdd} on the bottom in iteration order: the first element in {@code toAdd}
-     * becomes the new bottom of this deck, the last element of {@code toAdd} sits just below the
-     * deck's previous bottom card.
+     * Adds a block on the bottom in iteration order: the first element of toAdd becomes the new
+     * bottom, and the last element of toAdd sits just above the deck's previous bottom card.
      *
-     * @param toAdd cards to prepend as a block; must not be {@code null}
-     * @throws NullPointerException if {@code toAdd} or any element is {@code null}
+     * @param toAdd cards to prepend; must not be null
+     * @throws NullPointerException if toAdd or any element is null
      */
     public void addAllToBottom(Collection<? extends Card> toAdd) {
         Objects.requireNonNull(toAdd, "toAdd");
@@ -100,11 +96,11 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * Adds {@code toAdd} on top in iteration order: the first element in {@code toAdd} is placed
-     * below the last element of {@code toAdd} on this deck's top.
+     * Adds a block on top in iteration order: the first element of toAdd is directly below the last
+     * element of toAdd on this deck's top.
      *
-     * @param toAdd cards to append; must not be {@code null}
-     * @throws NullPointerException if {@code toAdd} or any element is {@code null}
+     * @param toAdd cards to append; must not be null
+     * @throws NullPointerException if toAdd or any element is null
      */
     public void addAllToTop(Collection<? extends Card> toAdd) {
         Objects.requireNonNull(toAdd, "toAdd");
@@ -114,11 +110,10 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * Randomly permutes this deck using {@code random}. To replay deals in tests, use a fixed-seed
-     * {@link Random}.
+     * Randomly shuffles this deck. For repeatable tests, use a Random with a fixed seed.
      *
-     * @param random source of entropy; must not be {@code null}
-     * @throws NullPointerException if {@code random} is {@code null}
+     * @param random source of entropy; must not be null
+     * @throws NullPointerException if random is null
      */
     public void shuffle(Random random) {
         Collections.shuffle(cards, Objects.requireNonNull(random, "random"));
@@ -126,7 +121,7 @@ public class Deck implements Iterable<Card> {
 
     /**
      * @return the top card without removing it
-     * @throws NoSuchElementException if {@link #isEmpty()}
+     * @throws NoSuchElementException if the deck is empty
      */
     public Card peekTop() {
         if (cards.isEmpty()) {
@@ -139,7 +134,7 @@ public class Deck implements Iterable<Card> {
      * Removes and returns the top card.
      *
      * @return the card that was on top
-     * @throws NoSuchElementException if {@link #isEmpty()}
+     * @throws NoSuchElementException if the deck is empty
      */
     public Card drawFromTop() {
         if (cards.isEmpty()) {
@@ -149,9 +144,9 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * Iteration runs from bottom to top (same order as building with repeated {@link #addToTop}).
+     * Iteration runs from bottom to top, same order as building with repeated addToTop.
      *
-     * @return an iterator over this deck's cards; removal is unsupported
+     * @return iterator over this deck's cards; removal is not supported
      */
     @Override
     public Iterator<Card> iterator() {
@@ -159,8 +154,8 @@ public class Deck implements Iterable<Card> {
     }
 
     /**
-     * @return an unmodifiable view from bottom to top (defensive against callers mutating list
-     *     structure; {@link Card}s themselves remain as stored)
+     * @return unmodifiable view from bottom to top; list structure cannot be changed through it;
+     *     Card references are not copied
      */
     public List<Card> asUnmodifiableList() {
         return Collections.unmodifiableList(cards);
