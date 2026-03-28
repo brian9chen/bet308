@@ -50,6 +50,12 @@
             <artifactId>log4j-core</artifactId>
             <version>2.25.3</version>
         </dependency>
+        <!-- JavaFX (required for UI and for TestFX helpers such as DukeApplicationTest) -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>21.0.2</version>
+        </dependency>
     </dependencies>
 
     <build>

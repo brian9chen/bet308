@@ -18,8 +18,8 @@ A JavaFX application that allows users to **play and create** multiple card game
 ## Repository Layout
 
 ```
-CardGameEngine/
-├── data/                              # All JSON game definitions
+oogasalad_team02/
+├── data/                              # All JSON game definitions (runtime / authoring)
 │   ├── cards/
 │   │   ├── standard52.json            # Standard 52-card deck definition
 │   │   └── uno_cards.json             # Uno card definitions
@@ -31,68 +31,80 @@ CardGameEngine/
 │       └── default.json               # Visual theme (colors, card back image paths)
 │
 ├── src/
-│   ├── model/                         # Pure game logic — no JavaFX imports
-│   │   ├── data/                      # Core data objects
-│   │   │   ├── Card.java
-│   │   │   ├── Deck.java
-│   │   │   ├── Hand.java
-│   │   │   └── Pile.java
+│   ├── main/
+│   │   ├── java/oogasalad/            # Production code; root package oogasalad
+│   │   │   ├── app/                   # Top-level application shell — scene lifecycle, navigation
+│   │   │   │   ├── Main.java          # JavaFX Application subclass; launches stage
+│   │   │   │   ├── SceneManager.java  # Owns the Stage; swaps scenes (splash → menu → game → menu)
+│   │   │   │   ├── SplashScreen.java  # Animated startup screen (logo, loading)
+│   │   │   │   ├── GameSelectView.java        # Browse available games, see descriptions, pick one
+│   │   │   │   ├── GameSelectController.java  # Scans data/games/, builds game list, handles selection
+│   │   │   │   ├── PlayerSetupView.java       # Configure player count, names, AI toggles before launch
+│   │   │   │   └── PlayerSetupController.java # Validates setup, tells SceneManager to start the game
+│   │   │   │
+│   │   │   ├── model/                 # Pure game logic — no JavaFX imports
+│   │   │   │   ├── data/              # Core data objects
+│   │   │   │   │   ├── Card.java
+│   │   │   │   │   ├── Deck.java
+│   │   │   │   │   ├── Hand.java
+│   │   │   │   │   └── Pile.java
+│   │   │   │   ├── engine/            # Game orchestration
+│   │   │   │   │   ├── GameState.java   # Enum: WAITING, DEALING, PLAYER_TURN, etc.
+│   │   │   │   │   ├── GameEngine.java  # State machine driver
+│   │   │   │   │   └── TurnManager.java # Tracks whose turn it is, turn order
+│   │   │   │   ├── player/            # Player abstraction
+│   │   │   │   │   ├── Player.java      # Abstract base (name, hand, chips/score)
+│   │   │   │   │   ├── HumanPlayer.java # Waits for controller input
+│   │   │   │   │   └── AIPlayer.java    # Makes decisions via strategy interface
+│   │   │   │   ├── rules/               # Pluggable rules system
+│   │   │   │   │   ├── GameRules.java     # Interface contract (see below)
+│   │   │   │   │   ├── BlackjackRules.java  # Blackjack implementation
+│   │   │   │   │   ├── PokerRules.java      # Poker implementation
+│   │   │   │   │   └── UnoRules.java        # Uno implementation
+│   │   │   │   └── config/              # JSON parsing and game factory
+│   │   │   │       ├── GameConfig.java  # POJO for deserialized game JSON
+│   │   │   │       ├── CardConfig.java  # POJO for deserialized card/deck JSON
+│   │   │   │       └── GameFactory.java # Builds a GameEngine from a config path
+│   │   │   │
+│   │   │   ├── view/                  # In-game JavaFX UI — no game logic
+│   │   │   │   ├── GameView.java        # Main game scene; observes state
+│   │   │   │   ├── CardView.java        # Visual representation of a single card
+│   │   │   │   ├── HandView.java        # Renders a player's hand
+│   │   │   │   ├── PileView.java        # Renders a pile (draw, discard, community)
+│   │   │   │   ├── TableView.java       # Arranges all piles/hands on the table
+│   │   │   │   ├── ActionPanel.java     # Buttons for valid actions (Hit, Stand, etc.)
+│   │   │   │   └── ScoreboardView.java  # Displays scores, chip counts, round info
+│   │   │   │
+│   │   │   ├── controller/            # In-game controller — mediates Model and View
+│   │   │   │   ├── GameController.java  # Receives UI events, calls engine, updates view
+│   │   │   │   └── ActionHandler.java   # Maps UI button clicks to model actions
+│   │   │   │
+│   │   │   └── util/                  # Shared utilities
+│   │   │       ├── JSONLoader.java    # Generic JSON file reader (wraps Gson/Jackson)
+│   │   │       ├── Observable.java    # Lightweight observer pattern (or use PropertyChangeSupport)
+│   │   │       └── ResourcePaths.java # Centralized paths to data/ and assets/
 │   │   │
-│   │   ├── engine/                    # Game orchestration
-│   │   │   ├── GameState.java         # Enum: WAITING, DEALING, PLAYER_TURN, etc.
-│   │   │   ├── GameEngine.java        # State machine driver
-│   │   │   └── TurnManager.java       # Tracks whose turn it is, turn order
-│   │   │
-│   │   ├── player/                    # Player abstraction
-│   │   │   ├── Player.java            # Abstract base (name, hand, chips/score)
-│   │   │   ├── HumanPlayer.java       # Waits for controller input
-│   │   │   └── AIPlayer.java          # Makes decisions via strategy interface
-│   │   │
-│   │   ├── rules/                     # Pluggable rules system
-│   │   │   ├── GameRules.java         # Interface contract (see below)
-│   │   │   ├── BlackjackRules.java    # Blackjack implementation
-│   │   │   ├── PokerRules.java        # Poker implementation
-│   │   │   └── UnoRules.java          # Uno implementation
-│   │   │
-│   │   └── config/                    # JSON parsing and game factory
-│   │       ├── GameConfig.java        # POJO for deserialized game JSON
-│   │       ├── CardConfig.java        # POJO for deserialized card/deck JSON
-│   │       └── GameFactory.java       # Builds a GameEngine from a config path
+│   │   └── resources/                 # Classpath assets (JavaFX CSS, images); sibling of main/java
+│   │       ├── css/
+│   │       │   └── game.css
+│   │       └── images/
+│   │           ├── cardbacks/
+│   │           └── icons/
 │   │
-│   ├── view/                          # JavaFX UI — no game logic
-│   │   ├── GameView.java              # Main game scene; observes state
-│   │   ├── CardView.java              # Visual representation of a single card
-│   │   ├── HandView.java              # Renders a player's hand
-│   │   ├── PileView.java              # Renders a pile (draw, discard, community)
-│   │   ├── TableView.java             # Arranges all piles/hands on the table
-│   │   ├── ActionPanel.java           # Buttons for valid actions (Hit, Stand, etc.)
-│   │   ├── ScoreboardView.java        # Displays scores, chip counts, round info
-│   │   └── MenuView.java              # Game selection / new game creation screen
-│   │
-│   ├── controller/                    # Mediates between Model and View
-│   │   ├── GameController.java        # Core: receives UI events, calls engine, updates view
-│   │   ├── MenuController.java        # Handles game selection and setup
-│   │   └── ActionHandler.java         # Maps UI button clicks to model actions
-│   │
-│   └── util/                          # Shared utilities
-│       ├── JSONLoader.java            # Generic JSON file reader (wraps Gson/Jackson)
-│       ├── Observable.java            # Lightweight observer pattern (or use PropertyChangeSupport)
-│       └── ResourcePaths.java         # Centralized paths to data/ and assets/
-│
-├── resources/                         # JavaFX assets
-│   ├── css/
-│   │   └── game.css
-│   └── images/
-│       ├── cardbacks/
-│       └── icons/
-│
-├── test/                              # Unit and integration tests
-│   ├── model/
-│   │   ├── DeckTest.java
-│   │   ├── BlackjackRulesTest.java
-│   │   └── GameEngineTest.java
-│   └── controller/
-│       └── GameControllerTest.java
+│   └── test/
+│       └── java/
+│           ├── oogasalad/             # Mirrors main/java/oogasalad; *Test.java per type
+│           │   ├── app/               # e.g. MainTest.java, SceneManagerTest.java, …
+│           │   ├── model/
+│           │   │   ├── data/          # e.g. DeckTest.java, CardTest.java, …
+│           │   │   ├── engine/      # e.g. GameEngineTest.java, GameStateTest.java, …
+│           │   │   ├── player/
+│           │   │   ├── rules/         # e.g. BlackjackRulesTest.java, …
+│           │   │   └── config/
+│           │   ├── view/
+│           │   ├── controller/        # e.g. GameControllerTest.java, ActionHandlerTest.java
+│           │   └── util/
+│           └── util/                  # Shared test helpers (e.g. DukeApplicationTest for TestFX)
 │
 └── README.md
 ```
