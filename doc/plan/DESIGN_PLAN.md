@@ -275,7 +275,7 @@ A dynamic button bar. After each state transition, the Controller passes in a li
 ```json
 {
   "gameName": "Blackjack",
-  "rulesClass": "model.rules.BlackjackRules",
+  "rulesClass": "model.rules.blackjack.BlackjackRules",
   "deckSource": "cards/standard52.json",
   "deckCount": 6,
   "players": { "min": 1, "max": 7 },
