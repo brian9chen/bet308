@@ -13,6 +13,8 @@ import java.util.Objects;
 
 /**
  * Generic JSON file reader (wraps Gson/Jackson).
+ *
+ * @author Ashley Ruan
  */
 public class JSONLoader {
 

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
  * JSON loading behavior (ZOMBIES-aligned: happy, sad, boundary).
  *
  * <p>Uses temp files so tests do not depend on {@code user.dir} or bundled {@code data/}.
+ *
+ * @author Ashley Ruan
  */
 class JSONLoaderTest {
 

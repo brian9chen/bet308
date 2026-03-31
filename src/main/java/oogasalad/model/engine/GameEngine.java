@@ -26,6 +26,7 @@ import oogasalad.util.ConfigLoader;
  * State machine driver.
  *
  * @author Carrie Hang
+ * @author Ashley Ruan
  */
 public class GameEngine implements StatePublisher, EventPublisher {
 

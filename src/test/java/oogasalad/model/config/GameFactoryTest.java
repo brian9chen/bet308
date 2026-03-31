@@ -17,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * End-to-end config loading into a playable engine (aligns with TEST_PLAN Sprint 1 JSON path and
  * ZOMBIES: happy/sad/boundary).
+ *
+ * @author Ashley Ruan
  */
 class GameFactoryTest {
 

@@ -5,6 +5,8 @@ import java.util.Map;
 
 /**
  * For deserialized card/deck JSON.
+ *
+ * @author Ashley Ruan
  */
 public record CardConfig(String deckName, List<CardDefinition> cards) {
 

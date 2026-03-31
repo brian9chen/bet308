@@ -5,6 +5,8 @@ import java.util.Map;
 
 /**
  * For deserialized game JSON.
+ *
+ * @author Ashley Ruan
  */
 public record GameConfig(String gameType, String gameId, Blackjack blackjack) {
 

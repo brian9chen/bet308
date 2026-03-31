@@ -19,6 +19,8 @@ import oogasalad.util.JSONLoader;
 
 /**
  * Builds a GameEngine from a config path.
+ *
+ * @author Ashley Ruan
  */
 public class GameFactory {
 
