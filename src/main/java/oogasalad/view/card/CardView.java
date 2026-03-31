@@ -16,12 +16,15 @@ import oogasalad.model.data.Card;
  */
 public class CardView extends StackPane {
 
+  private static final double DEFAULT_FIT_WIDTH = 72;
+  private static final boolean DEFAULT_FACE_UP = true;
+
   private final ImageView imageView;
   private final Image backImage;
   private Image faceImage;
   private Card card;
 
-  private final BooleanProperty faceUp = new SimpleBooleanProperty(this, "faceUp", true);
+  private final BooleanProperty faceUp = new SimpleBooleanProperty(this, "faceUp", DEFAULT_FACE_UP);
 
   /**
    * @param card     card to display when face-up; must not be null
@@ -50,10 +53,10 @@ public class CardView extends StackPane {
   }
 
   /**
-   * Same as the two-argument constructor with a default width of 72 pixels.
+   * Same as the two-argument constructor with the default fit width.
    */
   public CardView(Card card) {
-    this(card, 72);
+    this(card, DEFAULT_FIT_WIDTH);
   }
 
   private static Image loadRequired(String classpathPath) {

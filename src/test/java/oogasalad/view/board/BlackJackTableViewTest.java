@@ -19,7 +19,7 @@ import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class TableViewTest {
+class BlackJackTableViewTest {
 
   @BeforeAll
   static void initJavaFX() {
@@ -41,7 +41,7 @@ class TableViewTest {
   @Test
   void constructor_createsDealerHandViewAndRowForEachSeat() {
     RulesTableState table = blackjackTwoSeats();
-    TableView view = new TableView(table, 50);
+    BlackJackTableView view = new BlackJackTableView(table, 50);
     assertNotNull(view.getDealerHandView());
     assertNotNull(view.getPlayerHandView("alpha"));
     assertNotNull(view.getPlayerHandView("beta"));
@@ -51,17 +51,17 @@ class TableViewTest {
   @Test
   void constructor_copiesSeatOrderAtLeastOnePlayerFromRulesTableState() {
     RulesTableState table = new RulesTableState(List.of("solo"), 500);
-    assertNotNull(new TableView(table).getPlayerHandView("solo"));
+    assertNotNull(new BlackJackTableView(table).getPlayerHandView("solo"));
   }
 
   @Test
   void constructor_rejectsNullTable() {
-    assertThrows(NullPointerException.class, () -> new TableView(null, 40));
+    assertThrows(NullPointerException.class, () -> new BlackJackTableView(null, 40));
   }
 
   @Test
   void refreshBlackjack_rejectsNullTable() {
-    TableView view = new TableView(new RulesTableState(List.of("p"), 100), 40);
+    BlackJackTableView view = new BlackJackTableView(new RulesTableState(List.of("p"), 100), 40);
     assertThrows(
         NullPointerException.class, () -> view.refreshBlackjack(null, false));
   }
@@ -80,7 +80,7 @@ class TableViewTest {
     dealer.addCard(slice.get(2));
     dealer.addCard(slice.get(3));
 
-    TableView view = new TableView(table, 44);
+    BlackJackTableView view = new BlackJackTableView(table, 44);
     view.refreshBlackjack(table, true);
 
     HandView ph = view.getPlayerHandView("p1");
@@ -93,7 +93,8 @@ class TableViewTest {
     assertTrue(((CardView) dh.getChildren().get(0)).isFaceUp());
     assertFalse(((CardView) dh.getChildren().get(1)).isFaceUp(), "hole hidden");
 
-    VBox playerArea = (VBox) view.getChildren().get(2);
+    VBox playerArea =
+        (VBox) view.getChildren().get(BlackJackTableView.ROOT_CHILD_INDEX_PLAYER_AREA);
     HBox playerRow = (HBox) playerArea.getChildren().getFirst();
     Label info = (Label) playerRow.getChildren().getFirst();
     String text = info.getText();
@@ -110,7 +111,7 @@ class TableViewTest {
     dealer.addCard(slice.get(0));
     dealer.addCard(slice.get(1));
 
-    TableView view = new TableView(table, 40);
+    BlackJackTableView view = new BlackJackTableView(table, 40);
     view.refreshBlackjack(table, false);
 
     HandView dh = view.getDealerHandView();
@@ -123,7 +124,7 @@ class TableViewTest {
     RulesTableState table = new RulesTableState(List.of("p1"), 1000);
     table.dealerHand().addCard(freshSlice(1).getFirst());
 
-    TableView view = new TableView(table, 38);
+    BlackJackTableView view = new BlackJackTableView(table, 38);
     view.refreshBlackjack(table, true);
 
     assertEquals(1, view.getDealerHandView().getChildren().size());
@@ -139,7 +140,7 @@ class TableViewTest {
     dealer.addCard(slice.get(1));
     dealer.addCard(slice.get(2));
 
-    TableView view = new TableView(table, 36);
+    BlackJackTableView view = new BlackJackTableView(table, 36);
     view.refreshBlackjack(table, true);
 
     HandView dh = view.getDealerHandView();
@@ -156,7 +157,7 @@ class TableViewTest {
     table.playerHand("beta").addCard(slice.get(1));
     table.playerHand("beta").addCard(slice.get(2));
 
-    TableView view = new TableView(table, 32);
+    BlackJackTableView view = new BlackJackTableView(table, 32);
     view.refreshBlackjack(table, false);
 
     assertEquals(1, view.getPlayerHandView("alpha").getChildren().size());
