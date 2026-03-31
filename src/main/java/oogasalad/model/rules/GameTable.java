@@ -1,6 +1,7 @@
 package oogasalad.model.rules;
 
 import java.util.List;
+import java.util.Map;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Deck;
 import oogasalad.model.data.Hand;
@@ -54,4 +55,15 @@ public interface GameTable {
   void clearHandsForNewRound();
 
   Card drawToHand(Hand hand);
+
+  /**
+   * Per-player round results set by rules during resolution. Empty until a round is settled.
+   *
+   * @return unmodifiable view of player-id to result mappings
+   */
+  Map<String, RoundResult> roundResults();
+
+  void setRoundResult(String playerId, RoundResult result);
+
+  void clearRoundResults();
 }

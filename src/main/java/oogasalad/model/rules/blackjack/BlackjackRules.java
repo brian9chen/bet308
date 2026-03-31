@@ -12,6 +12,7 @@ import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
+import oogasalad.model.rules.RoundResult;
 import oogasalad.model.rules.ValidationResult;
 import oogasalad.model.rules.dealing.InitialDealStrategy;
 
@@ -393,6 +394,7 @@ public final class BlackjackRules implements GameRules {
     boolean dealerNatural = handEvaluator.isNaturalBlackjack(dealer);
     int dealerTotal = handEvaluator.bestTotal(dealer);
 
+    state.clearRoundResults();
     for (String seat : state.seatOrder()) {
       int bet = state.bet(seat);
       Hand ph = state.playerHand(seat);
@@ -400,18 +402,14 @@ public final class BlackjackRules implements GameRules {
       boolean pBust = handEvaluator.isBust(ph);
       int pTotal = handEvaluator.bestTotal(ph);
 
-      int credit =
-          payoutPolicy.creditAfterSettlement(
-              new BlackjackPayoutPolicy.SettlementContext(
-                  bet,
-                  pNat,
-                  dealerNatural,
-                  pBust,
-                  pTotal,
-                  dealerTotal,
-                  handEvaluator.bustThreshold()));
+      BlackjackPayoutPolicy.SettlementContext ctx =
+          new BlackjackPayoutPolicy.SettlementContext(
+              bet, pNat, dealerNatural, pBust, pTotal, dealerTotal,
+              handEvaluator.bustThreshold());
+      int credit = payoutPolicy.creditAfterSettlement(ctx);
 
       state.addBalance(seat, credit);
+      state.setRoundResult(seat, classifyOutcome(ctx, credit));
       state.setBet(seat, 0);
     }
     state.setPhase(GamePhase.ROUND_COMPLETE);
@@ -435,6 +433,24 @@ public final class BlackjackRules implements GameRules {
       }
     }
     return List.copyOf(legal);
+  }
+
+  private static RoundResult classifyOutcome(
+      BlackjackPayoutPolicy.SettlementContext ctx, int credit) {
+    int net = credit - ctx.betChips();
+    if (ctx.playerBust()) {
+      return new RoundResult(RoundResult.BUST, net);
+    }
+    if (ctx.playerNatural() && !ctx.dealerNatural()) {
+      return new RoundResult(RoundResult.BLACKJACK, net);
+    }
+    if (credit > ctx.betChips()) {
+      return new RoundResult(RoundResult.WIN, net);
+    }
+    if (credit == ctx.betChips()) {
+      return new RoundResult(RoundResult.PUSH, net);
+    }
+    return new RoundResult(RoundResult.LOSE, net);
   }
 
   private static List<ActionType> candidateActionsForPhase(GamePhase phase) {

@@ -12,6 +12,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.data.Hand;
+import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.RulesTableState;
 
 /**
@@ -49,11 +50,13 @@ public class BlackJackTableView extends VBox {
   private static final String STYLE_CLASS_PLAYER_AREA = "player-area";
   private static final String STYLE_CLASS_PLAYER_INFO = "player-table-info";
   private static final String STYLE_CLASS_PLAYER_ROW = "player-table-row";
+  private static final String STYLE_CLASS_RESULT_LABEL = "round-result-label";
 
   private final double cardFitWidth;
   private final HandView dealerHandView;
   private final Map<String, HandView> playerHandViews;
   private final Map<String, Label> playerInfoLabels;
+  private final Map<String, Label> playerResultLabels;
   private final ResourceBundle uiText;
 
   /**
@@ -81,6 +84,7 @@ public class BlackJackTableView extends VBox {
     this.cardFitWidth = cardFitWidth;
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
+    this.playerResultLabels = new LinkedHashMap<>();
 
     setPadding(new Insets(ROOT_PADDING));
     setAlignment(Pos.TOP_CENTER);
@@ -123,6 +127,7 @@ public class BlackJackTableView extends VBox {
   public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
     Objects.requireNonNull(table, "table");
     syncDealerHand(table.dealerHand(), hideDealerHoleCard);
+    Map<String, RoundResult> results = table.roundResults();
     for (String playerId : table.seatOrder()) {
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
@@ -131,6 +136,11 @@ public class BlackJackTableView extends VBox {
       Label info = playerInfoLabels.get(playerId);
       if (info != null) {
         info.setText(formatPlayerInfo(playerId, table));
+      }
+      Label resultLabel = playerResultLabels.get(playerId);
+      if (resultLabel != null) {
+        RoundResult result = results.get(playerId);
+        updateResultLabel(resultLabel, result);
       }
     }
   }
@@ -149,9 +159,16 @@ public class BlackJackTableView extends VBox {
     Label info = new Label(formatPlayerInfo(playerId, table));
     info.getStyleClass().add(STYLE_CLASS_PLAYER_INFO);
     playerInfoLabels.put(playerId, info);
+
+    Label resultLabel = new Label();
+    resultLabel.getStyleClass().add(STYLE_CLASS_RESULT_LABEL);
+    resultLabel.setVisible(false);
+    resultLabel.setManaged(false);
+    playerResultLabels.put(playerId, resultLabel);
+
     HandView hand = new HandView(cardFitWidth);
     playerHandViews.put(playerId, hand);
-    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand);
+    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand, resultLabel);
     row.setAlignment(Pos.CENTER_LEFT);
     row.getStyleClass().add(STYLE_CLASS_PLAYER_ROW);
     return row;
@@ -165,6 +182,31 @@ public class BlackJackTableView extends VBox {
         + this.uiText.getString("table.infoSeparator")
         + this.uiText.getString("table.chipsPrefix")
         + table.balance(playerId);
+  }
+
+  private void updateResultLabel(Label label, RoundResult result) {
+    if (result == null) {
+      label.setVisible(false);
+      label.setManaged(false);
+      return;
+    }
+    String outcomeText = uiText.containsKey(result.outcomeKey())
+        ? uiText.getString(result.outcomeKey())
+        : result.outcomeKey();
+    String sign = result.netChips() >= 0 ? "+" : "";
+    label.setText(outcomeText + "  " + sign + result.netChips());
+    label.getStyleClass().removeAll("result-win", "result-lose", "result-push");
+    label.getStyleClass().add(resultStyleClass(result));
+    label.setVisible(true);
+    label.setManaged(true);
+  }
+
+  private static String resultStyleClass(RoundResult result) {
+    return switch (result.outcomeKey()) {
+      case RoundResult.BLACKJACK, RoundResult.WIN -> "result-win";
+      case RoundResult.PUSH -> "result-push";
+      default -> "result-lose";
+    };
   }
 
   public HandView getDealerHandView() {

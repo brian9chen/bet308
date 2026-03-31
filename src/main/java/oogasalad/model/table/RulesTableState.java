@@ -12,6 +12,7 @@ import oogasalad.model.data.Deck;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameTable;
+import oogasalad.model.rules.RoundResult;
 
 /**
  * Mutable runtime snapshot of the table. The engine or tests own the instance; rules receive it as
@@ -29,6 +30,7 @@ public final class RulesTableState implements GameTable {
   private final Map<String, Integer> bets;
   /** Players who stood, busted, or doubled and may not hit again. */
   private final Set<String> inactivePlayers;
+  private final Map<String, RoundResult> roundResults;
 
   private Deck shoe;
   private Hand dealerHand;
@@ -49,6 +51,7 @@ public final class RulesTableState implements GameTable {
     this.balances = new HashMap<>();
     this.bets = new HashMap<>();
     this.inactivePlayers = new java.util.HashSet<>();
+    this.roundResults = new LinkedHashMap<>();
     for (String id : this.seatOrder) {
       playerHands.put(id, new Hand());
       balances.put(id, startingBalance);
@@ -180,6 +183,7 @@ public final class RulesTableState implements GameTable {
     }
     betsLocked = false;
     activeSeatIndex = 0;
+    roundResults.clear();
   }
 
   /**
@@ -196,5 +200,22 @@ public final class RulesTableState implements GameTable {
 
   public List<String> playersStillInHand() {
     return seatOrder.stream().filter(p -> !inactivePlayers.contains(p)).toList();
+  }
+
+  @Override
+  public Map<String, RoundResult> roundResults() {
+    return Collections.unmodifiableMap(roundResults);
+  }
+
+  @Override
+  public void setRoundResult(String playerId, RoundResult result) {
+    roundResults.put(
+        Objects.requireNonNull(playerId, "playerId"),
+        Objects.requireNonNull(result, "result"));
+  }
+
+  @Override
+  public void clearRoundResults() {
+    roundResults.clear();
   }
 }
