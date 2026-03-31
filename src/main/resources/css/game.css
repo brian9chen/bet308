@@ -1,1 +1,325 @@
-/* Application styles (stub). */
+/* ===================================================================
+   OogaSalad — Dark Casino Theme
+   =================================================================== */
+
+/* --- Palette variables --- */
+.root {
+  -fx-base: #1a1a2e;
+  -fx-accent: #d4af37;
+  -felt-green: #1b5e20;
+  -felt-green-light: #2e7d32;
+  -surface: #16213e;
+  -surface-raised: #1f3050;
+  -text-primary: #eceff1;
+  -text-secondary: #90a4ae;
+  -win-color: #66bb6a;
+  -lose-color: #ef5350;
+  -push-color: #ffa726;
+  -btn-radius: 8px;
+  -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -fx-font-size: 14px;
+}
+
+/* ===================================================================
+   Splash Screen
+   =================================================================== */
+
+.splash-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 60 40;
+  -fx-spacing: 18;
+}
+
+.splash-title {
+  -fx-font-size: 42px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 12, 0.3, 0, 2);
+}
+
+.splash-subtitle {
+  -fx-font-size: 16px;
+  -fx-text-fill: #b0bec5;
+}
+
+.language-selector {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6px;
+  -fx-background-radius: 6px;
+  -fx-padding: 6 12;
+  -fx-pref-width: 200;
+}
+
+/* ===================================================================
+   Game View (root layout)
+   =================================================================== */
+
+.game-view {
+  -fx-background-color: #1a1a2e;
+}
+
+/* ===================================================================
+   Blackjack Table
+   =================================================================== */
+
+.blackjack-table-view, .table-view {
+  -fx-background-color: radial-gradient(center 50% 50%, radius 80%, #2e7d32, #1b5e20 70%, #0d3311);
+  -fx-background-radius: 20;
+  -fx-border-color: #5d4037;
+  -fx-border-width: 4;
+  -fx-border-radius: 20;
+  -fx-effect: innershadow(gaussian, rgba(0,0,0,0.3), 20, 0.2, 0, 4);
+}
+
+.dealer-title {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 4 16;
+  -fx-background-color: rgba(0,0,0,0.25);
+  -fx-background-radius: 12;
+}
+
+.player-area {
+  -fx-padding: 8 0 0 0;
+}
+
+.player-table-row {
+  -fx-padding: 6 12;
+  -fx-background-color: rgba(0,0,0,0.15);
+  -fx-background-radius: 10;
+}
+
+.player-table-info {
+  -fx-font-size: 13px;
+  -fx-text-fill: #eceff1;
+  -fx-min-width: 180;
+  -fx-padding: 0 8 0 0;
+}
+
+/* ===================================================================
+   Round Result Labels
+   =================================================================== */
+
+.round-result-label {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-padding: 4 14;
+  -fx-background-radius: 8;
+}
+
+.result-win {
+  -fx-text-fill: #e8f5e9;
+  -fx-background-color: rgba(102,187,106,0.3);
+}
+
+.result-lose {
+  -fx-text-fill: #ffcdd2;
+  -fx-background-color: rgba(239,83,80,0.25);
+}
+
+.result-push {
+  -fx-text-fill: #fff3e0;
+  -fx-background-color: rgba(255,167,38,0.25);
+}
+
+/* ===================================================================
+   Cards
+   =================================================================== */
+
+.card-view {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 6, 0.15, 1, 2);
+  -fx-cursor: hand;
+}
+
+.hand-view {
+  -fx-padding: 4 0;
+}
+
+.pile-view {
+  -fx-padding: 2;
+}
+
+/* ===================================================================
+   Action Panel
+   =================================================================== */
+
+.action-panel {
+  -fx-background-color: #16213e;
+  -fx-border-color: #263238;
+  -fx-border-width: 1 0 0 0;
+  -fx-padding: 14 20;
+}
+
+.action-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-padding: 10 22;
+  -fx-background-radius: 8;
+  -fx-border-radius: 8;
+  -fx-cursor: hand;
+  -fx-min-width: 110;
+}
+
+.action-btn:disabled {
+  -fx-background-color: #263238;
+  -fx-text-fill: #546e7a;
+  -fx-opacity: 0.6;
+  -fx-cursor: default;
+}
+
+.action-btn.btn-active {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.action-btn.btn-active:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.action-btn.btn-active:pressed {
+  -fx-background-color: #b8972e;
+}
+
+/* Per-action accent colors when active */
+.btn-hit.btn-active {
+  -fx-background-color: #43a047;
+  -fx-text-fill: white;
+}
+
+.btn-hit.btn-active:hover {
+  -fx-background-color: #66bb6a;
+}
+
+.btn-stand.btn-active {
+  -fx-background-color: #e53935;
+  -fx-text-fill: white;
+}
+
+.btn-stand.btn-active:hover {
+  -fx-background-color: #ef5350;
+}
+
+.btn-double-down.btn-active {
+  -fx-background-color: #fb8c00;
+  -fx-text-fill: white;
+}
+
+.btn-double-down.btn-active:hover {
+  -fx-background-color: #ffa726;
+}
+
+.btn-new-round.btn-active {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.btn-new-round.btn-active:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.btn-place-bet {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+  -fx-font-weight: bold;
+}
+
+.btn-place-bet:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.btn-place-bet:disabled {
+  -fx-background-color: #263238;
+  -fx-text-fill: #546e7a;
+  -fx-opacity: 0.6;
+}
+
+/* ===================================================================
+   Bet Controls
+   =================================================================== */
+
+.bet-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 14px;
+  -fx-padding: 0 6 0 0;
+}
+
+.bet-slider {
+  -fx-control-inner-background: #263238;
+}
+
+.bet-slider .track {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 4;
+  -fx-pref-height: 6;
+}
+
+.bet-slider .thumb {
+  -fx-background-color: #d4af37;
+  -fx-background-radius: 10;
+  -fx-pref-width: 18;
+  -fx-pref-height: 18;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.5), 4, 0.3, 0, 1);
+}
+
+.bet-slider .thumb:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.bet-slider .axis {
+  -fx-tick-label-fill: #78909c;
+}
+
+.bet-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 14px;
+}
+
+.bet-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.field-error {
+  -fx-border-color: #ef5350;
+  -fx-background-color: #3e2723;
+}
+
+/* ===================================================================
+   Scrollbar & General Overrides
+   =================================================================== */
+
+.scroll-bar {
+  -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 4;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+}
+
+.label {
+  -fx-text-fill: #eceff1;
+}
+
+.tooltip {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 13px;
+}

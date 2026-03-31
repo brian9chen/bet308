@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Random;
 import oogasalad.model.config.BlackjackRuleConfig;
 import oogasalad.model.config.GameConfig;
-import oogasalad.model.data.Card;
 import oogasalad.model.data.Deck;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
@@ -18,6 +17,7 @@ import oogasalad.model.rules.blackjack.BlackjackPayoutPolicy;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.rules.blackjack.HandTotalRules;
+import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.model.rules.dealing.RoundRobinInitialDeal;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.ConfigLoader;
@@ -180,6 +180,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
     }
 
     rules.applyAction(action, table);
+    reshuffleIfShoeExhausted();
     publish(
         new GameEvent(
             GameEvent.Type.ACTION_APPLIED,
@@ -219,6 +220,21 @@ public class GameEngine implements StatePublisher, EventPublisher {
     eventPublisher.publish(event);
   }
 
+  /**
+   * After a NEW_ROUND action the shoe may be too small for another deal. Rather than letting
+   * the next bet/deal cycle fail, reshuffle transparently when entering BETTING with a
+   * depleted shoe. The decision threshold is delegated to rules via the minimum deal size.
+   */
+  private void reshuffleIfShoeExhausted() {
+    if (table.phase() != GamePhase.BETTING) {
+      return;
+    }
+    int minCards = table.seatOrder().size() * 2 + 2;
+    if (table.shoe().size() < minCards) {
+      rules.setupTable(table, random);
+    }
+  }
+
   private void initializeTable() {
     rules.setupTable(table, random);
     notifyStateListeners();
@@ -250,17 +266,18 @@ public class GameEngine implements StatePublisher, EventPublisher {
   }
 
   /**
-   * Placeholder rules builder.
-   *
-   * <p>After {@link oogasalad.model.config.GameConfig} and {@link
-   * oogasalad.model.config.BlackjackRuleConfig} are fully defined/mapped, construct config from the
-   * loaded game config and instantiate rules through {@link
-   * oogasalad.model.rules.blackjack.BlackjackRuleFactory#create(BlackjackRuleConfig)}.
+   * Default rules builder used when no JSON config is supplied. Rank keys match
+   * {@link StandardPlayingCards} so card IDs resolve to image assets correctly.
    */
-  private BlackjackRules createBlackjackRules(GameConfig config) {
+  private static BlackjackRules createBlackjackRules(GameConfig config) {
     Objects.requireNonNull(config, "config");
     HandTotalRules handTotalRules =
-        HandTotalRules.builder().put("A", 1, 11).put("J", 10).put("Q", 10).put("K", 10).build();
+        HandTotalRules.builder()
+            .put("Ace", 1, 11)
+            .put("Jack", 10)
+            .put("Queen", 10)
+            .put("King", 10)
+            .build();
 
     BlackjackRuleConfig blackjackConfig =
         new BlackjackRuleConfig(
@@ -268,11 +285,11 @@ public class GameEngine implements StatePublisher, EventPublisher {
             DEFAULT_MIN_BET,
             DEFAULT_MAX_BET,
             handTotalRules,
-            this::createStandardDeck,
+            () -> new Deck(StandardPlayingCards.singleDeckOrdered()),
             Deck::shuffle,
             new RoundRobinInitialDeal(2),
             (dealerHand, evaluator) -> evaluator.bestTotal(dealerHand) < 17,
-            this::defaultPayoutCredit,
+            GameEngine::defaultPayoutCredit,
             DEFAULT_BUST_THRESHOLD,
             DEFAULT_NATURAL_CARD_COUNT,
             DEFAULT_DOUBLE_DOWN_HAND_SIZE,
@@ -281,33 +298,9 @@ public class GameEngine implements StatePublisher, EventPublisher {
   }
 
   /**
-   * Placeholder deck factory.
-   *
-   * <p>This temporary implementation should be replaced by the canonical deck construction path
-   * provided by the data layer (see {@link oogasalad.model.data.Deck}).
+   * Standard blackjack payout: 2.5x on natural, 2x on win, 1x push, 0 on loss/bust.
    */
-  private Deck createStandardDeck() {
-    Deck deck = new Deck();
-    String[] suits = {"Hearts", "Diamonds", "Clubs", "Spades"};
-    String[] ranks = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
-    for (String suit : suits) {
-      for (String rank : ranks) {
-        String id = suit.toLowerCase() + "_" + rank;
-        deck.addToTop(new Card(id, suit, rank, null));
-      }
-    }
-    return deck;
-  }
-
-  /**
-   * Placeholder payout policy.
-   *
-   * <p>After config schemas are finalized, payout behavior should come from loaded configuration and
-   * be wired via {@link oogasalad.model.rules.blackjack.BlackjackRuleFactory#create(BlackjackRuleConfig)}.
-   *
-   * <p>The actual payout/settlement logic should be implemented by the betting API.
-   */
-  private int defaultPayoutCredit(BlackjackPayoutPolicy.SettlementContext context) {
+  private static int defaultPayoutCredit(BlackjackPayoutPolicy.SettlementContext context) {
     int bet = context.betChips();
     if (context.playerBust()) {
       return 0;

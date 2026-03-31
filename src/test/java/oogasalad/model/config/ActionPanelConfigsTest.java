@@ -20,9 +20,9 @@ class ActionPanelConfigsTest {
   // -----------------------------------------------------------------------
 
   @Test
-  void blackjack_hasExactlyThreeButtons() {
+  void blackjack_hasExpectedButtonCount() {
     ActionPanelConfig config = ActionPanelConfigs.forBlackjack();
-    assertEquals(3, config.buttons().size());
+    assertEquals(4, config.buttons().size());
   }
 
   @Test
@@ -32,6 +32,7 @@ class ActionPanelConfigsTest {
     assertTrue(actions.contains(ActionType.HIT));
     assertTrue(actions.contains(ActionType.STAND));
     assertTrue(actions.contains(ActionType.DOUBLE_DOWN));
+    assertTrue(actions.contains(ActionType.NEW_ROUND));
   }
 
   @Test
