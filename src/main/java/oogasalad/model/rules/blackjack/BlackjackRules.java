@@ -411,7 +411,6 @@ public final class BlackjackRules implements GameRules {
       state.addBalance(seat, credit);
       state.setBet(seat, 0);
     }
-    state.clearHandsForNewRound();
     state.setPhase(GamePhase.ROUND_COMPLETE);
   }
 }
