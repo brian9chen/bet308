@@ -180,6 +180,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
     }
 
     rules.applyAction(action, table);
+    reshuffleIfShoeExhausted();
     publish(
         new GameEvent(
             GameEvent.Type.ACTION_APPLIED,
@@ -217,6 +218,21 @@ public class GameEngine implements StatePublisher, EventPublisher {
   @Override
   public void publish(GameEvent event) {
     eventPublisher.publish(event);
+  }
+
+  /**
+   * After a NEW_ROUND action the shoe may be too small for another deal. Rather than letting
+   * the next bet/deal cycle fail, reshuffle transparently when entering BETTING with a
+   * depleted shoe. The decision threshold is delegated to rules via the minimum deal size.
+   */
+  private void reshuffleIfShoeExhausted() {
+    if (table.phase() != GamePhase.BETTING) {
+      return;
+    }
+    int minCards = table.seatOrder().size() * 2 + 2;
+    if (table.shoe().size() < minCards) {
+      rules.setupTable(table, random);
+    }
   }
 
   private void initializeTable() {
