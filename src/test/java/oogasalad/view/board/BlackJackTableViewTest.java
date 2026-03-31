@@ -19,6 +19,11 @@ import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests the BlackJackTableView class.
+ * 
+ * @author Brian Chen
+ */
 class BlackJackTableViewTest {
 
   @BeforeAll

@@ -11,6 +11,12 @@ import oogasalad.view.controls.ActionPanel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+
+/**
+ * Tests the GameView class.
+ * 
+ * @author Brian Chen
+ */
 class GameViewTest {
 
   @BeforeAll
