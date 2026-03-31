@@ -3,6 +3,7 @@ package oogasalad.app;
 import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import oogasalad.model.config.ActionPanelConfigs;
@@ -24,10 +25,10 @@ public class SceneManager {
   private static final double CARD_WIDTH = 64;
   private static final int DEMO_STARTING_CHIPS = 1000;
   private static final int DEMO_BET = 50;
-  private static final String UI_BUNDLE = "i18n.English";
+  private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
-  private final ResourceBundle uiText;
+  private ResourceBundle uiText;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -36,15 +37,18 @@ public class SceneManager {
    */
   public SceneManager(Stage primaryStage) {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
-    this.uiText = ResourceBundle.getBundle(UI_BUNDLE);
+    this.uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
   }
 
   /**
    * Shows the splash scene as the app's first screen.
    */
   public void showSplash() {
+    Consumer<String> onLanguageChanged = this::setLanguageBundle;
     SplashScreen splash = new SplashScreen(uiText);
-    Scene splashScene = splash.buildScene(this::showBlackjack, SCENE_WIDTH, SCENE_HEIGHT);
+    Scene splashScene = splash.buildScene(
+        this::showBlackjack, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
+    );
     applySharedStyling(splashScene);
     primaryStage.setTitle(uiText.getString("window.title.app"));
     primaryStage.setScene(splashScene);
@@ -56,11 +60,11 @@ public class SceneManager {
    * is still in progress.
    */
   public void showBlackjack() {
-    RulesTableState table = demoBlackjackTable();
-    BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH);
+    RulesTableState table = demoBlackjackTable(uiText);
+    BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH, uiText);
     tableView.refreshBlackjack(table, true);
 
-    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
     panel.updateAvailableActions(List.of());
 
     GameView root = new GameView(tableView, panel);
@@ -71,6 +75,11 @@ public class SceneManager {
     primaryStage.setScene(gameScene);
   }
 
+  private void setLanguageBundle(String bundleName) {
+    uiText = ResourceBundle.getBundle(bundleName);
+    primaryStage.setTitle(uiText.getString("window.title.app"));
+  }
+
   private void applySharedStyling(Scene scene) {
     var css = getClass().getResource("/css/game.css");
     if (css != null) {
@@ -78,8 +87,8 @@ public class SceneManager {
     }
   }
 
-  private static RulesTableState demoBlackjackTable() {
-    String playerName = ResourceBundle.getBundle(UI_BUNDLE).getString("player.you");
+  private static RulesTableState demoBlackjackTable(ResourceBundle bundle) {
+    String playerName = bundle.getString("player.you");
     RulesTableState table = new RulesTableState(List.of(playerName), DEMO_STARTING_CHIPS);
     table.setBet(playerName, DEMO_BET);
     var deck = StandardPlayingCards.singleDeckOrdered();
