@@ -5,8 +5,11 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
 import oogasalad.model.engine.GameState;
 import oogasalad.model.rules.ActionType;
+import oogasalad.model.rules.GameAction;
 import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.controls.ActionPanelView;
 import org.junit.jupiter.api.BeforeEach;
@@ -151,5 +154,52 @@ class ActionHandlerTest {
         "availableActions", List.of()
     ));
     verify(mockPanel).updateAvailableActions(List.of());
+  }
+
+  @Test
+  void typedConstructor_actionCallbackDispatchesGameActionToController() {
+    GameController mockController = mock(GameController.class);
+    @SuppressWarnings("unchecked")
+    Consumer<ActionType>[] captured = new Consumer[1];
+    doAnswer(invocation -> {
+      captured[0] = invocation.getArgument(0);
+      return null;
+    }).when(mockPanel).setOnActionSelected(any());
+    new ActionHandler(mockPanel, mockController, "You");
+
+    captured[0].accept(ActionType.HIT);
+
+    verify(mockController).handleAction(GameAction.of(ActionType.HIT, "You"));
+  }
+
+  @Test
+  void typedConstructor_betCallbackDispatchesBetActionToController() {
+    GameController mockController = mock(GameController.class);
+    @SuppressWarnings("unchecked")
+    Consumer<Integer>[] captured = new Consumer[1];
+    doAnswer(invocation -> {
+      captured[0] = invocation.getArgument(0);
+      return null;
+    }).when(mockPanel).setOnBetPlaced(any());
+    new ActionHandler(mockPanel, mockController, "You");
+
+    captured[0].accept(25);
+
+    verify(mockController).handleAction(
+        new GameAction(ActionType.PLACE_BET, "You", Optional.of(25), Optional.empty())
+    );
+  }
+
+  @Test
+  void legacyConstructor_withUnsupportedControllerType_doesNotThrow() {
+    @SuppressWarnings("unchecked")
+    Consumer<ActionType>[] captured = new Consumer[1];
+    doAnswer(invocation -> {
+      captured[0] = invocation.getArgument(0);
+      return null;
+    }).when(mockPanel).setOnActionSelected(any());
+    new ActionHandler(mockPanel, "not-a-controller");
+
+    assertDoesNotThrow(() -> captured[0].accept(ActionType.STAND));
   }
 }

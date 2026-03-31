@@ -3,6 +3,8 @@ package oogasalad.view.controls;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -35,8 +37,12 @@ import oogasalad.model.rules.ActionType;
  * appropriate {@link ActionPanelConfig}, registers its own listeners via the
  * setter methods, and drives the panel by calling
  * {@link #updateAvailableActions(List)} on each game state change.
+ *
+ * @author Allen Yao
  */
 public class ActionPanel extends VBox implements ActionPanelView {
+
+  private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   // -----------------------------------------------------------------------
   // UI Controls
@@ -59,6 +65,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private final int minBet;
   private final int maxBet;
   private final int defaultBet;
+  private final ResourceBundle uiText;
 
   // -----------------------------------------------------------------------
   // Callbacks (set by ActionHandler)
@@ -91,13 +98,25 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * @param config the game-specific panel configuration; must not be {@code null}
    */
   public ActionPanel(ActionPanelConfig config) {
+    this(config, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE));
+  }
+
+  /**
+   * Constructs the ActionPanel from the supplied configuration and text bundle.
+   *
+   * @param config the game-specific panel configuration; must not be {@code null}
+   * @param uiText resource bundle for visible panel text
+   */
+  public ActionPanel(ActionPanelConfig config, ResourceBundle uiText) {
     super(12); // vertical spacing between rows
+    Objects.requireNonNull(config, "config");
+    this.uiText = Objects.requireNonNull(uiText, "uiText");
     setPadding(new Insets(16));
     setAlignment(Pos.CENTER);
     getStyleClass().add("action-panel");
 
-    this.minBet     = config.minBet();
-    this.maxBet     = config.maxBet();
+    this.minBet = config.minBet();
+    this.maxBet = config.maxBet();
     this.defaultBet = config.defaultBet();
 
     // --- Build gameplay buttons dynamically from config ---
@@ -123,7 +142,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     betField.setPrefWidth(70);
     betField.getStyleClass().add("bet-field");
 
-    placeBetButton = new Button("Place Bet");
+    placeBetButton = new Button(this.uiText.getString("action.placeBet"));
     placeBetButton.getStyleClass().addAll("action-btn", "btn-place-bet");
 
     // Keep slider and text field in sync
@@ -148,7 +167,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
     placeBetButton.setOnAction(e -> fireBet());
 
-    Label betLabel = new Label("Your Bet:");
+    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
     betLabel.getStyleClass().add("bet-label");
 
     betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);

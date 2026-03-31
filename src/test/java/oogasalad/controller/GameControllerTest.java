@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import oogasalad.model.engine.EventListener;
 import oogasalad.model.engine.EventPublisher;
 import oogasalad.model.engine.GameEvent;
@@ -58,6 +59,36 @@ class GameControllerTest {
 
     assertSame(state, controller.latestState());
     assertSame(event, controller.latestEvent());
+  }
+
+  @Test
+  void updateState_notifiesRegisteredStateObservers() {
+    StubStatePublisher statePublisher = new StubStatePublisher();
+    StubEventPublisher eventPublisher = new StubEventPublisher();
+    GameController controller = new GameController(statePublisher, eventPublisher);
+    GameTable state = new RulesTableState(List.of("P1"), 500);
+    AtomicInteger calls = new AtomicInteger();
+
+    controller.addStateObserver(ignored -> calls.incrementAndGet());
+    controller.updateState(state);
+
+    assertEquals(1, calls.get());
+  }
+
+  @Test
+  void removeEventObserver_stopsEventNotifications() {
+    StubStatePublisher statePublisher = new StubStatePublisher();
+    StubEventPublisher eventPublisher = new StubEventPublisher();
+    GameController controller = new GameController(statePublisher, eventPublisher);
+    GameEvent event = GameEvent.of(GameEvent.Type.AWAITING_NEXT_ACTION, "waiting");
+    AtomicInteger calls = new AtomicInteger();
+    var observer = (java.util.function.Consumer<GameEvent>) ignored -> calls.incrementAndGet();
+
+    controller.addEventObserver(observer);
+    controller.removeEventObserver(observer);
+    controller.onEvent(event);
+
+    assertEquals(0, calls.get());
   }
 
   private static final class StubStatePublisher implements StatePublisher {
