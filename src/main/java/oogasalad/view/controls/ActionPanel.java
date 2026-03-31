@@ -14,39 +14,26 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import oogasalad.controller.ActionHandler;
 import oogasalad.model.config.ActionButtonConfig;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.rules.ActionType;
 
 /**
- * @author andrewli
  * Pure JavaFX view component representing the player's action panel.
  *
  * <p>Renders gameplay action buttons and optional bet input controls. The
- * set of buttons is <strong>fully driven by {@link ActionPanelConfig}</strong>
- * supplied at construction time — this class contains no hardcoded knowledge
- * of any specific game (blackjack, poker, uno, etc.).
+ * set of buttons is fully driven by {@link ActionPanelConfig} supplied at
+ * construction time.
  *
- * <p>This class owns <strong>no game logic</strong>. It knows nothing about
- * why an action is legal or illegal — it only reflects what it is told.
- * User interactions are forwarded to the controller via callbacks registered
+ * <p>User interactions are forwarded to the controller via callbacks registered
  * through {@link #setOnActionSelected(Consumer)} and {@link #setOnBetPlaced(Consumer)}.
  *
- * <p>Intended wiring: {@link ActionHandler} constructs this panel with the
- * appropriate {@link ActionPanelConfig}, registers its own listeners via the
- * setter methods, and drives the panel by calling
- * {@link #updateAvailableActions(List)} on each game state change.
- *
- * @author Allen Yao
+ * @author andrewli, Allen Yao, Michael Setji
  */
 public class ActionPanel extends VBox implements ActionPanelView {
 
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
-  // -----------------------------------------------------------------------
-  // UI Controls
-  // -----------------------------------------------------------------------
 
   /**
    * Maps each ActionType to its corresponding Button, built dynamically
@@ -67,9 +54,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private final int defaultBet;
   private final ResourceBundle uiText;
 
-  // -----------------------------------------------------------------------
-  // Callbacks (set by ActionHandler)
-  // -----------------------------------------------------------------------
 
   /**
    * Called when the user clicks a gameplay action button.
@@ -83,9 +67,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private Consumer<Integer> onBetPlaced;
 
-  // -----------------------------------------------------------------------
-  // Constructor
-  // -----------------------------------------------------------------------
 
   /**
    * Constructs the ActionPanel from the supplied configuration.
@@ -190,27 +171,14 @@ public class ActionPanel extends VBox implements ActionPanelView {
     });
   }
 
-  // -----------------------------------------------------------------------
-  // Public API (called by ActionHandler) — UNCHANGED signatures
-  // -----------------------------------------------------------------------
 
   /**
    * Updates which gameplay buttons are enabled based on the engine-approved
    * list of currently legal actions.
    *
-   * <p>Only actions present in {@code availableActions} will be enabled;
-   * all others are disabled.
-   *
-   * <p><strong>What changed:</strong> Previously iterated three hardcoded
-   * button references. Now iterates {@link #buttonMap}, which contains
-   * whatever buttons this game's config defined — no further changes needed
-   * when adding a new game.
-   *
-   * @param availableActions the actions the engine currently permits;
-   *                         must not be {@code null}
+   * @param availableActions the actions the engine currently permits
    */
   public void updateAvailableActions(List<ActionType> availableActions) {
-    // CHANGED: iterates buttonMap instead of three hardcoded references
     buttonMap.forEach((actionType, button) -> {
       boolean allowed = availableActions.contains(actionType);
       button.setDisable(!allowed);
@@ -235,9 +203,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   /**
    * Resets the panel to its initial between-rounds state:
    * all gameplay buttons disabled, bet controls visible.
-   *
-   * <p><strong>What changed:</strong> {@link #disableAllGameplayButtons()}
-   * now iterates {@link #buttonMap} rather than three named fields.
    */
   public void resetForNewRound() {
     disableAllGameplayButtons();
@@ -246,9 +211,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     betField.setText(String.valueOf(defaultBet));
   }
 
-  // -----------------------------------------------------------------------
-  // Callback registration — UNCHANGED
-  // -----------------------------------------------------------------------
 
   /**
    * Registers the callback invoked when the user selects a gameplay action.
@@ -270,9 +232,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.onBetPlaced = handler;
   }
 
-  // -----------------------------------------------------------------------
-  // Private helpers
-  // -----------------------------------------------------------------------
 
   /**
    * Creates a consistently styled, initially disabled action button.
@@ -290,10 +249,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   }
 
   /**
-   * Disables all buttons in {@link #buttonMap} and strips their active style.
-   *
-   * <p><strong>What changed:</strong> Previously referenced three named fields.
-   * Now iterates the map, covering whatever buttons the config defined.
+   * Disables all buttons and strips their active style.
    */
   private void disableAllGameplayButtons() {
     buttonMap.values().forEach(button -> {
@@ -332,9 +288,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   /**
    * Reads and validates the current bet amount, then fires the bet callback.
    * Shows an inline error state on the bet field if the value is out of range.
-   *
-   * <p><strong>What changed:</strong> Validation bounds now use {@link #minBet}
-   * and {@link #maxBet} stored from config instead of hardcoded constants.
    */
   private void fireBet() {
     try {
