@@ -28,7 +28,7 @@ import oogasalad.model.rules.ActionType;
  * <p>User interactions are forwarded to the controller via callbacks registered
  * through {@link #setOnActionSelected(Consumer)} and {@link #setOnBetPlaced(Consumer)}.
  *
- * @author andrewli, Allen Yao, Michael Setji
+ * @author Andrew Li, Allen Yao, Michael Setji
  */
 public class ActionPanel extends VBox implements ActionPanelView {
 
