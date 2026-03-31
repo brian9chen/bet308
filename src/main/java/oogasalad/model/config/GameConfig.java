@@ -27,4 +27,19 @@ public record GameConfig(String gameType, String gameId, Blackjack blackjack) {
   public record PayoutRatios(Ratio win, Ratio blackjack) {}
 
   public record Ratio(int numerator, int denominator) {}
+
+  /**
+   * Converts a payout ratio to a multiplier (e.g. 3/2 → 1.5). Used by blackjack settlement.
+   *
+   * @param r ratio from JSON, or null for default 1.0
+   */
+  public static double ratioToDouble(Ratio r) {
+    if (r == null) {
+      return 1.0;
+    }
+    if (r.denominator() == 0) {
+      throw new IllegalArgumentException("payout ratio denominator cannot be 0");
+    }
+    return ((double) r.numerator()) / r.denominator();
+  }
 }
