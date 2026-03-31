@@ -53,13 +53,13 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * from the config. Replaces the former hardcoded hitButton / standButton /
    * doubleDownButton fields.
    */
-  private final Map<ActionType, Button> buttonMap;
+  private Map<ActionType, Button> buttonMap;
 
   /** Container shown only during the WAITING/bet-placement phase. */
-  private final HBox betContainer;
-  private final Slider betSlider;
-  private final TextField betField;
-  private final Button placeBetButton;
+  private HBox betContainer;
+  private Slider betSlider;
+  private TextField betField;
+  private Button placeBetButton;
 
   /** Retained from config for validation in {@link #fireBet()}. */
   private final int minBet;
@@ -119,7 +119,20 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.maxBet = config.maxBet();
     this.defaultBet = config.defaultBet();
 
-    // --- Build gameplay buttons dynamically from config ---
+    HBox gameplayButtons = buildGameplayButtons(config);
+    buildBetControls();
+    synchronizeBetInputControls();
+
+    getChildren().addAll(gameplayButtons, betContainer);
+
+    disableAllGameplayButtons();
+
+    if (!config.showBetControls()) {
+      showBetControls(false);
+    }
+  }
+
+  private HBox buildGameplayButtons(ActionPanelConfig config) {
     buttonMap = new HashMap<>();
     HBox gameplayButtons = new HBox(10);
     gameplayButtons.setAlignment(Pos.CENTER);
@@ -130,8 +143,10 @@ public class ActionPanel extends VBox implements ActionPanelView {
       buttonMap.put(btnConfig.action(), button);
       gameplayButtons.getChildren().add(button);
     }
+    return gameplayButtons;
+  }
 
-    // --- Bet controls (shown/hidden based on config and game state) ---
+  private void buildBetControls() {
     betSlider = new Slider(minBet, maxBet, defaultBet);
     betSlider.setMajorTickUnit(100);
     betSlider.setSnapToTicks(false);
@@ -144,8 +159,18 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
     placeBetButton = new Button(this.uiText.getString("action.placeBet"));
     placeBetButton.getStyleClass().addAll("action-btn", "btn-place-bet");
+    placeBetButton.setOnAction(e -> fireBet());
 
-    // Keep slider and text field in sync
+    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
+    betLabel.getStyleClass().add("bet-label");
+
+    betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
+    betContainer.setAlignment(Pos.CENTER);
+    betContainer.setVisible(false);
+    betContainer.setManaged(false);
+  }
+
+  private void synchronizeBetInputControls() {
     betSlider.valueProperty().addListener((obs, oldVal, newVal) ->
         betField.setText(String.valueOf(newVal.intValue()))
     );
@@ -158,34 +183,11 @@ public class ActionPanel extends VBox implements ActionPanelView {
             betSlider.setValue(value);
           }
         } catch (NumberFormatException ignored) {
-          // Leave slider unchanged for empty/partial input
         }
       } else {
-        betField.setText(oldVal); // reject non-numeric input
+        betField.setText(oldVal);
       }
     });
-
-    placeBetButton.setOnAction(e -> fireBet());
-
-    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
-    betLabel.getStyleClass().add("bet-label");
-
-    betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
-    betContainer.setAlignment(Pos.CENTER);
-    betContainer.setVisible(false);
-    betContainer.setManaged(false); // collapse layout space when hidden
-
-    getChildren().addAll(gameplayButtons, betContainer);
-
-    // UNCHANGED: all buttons start disabled until the engine reports legal actions
-    disableAllGameplayButtons();
-
-    // If the game has no betting (e.g. Uno), the container stays permanently hidden.
-    if (!config.showBetControls()) {
-      showBetControls(false);
-    }
-    // If betting is supported, controls stay hidden until WAITING state triggers
-    // showBetControls(true) via ActionHandler — same as before.
   }
 
   // -----------------------------------------------------------------------
