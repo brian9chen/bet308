@@ -1,4 +1,4 @@
-package oogasalad.view;
+package oogasalad.view.controls;
 
 import java.util.HashMap;
 import java.util.List;

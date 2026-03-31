@@ -1,8 +1,8 @@
-package oogasalad.view;
+package oogasalad.view.board;
 
 import org.junit.jupiter.api.Test;
 
-class TableViewTest {
+class ScoreboardViewTest {
 
   @Test
   void placeholder() {

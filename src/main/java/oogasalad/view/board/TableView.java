@@ -1,4 +1,4 @@
-package oogasalad.view;
+package oogasalad.view.board;
 
 /**
  * Arranges all piles/hands on the table.
