@@ -18,7 +18,7 @@ import oogasalad.model.table.RulesTableState;
  * per seated player with a short status line (id, bet, chips) and a HandView.
  *
  * <p>This is intentionally blackjack-shaped: the dealer hole card is visual-only and assumed to be the
- * second dealt card (index 1) while it stays hidden. Poker or other genres would reuse HandView and
+ * second dealt card (hole index) while it stays hidden. Poker or other genres would reuse HandView and
  * PileView inside a different layout (community cards, side pots, multiple betting streets)—either
  * by extending this class or by a separate table presenter that composes the same leaf views.
  *
@@ -27,7 +27,30 @@ import oogasalad.model.table.RulesTableState;
  *
  * @author Brian Chen
  */
-public class TableView extends VBox {
+public class BlackJackTableView extends VBox {
+
+  private static final double ROOT_VERTICAL_SPACING = 16;
+  private static final double ROOT_PADDING = 20;
+  private static final double DEALER_COLUMN_SPACING = 8;
+  private static final double PLAYER_AREA_VERTICAL_SPACING = 12;
+  private static final double PLAYER_ROW_HORIZONTAL_SPACING = 16;
+  private static final double DEFAULT_CARD_FIT_WIDTH = 72;
+  private static final int DEALER_HOLE_CARD_INDEX = 1;
+  private static final int MIN_DEALER_CARDS_TO_HIDE_HOLE = 2;
+
+  /** Child index of the player-area VBox: dealer column, spacer, then player rows. */
+  public static final int ROOT_CHILD_INDEX_PLAYER_AREA = 2;
+
+  private static final String STYLE_CLASS_BLACKJACK_TABLE = "blackjack-table-view";
+  private static final String STYLE_CLASS_TABLE_ALIAS = "table-view";
+  private static final String STYLE_CLASS_DEALER_TITLE = "dealer-title";
+  private static final String STYLE_CLASS_PLAYER_AREA = "player-area";
+  private static final String STYLE_CLASS_PLAYER_INFO = "player-table-info";
+  private static final String STYLE_CLASS_PLAYER_ROW = "player-table-row";
+  private static final String LABEL_DEALER = "Dealer";
+  private static final String INFO_SEPARATOR = "  ·  ";
+  private static final String INFO_BET_PREFIX = "Bet: ";
+  private static final String INFO_CHIPS_PREFIX = "Chips: ";
 
   private final double cardFitWidth;
   private final HandView dealerHandView;
@@ -41,30 +64,30 @@ public class TableView extends VBox {
    * @param table        source for seat ids; must not be null
    * @param cardFitWidth width for every HandView on the table
    */
-  public TableView(RulesTableState table, double cardFitWidth) {
-    super(16);
+  public BlackJackTableView(RulesTableState table, double cardFitWidth) {
+    super(ROOT_VERTICAL_SPACING);
     Objects.requireNonNull(table, "table");
     this.cardFitWidth = cardFitWidth;
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
 
-    setPadding(new Insets(20));
+    setPadding(new Insets(ROOT_PADDING));
     setAlignment(Pos.TOP_CENTER);
-    getStyleClass().add("table-view");
+    getStyleClass().addAll(STYLE_CLASS_BLACKJACK_TABLE, STYLE_CLASS_TABLE_ALIAS);
 
-    VBox dealerColumn = new VBox(8);
+    VBox dealerColumn = new VBox(DEALER_COLUMN_SPACING);
     dealerColumn.setAlignment(Pos.TOP_CENTER);
-    Label dealerTitle = new Label("Dealer");
-    dealerTitle.getStyleClass().add("dealer-title");
+    Label dealerTitle = new Label(LABEL_DEALER);
+    dealerTitle.getStyleClass().add(STYLE_CLASS_DEALER_TITLE);
     dealerHandView = new HandView(cardFitWidth);
     dealerColumn.getChildren().addAll(dealerTitle, dealerHandView);
 
     Region spacer = new Region();
     VBox.setVgrow(spacer, Priority.ALWAYS);
 
-    VBox playerArea = new VBox(12);
+    VBox playerArea = new VBox(PLAYER_AREA_VERTICAL_SPACING);
     playerArea.setAlignment(Pos.BOTTOM_CENTER);
-    playerArea.getStyleClass().add("player-area");
+    playerArea.getStyleClass().add(STYLE_CLASS_PLAYER_AREA);
     for (String playerId : table.seatOrder()) {
       playerArea.getChildren().add(buildPlayerRow(playerId, table));
     }
@@ -73,18 +96,18 @@ public class TableView extends VBox {
   }
 
   /**
-   * Same as TableView(table, 72).
+   * Same as BlackJackTableView(table, default card width).
    */
-  public TableView(RulesTableState table) {
-    this(table, 72);
+  public BlackJackTableView(RulesTableState table) {
+    this(table, DEFAULT_CARD_FIT_WIDTH);
   }
 
   /**
    * Copies hand and chip snapshots from the table into the child HandViews and labels.
    *
    * @param table               current table state; must not be null
-   * @param hideDealerHoleCard  when true and the dealer has at least two cards, only the second
-   *                            card (hole) renders face down; all other dealer cards are face up
+   * @param hideDealerHoleCard  when true and the dealer has at least two cards, only the hole card
+   *                            renders face down; all other dealer cards are face up
    */
   public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
     Objects.requireNonNull(table, "table");
@@ -105,28 +128,31 @@ public class TableView extends VBox {
     dealerHandView.setCards(dealerHand.asUnmodifiableList());
     int n = dealerHand.size();
     for (int i = 0; i < n; i++) {
-      boolean faceUp = !(hideHole && n >= 2 && i == 1);
+      boolean faceUp =
+          !(hideHole && n >= MIN_DEALER_CARDS_TO_HIDE_HOLE && i == DEALER_HOLE_CARD_INDEX);
       dealerHandView.setCardFaceUp(i, faceUp);
     }
   }
 
   private HBox buildPlayerRow(String playerId, RulesTableState table) {
     Label info = new Label(formatPlayerInfo(playerId, table));
-    info.getStyleClass().add("player-table-info");
+    info.getStyleClass().add(STYLE_CLASS_PLAYER_INFO);
     playerInfoLabels.put(playerId, info);
     HandView hand = new HandView(cardFitWidth);
     playerHandViews.put(playerId, hand);
-    HBox row = new HBox(16, info, hand);
+    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand);
     row.setAlignment(Pos.CENTER_LEFT);
-    row.getStyleClass().add("player-table-row");
+    row.getStyleClass().add(STYLE_CLASS_PLAYER_ROW);
     return row;
   }
 
   private static String formatPlayerInfo(String playerId, RulesTableState table) {
     return playerId
-        + "  ·  Bet: "
+        + INFO_SEPARATOR
+        + INFO_BET_PREFIX
         + table.bet(playerId)
-        + "  ·  Chips: "
+        + INFO_SEPARATOR
+        + INFO_CHIPS_PREFIX
         + table.balance(playerId);
   }
 

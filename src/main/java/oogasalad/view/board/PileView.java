@@ -28,6 +28,13 @@ public class PileView extends StackPane {
     SPREAD
   }
 
+  private static final double DEFAULT_STACK_OFFSET_X = 2;
+  private static final double DEFAULT_STACK_OFFSET_Y = 2;
+  private static final double SPREAD_MIN_VISIBLE_STRIP_PIXELS = 4;
+  private static final double DEFAULT_MAX_OVERLAP_PIXELS = 48;
+  private static final double DEFAULT_OVERLAP_WIDTH_RATIO = 0.65;
+  private static final double DEFAULT_CARD_FIT_WIDTH = 72;
+
   private final double cardFitWidth;
   private final double stackOffsetX;
   private final double stackOffsetY;
@@ -49,11 +56,15 @@ public class PileView extends StackPane {
   }
 
   public PileView(double cardFitWidth) {
-    this(cardFitWidth, 2, 2, Math.min(48, cardFitWidth * 0.65));
+    this(
+        cardFitWidth,
+        DEFAULT_STACK_OFFSET_X,
+        DEFAULT_STACK_OFFSET_Y,
+        Math.min(DEFAULT_MAX_OVERLAP_PIXELS, cardFitWidth * DEFAULT_OVERLAP_WIDTH_RATIO));
   }
 
   public PileView() {
-    this(72);
+    this(DEFAULT_CARD_FIT_WIDTH);
   }
 
   public DisplayStyle getDisplayStyle() {
@@ -115,7 +126,7 @@ public class PileView extends StackPane {
   }
 
   private HBox buildSpreadRow(List<Pile.Entry> entries) {
-    double maxOverlap = Math.max(0, cardFitWidth - 4);
+    double maxOverlap = Math.max(0, cardFitWidth - SPREAD_MIN_VISIBLE_STRIP_PIXELS);
     double spacing = -Math.min(spreadOverlapPixels, maxOverlap);
     HBox row = new HBox(spacing);
     row.setAlignment(Pos.BOTTOM_CENTER);

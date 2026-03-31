@@ -14,6 +14,11 @@ import oogasalad.view.card.CardView;
  */
 public class HandView extends HBox {
 
+  private static final double SPREAD_MIN_VISIBLE_STRIP_PIXELS = 4;
+  private static final double DEFAULT_MAX_OVERLAP_PIXELS = 48;
+  private static final double DEFAULT_OVERLAP_WIDTH_RATIO = 0.65;
+  private static final double DEFAULT_CARD_FIT_WIDTH = 72;
+
   private final double cardFitWidth;
   private final double overlapPixels;
 
@@ -27,7 +32,7 @@ public class HandView extends HBox {
     this.overlapPixels = overlapPixels;
     setAlignment(Pos.BOTTOM_CENTER);
     getStyleClass().add("hand-view");
-    double maxOverlap = Math.max(0, cardFitWidth - 4);
+    double maxOverlap = Math.max(0, cardFitWidth - SPREAD_MIN_VISIBLE_STRIP_PIXELS);
     setSpacing(-Math.min(overlapPixels, maxOverlap));
   }
 
@@ -37,12 +42,14 @@ public class HandView extends HBox {
    * @param cardFitWidth width passed to each CardView
    */
   public HandView(double cardFitWidth) {
-    this(cardFitWidth, Math.min(48, cardFitWidth * 0.65));
+    this(
+        cardFitWidth,
+        Math.min(DEFAULT_MAX_OVERLAP_PIXELS, cardFitWidth * DEFAULT_OVERLAP_WIDTH_RATIO));
   }
 
-  /** Default card width 72 pixels. */
+  /** Default card width. */
   public HandView() {
-    this(72);
+    this(DEFAULT_CARD_FIT_WIDTH);
   }
 
   /**
