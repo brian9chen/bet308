@@ -2,6 +2,8 @@ package oogasalad.model.rules.blackjack;
 
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
+import java.util.HashSet;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
@@ -29,6 +31,7 @@ public final class BlackjackRules implements GameRules {
   private final BlackjackPayoutPolicy payoutPolicy;
   private final int doubleDownHandSize;
   private final int doubleDownStakeMultiplier;
+  private final Set<String> initialBetPlayers = new HashSet<>();
 
   /**
    * @param gameId stable id
@@ -83,6 +86,7 @@ public final class BlackjackRules implements GameRules {
     state.replaceShoe(deck);
     state.clearHandsForNewRound();
     state.setPhase(GamePhase.BETTING);
+    initialBetPlayers.clear();
   }
 
   @Override
@@ -232,6 +236,25 @@ public final class BlackjackRules implements GameRules {
     }
     state.addBalance(pid, -amount);
     state.setBet(pid, amount);
+    initialBetPlayers.add(pid);
+    if (initialBetPlayers.containsAll(state.seatOrder())) {
+      kickOffGame(state);
+    }
+  }
+
+  /**
+   * Kicks off round play by applying the initial deal transition.
+   *
+   * @param state mutable table state
+   */
+  public void kickOffGame(GameTable state) {
+    Objects.requireNonNull(state, "state");
+    ValidationResult validation = validateDeal(state, state.activePlayerId());
+    if (!validation.valid()) {
+      throw new IllegalStateException(validation.message().orElse("DEAL is invalid"));
+    }
+    applyDeal(state);
+    initialBetPlayers.clear();
   }
 
   private void applyDeal(GameTable state) {
@@ -294,6 +317,7 @@ public final class BlackjackRules implements GameRules {
   private void applyNewRound(GameTable state) {
     state.clearHandsForNewRound();
     state.setPhase(GamePhase.BETTING);
+    initialBetPlayers.clear();
   }
 
   private void advanceAfterPlayer(GameTable state) {
