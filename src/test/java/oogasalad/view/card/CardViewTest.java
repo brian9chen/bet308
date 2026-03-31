@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import oogasalad.model.rules.cards.StandardPlayingCards;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests the CardView class.
+ * 
+ * @author Brian Chen
+ */
 class CardViewTest {
 
   @Test
