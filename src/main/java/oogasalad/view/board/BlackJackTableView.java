@@ -1,0 +1,170 @@
+package oogasalad.view.board;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import oogasalad.model.data.Hand;
+import oogasalad.model.table.RulesTableState;
+
+/**
+ * Blackjack table layout: dealer band at the top (single HandView), vertical spacer, then one row
+ * per seated player with a short status line (id, bet, chips) and a HandView.
+ *
+ * <p>This is intentionally blackjack-shaped: the dealer hole card is visual-only and assumed to be the
+ * second dealt card (hole index) while it stays hidden. Poker or other genres would reuse HandView and
+ * PileView inside a different layout (community cards, side pots, multiple betting streets)—either
+ * by extending this class or by a separate table presenter that composes the same leaf views.
+ *
+ * <p>Views stay read-only relative to the model: pass the current RulesTableState into
+ * refreshBlackjack after the engine mutates hands or balances.
+ *
+ * @author Brian Chen
+ */
+public class BlackJackTableView extends VBox {
+
+  private static final double ROOT_VERTICAL_SPACING = 16;
+  private static final double ROOT_PADDING = 20;
+  private static final double DEALER_COLUMN_SPACING = 8;
+  private static final double PLAYER_AREA_VERTICAL_SPACING = 12;
+  private static final double PLAYER_ROW_HORIZONTAL_SPACING = 16;
+  private static final double DEFAULT_CARD_FIT_WIDTH = 72;
+  private static final int DEALER_HOLE_CARD_INDEX = 1;
+  private static final int MIN_DEALER_CARDS_TO_HIDE_HOLE = 2;
+
+  /** Child index of the player-area VBox: dealer column, spacer, then player rows. */
+  public static final int ROOT_CHILD_INDEX_PLAYER_AREA = 2;
+
+  private static final String STYLE_CLASS_BLACKJACK_TABLE = "blackjack-table-view";
+  private static final String STYLE_CLASS_TABLE_ALIAS = "table-view";
+  private static final String STYLE_CLASS_DEALER_TITLE = "dealer-title";
+  private static final String STYLE_CLASS_PLAYER_AREA = "player-area";
+  private static final String STYLE_CLASS_PLAYER_INFO = "player-table-info";
+  private static final String STYLE_CLASS_PLAYER_ROW = "player-table-row";
+  private static final String LABEL_DEALER = "Dealer";
+  private static final String INFO_SEPARATOR = "  ·  ";
+  private static final String INFO_BET_PREFIX = "Bet: ";
+  private static final String INFO_CHIPS_PREFIX = "Chips: ";
+
+  private final double cardFitWidth;
+  private final HandView dealerHandView;
+  private final Map<String, HandView> playerHandViews;
+  private final Map<String, Label> playerInfoLabels;
+
+  /**
+   * Builds the scene structure from the table's current seat list. Seat order is fixed for the
+   * lifetime of this node; it should match the table you keep refreshing.
+   *
+   * @param table        source for seat ids; must not be null
+   * @param cardFitWidth width for every HandView on the table
+   */
+  public BlackJackTableView(RulesTableState table, double cardFitWidth) {
+    super(ROOT_VERTICAL_SPACING);
+    Objects.requireNonNull(table, "table");
+    this.cardFitWidth = cardFitWidth;
+    this.playerHandViews = new LinkedHashMap<>();
+    this.playerInfoLabels = new LinkedHashMap<>();
+
+    setPadding(new Insets(ROOT_PADDING));
+    setAlignment(Pos.TOP_CENTER);
+    getStyleClass().addAll(STYLE_CLASS_BLACKJACK_TABLE, STYLE_CLASS_TABLE_ALIAS);
+
+    VBox dealerColumn = new VBox(DEALER_COLUMN_SPACING);
+    dealerColumn.setAlignment(Pos.TOP_CENTER);
+    Label dealerTitle = new Label(LABEL_DEALER);
+    dealerTitle.getStyleClass().add(STYLE_CLASS_DEALER_TITLE);
+    dealerHandView = new HandView(cardFitWidth);
+    dealerColumn.getChildren().addAll(dealerTitle, dealerHandView);
+
+    Region spacer = new Region();
+    VBox.setVgrow(spacer, Priority.ALWAYS);
+
+    VBox playerArea = new VBox(PLAYER_AREA_VERTICAL_SPACING);
+    playerArea.setAlignment(Pos.BOTTOM_CENTER);
+    playerArea.getStyleClass().add(STYLE_CLASS_PLAYER_AREA);
+    for (String playerId : table.seatOrder()) {
+      playerArea.getChildren().add(buildPlayerRow(playerId, table));
+    }
+
+    getChildren().addAll(dealerColumn, spacer, playerArea);
+  }
+
+  /**
+   * Same as BlackJackTableView(table, default card width).
+   */
+  public BlackJackTableView(RulesTableState table) {
+    this(table, DEFAULT_CARD_FIT_WIDTH);
+  }
+
+  /**
+   * Copies hand and chip snapshots from the table into the child HandViews and labels.
+   *
+   * @param table               current table state; must not be null
+   * @param hideDealerHoleCard  when true and the dealer has at least two cards, only the hole card
+   *                            renders face down; all other dealer cards are face up
+   */
+  public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
+    Objects.requireNonNull(table, "table");
+    syncDealerHand(table.dealerHand(), hideDealerHoleCard);
+    for (String playerId : table.seatOrder()) {
+      HandView hv = playerHandViews.get(playerId);
+      if (hv != null) {
+        hv.setCards(table.playerHand(playerId).asUnmodifiableList());
+      }
+      Label info = playerInfoLabels.get(playerId);
+      if (info != null) {
+        info.setText(formatPlayerInfo(playerId, table));
+      }
+    }
+  }
+
+  private void syncDealerHand(Hand dealerHand, boolean hideHole) {
+    dealerHandView.setCards(dealerHand.asUnmodifiableList());
+    int n = dealerHand.size();
+    for (int i = 0; i < n; i++) {
+      boolean faceUp =
+          !(hideHole && n >= MIN_DEALER_CARDS_TO_HIDE_HOLE && i == DEALER_HOLE_CARD_INDEX);
+      dealerHandView.setCardFaceUp(i, faceUp);
+    }
+  }
+
+  private HBox buildPlayerRow(String playerId, RulesTableState table) {
+    Label info = new Label(formatPlayerInfo(playerId, table));
+    info.getStyleClass().add(STYLE_CLASS_PLAYER_INFO);
+    playerInfoLabels.put(playerId, info);
+    HandView hand = new HandView(cardFitWidth);
+    playerHandViews.put(playerId, hand);
+    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand);
+    row.setAlignment(Pos.CENTER_LEFT);
+    row.getStyleClass().add(STYLE_CLASS_PLAYER_ROW);
+    return row;
+  }
+
+  private static String formatPlayerInfo(String playerId, RulesTableState table) {
+    return playerId
+        + INFO_SEPARATOR
+        + INFO_BET_PREFIX
+        + table.bet(playerId)
+        + INFO_SEPARATOR
+        + INFO_CHIPS_PREFIX
+        + table.balance(playerId);
+  }
+
+  public HandView getDealerHandView() {
+    return dealerHandView;
+  }
+
+  public HandView getPlayerHandView(String playerId) {
+    return playerHandViews.get(playerId);
+  }
+
+  public double getCardFitWidth() {
+    return cardFitWidth;
+  }
+}

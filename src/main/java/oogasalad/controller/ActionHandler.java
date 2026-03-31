@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 import oogasalad.model.engine.GameState;
 import oogasalad.model.rules.ActionType;
-import oogasalad.view.ActionPanel;
-import oogasalad.view.ActionPanelView;
+import oogasalad.view.controls.ActionPanel;
+import oogasalad.view.controls.ActionPanelView;
 
 /**
  * @author andrewli

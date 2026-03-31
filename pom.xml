@@ -74,6 +74,15 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>data/images/standard52</directory>
+                <targetPath>images/standard52</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <!-- compiles project source code using correct version and flags -->
             <plugin>
@@ -87,6 +96,15 @@
                 </configuration>
             </plugin>
             <!-- used to execute the unit tests of an application and generate a report -->
+            <!-- run: mvn javafx:run — opens the UI preview without a full backend -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>oogasalad.app.Main</mainClass>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
