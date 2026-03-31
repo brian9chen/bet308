@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import oogasalad.model.api.CardContainer;
 
 /**
  * Ordered mutable collection of cards held by a participant during play. Index 0 is the first slot
@@ -17,7 +18,7 @@ import java.util.Objects;
  *
  * @author Brian Chen
  */
-public class Hand implements Iterable<Card> {
+public class Hand implements CardContainer {
 
     private final List<Card> cards;
 
