@@ -19,5 +19,11 @@ public enum ActionType {
   DRAW_CARD,
   /** Signal one card left when house rules require it. */
   CALL_UNO,
-  NEW_ROUND
+  NEW_ROUND,
+
+  // For Poker
+  FOLD,
+  CALL,
+  RAISE,
+  CHECK
 }
