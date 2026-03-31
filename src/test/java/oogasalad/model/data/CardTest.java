@@ -10,6 +10,11 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests the Card class.
+ * 
+ * @author Brian Chen
+ */
 class CardTest {
 
   @Test
