@@ -77,6 +77,7 @@ public final class BlackjackRules implements GameRules {
   public void setupTable(GameTable state, Random random) {
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(random, "random");
+    // Duplicate deck-construction path for now; engine-level placeholder builder exists temporarily.
     var deck = deckFactory.createDeck();
     shuffleStrategy.shuffle(deck, random);
     state.replaceShoe(deck);
