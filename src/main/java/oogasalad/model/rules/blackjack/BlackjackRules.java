@@ -259,7 +259,7 @@ public final class BlackjackRules implements GameRules {
 
   private void applyDeal(GameTable state) {
     state.setBetsLocked(true);
-    state.clearHandsOnly();
+    // state.clearHandsOnly(); // NOTE: removed so initial bet is not cleared; may need to clear cards in hand
     initialDealStrategy.dealInitialHands(state);
     Hand dealer = state.dealerHand();
     boolean dealerNatural = handEvaluator.isNaturalBlackjack(dealer);

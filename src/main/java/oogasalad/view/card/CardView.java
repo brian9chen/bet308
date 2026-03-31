@@ -62,7 +62,8 @@ public class CardView extends StackPane {
   private static Image loadRequired(String classpathPath) {
     var url = CardView.class.getResource(classpathPath);
     if (url == null) {
-      throw new IllegalStateException("Missing classpath image: " + classpathPath);
+      return null; // NOTE: removed exception for testing, so UI update is not interrupted by this exception
+      // throw new IllegalStateException("Missing classpath image: " + classpathPath); // NOTE: should be added back once card images are available
     }
     return new Image(url.toExternalForm());
   }
