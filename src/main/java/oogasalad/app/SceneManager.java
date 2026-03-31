@@ -6,8 +6,13 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import oogasalad.controller.ActionHandler;
+import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfigs;
-import oogasalad.model.rules.cards.StandardPlayingCards;
+import oogasalad.model.engine.GameEngine;
+import oogasalad.model.rules.ActionType;
+import oogasalad.model.rules.GamePhase;
+import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
 import oogasalad.view.board.GameView;
@@ -23,8 +28,6 @@ public class SceneManager {
   private static final double SCENE_WIDTH = 960;
   private static final double SCENE_HEIGHT = 640;
   private static final double CARD_WIDTH = 64;
-  private static final int DEMO_STARTING_CHIPS = 1000;
-  private static final int DEMO_BET = 50;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
@@ -56,16 +59,24 @@ public class SceneManager {
   }
 
   /**
-   * Shows the blackjack scene. This currently displays a static preview table while engine wiring
-   * is still in progress.
+   * Shows the blackjack scene and wires engine-controller-view integration.
    */
   public void showBlackjack() {
-    RulesTableState table = demoBlackjackTable(uiText);
+    String playerName = uiText.getString("player.you");
+    GameEngine gameEngine = new GameEngine(List.of(playerName));
+    GameController gameController = new GameController(gameEngine, gameEngine);
+
+    RulesTableState table = requireRulesTableState(gameController.latestState());
     BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH, uiText);
     tableView.refreshBlackjack(table, true);
 
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
-    panel.updateAvailableActions(List.of());
+    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
+    GamePhase[] previousPhase = new GamePhase[] {null};
+    gameController.addStateObserver(state ->
+        refreshViewsFromState(state, tableView, panel, playerName, previousPhase)
+    );
+    refreshViewsFromState(table, tableView, panel, playerName, previousPhase);
 
     GameView root = new GameView(tableView, panel);
     Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
@@ -73,6 +84,7 @@ public class SceneManager {
 
     primaryStage.setTitle(uiText.getString("window.title.blackjack"));
     primaryStage.setScene(gameScene);
+    root.setUserData(actionHandler);
   }
 
   private void setLanguageBundle(String bundleName) {
@@ -87,17 +99,48 @@ public class SceneManager {
     }
   }
 
-  private static RulesTableState demoBlackjackTable(ResourceBundle bundle) {
-    String playerName = bundle.getString("player.you");
-    RulesTableState table = new RulesTableState(List.of(playerName), DEMO_STARTING_CHIPS);
-    table.setBet(playerName, DEMO_BET);
-    var deck = StandardPlayingCards.singleDeckOrdered();
-    var dealer = table.dealerHand();
-    var player = table.playerHand(playerName);
-    dealer.addCard(deck.get(0));
-    dealer.addCard(deck.get(1));
-    player.addCard(deck.get(2));
-    player.addCard(deck.get(3));
-    return table;
+  private static RulesTableState requireRulesTableState(GameTable state) {
+    if (state instanceof RulesTableState rulesTableState) {
+      return rulesTableState;
+    }
+    throw new IllegalStateException("Expected RulesTableState from engine state");
+  }
+
+  private void refreshViewsFromState(
+      GameTable state,
+      BlackJackTableView tableView,
+      ActionPanel panel,
+      String playerId,
+      GamePhase[] previousPhaseHolder
+  ) {
+    RulesTableState table = requireRulesTableState(state);
+    GamePhase phase = table.phase();
+
+    if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
+      panel.resetForNewRound();
+    }
+
+    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
+    panel.updateAvailableActions(availableActionsFor(table, playerId));
+
+    boolean hideDealerHoleCard = phase != GamePhase.DEALER
+        && phase != GamePhase.RESOLUTION
+        && phase != GamePhase.ROUND_COMPLETE;
+    tableView.refreshBlackjack(table, hideDealerHoleCard);
+    previousPhaseHolder[0] = phase;
+  }
+
+  private List<ActionType> availableActionsFor(RulesTableState table, String playerId) {
+    if (!playerId.equals(table.activePlayerId())) {
+      return List.of();
+    }
+    if (table.phase() != GamePhase.PLAYING) {
+      return List.of();
+    }
+    boolean canDoubleDown = table.playerHand(playerId).size() == 2 && table.bet(playerId) > 0;
+    if (canDoubleDown) {
+      return List.of(ActionType.HIT, ActionType.STAND, ActionType.DOUBLE_DOWN);
+    }
+    return List.of(ActionType.HIT, ActionType.STAND);
   }
 }
