@@ -1,1 +1,31 @@
-{}
+{
+  "gameType": "blackjack",
+  "gameId": "blackjack",
+  "blackjack": {
+    "deckSource": "data/cards/standard52.json",
+    "numberOfDecks": 6,
+
+    "tableMinBet": 10,
+    "tableMaxBet": 500,
+
+    "dealerStandsOn": "SOFT17",
+
+    "payoutRatios": {
+      "win": { "numerator": 1, "denominator": 1 },
+      "blackjack": { "numerator": 3, "denominator": 2 }
+    },
+
+    "rankValues": {
+      "Ace": [1, 11],
+      "King": [10],
+      "Queen": [10],
+      "Jack": [10]
+    },
+
+    "bustThreshold": 21,
+    "naturalHandCardCount": 2,
+    "initialDealPasses": 2,
+    "doubleDownHandSize": 2,
+    "doubleDownStakeMultiplier": 2
+  }
+}
