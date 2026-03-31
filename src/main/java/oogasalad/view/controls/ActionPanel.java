@@ -14,46 +14,49 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import oogasalad.controller.ActionHandler;
 import oogasalad.model.config.ActionButtonConfig;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.rules.ActionType;
 
 /**
- * @author andrewli
  * Pure JavaFX view component representing the player's action panel.
  *
  * <p>Renders gameplay action buttons and optional bet input controls. The
- * set of buttons is <strong>fully driven by {@link ActionPanelConfig}</strong>
- * supplied at construction time — this class contains no hardcoded knowledge
- * of any specific game (blackjack, poker, uno, etc.).
+ * set of buttons is fully driven by {@link ActionPanelConfig} supplied at
+ * construction time.
  *
- * <p>This class owns <strong>no game logic</strong>. It knows nothing about
- * why an action is legal or illegal — it only reflects what it is told.
- * User interactions are forwarded to the controller via callbacks registered
+ * <p>User interactions are forwarded to the controller via callbacks registered
  * through {@link #setOnActionSelected(Consumer)} and {@link #setOnBetPlaced(Consumer)}.
  *
- * <p>Intended wiring: {@link ActionHandler} constructs this panel with the
- * appropriate {@link ActionPanelConfig}, registers its own listeners via the
- * setter methods, and drives the panel by calling
- * {@link #updateAvailableActions(List)} on each game state change.
- *
- * @author Allen Yao
+ * @author Andrew Li, Allen Yao, Michael Setji
  */
 public class ActionPanel extends VBox implements ActionPanelView {
 
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
-  // -----------------------------------------------------------------------
-  // UI Controls
-  // -----------------------------------------------------------------------
+  private static final int VERTICAL_SPACING = 12;
+  private static final int DEFAULT_PADDING = 16;
+  private static final int HBOX_SPACING = 10;
+  private static final int MIN_ACTION_BTN_WIDTH = 110;
+  private static final int MIN_BET_SLIDER_TICK_UNIT = 100;
+  private static final int PREFERRED_BET_FIELD_WIDTH = 70;
+
+  private static final String CSS_ACTION_PANEL = "action-panel";
+  private static final String CSS_ACTION_BTN = "action-btn";
+  private static final String CSS_BTN_ACTIVE = "btn-active";
+  private static final String CSS_BET_SLIDER = "bet-slider";
+  private static final String CSS_BET_FIELD = "bet-field";
+  private static final String CSS_BTN_PLACE_BET = "btn-place-bet";
+  private static final String CSS_BET_LABEL = "bet-label";
+  private static final String CSS_FIELD_ERROR = "field-error";
+
 
   /**
    * Maps each ActionType to its corresponding Button, built dynamically
    * from the config. Replaces the former hardcoded hitButton / standButton /
    * doubleDownButton fields.
    */
-  private final Map<ActionType, Button> buttonMap;
+  private final Map<ActionType, Button> buttonMap = new HashMap<>();
 
   /** Container shown only during the WAITING/bet-placement phase. */
   private final HBox betContainer;
@@ -67,9 +70,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private final int defaultBet;
   private final ResourceBundle uiText;
 
-  // -----------------------------------------------------------------------
-  // Callbacks (set by ActionHandler)
-  // -----------------------------------------------------------------------
 
   /**
    * Called when the user clicks a gameplay action button.
@@ -83,9 +83,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private Consumer<Integer> onBetPlaced;
 
-  // -----------------------------------------------------------------------
-  // Constructor
-  // -----------------------------------------------------------------------
 
   /**
    * Constructs the ActionPanel from the supplied configuration.
@@ -108,20 +105,40 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * @param uiText resource bundle for visible panel text
    */
   public ActionPanel(ActionPanelConfig config, ResourceBundle uiText) {
-    super(12); // vertical spacing between rows
+    super(VERTICAL_SPACING); // vertical spacing between rows
     Objects.requireNonNull(config, "config");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
-    setPadding(new Insets(16));
+    setPadding(new Insets(DEFAULT_PADDING));
     setAlignment(Pos.CENTER);
-    getStyleClass().add("action-panel");
+    getStyleClass().add(CSS_ACTION_PANEL);
 
     this.minBet = config.minBet();
     this.maxBet = config.maxBet();
     this.defaultBet = config.defaultBet();
 
-    // --- Build gameplay buttons dynamically from config ---
-    buttonMap = new HashMap<>();
-    HBox gameplayButtons = new HBox(10);
+    this.betSlider = new Slider(minBet, maxBet, defaultBet);
+    this.betField = new TextField(String.valueOf(defaultBet));
+    this.placeBetButton = new Button(this.uiText.getString("action.placeBet"));
+    
+    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
+    betLabel.getStyleClass().add(CSS_BET_LABEL);
+    this.betContainer = new HBox(HBOX_SPACING, betLabel, betSlider, betField, placeBetButton);
+
+    HBox gameplayButtons = buildGameplayButtons(config);
+    setupBetControls();
+    synchronizeBetInputControls();
+
+    getChildren().addAll(gameplayButtons, betContainer);
+
+    disableAllGameplayButtons();
+
+    if (!config.showBetControls()) {
+      showBetControls(false);
+    }
+  }
+
+  private HBox buildGameplayButtons(ActionPanelConfig config) {
+    HBox gameplayButtons = new HBox(HBOX_SPACING);
     gameplayButtons.setAlignment(Pos.CENTER);
 
     for (ActionButtonConfig btnConfig : config.buttons()) {
@@ -130,85 +147,57 @@ public class ActionPanel extends VBox implements ActionPanelView {
       buttonMap.put(btnConfig.action(), button);
       gameplayButtons.getChildren().add(button);
     }
+    return gameplayButtons;
+  }
 
-    // --- Bet controls (shown/hidden based on config and game state) ---
-    betSlider = new Slider(minBet, maxBet, defaultBet);
-    betSlider.setMajorTickUnit(100);
+  private void setupBetControls() {
+    betSlider.setMajorTickUnit(MIN_BET_SLIDER_TICK_UNIT);
     betSlider.setSnapToTicks(false);
     betSlider.setShowTickLabels(true);
-    betSlider.getStyleClass().add("bet-slider");
+    betSlider.getStyleClass().add(CSS_BET_SLIDER);
 
-    betField = new TextField(String.valueOf(defaultBet));
-    betField.setPrefWidth(70);
-    betField.getStyleClass().add("bet-field");
+    betField.setPrefWidth(PREFERRED_BET_FIELD_WIDTH);
+    betField.getStyleClass().add(CSS_BET_FIELD);
 
-    placeBetButton = new Button(this.uiText.getString("action.placeBet"));
-    placeBetButton.getStyleClass().addAll("action-btn", "btn-place-bet");
+    placeBetButton.getStyleClass().addAll(CSS_ACTION_BTN, CSS_BTN_PLACE_BET);
+    placeBetButton.setOnAction(e -> fireBet());
 
-    // Keep slider and text field in sync
+    betContainer.setAlignment(Pos.CENTER);
+    betContainer.setVisible(false);
+    betContainer.setManaged(false);
+  }
+
+  private void synchronizeBetInputControls() {
     betSlider.valueProperty().addListener((obs, oldVal, newVal) ->
         betField.setText(String.valueOf(newVal.intValue()))
     );
 
     betField.textProperty().addListener((obs, oldVal, newVal) -> {
       if (newVal.matches("\\d*")) {
+        betField.getStyleClass().remove(CSS_FIELD_ERROR);
         try {
           int value = Integer.parseInt(newVal);
           if (value >= minBet && value <= maxBet) {
             betSlider.setValue(value);
+          } else {
+            betField.getStyleClass().add(CSS_FIELD_ERROR);
           }
         } catch (NumberFormatException ignored) {
-          // Leave slider unchanged for empty/partial input
         }
       } else {
-        betField.setText(oldVal); // reject non-numeric input
+        betField.setText(oldVal);
       }
     });
-
-    placeBetButton.setOnAction(e -> fireBet());
-
-    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
-    betLabel.getStyleClass().add("bet-label");
-
-    betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
-    betContainer.setAlignment(Pos.CENTER);
-    betContainer.setVisible(false);
-    betContainer.setManaged(false); // collapse layout space when hidden
-
-    getChildren().addAll(gameplayButtons, betContainer);
-
-    // UNCHANGED: all buttons start disabled until the engine reports legal actions
-    disableAllGameplayButtons();
-
-    // If the game has no betting (e.g. Uno), the container stays permanently hidden.
-    if (!config.showBetControls()) {
-      showBetControls(false);
-    }
-    // If betting is supported, controls stay hidden until WAITING state triggers
-    // showBetControls(true) via ActionHandler — same as before.
   }
 
-  // -----------------------------------------------------------------------
-  // Public API (called by ActionHandler) — UNCHANGED signatures
-  // -----------------------------------------------------------------------
 
   /**
    * Updates which gameplay buttons are enabled based on the engine-approved
    * list of currently legal actions.
    *
-   * <p>Only actions present in {@code availableActions} will be enabled;
-   * all others are disabled.
-   *
-   * <p><strong>What changed:</strong> Previously iterated three hardcoded
-   * button references. Now iterates {@link #buttonMap}, which contains
-   * whatever buttons this game's config defined — no further changes needed
-   * when adding a new game.
-   *
-   * @param availableActions the actions the engine currently permits;
-   *                         must not be {@code null}
+   * @param availableActions the actions the engine currently permits
    */
   public void updateAvailableActions(List<ActionType> availableActions) {
-    // CHANGED: iterates buttonMap instead of three hardcoded references
     buttonMap.forEach((actionType, button) -> {
       boolean allowed = availableActions.contains(actionType);
       button.setDisable(!allowed);
@@ -233,9 +222,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   /**
    * Resets the panel to its initial between-rounds state:
    * all gameplay buttons disabled, bet controls visible.
-   *
-   * <p><strong>What changed:</strong> {@link #disableAllGameplayButtons()}
-   * now iterates {@link #buttonMap} rather than three named fields.
    */
   public void resetForNewRound() {
     disableAllGameplayButtons();
@@ -244,9 +230,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     betField.setText(String.valueOf(defaultBet));
   }
 
-  // -----------------------------------------------------------------------
-  // Callback registration — UNCHANGED
-  // -----------------------------------------------------------------------
 
   /**
    * Registers the callback invoked when the user selects a gameplay action.
@@ -268,9 +251,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.onBetPlaced = handler;
   }
 
-  // -----------------------------------------------------------------------
-  // Private helpers
-  // -----------------------------------------------------------------------
 
   /**
    * Creates a consistently styled, initially disabled action button.
@@ -281,22 +261,19 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private Button buildActionButton(String label, String styleClass) {
     Button button = new Button(label);
-    button.getStyleClass().addAll("action-btn", styleClass);
+    button.getStyleClass().addAll(CSS_ACTION_BTN, styleClass);
     button.setDisable(true);
-    button.setMinWidth(110);
+    button.setMinWidth(MIN_ACTION_BTN_WIDTH);
     return button;
   }
 
   /**
-   * Disables all buttons in {@link #buttonMap} and strips their active style.
-   *
-   * <p><strong>What changed:</strong> Previously referenced three named fields.
-   * Now iterates the map, covering whatever buttons the config defined.
+   * Disables all buttons and strips their active style.
    */
   private void disableAllGameplayButtons() {
     buttonMap.values().forEach(button -> {
       button.setDisable(true);
-      button.getStyleClass().remove("btn-active");
+      button.getStyleClass().remove(CSS_BTN_ACTIVE);
     });
   }
 
@@ -308,11 +285,11 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private void applyActiveStyle(Button button, boolean active) {
     if (active) {
-      if (!button.getStyleClass().contains("btn-active")) {
-        button.getStyleClass().add("btn-active");
+      if (!button.getStyleClass().contains(CSS_BTN_ACTIVE)) {
+        button.getStyleClass().add(CSS_BTN_ACTIVE);
       }
     } else {
-      button.getStyleClass().remove("btn-active");
+      button.getStyleClass().remove(CSS_BTN_ACTIVE);
     }
   }
 
@@ -330,26 +307,28 @@ public class ActionPanel extends VBox implements ActionPanelView {
   /**
    * Reads and validates the current bet amount, then fires the bet callback.
    * Shows an inline error state on the bet field if the value is out of range.
-   *
-   * <p><strong>What changed:</strong> Validation bounds now use {@link #minBet}
-   * and {@link #maxBet} stored from config instead of hardcoded constants.
    */
   private void fireBet() {
     try {
       int amount = Integer.parseInt(betField.getText().trim());
       if (amount < minBet || amount > maxBet) {
-        betField.getStyleClass().add("field-error");
+        betField.getStyleClass().add(CSS_FIELD_ERROR);
         return;
       }
-      betField.getStyleClass().remove("field-error");
+      betField.getStyleClass().remove(CSS_FIELD_ERROR);
       if (onBetPlaced != null) {
         onBetPlaced.accept(amount);
       }
     } catch (NumberFormatException e) {
-      betField.getStyleClass().add("field-error");
+      betField.getStyleClass().add(CSS_FIELD_ERROR);
     }
   }
 
-  // package-private — for testing only
-  HBox getBetContainer() { return betContainer; }
+  /**
+   * For testing purposes: verifies if the betting interface is 
+   * currently active and managed in the layout.
+   */
+  boolean isBettingUIActive() {
+    return betContainer.isVisible() && betContainer.isManaged();
+  }
 }
