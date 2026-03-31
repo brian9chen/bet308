@@ -12,6 +12,11 @@ import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests the HandView class.
+ * 
+ * @author Brian Chen
+ */
 class HandViewTest {
 
   @BeforeAll
