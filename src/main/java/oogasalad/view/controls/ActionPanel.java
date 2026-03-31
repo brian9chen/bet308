@@ -34,6 +34,22 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
+  private static final int VERTICAL_SPACING = 12;
+  private static final int DEFAULT_PADDING = 16;
+  private static final int HBOX_SPACING = 10;
+  private static final int MIN_ACTION_BTN_WIDTH = 110;
+  private static final int MIN_BET_SLIDER_TICK_UNIT = 100;
+  private static final int PREFERRED_BET_FIELD_WIDTH = 70;
+
+  private static final String CSS_ACTION_PANEL = "action-panel";
+  private static final String CSS_ACTION_BTN = "action-btn";
+  private static final String CSS_BTN_ACTIVE = "btn-active";
+  private static final String CSS_BET_SLIDER = "bet-slider";
+  private static final String CSS_BET_FIELD = "bet-field";
+  private static final String CSS_BTN_PLACE_BET = "btn-place-bet";
+  private static final String CSS_BET_LABEL = "bet-label";
+  private static final String CSS_FIELD_ERROR = "field-error";
+
 
   /**
    * Maps each ActionType to its corresponding Button, built dynamically
@@ -89,12 +105,12 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * @param uiText resource bundle for visible panel text
    */
   public ActionPanel(ActionPanelConfig config, ResourceBundle uiText) {
-    super(12); // vertical spacing between rows
+    super(VERTICAL_SPACING); // vertical spacing between rows
     Objects.requireNonNull(config, "config");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
-    setPadding(new Insets(16));
+    setPadding(new Insets(DEFAULT_PADDING));
     setAlignment(Pos.CENTER);
-    getStyleClass().add("action-panel");
+    getStyleClass().add(CSS_ACTION_PANEL);
 
     this.minBet = config.minBet();
     this.maxBet = config.maxBet();
@@ -105,8 +121,8 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.placeBetButton = new Button(this.uiText.getString("action.placeBet"));
     
     Label betLabel = new Label(this.uiText.getString("action.yourBet"));
-    betLabel.getStyleClass().add("bet-label");
-    this.betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
+    betLabel.getStyleClass().add(CSS_BET_LABEL);
+    this.betContainer = new HBox(HBOX_SPACING, betLabel, betSlider, betField, placeBetButton);
 
     HBox gameplayButtons = buildGameplayButtons(config);
     setupBetControls();
@@ -122,7 +138,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   }
 
   private HBox buildGameplayButtons(ActionPanelConfig config) {
-    HBox gameplayButtons = new HBox(10);
+    HBox gameplayButtons = new HBox(HBOX_SPACING);
     gameplayButtons.setAlignment(Pos.CENTER);
 
     for (ActionButtonConfig btnConfig : config.buttons()) {
@@ -135,15 +151,15 @@ public class ActionPanel extends VBox implements ActionPanelView {
   }
 
   private void setupBetControls() {
-    betSlider.setMajorTickUnit(100);
+    betSlider.setMajorTickUnit(MIN_BET_SLIDER_TICK_UNIT);
     betSlider.setSnapToTicks(false);
     betSlider.setShowTickLabels(true);
-    betSlider.getStyleClass().add("bet-slider");
+    betSlider.getStyleClass().add(CSS_BET_SLIDER);
 
-    betField.setPrefWidth(70);
-    betField.getStyleClass().add("bet-field");
+    betField.setPrefWidth(PREFERRED_BET_FIELD_WIDTH);
+    betField.getStyleClass().add(CSS_BET_FIELD);
 
-    placeBetButton.getStyleClass().addAll("action-btn", "btn-place-bet");
+    placeBetButton.getStyleClass().addAll(CSS_ACTION_BTN, CSS_BTN_PLACE_BET);
     placeBetButton.setOnAction(e -> fireBet());
 
     betContainer.setAlignment(Pos.CENTER);
@@ -158,10 +174,13 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
     betField.textProperty().addListener((obs, oldVal, newVal) -> {
       if (newVal.matches("\\d*")) {
+        betField.getStyleClass().remove(CSS_FIELD_ERROR);
         try {
           int value = Integer.parseInt(newVal);
           if (value >= minBet && value <= maxBet) {
             betSlider.setValue(value);
+          } else {
+            betField.getStyleClass().add(CSS_FIELD_ERROR);
           }
         } catch (NumberFormatException ignored) {
         }
@@ -242,9 +261,9 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private Button buildActionButton(String label, String styleClass) {
     Button button = new Button(label);
-    button.getStyleClass().addAll("action-btn", styleClass);
+    button.getStyleClass().addAll(CSS_ACTION_BTN, styleClass);
     button.setDisable(true);
-    button.setMinWidth(110);
+    button.setMinWidth(MIN_ACTION_BTN_WIDTH);
     return button;
   }
 
@@ -254,7 +273,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private void disableAllGameplayButtons() {
     buttonMap.values().forEach(button -> {
       button.setDisable(true);
-      button.getStyleClass().remove("btn-active");
+      button.getStyleClass().remove(CSS_BTN_ACTIVE);
     });
   }
 
@@ -266,11 +285,11 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   private void applyActiveStyle(Button button, boolean active) {
     if (active) {
-      if (!button.getStyleClass().contains("btn-active")) {
-        button.getStyleClass().add("btn-active");
+      if (!button.getStyleClass().contains(CSS_BTN_ACTIVE)) {
+        button.getStyleClass().add(CSS_BTN_ACTIVE);
       }
     } else {
-      button.getStyleClass().remove("btn-active");
+      button.getStyleClass().remove(CSS_BTN_ACTIVE);
     }
   }
 
@@ -293,18 +312,23 @@ public class ActionPanel extends VBox implements ActionPanelView {
     try {
       int amount = Integer.parseInt(betField.getText().trim());
       if (amount < minBet || amount > maxBet) {
-        betField.getStyleClass().add("field-error");
+        betField.getStyleClass().add(CSS_FIELD_ERROR);
         return;
       }
-      betField.getStyleClass().remove("field-error");
+      betField.getStyleClass().remove(CSS_FIELD_ERROR);
       if (onBetPlaced != null) {
         onBetPlaced.accept(amount);
       }
     } catch (NumberFormatException e) {
-      betField.getStyleClass().add("field-error");
+      betField.getStyleClass().add(CSS_FIELD_ERROR);
     }
   }
 
-  // package-private — for testing only
-  HBox getBetContainer() { return betContainer; }
+  /**
+   * For testing purposes: verifies if the betting interface is 
+   * currently active and managed in the layout.
+   */
+  boolean isBettingUIActive() {
+    return betContainer.isVisible() && betContainer.isManaged();
+  }
 }

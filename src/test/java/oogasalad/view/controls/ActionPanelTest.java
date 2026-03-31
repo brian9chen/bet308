@@ -1,6 +1,5 @@
 package oogasalad.view.controls;
 
-import static java.lang.Thread.sleep;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -10,8 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import oogasalad.model.config.ActionButtonConfig;
-import oogasalad.model.config.ActionPanelConfig;
+
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.rules.ActionType;
 import org.junit.jupiter.api.Test;
@@ -52,7 +50,7 @@ class ActionPanelTest {
 
   @Test
   void betControls_hiddenOnStart(FxRobot robot) {
-    assertFalse(panel.getBetContainer().isVisible());
+    assertFalse(panel.isBettingUIActive());
   }
 
   // -----------------------------------------------------------------------
@@ -112,7 +110,7 @@ class ActionPanelTest {
   void showBetControls_false_hidesBetContainer(FxRobot robot) {
     robot.interact(() -> panel.showBetControls(true));
     robot.interact(() -> panel.showBetControls(false));
-    assertFalse(panel.getBetContainer().isVisible());
+    assertFalse(panel.isBettingUIActive());
   }
 
   // -----------------------------------------------------------------------
