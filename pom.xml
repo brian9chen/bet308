@@ -16,6 +16,12 @@
     </properties>
 
     <dependencies>
+        <!-- JSON parsing for config + data files -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.11.0</version>
+        </dependency>
         <!-- framework for writing repeatable tests by using assertions about your code's values -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

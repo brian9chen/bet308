@@ -26,8 +26,13 @@ import oogasalad.util.ConfigLoader;
  * State machine driver.
  *
  * @author Carrie Hang
+ * @author Ashley Ruan
  */
 public class GameEngine implements StatePublisher, EventPublisher {
+
+  /** Used when no JSON/config is supplied; {@link #createBlackjackRules} still uses hardcoded rules. */
+  private static final ConfigLoader DEFAULT_CONFIG_LOADER =
+      () -> new GameConfig("blackjack", "blackjack", null);
 
   private static final int DEFAULT_STARTING_BALANCE = 1000;
   private static final int DEFAULT_MIN_BET = 10;
@@ -45,12 +50,28 @@ public class GameEngine implements StatePublisher, EventPublisher {
   private final GameConfig gameConfig;
 
   /**
+   * Wires pre-built rules and table (e.g. from {@link oogasalad.model.config.GameFactory}). Uses a
+   * placeholder {@link GameConfig} reference only to satisfy the {@code final} field; rules are not
+   * re-derived from config.
+   */
+  public GameEngine(GameRules rules, GameTable table, Random random) {
+    Objects.requireNonNull(rules, "rules");
+    Objects.requireNonNull(table, "table");
+    Objects.requireNonNull(random, "random");
+    this.random = random;
+    this.table = table;
+    this.rules = rules;
+    this.gameConfig = DEFAULT_CONFIG_LOADER.load();
+    this.eventPublisher = new GameEventPublisher();
+  }
+
+  /**
    * Creates an engine with a default random seed.
    *
    * @param seatOrder ordered player ids
    */
   public GameEngine(List<String> seatOrder) {
-    this(seatOrder, DEFAULT_STARTING_BALANCE, new Random(), GameConfig::new);
+    this(seatOrder, DEFAULT_STARTING_BALANCE, new Random(), DEFAULT_CONFIG_LOADER);
   }
 
   /**
@@ -71,7 +92,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
    * @param random random source used by setup/shuffle
    */
   public GameEngine(List<String> seatOrder, int startingBalance, Random random) {
-    this(seatOrder, startingBalance, random, GameConfig::new);
+    this(seatOrder, startingBalance, random, DEFAULT_CONFIG_LOADER);
   }
 
   /**
@@ -92,6 +113,22 @@ public class GameEngine implements StatePublisher, EventPublisher {
     this.table = new RulesTableState(seatOrder, startingBalance);
     this.rules = createBlackjackRules(gameConfig);
     this.eventPublisher = new GameEventPublisher();
+    initializeTable();
+  }
+
+  public GameRules rules() {
+    return rules;
+  }
+
+  public Random random() {
+    return random;
+  }
+
+  /**
+   * Re-runs table setup (shuffle, clear hands, phase). Same side effects as initial load for
+   * externally wired engines.
+   */
+  public void setupTable() {
     initializeTable();
   }
 
