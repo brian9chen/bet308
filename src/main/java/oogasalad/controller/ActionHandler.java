@@ -3,9 +3,9 @@ package oogasalad.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import oogasalad.model.engine.GameState;
 import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.GameAction;
+import oogasalad.model.rules.GamePhase;
 import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.controls.ActionPanelView;
 
@@ -16,7 +16,7 @@ import oogasalad.view.controls.ActionPanelView;
  * <p>{@code ActionHandler} has two responsibilities:
  * <ol>
  *   <li><strong>Inbound (engine → view):</strong> Implements the Observer callback
- *       ({@code onGameStateChanged}) so it can receive state updates from
+ *       ({@code onGamePhaseChanged}) so it can receive phase updates from
  *       {@code GameEngine}. On each update it extracts the available actions from
  *       the context map and tells {@link ActionPanel} which buttons to enable.</li>
  *   <li><strong>Outbound (view → controller):</strong> Listens to button events
@@ -30,7 +30,7 @@ import oogasalad.view.controls.ActionPanelView;
  *
  * <h2>Integration notes (Sprint 1 TODOs)</h2>
  * <ul>
- *   <li>This class should implement {@code Observable.GameStateObserver} once
+ *   <li>This class should implement the finalized engine listener interface once
  *       {@code Observable.java} (Part 8) is available. See the TODO below.</li>
  *   <li>It should be registered as an observer on {@code GameEngine} at wiring
  *       time inside {@code GameController} or {@code Main}.</li>
@@ -44,10 +44,10 @@ import oogasalad.view.controls.ActionPanelView;
  * </ul>
  */
 
-// TODO (Part 8 integration): Add `implements Observable.GameStateObserver`
-//  once Observable.java is available. The onGameStateChanged signature below
+// TODO (Part 8 integration): Add concrete engine listener implementation
+//  once Observable.java is available. The onGamePhaseChanged signature below
 //  already matches the agreed contract:
-//  void onGameStateChanged(GameState state, Map<String, Object> context)
+//  void onGamePhaseChanged(GamePhase phase, Map<String, Object> context)
 public class ActionHandler {
 
   // -----------------------------------------------------------------------
@@ -131,29 +131,29 @@ public class ActionHandler {
    *
    * <p>Extracts the list of currently available actions from {@code context}
    * and updates {@link ActionPanel} accordingly. Also manages bet control
-   * visibility based on the current {@link GameState}.
+   * visibility based on the current {@link GamePhase}.
    *
    * <p>This method matches the agreed Observer contract:
-   * {@code void onGameStateChanged(GameState state, Map<String, Object> context)}
+   * {@code void onGamePhaseChanged(GamePhase phase, Map<String, Object> context)}
    *
-   * @param state   the new game state; must not be {@code null}
+   * @param phase   the new game phase; must not be {@code null}
    * @param context a map of supplementary data from the engine;
    *                expected to contain key {@value #CTX_AVAILABLE_ACTIONS}
    *                mapped to a {@code List<Action>}
    *
    * TODO (Part 8 integration): Add {@code @Override} once this class
-   *  declares {@code implements Observable.GameStateObserver}.
+   *  declares the finalized engine listener interface.
    */
-  public void onGameStateChanged(GameState state, Map<String, Object> context) {
+  public void onGamePhaseChanged(GamePhase phase, Map<String, Object> context) {
     List<ActionType> availableActions = extractAvailableActions(context);
     actionPanel.updateAvailableActions(availableActions);
 
-    // Show bet controls only during the WAITING phase (start of a round)
-    boolean isBettingPhase = (state == GameState.WAITING);
+    // Show bet controls only during betting.
+    boolean isBettingPhase = (phase == GamePhase.BETTING);
     actionPanel.showBetControls(isBettingPhase);
 
     // Reset the full panel UI at the start of each new round
-    if (state == GameState.WAITING) {
+    if (phase == GamePhase.BETTING) {
       actionPanel.resetForNewRound();
     }
   }

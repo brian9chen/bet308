@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
-import oogasalad.model.engine.GameState;
 import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.GameAction;
+import oogasalad.model.rules.GamePhase;
 import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.controls.ActionPanelView;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,12 +54,12 @@ class ActionHandlerTest {
   }
 
   // -----------------------------------------------------------------------
-  // onGameStateChanged — WAITING state
+  // onGamePhaseChanged — BETTING phase
   // -----------------------------------------------------------------------
 
   @Test
   void waitingState_showsBetControls() {
-    handler.onGameStateChanged(GameState.WAITING, Map.of(
+    handler.onGamePhaseChanged(GamePhase.BETTING, Map.of(
         "availableActions", List.of(ActionType.HIT, ActionType.STAND)
     ));
     verify(mockPanel).showBetControls(true);
@@ -67,7 +67,7 @@ class ActionHandlerTest {
 
   @Test
   void waitingState_callsResetForNewRound() {
-    handler.onGameStateChanged(GameState.WAITING, Map.of(
+    handler.onGamePhaseChanged(GamePhase.BETTING, Map.of(
         "availableActions", List.of()
     ));
     verify(mockPanel).resetForNewRound();
@@ -76,17 +76,17 @@ class ActionHandlerTest {
   @Test
   void waitingState_updatesAvailableActions() {
     List<ActionType> actions = List.of(ActionType.HIT, ActionType.STAND);
-    handler.onGameStateChanged(GameState.WAITING, Map.of("availableActions", actions));
+    handler.onGamePhaseChanged(GamePhase.BETTING, Map.of("availableActions", actions));
     verify(mockPanel).updateAvailableActions(actions);
   }
 
   // -----------------------------------------------------------------------
-  // onGameStateChanged — non-WAITING states
+  // onGamePhaseChanged — non-BETTING phases
   // -----------------------------------------------------------------------
 
   @Test
   void playerTurnState_hidesBetControls() {
-    handler.onGameStateChanged(GameState.PLAYER_TURN, Map.of(
+    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
         "availableActions", List.of(ActionType.HIT, ActionType.STAND)
     ));
     verify(mockPanel).showBetControls(false);
@@ -94,7 +94,7 @@ class ActionHandlerTest {
 
   @Test
   void playerTurnState_doesNotCallResetForNewRound() {
-    handler.onGameStateChanged(GameState.PLAYER_TURN, Map.of(
+    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
         "availableActions", List.of(ActionType.HIT)
     ));
     verify(mockPanel, never()).resetForNewRound();
@@ -102,7 +102,7 @@ class ActionHandlerTest {
 
   @Test
   void dealerTurnState_hidesBetControls() {
-    handler.onGameStateChanged(GameState.DEALER_TURN, Map.of(
+    handler.onGamePhaseChanged(GamePhase.DEALER, Map.of(
         "availableActions", List.of()
     ));
     verify(mockPanel).showBetControls(false);
@@ -110,7 +110,7 @@ class ActionHandlerTest {
 
   @Test
   void roundOverState_updatesWithEmptyActions() {
-    handler.onGameStateChanged(GameState.ROUND_OVER, Map.of(
+    handler.onGamePhaseChanged(GamePhase.ROUND_COMPLETE, Map.of(
         "availableActions", List.of()
     ));
     verify(mockPanel).updateAvailableActions(List.of());
@@ -123,26 +123,26 @@ class ActionHandlerTest {
   @Test
   void nullContext_doesNotThrow() {
     assertDoesNotThrow(() ->
-        handler.onGameStateChanged(GameState.PLAYER_TURN, null)
+        handler.onGamePhaseChanged(GamePhase.PLAYING, null)
     );
   }
 
   @Test
   void nullContext_updatesWithEmptyList() {
-    handler.onGameStateChanged(GameState.PLAYER_TURN, null);
+    handler.onGamePhaseChanged(GamePhase.PLAYING, null);
     verify(mockPanel).updateAvailableActions(List.of());
   }
 
   @Test
   void missingActionsKey_updatesWithEmptyList() {
-    handler.onGameStateChanged(GameState.PLAYER_TURN, Map.of());
+    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of());
     verify(mockPanel).updateAvailableActions(List.of());
   }
 
   @Test
   void wrongTypeForActionsKey_updatesWithEmptyList() {
     // Context has the right key but wrong value type — should degrade gracefully
-    handler.onGameStateChanged(GameState.PLAYER_TURN, Map.of(
+    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
         "availableActions", "not-a-list"
     ));
     verify(mockPanel).updateAvailableActions(List.of());
@@ -150,7 +150,7 @@ class ActionHandlerTest {
 
   @Test
   void emptyActionsList_disablesAllButtons() {
-    handler.onGameStateChanged(GameState.PLAYER_TURN, Map.of(
+    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
         "availableActions", List.of()
     ));
     verify(mockPanel).updateAvailableActions(List.of());
