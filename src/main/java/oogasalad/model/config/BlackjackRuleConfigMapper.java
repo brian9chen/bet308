@@ -47,63 +47,8 @@ public final class BlackjackRuleConfigMapper {
 
     var initialDealStrategy = new RoundRobinInitialDeal(bj.initialDealPasses());
 
-    var dealerDrawPolicy =
-        (oogasalad.model.rules.blackjack.DealerDrawPolicy)
-            (dealerHand, evaluator) -> {
-              int total = evaluator.bestTotal(dealerHand);
-              boolean soft = evaluator.isSoft(dealerHand);
-              String standsOn =
-                  Objects.requireNonNullElse(bj.dealerStandsOn(), "HARD17").toUpperCase(Locale.ROOT);
-              boolean standOnSoft17 =
-                  standsOn.equals("SOFT17")
-                      || standsOn.equals("S17")
-                      || standsOn.equals("STAND_ON_SOFT_17");
-              if (total < 17) {
-                return true;
-              }
-              if (total > 17) {
-                return false;
-              }
-              if (!soft) {
-                return false;
-              }
-              return !standOnSoft17;
-            };
-
-    var payoutPolicy =
-        (oogasalad.model.rules.blackjack.BlackjackPayoutPolicy)
-            ctx -> {
-              int bet = ctx.betChips();
-              if (bet <= 0) {
-                return 0;
-              }
-
-              if (ctx.playerBust()) {
-                return 0;
-              }
-              if (ctx.dealerNatural()) {
-                return ctx.playerNatural() ? bet : 0;
-              }
-              if (ctx.playerNatural()) {
-                double mult = ratioToDouble(bj.payoutRatios().blackjack());
-                return bet + (int) Math.round(bet * mult);
-              }
-
-              boolean dealerBust = ctx.dealerTotal() > ctx.bustThreshold();
-              if (dealerBust) {
-                double mult = ratioToDouble(bj.payoutRatios().win());
-                return bet + (int) Math.round(bet * mult);
-              }
-
-              if (ctx.playerTotal() > ctx.dealerTotal()) {
-                double mult = ratioToDouble(bj.payoutRatios().win());
-                return bet + (int) Math.round(bet * mult);
-              }
-              if (ctx.playerTotal() == ctx.dealerTotal()) {
-                return bet;
-              }
-              return 0;
-            };
+    var dealerDrawPolicy = new ConfiguredDealerDrawPolicy(bj.dealerStandsOn());
+    var payoutPolicy = new ConfiguredBlackjackPayoutPolicy(bj.payoutRatios());
 
     String gameId =
         (root.gameId() != null && !root.gameId().isBlank()) ? root.gameId() : "blackjack";
@@ -122,16 +67,6 @@ public final class BlackjackRuleConfigMapper {
         bj.naturalHandCardCount(),
         bj.doubleDownHandSize(),
         bj.doubleDownStakeMultiplier());
-  }
-
-  static double ratioToDouble(GameConfig.Ratio r) {
-    if (r == null) {
-      return 1.0;
-    }
-    if (r.denominator() == 0) {
-      throw new IllegalArgumentException("payout ratio denominator cannot be 0");
-    }
-    return ((double) r.numerator()) / r.denominator();
   }
 
   static Deck buildShoe(CardConfig cardConfig, int numberOfDecks) {
