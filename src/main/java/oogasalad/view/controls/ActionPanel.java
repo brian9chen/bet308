@@ -40,13 +40,13 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * from the config. Replaces the former hardcoded hitButton / standButton /
    * doubleDownButton fields.
    */
-  private Map<ActionType, Button> buttonMap;
+  private final Map<ActionType, Button> buttonMap = new HashMap<>();
 
   /** Container shown only during the WAITING/bet-placement phase. */
-  private HBox betContainer;
-  private Slider betSlider;
-  private TextField betField;
-  private Button placeBetButton;
+  private final HBox betContainer;
+  private final Slider betSlider;
+  private final TextField betField;
+  private final Button placeBetButton;
 
   /** Retained from config for validation in {@link #fireBet()}. */
   private final int minBet;
@@ -100,8 +100,16 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.maxBet = config.maxBet();
     this.defaultBet = config.defaultBet();
 
+    this.betSlider = new Slider(minBet, maxBet, defaultBet);
+    this.betField = new TextField(String.valueOf(defaultBet));
+    this.placeBetButton = new Button(this.uiText.getString("action.placeBet"));
+    
+    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
+    betLabel.getStyleClass().add("bet-label");
+    this.betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
+
     HBox gameplayButtons = buildGameplayButtons(config);
-    buildBetControls();
+    setupBetControls();
     synchronizeBetInputControls();
 
     getChildren().addAll(gameplayButtons, betContainer);
@@ -114,7 +122,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
   }
 
   private HBox buildGameplayButtons(ActionPanelConfig config) {
-    buttonMap = new HashMap<>();
     HBox gameplayButtons = new HBox(10);
     gameplayButtons.setAlignment(Pos.CENTER);
 
@@ -127,25 +134,18 @@ public class ActionPanel extends VBox implements ActionPanelView {
     return gameplayButtons;
   }
 
-  private void buildBetControls() {
-    betSlider = new Slider(minBet, maxBet, defaultBet);
+  private void setupBetControls() {
     betSlider.setMajorTickUnit(100);
     betSlider.setSnapToTicks(false);
     betSlider.setShowTickLabels(true);
     betSlider.getStyleClass().add("bet-slider");
 
-    betField = new TextField(String.valueOf(defaultBet));
     betField.setPrefWidth(70);
     betField.getStyleClass().add("bet-field");
 
-    placeBetButton = new Button(this.uiText.getString("action.placeBet"));
     placeBetButton.getStyleClass().addAll("action-btn", "btn-place-bet");
     placeBetButton.setOnAction(e -> fireBet());
 
-    Label betLabel = new Label(this.uiText.getString("action.yourBet"));
-    betLabel.getStyleClass().add("bet-label");
-
-    betContainer = new HBox(10, betLabel, betSlider, betField, placeBetButton);
     betContainer.setAlignment(Pos.CENTER);
     betContainer.setVisible(false);
     betContainer.setManaged(false);
