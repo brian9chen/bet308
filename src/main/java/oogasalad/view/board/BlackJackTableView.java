@@ -3,6 +3,7 @@ package oogasalad.view.board;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.ResourceBundle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -25,7 +26,7 @@ import oogasalad.model.table.RulesTableState;
  * <p>Views stay read-only relative to the model: pass the current RulesTableState into
  * refreshBlackjack after the engine mutates hands or balances.
  *
- * @author Brian Chen
+ * @author Brian Chen, Allen Yao
  */
 public class BlackJackTableView extends VBox {
 
@@ -37,6 +38,7 @@ public class BlackJackTableView extends VBox {
   private static final double DEFAULT_CARD_FIT_WIDTH = 72;
   private static final int DEALER_HOLE_CARD_INDEX = 1;
   private static final int MIN_DEALER_CARDS_TO_HIDE_HOLE = 2;
+  private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   /** Child index of the player-area VBox: dealer column, spacer, then player rows. */
   public static final int ROOT_CHILD_INDEX_PLAYER_AREA = 2;
@@ -47,15 +49,12 @@ public class BlackJackTableView extends VBox {
   private static final String STYLE_CLASS_PLAYER_AREA = "player-area";
   private static final String STYLE_CLASS_PLAYER_INFO = "player-table-info";
   private static final String STYLE_CLASS_PLAYER_ROW = "player-table-row";
-  private static final String LABEL_DEALER = "Dealer";
-  private static final String INFO_SEPARATOR = "  ·  ";
-  private static final String INFO_BET_PREFIX = "Bet: ";
-  private static final String INFO_CHIPS_PREFIX = "Chips: ";
 
   private final double cardFitWidth;
   private final HandView dealerHandView;
   private final Map<String, HandView> playerHandViews;
   private final Map<String, Label> playerInfoLabels;
+  private final ResourceBundle uiText;
 
   /**
    * Builds the scene structure from the table's current seat list. Seat order is fixed for the
@@ -65,8 +64,20 @@ public class BlackJackTableView extends VBox {
    * @param cardFitWidth width for every HandView on the table
    */
   public BlackJackTableView(RulesTableState table, double cardFitWidth) {
+    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE));
+  }
+
+  /**
+   * Builds the scene structure from the table's current seat list with localized text.
+   *
+   * @param table source for seat ids; must not be null
+   * @param cardFitWidth width for every HandView on the table
+   * @param uiText resource bundle for visible table text
+   */
+  public BlackJackTableView(RulesTableState table, double cardFitWidth, ResourceBundle uiText) {
     super(ROOT_VERTICAL_SPACING);
     Objects.requireNonNull(table, "table");
+    this.uiText = Objects.requireNonNull(uiText, "uiText");
     this.cardFitWidth = cardFitWidth;
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
@@ -77,7 +88,7 @@ public class BlackJackTableView extends VBox {
 
     VBox dealerColumn = new VBox(DEALER_COLUMN_SPACING);
     dealerColumn.setAlignment(Pos.TOP_CENTER);
-    Label dealerTitle = new Label(LABEL_DEALER);
+    Label dealerTitle = new Label(this.uiText.getString("table.dealer"));
     dealerTitle.getStyleClass().add(STYLE_CLASS_DEALER_TITLE);
     dealerHandView = new HandView(cardFitWidth);
     dealerColumn.getChildren().addAll(dealerTitle, dealerHandView);
@@ -146,13 +157,13 @@ public class BlackJackTableView extends VBox {
     return row;
   }
 
-  private static String formatPlayerInfo(String playerId, RulesTableState table) {
+  private String formatPlayerInfo(String playerId, RulesTableState table) {
     return playerId
-        + INFO_SEPARATOR
-        + INFO_BET_PREFIX
+        + this.uiText.getString("table.infoSeparator")
+        + this.uiText.getString("table.betPrefix")
         + table.bet(playerId)
-        + INFO_SEPARATOR
-        + INFO_CHIPS_PREFIX
+        + this.uiText.getString("table.infoSeparator")
+        + this.uiText.getString("table.chipsPrefix")
         + table.balance(playerId);
   }
 

@@ -2,8 +2,10 @@ package oogasalad.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import oogasalad.model.engine.GameState;
 import oogasalad.model.rules.ActionType;
+import oogasalad.model.rules.GameAction;
 import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.controls.ActionPanelView;
 
@@ -74,7 +76,8 @@ public class ActionHandler {
    *   controller.handleAction(Action)
    *   controller.handleBet(int)
    */
-  private final Object gameController; // TODO: replace with GameController
+  private final GameController gameController;
+  private final String playerId;
 
   // -----------------------------------------------------------------------
   // Constructor
@@ -93,8 +96,22 @@ public class ActionHandler {
    *  registration call below.
    */
   public ActionHandler(ActionPanelView actionPanel, Object gameController) {
-    this.actionPanel    = actionPanel;
+    this(actionPanel, asController(gameController), "P1");
+  }
+
+  /**
+   * Constructs an action handler backed by the real game controller integration.
+   *
+   * @param actionPanel panel view that emits user actions
+   * @param gameController controller that forwards actions to the engine
+   * @param playerId active UI player id used in generated {@link GameAction} requests
+   */
+  public ActionHandler(
+      ActionPanelView actionPanel, GameController gameController, String playerId
+  ) {
+    this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");
     this.gameController = gameController;
+    this.playerId = Objects.requireNonNull(playerId, "playerId");
 
     wirePanel();
 
@@ -157,8 +174,11 @@ public class ActionHandler {
    *  interface is available.
    */
   private void dispatchAction(ActionType action) {
-    // TODO (Part 8 integration): gameController.handleAction(action);
-    System.out.printf("[ActionHandler] Dispatching action: %s%n", action);
+    if (gameController == null) {
+      System.out.printf("[ActionHandler] Dispatching action: %s%n", action);
+      return;
+    }
+    gameController.handleAction(GameAction.of(action, playerId));
   }
 
   /**
@@ -173,8 +193,11 @@ public class ActionHandler {
    *  gameController.handleBet(amount);
    */
   private void dispatchBet(int amount) {
-    // TODO (Part 8 integration): gameController.handleBet(amount);
-    System.out.printf("[ActionHandler] Dispatching bet: %d chips%n", amount);
+    if (gameController == null) {
+      System.out.printf("[ActionHandler] Dispatching bet: %d chips%n", amount);
+      return;
+    }
+    gameController.handleAction(GameAction.bet(playerId, amount));
   }
 
   // -----------------------------------------------------------------------
@@ -188,6 +211,13 @@ public class ActionHandler {
   private void wirePanel() {
     actionPanel.setOnActionSelected(this::dispatchAction);
     actionPanel.setOnBetPlaced(this::dispatchBet);
+  }
+
+  private static GameController asController(Object maybeController) {
+    if (maybeController instanceof GameController controller) {
+      return controller;
+    }
+    return null;
   }
 
   /**
