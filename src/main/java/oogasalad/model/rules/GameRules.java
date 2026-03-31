@@ -1,5 +1,6 @@
 package oogasalad.model.rules;
 
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -48,4 +49,16 @@ public interface GameRules {
    * @param state table state
    */
   void resolveRound(GameTable state);
+
+  /**
+   * Returns the gameplay actions currently legal for the given player. Implementations should
+   * derive this from the current phase and table state rather than hardcoding in the view layer.
+   *
+   * @param playerId the player to query
+   * @param state    current table state
+   * @return unmodifiable list of legal action types (empty if none)
+   */
+  default List<ActionType> availableActions(String playerId, GameTable state) {
+    return List.of();
+  }
 }

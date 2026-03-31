@@ -1,10 +1,13 @@
 package oogasalad.model.rules.blackjack;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
-import java.util.HashSet;
 import oogasalad.model.data.Hand;
+import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
@@ -412,5 +415,33 @@ public final class BlackjackRules implements GameRules {
       state.setBet(seat, 0);
     }
     state.setPhase(GamePhase.ROUND_COMPLETE);
+  }
+
+  /**
+   * Phase-driven computation of legal gameplay actions for a player. Each candidate action is
+   * validated against the current table state so this method stays consistent with
+   * {@link #validateAction} without duplicating its logic.
+   */
+  @Override
+  public List<ActionType> availableActions(String playerId, GameTable state) {
+    Objects.requireNonNull(playerId, "playerId");
+    Objects.requireNonNull(state, "state");
+    List<ActionType> candidates = candidateActionsForPhase(state.phase());
+    List<ActionType> legal = new ArrayList<>();
+    for (ActionType type : candidates) {
+      GameAction probe = GameAction.of(type, playerId);
+      if (validateAction(probe, state).valid()) {
+        legal.add(type);
+      }
+    }
+    return List.copyOf(legal);
+  }
+
+  private static List<ActionType> candidateActionsForPhase(GamePhase phase) {
+    return switch (phase) {
+      case PLAYING -> List.of(ActionType.HIT, ActionType.STAND, ActionType.DOUBLE_DOWN);
+      case ROUND_COMPLETE -> List.of(ActionType.NEW_ROUND);
+      default -> List.of();
+    };
   }
 }

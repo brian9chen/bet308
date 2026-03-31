@@ -25,8 +25,10 @@ public class ActionPanelConfigs {
         new ActionButtonConfig(ActionType.HIT, localizeActionLabel(uiText, ActionType.HIT), "btn-hit"),
         new ActionButtonConfig(ActionType.STAND, localizeActionLabel(uiText, ActionType.STAND), "btn-stand"),
         new ActionButtonConfig(ActionType.DOUBLE_DOWN,
-            localizeActionLabel(uiText, ActionType.DOUBLE_DOWN), "btn-double-down")
-    ), true, 10, 500, 50); // FIXED: defaultBet = 50
+            localizeActionLabel(uiText, ActionType.DOUBLE_DOWN), "btn-double-down"),
+        new ActionButtonConfig(ActionType.NEW_ROUND,
+            localizeActionLabel(uiText, ActionType.NEW_ROUND), "btn-new-round")
+    ), true, 10, 500, 50);
   }
 
   public static ActionPanelConfig forPoker() {
@@ -66,6 +68,7 @@ public class ActionPanelConfigs {
       case CHECK -> uiText.getString("action.check");
       case DRAW_CARD -> uiText.getString("action.draw");
       case CALL_UNO -> uiText.getString("action.uno");
+      case NEW_ROUND -> uiText.getString("action.newRound");
       default -> action.name();
     };
   }
