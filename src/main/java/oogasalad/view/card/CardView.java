@@ -1,0 +1,99 @@
+package oogasalad.view.card;
+
+import java.util.Objects;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
+import oogasalad.model.data.Card;
+
+/**
+ * JavaFX node that shows a playing card using bundled standard-52 PNGs, or the shared face-down back
+ * image.
+ *
+ * @author Brian Chen
+ */
+public class CardView extends StackPane {
+
+  private final ImageView imageView;
+  private final Image backImage;
+  private Image faceImage;
+  private Card card;
+
+  private final BooleanProperty faceUp = new SimpleBooleanProperty(this, "faceUp", true);
+
+  /**
+   * @param card     card to display when face-up; must not be null
+   * @param fitWidth target width in pixels; height follows the image aspect ratio
+   */
+  public CardView(Card card, double fitWidth) {
+    this.card = Objects.requireNonNull(card, "card");
+    getStyleClass().add("card-view");
+
+    backImage = loadRequired(Standard52CardImagePaths.faceDownImagePath());
+    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+
+    imageView = new ImageView(faceImage);
+    imageView.setPreserveRatio(true);
+    imageView.setSmooth(true);
+    imageView.setFitWidth(fitWidth);
+
+    prefWidthProperty().bind(imageView.fitWidthProperty());
+    prefHeightProperty().bind(imageView.fitHeightProperty());
+    maxWidthProperty().bind(imageView.fitWidthProperty());
+    maxHeightProperty().bind(imageView.fitHeightProperty());
+
+    getChildren().add(imageView);
+
+    faceUp.addListener((obs, was, isUp) -> imageView.setImage(Boolean.TRUE.equals(isUp) ? faceImage : backImage));
+  }
+
+  /**
+   * Same as the two-argument constructor with a default width of 72 pixels.
+   */
+  public CardView(Card card) {
+    this(card, 72);
+  }
+
+  private static Image loadRequired(String classpathPath) {
+    var url = CardView.class.getResource(classpathPath);
+    if (url == null) {
+      throw new IllegalStateException("Missing classpath image: " + classpathPath);
+    }
+    return new Image(url.toExternalForm());
+  }
+
+  public Card getCard() {
+    return card;
+  }
+
+  /**
+   * Rebinds face art to a new card so the same node can be recycled in a hand UI.
+   *
+   * @param newCard must not be null
+   */
+  public void setCard(Card newCard) {
+    this.card = Objects.requireNonNull(newCard, "newCard");
+    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(newCard));
+    if (faceUp.get()) {
+      imageView.setImage(faceImage);
+    }
+  }
+
+  public boolean isFaceUp() {
+    return faceUp.get();
+  }
+
+  public void setFaceUp(boolean value) {
+    faceUp.set(value);
+  }
+
+  public BooleanProperty faceUpProperty() {
+    return faceUp;
+  }
+
+  public ImageView getImageView() {
+    return imageView;
+  }
+}

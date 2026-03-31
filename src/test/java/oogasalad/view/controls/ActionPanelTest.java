@@ -1,4 +1,4 @@
-package oogasalad.view;
+package oogasalad.view.controls;
 
 import static java.lang.Thread.sleep;
 import static org.junit.jupiter.api.Assertions.*;

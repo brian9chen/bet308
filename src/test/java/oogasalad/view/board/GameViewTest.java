@@ -1,4 +1,4 @@
-package oogasalad.view;
+package oogasalad.view.board;
 
 import org.junit.jupiter.api.Test;
 

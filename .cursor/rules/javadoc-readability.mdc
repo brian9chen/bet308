@@ -1,0 +1,13 @@
+---
+description: Javadoc style for IDE readability (avoid @link and @code)
+globs: "**/*.java"
+alwaysApply: false
+---
+
+# Javadoc in this project
+
+Write Javadoc so it reads cleanly in the IDE quick doc / hover: short sentences, plain English, minimal markup.
+
+- Do **not** use `{@link ...}` or `{@code ...}`. Name types and members in prose instead (e.g. "StandardPlayingCards", "must not be null").
+- Prefer **@param**, **@return**, **@throws**, and **@author** when useful; keep those lines short and readable.
+- Avoid dense tag soup; if something needs a path or filename, spell it inline without code fences.
