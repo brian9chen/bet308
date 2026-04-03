@@ -1,11 +1,16 @@
 package oogasalad.view.card;
 
+import java.util.Map;
 import java.util.Objects;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import oogasalad.model.data.Card;
 
 /**
@@ -19,9 +24,18 @@ public class CardView extends StackPane {
   private static final double DEFAULT_FIT_WIDTH = 72;
   private static final boolean DEFAULT_FACE_UP = true;
 
+  private static final Map<String, String> SUIT_COLORS = Map.of(
+      "red", "#dc3545", "blue", "#0d6efd", "green", "#198754",
+      "yellow", "#ffc107", "wild", "#343a40",
+      "hearts", "#dc3545", "diamonds", "#dc3545",
+      "clubs", "#2d2d2d", "spades", "#2d2d2d"
+  );
+
   private final ImageView imageView;
   private final Image backImage;
+  private final double fitWidth;
   private Image faceImage;
+  private Node faceNode;
   private Card card;
 
   private final BooleanProperty faceUp = new SimpleBooleanProperty(this, "faceUp", DEFAULT_FACE_UP);
@@ -32,24 +46,46 @@ public class CardView extends StackPane {
    */
   public CardView(Card card, double fitWidth) {
     this.card = Objects.requireNonNull(card, "card");
+    this.fitWidth = fitWidth;
     getStyleClass().add("card-view");
 
     backImage = loadRequired(Standard52CardImagePaths.faceDownImagePath());
     faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
 
-    imageView = new ImageView(faceImage);
+    imageView = new ImageView(backImage);
     imageView.setPreserveRatio(true);
     imageView.setSmooth(true);
     imageView.setFitWidth(fitWidth);
 
+    if (faceImage != null) {
+      faceNode = null;
+      imageView.setImage(faceImage);
+    } else {
+      faceNode = buildTextCard(card, fitWidth);
+    }
+
     prefWidthProperty().bind(imageView.fitWidthProperty());
-    prefHeightProperty().bind(imageView.fitHeightProperty());
     maxWidthProperty().bind(imageView.fitWidthProperty());
-    maxHeightProperty().bind(imageView.fitHeightProperty());
 
-    getChildren().add(imageView);
+    getChildren().add(faceNode != null ? faceNode : imageView);
 
-    faceUp.addListener((obs, was, isUp) -> imageView.setImage(Boolean.TRUE.equals(isUp) ? faceImage : backImage));
+    faceUp.addListener((obs, was, isUp) -> {
+      getChildren().clear();
+      if (Boolean.TRUE.equals(isUp)) {
+        if (faceImage != null) {
+          imageView.setImage(faceImage);
+          getChildren().add(imageView);
+        } else if (faceNode != null) {
+          getChildren().add(faceNode);
+        } else {
+          imageView.setImage(backImage);
+          getChildren().add(imageView);
+        }
+      } else {
+        imageView.setImage(backImage);
+        getChildren().add(imageView);
+      }
+    });
   }
 
   /**
@@ -80,9 +116,50 @@ public class CardView extends StackPane {
   public void setCard(Card newCard) {
     this.card = Objects.requireNonNull(newCard, "newCard");
     faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(newCard));
-    if (faceUp.get()) {
-      imageView.setImage(faceImage);
+    if (faceImage != null) {
+      faceNode = null;
+    } else {
+      faceNode = buildTextCard(newCard, fitWidth);
     }
+    if (faceUp.get()) {
+      getChildren().clear();
+      if (faceImage != null) {
+        imageView.setImage(faceImage);
+        getChildren().add(imageView);
+      } else if (faceNode != null) {
+        getChildren().add(faceNode);
+      }
+    }
+  }
+
+  private static Node buildTextCard(Card card, double width) {
+    double height = width * 1.4;
+    String suit = card.getSuit();
+    String rank = card.getRank();
+    String bgColor = SUIT_COLORS.getOrDefault(suit.toLowerCase(), "#6c757d");
+    boolean lightText = !suit.equalsIgnoreCase("yellow");
+
+    Label rankLabel = new Label(rank);
+    rankLabel.setStyle(String.format(
+        "-fx-font-size: %.0fpx; -fx-font-weight: bold; -fx-text-fill: %s;",
+        width * 0.28, lightText ? "white" : "#222"));
+
+    Label suitLabel = new Label(suit);
+    suitLabel.setStyle(String.format(
+        "-fx-font-size: %.0fpx; -fx-text-fill: %s;",
+        width * 0.16, lightText ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)"));
+
+    VBox box = new VBox(4, rankLabel, suitLabel);
+    box.setAlignment(Pos.CENTER);
+    box.setPrefSize(width, height);
+    box.setMinSize(width, height);
+    box.setMaxSize(width, height);
+    box.setStyle(String.format(
+        "-fx-background-color: %s; -fx-background-radius: 8; "
+        + "-fx-border-color: rgba(255,255,255,0.3); -fx-border-radius: 8; -fx-border-width: 2;",
+        bgColor));
+
+    return box;
   }
 
   public boolean isFaceUp() {

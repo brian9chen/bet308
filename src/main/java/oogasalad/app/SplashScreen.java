@@ -1,5 +1,12 @@
 package oogasalad.app;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
@@ -8,10 +15,11 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
 
 /**
- * Animated startup screen (logo, loading).
+ * Startup screen that lets the user pick an authored game definition to play.
  *
  * @author Allen Yao
  */
@@ -19,6 +27,7 @@ public class SplashScreen {
 
   private static final String ENGLISH_BUNDLE = "i18n.English";
   private static final String SPANISH_BUNDLE = "i18n.Spanish";
+  private static final Path GAMES_DIR = Path.of("data/games");
 
   private final ResourceBundle uiText;
 
@@ -32,18 +41,21 @@ public class SplashScreen {
   }
 
   /**
-   * Builds and returns the splash scene.
+   * Builds the splash scene with a game file picker.
    *
-   * @param onStart callback to run when the user starts the game
-   * @param onLanguageChanged callback to run when language selection changes
-   * @param width target scene width
-   * @param height target scene height
+   * @param onGameSelected callback receiving the path to the selected game definition JSON
+   * @param onLanguageChanged callback for language changes
+   * @param width scene width
+   * @param height scene height
    * @return splash scene
    */
   public Scene buildScene(
-      Runnable onStart, Consumer<String> onLanguageChanged, double width, double height
+      Consumer<String> onGameSelected,
+      Consumer<String> onLanguageChanged,
+      double width,
+      double height
   ) {
-    Objects.requireNonNull(onStart, "onStart");
+    Objects.requireNonNull(onGameSelected, "onGameSelected");
     Objects.requireNonNull(onLanguageChanged, "onLanguageChanged");
 
     Label title = new Label(uiText.getString("splash.title"));
@@ -57,9 +69,32 @@ public class SplashScreen {
     languageSelector.getStyleClass().add("language-selector");
     refreshLanguageOptions(languageSelector, uiText);
 
+    Label pickLabel = new Label("Select a game:");
+    pickLabel.getStyleClass().add("splash-subtitle");
+
+    ListView<String> gameList = new ListView<>();
+    gameList.getItems().addAll(discoverGameFiles());
+    gameList.setPrefHeight(150);
+    gameList.setMaxWidth(360);
+    if (!gameList.getItems().isEmpty()) {
+      gameList.getSelectionModel().selectFirst();
+    }
+
     Button startButton = new Button(uiText.getString("splash.startButton"));
     startButton.getStyleClass().addAll("action-btn", "btn-place-bet");
-    startButton.setOnAction(event -> onStart.run());
+    startButton.disableProperty().bind(
+        gameList.getSelectionModel().selectedItemProperty().isNull());
+    startButton.setOnAction(event -> {
+      String selected = gameList.getSelectionModel().getSelectedItem();
+      if (selected != null) {
+        onGameSelected.accept(GAMES_DIR.resolve(selected).toString());
+      }
+    });
+
+    VBox root = new VBox(16,
+        title, subtitle,
+        languageLabel, languageSelector,
+        pickLabel, gameList, startButton);
 
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -75,11 +110,26 @@ public class SplashScreen {
       onLanguageChanged.accept(selected.bundleName());
     });
 
-    VBox root = new VBox(16, title, subtitle, languageLabel, languageSelector, startButton);
     root.setAlignment(Pos.CENTER);
     root.getStyleClass().add("splash-screen");
 
     return new Scene(root, width, height);
+  }
+
+  private List<String> discoverGameFiles() {
+    if (!Files.isDirectory(GAMES_DIR)) {
+      return List.of();
+    }
+    List<String> names = new ArrayList<>();
+    try (DirectoryStream<Path> stream = Files.newDirectoryStream(GAMES_DIR, "*.json")) {
+      for (Path entry : stream) {
+        names.add(entry.getFileName().toString());
+      }
+    } catch (IOException e) {
+      return List.of();
+    }
+    Collections.sort(names);
+    return names;
   }
 
   private void refreshLanguageOptions(

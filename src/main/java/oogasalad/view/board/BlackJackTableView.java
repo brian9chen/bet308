@@ -12,8 +12,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.data.Hand;
+import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.RoundResult;
-import oogasalad.model.table.RulesTableState;
 
 /**
  * Blackjack table layout: dealer band at the top (single HandView), vertical spacer, then one row
@@ -66,7 +66,7 @@ public class BlackJackTableView extends VBox {
    * @param table        source for seat ids; must not be null
    * @param cardFitWidth width for every HandView on the table
    */
-  public BlackJackTableView(RulesTableState table, double cardFitWidth) {
+  public BlackJackTableView(GameTable table, double cardFitWidth) {
     this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE));
   }
 
@@ -77,7 +77,7 @@ public class BlackJackTableView extends VBox {
    * @param cardFitWidth width for every HandView on the table
    * @param uiText resource bundle for visible table text
    */
-  public BlackJackTableView(RulesTableState table, double cardFitWidth, ResourceBundle uiText) {
+  public BlackJackTableView(GameTable table, double cardFitWidth, ResourceBundle uiText) {
     super(ROOT_VERTICAL_SPACING);
     Objects.requireNonNull(table, "table");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
@@ -113,7 +113,7 @@ public class BlackJackTableView extends VBox {
   /**
    * Same as BlackJackTableView(table, default card width).
    */
-  public BlackJackTableView(RulesTableState table) {
+  public BlackJackTableView(GameTable table) {
     this(table, DEFAULT_CARD_FIT_WIDTH);
   }
 
@@ -124,7 +124,7 @@ public class BlackJackTableView extends VBox {
    * @param hideDealerHoleCard  when true and the dealer has at least two cards, only the hole card
    *                            renders face down; all other dealer cards are face up
    */
-  public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
+  public void refreshBlackjack(GameTable table, boolean hideDealerHoleCard) {
     Objects.requireNonNull(table, "table");
     syncDealerHand(table.dealerHand(), hideDealerHoleCard);
     Map<String, RoundResult> results = table.roundResults();
@@ -155,7 +155,7 @@ public class BlackJackTableView extends VBox {
     }
   }
 
-  private HBox buildPlayerRow(String playerId, RulesTableState table) {
+  private HBox buildPlayerRow(String playerId, GameTable table) {
     Label info = new Label(formatPlayerInfo(playerId, table));
     info.getStyleClass().add(STYLE_CLASS_PLAYER_INFO);
     playerInfoLabels.put(playerId, info);
@@ -174,7 +174,7 @@ public class BlackJackTableView extends VBox {
     return row;
   }
 
-  private String formatPlayerInfo(String playerId, RulesTableState table) {
+  private String formatPlayerInfo(String playerId, GameTable table) {
     return playerId
         + this.uiText.getString("table.infoSeparator")
         + this.uiText.getString("table.betPrefix")

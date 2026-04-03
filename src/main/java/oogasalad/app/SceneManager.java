@@ -1,34 +1,46 @@
 package oogasalad.app;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Random;
 import java.util.ResourceBundle;
-import java.util.Set;
-import java.util.function.Consumer;
+import javafx.animation.PauseTransition;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import oogasalad.controller.ActionHandler;
-import oogasalad.controller.GameController;
-import oogasalad.model.config.ActionPanelConfigs;
-import oogasalad.model.engine.GameEngine;
-import oogasalad.model.rules.GamePhase;
-import oogasalad.model.rules.GameRules;
-import oogasalad.model.rules.GameTable;
-import oogasalad.model.table.RulesTableState;
-import oogasalad.view.board.BlackJackTableView;
+import javafx.util.Duration;
+import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.interpreter.ExpressionEvaluator;
+import oogasalad.model.runtime.GameState;
+import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
-import oogasalad.view.controls.ActionPanel;
 
 /**
- * Owns the Stage; swaps scenes (splash → menu → game → menu).
+ * Owns the Stage; swaps scenes (splash -> game).
  *
  * @author Allen Yao
  */
 public class SceneManager {
 
-  private static final double SCENE_WIDTH = 960;
-  private static final double SCENE_HEIGHT = 640;
-  private static final double CARD_WIDTH = 64;
+  private static final double SCENE_WIDTH = 1200;
+  private static final double SCENE_HEIGHT = 800;
+  private static final double CARD_WIDTH = 72;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
@@ -45,48 +57,20 @@ public class SceneManager {
   }
 
   /**
-   * Shows the splash scene as the app's first screen.
+   * Shows the splash scene where the user picks a game definition to play.
    */
   public void showSplash() {
-    Consumer<String> onLanguageChanged = this::setLanguageBundle;
     SplashScreen splash = new SplashScreen(uiText);
     Scene splashScene = splash.buildScene(
-        this::showBlackjack, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
+        this::showAuthoredGame,
+        this::setLanguageBundle,
+        SCENE_WIDTH,
+        SCENE_HEIGHT
     );
     applySharedStyling(splashScene);
     primaryStage.setTitle(uiText.getString("window.title.app"));
     primaryStage.setScene(splashScene);
     primaryStage.show();
-  }
-
-  /**
-   * Shows the blackjack scene and wires engine-controller-view integration.
-   */
-  public void showBlackjack() {
-    String playerName = uiText.getString("player.you");
-    GameEngine gameEngine = new GameEngine(List.of(playerName));
-    GameController gameController = new GameController(gameEngine, gameEngine);
-    GameRules rules = gameEngine.rules();
-
-    RulesTableState table = requireRulesTableState(gameController.latestState());
-    BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH, uiText);
-    tableView.refreshBlackjack(table, true);
-
-    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
-    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
-    GamePhase[] previousPhase = new GamePhase[] {null};
-    gameController.addStateObserver(state ->
-        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase)
-    );
-    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
-
-    GameView root = new GameView(tableView, panel);
-    Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(gameScene);
-
-    primaryStage.setTitle(uiText.getString("window.title.blackjack"));
-    primaryStage.setScene(gameScene);
-    root.setUserData(actionHandler);
   }
 
   private void setLanguageBundle(String bundleName) {
@@ -101,36 +85,333 @@ public class SceneManager {
     }
   }
 
-  private static RulesTableState requireRulesTableState(GameTable state) {
-    if (state instanceof RulesTableState rulesTableState) {
-      return rulesTableState;
+  /**
+   * Shows an authored game loaded from a JSON game definition file.
+   *
+   * @param definitionPath path to the game definition JSON
+   */
+  public void showAuthoredGame(String definitionPath) {
+    try {
+      GameDefinitionLoader loader = new GameDefinitionLoader();
+      GameDefinition definition = loader.load(Path.of(definitionPath));
+      String playerName = uiText.getString("player.you");
+      AuthoredGameEngine engine =
+          new AuthoredGameEngine(definition, List.of(playerName), new Random());
+
+      AuthoredTableView tableView = new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+
+      VBox actionPanel = new VBox(12);
+      actionPanel.setAlignment(Pos.CENTER);
+      actionPanel.setPadding(new Insets(14, 20, 14, 20));
+      actionPanel.getStyleClass().add("action-panel");
+
+      engine.addStateListener(gs -> {
+        tableView.refresh(gs);
+        updateDynamicPanel(engine, actionPanel, playerName);
+      });
+
+      engine.setPhaseTransitionScheduler((phaseName, startPhase) -> {
+        long delay = "resolution".equals(phaseName) ? 1200L
+            : "cleanup".equals(phaseName) ? 2500L : 0L;
+        if (delay > 0) {
+          PauseTransition pause = new PauseTransition(Duration.millis(delay));
+          pause.setOnFinished(e -> startPhase.run());
+          pause.play();
+        } else {
+          startPhase.run();
+        }
+      });
+
+      engine.setActionDelayScheduler(continuation -> {
+        PauseTransition pause = new PauseTransition(Duration.millis(400));
+        pause.setOnFinished(e -> continuation.run());
+        pause.play();
+      });
+
+      GameView root = new GameView(tableView, actionPanel);
+      Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+      applySharedStyling(gameScene);
+
+      primaryStage.setTitle(Path.of(definitionPath).getFileName().toString());
+      primaryStage.setScene(gameScene);
+
+      engine.start();
+
+    } catch (IOException e) {
+      throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
     }
-    throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
-  private static final Set<GamePhase> DEALER_VISIBLE_PHASES =
-      Set.of(GamePhase.DEALER, GamePhase.RESOLUTION, GamePhase.ROUND_COMPLETE);
+  @SuppressWarnings("unchecked")
+  private void updateDynamicPanel(
+      AuthoredGameEngine engine, VBox actionPanel, String playerId) {
+    actionPanel.getChildren().clear();
 
-  private void refreshViewsFromState(
-      GameTable state,
-      GameRules rules,
-      BlackJackTableView tableView,
-      ActionPanel panel,
-      String playerId,
-      GamePhase[] previousPhaseHolder
-  ) {
-    RulesTableState table = requireRulesTableState(state);
-    GamePhase phase = table.phase();
-
-    if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
-      panel.resetForNewRound();
+    if (!engine.isAwaitingInput() || !playerId.equals(engine.pendingPlayerId())) {
+      return;
     }
 
-    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
-    panel.updateAvailableActions(rules.availableActions(playerId, table));
+    List<String> actions = engine.allowedActions();
+    if (actions == null || actions.isEmpty()) {
+      return;
+    }
 
-    boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(phase);
-    tableView.refreshBlackjack(table, hideDealerHoleCard);
-    previousPhaseHolder[0] = phase;
+    Map<String, Object> inputsMeta = engine.pendingActionInputs();
+
+    HBox buttonRow = new HBox(10);
+    buttonRow.setAlignment(Pos.CENTER);
+
+    for (String actionName : actions) {
+      List<Map<String, Object>> inputs = null;
+      if (inputsMeta != null && inputsMeta.containsKey(actionName)) {
+        inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
+      }
+
+      if (inputs != null && hasNumberInput(inputs)) {
+        actionPanel.getChildren().add(
+            buildInlineNumberControls(engine, actionName, inputs));
+      } else {
+        Button btn = new Button(formatActionLabel(actionName));
+        btn.getStyleClass().addAll("action-btn", "btn-active");
+        btn.setMinWidth(110);
+
+        List<Map<String, Object>> dialogInputs = inputs;
+        btn.setOnAction(e -> {
+          if ("exit".equals(actionName)) {
+            showSplash();
+            return;
+          }
+          if (dialogInputs != null) {
+            handleActionWithDialogs(engine, actionName, dialogInputs);
+          } else {
+            engine.handleAction(actionName, null);
+          }
+        });
+
+        buttonRow.getChildren().add(btn);
+      }
+    }
+
+    if (!buttonRow.getChildren().isEmpty()) {
+      actionPanel.getChildren().add(buttonRow);
+    }
+  }
+
+  private boolean hasNumberInput(List<Map<String, Object>> inputs) {
+    for (Map<String, Object> input : inputs) {
+      if ("number".equals(String.valueOf(input.get("type")))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private HBox buildInlineNumberControls(
+      AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
+
+    Map<String, Object> numberInput = null;
+    for (Map<String, Object> input : inputs) {
+      if ("number".equals(String.valueOf(input.get("type")))) {
+        numberInput = input;
+        break;
+      }
+    }
+
+    String inputName = String.valueOf(numberInput.get("name"));
+    String label = numberInput.containsKey("label")
+        ? String.valueOf(numberInput.get("label")) : inputName;
+    int minVal = toInt(numberInput.get("min"), 1);
+    int maxVal = toInt(numberInput.get("max"), 1000);
+    int defaultVal = toInt(numberInput.get("default"), minVal);
+
+    Label betLabel = new Label(label);
+    betLabel.getStyleClass().add("bet-label");
+
+    Slider slider = new Slider(minVal, maxVal, defaultVal);
+    slider.setMajorTickUnit(Math.max(1, (maxVal - minVal) / 5.0));
+    slider.setShowTickLabels(true);
+    slider.setSnapToTicks(false);
+    slider.getStyleClass().add("bet-slider");
+
+    TextField field = new TextField(String.valueOf(defaultVal));
+    field.setPrefWidth(70);
+    field.getStyleClass().add("bet-field");
+
+    slider.valueProperty().addListener(
+        (obs, oldV, newV) -> field.setText(String.valueOf(newV.intValue())));
+    field.textProperty().addListener((obs, oldV, newV) -> {
+      if (newV.matches("\\d*")) {
+        try {
+          int val = Integer.parseInt(newV);
+          if (val >= minVal && val <= maxVal) {
+            slider.setValue(val);
+          }
+        } catch (NumberFormatException ignored) {
+        }
+      } else {
+        field.setText(oldV);
+      }
+    });
+
+    Button submitBtn = new Button(formatActionLabel(actionName));
+    submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
+    submitBtn.setOnAction(e -> {
+      try {
+        int amount = Integer.parseInt(field.getText().trim());
+        if (amount >= minVal && amount <= maxVal) {
+          engine.handleAction(actionName, Map.of(inputName, amount));
+        }
+      } catch (NumberFormatException ignored) {
+      }
+    });
+
+    HBox row = new HBox(10, betLabel, slider, field, submitBtn);
+    row.setAlignment(Pos.CENTER);
+    return row;
+  }
+
+  @SuppressWarnings("unchecked")
+  private void handleActionWithDialogs(
+      AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
+    Map<String, Object> data = new HashMap<>();
+
+    for (Map<String, Object> inputDef : inputs) {
+      String name = String.valueOf(inputDef.get("name"));
+      String type = String.valueOf(inputDef.get("type"));
+      String label = inputDef.containsKey("label") ? String.valueOf(inputDef.get("label")) : name;
+
+      if ("card".equals(type)) {
+        String zoneId = resolveZone(engine, inputDef);
+        String filter = inputDef.containsKey("filter")
+            ? String.valueOf(inputDef.get("filter")) : null;
+        Map<String, String> cardChoices = buildCardChoices(engine, zoneId, filter);
+        if (cardChoices.isEmpty()) {
+          continue;
+        }
+        List<String> displayNames = new java.util.ArrayList<>(cardChoices.keySet());
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(displayNames.getFirst(), displayNames);
+        dialog.setTitle(formatActionLabel(actionName));
+        dialog.setHeaderText(label);
+        dialog.setContentText("Choose:");
+        styleDialog(dialog);
+
+        Optional<String> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+          return;
+        }
+        data.put(name, cardChoices.get(result.get()));
+      } else {
+        List<String> choices = resolveInputChoices(engine, type);
+        if (choices.isEmpty()) {
+          continue;
+        }
+
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
+        dialog.setTitle(formatActionLabel(actionName));
+        dialog.setHeaderText(label);
+        dialog.setContentText("Choose:");
+        styleDialog(dialog);
+
+        Optional<String> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+          return;
+        }
+        data.put(name, result.get());
+      }
+    }
+
+    engine.handleAction(actionName, data);
+  }
+
+  private String resolveZone(AuthoredGameEngine engine, Map<String, Object> inputDef) {
+    String zone = String.valueOf(inputDef.getOrDefault("zone", "hand"));
+    String playerId = engine.pendingPlayerId();
+    zone = zone.replace("$player.id", playerId);
+    zone = zone.replace("$currentPlayer", playerId);
+    return zone;
+  }
+
+  private Map<String, String> buildCardChoices(
+      AuthoredGameEngine engine, String zoneId, String filter) {
+    Map<String, String> choices = new java.util.LinkedHashMap<>();
+    if (!engine.gameState().hasZone(zoneId)) {
+      return choices;
+    }
+    GameState gs = engine.gameState();
+    ExpressionEvaluator eval = engine.evaluator();
+
+    for (var ci : gs.zone(zoneId).cards()) {
+      var template = gs.getCardTemplate(ci.cardTypeId());
+      if (filter != null && template != null) {
+        Object oldSuit = gs.getVariable("_cardSuit");
+        Object oldRank = gs.getVariable("_cardRank");
+        Object oldColor = gs.getVariable("_cardColor");
+        gs.setVariable("_cardSuit", template.suit());
+        gs.setVariable("_cardRank", template.rank());
+        gs.setVariable("_cardColor", template.color());
+        boolean pass = eval.evaluateBoolean(filter);
+        gs.setVariable("_cardSuit", oldSuit);
+        gs.setVariable("_cardRank", oldRank);
+        gs.setVariable("_cardColor", oldColor);
+        if (!pass) {
+          continue;
+        }
+      }
+      String display = template != null ? template.name() : ci.cardTypeId();
+      choices.put(display + " (" + ci.instanceId() + ")", ci.instanceId());
+    }
+    return choices;
+  }
+
+  private List<String> resolveInputChoices(AuthoredGameEngine engine, String type) {
+    return switch (type) {
+      case "player" -> engine.gameState().turnOrder().stream()
+          .filter(id -> !id.equals(engine.pendingPlayerId()))
+          .toList();
+      case "rank" -> engine.gameState().definition().cardTypes().values().stream()
+          .map(ct -> ct.rank())
+          .distinct()
+          .toList();
+      case "color" -> engine.gameState().definition().cardTypes().values().stream()
+          .map(ct -> ct.suit())
+          .filter(s -> !"Wild".equals(s))
+          .distinct()
+          .toList();
+      default -> List.of();
+    };
+  }
+
+  private int toInt(Object value, int fallback) {
+    if (value instanceof Number n) {
+      return n.intValue();
+    }
+    if (value instanceof String s) {
+      try {
+        return Integer.parseInt(s);
+      } catch (NumberFormatException e) {
+        return fallback;
+      }
+    }
+    return fallback;
+  }
+
+  private void styleDialog(Dialog<?> dialog) {
+    dialog.getDialogPane().getStylesheets().addAll(
+        primaryStage.getScene().getStylesheets());
+  }
+
+  private String formatActionLabel(String actionName) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < actionName.length(); i++) {
+      char c = actionName.charAt(i);
+      if (i == 0) {
+        sb.append(Character.toUpperCase(c));
+      } else if (Character.isUpperCase(c)) {
+        sb.append(' ').append(c);
+      } else {
+        sb.append(c);
+      }
+    }
+    return sb.toString();
   }
 }
