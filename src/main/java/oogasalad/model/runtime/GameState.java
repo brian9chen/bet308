@@ -1,0 +1,205 @@
+package oogasalad.model.runtime;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import oogasalad.model.authoring.CardTemplate;
+import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.authoring.ZoneDefinition;
+
+/**
+ * Complete mutable runtime state for an authored game session. Holds all zones, players,
+ * parameters, and runtime variables. This is the single source of truth during gameplay.
+ */
+public class GameState {
+
+  private final GameDefinition definition;
+  private final Map<String, ZoneState> zones = new LinkedHashMap<>();
+  private final Map<String, PlayerState> players = new LinkedHashMap<>();
+  private final List<String> turnOrder = new ArrayList<>();
+  private final Map<String, Object> params = new LinkedHashMap<>();
+  private final Map<String, Object> variables = new LinkedHashMap<>();
+  private final Map<String, String> roundResults = new LinkedHashMap<>();
+  private final Random random;
+  private String currentPhase;
+  private String activePlayerId;
+  private int cardInstanceCounter;
+
+  /**
+   * Initializes a game session from a definition and a list of human player names.
+   *
+   * @param definition the authored game definition
+   * @param dynamicPlayerNames player names provided at runtime (from the UI)
+   * @param random entropy source for shuffling
+   */
+  public GameState(GameDefinition definition, List<String> dynamicPlayerNames, Random random) {
+    this.definition = Objects.requireNonNull(definition, "definition");
+    this.random = Objects.requireNonNull(random, "random");
+    initializeParams();
+    initializePlayers(dynamicPlayerNames);
+    initializeZones();
+  }
+
+  private void initializeParams() {
+    if (definition.params() == null) {
+      return;
+    }
+    for (Map.Entry<String, GameParameter> entry : definition.params().entrySet()) {
+      params.put(entry.getKey(), entry.getValue().defaultValue());
+    }
+  }
+
+  private void initializePlayers(List<String> dynamicPlayerNames) {
+    if (definition.players() != null) {
+      for (Map.Entry<String, PlayerDefinition> entry : definition.players().entrySet()) {
+        PlayerDefinition pd = entry.getValue();
+        players.put(pd.id(), new PlayerState(pd.id(), pd.role(), pd.type(), pd.balance()));
+      }
+    }
+    PlayerDefinition template = definition.playerTemplate();
+    if (template != null && dynamicPlayerNames != null) {
+      for (String name : dynamicPlayerNames) {
+        if (!players.containsKey(name)) {
+          players.put(
+              name, new PlayerState(name, template.role(), template.type(), template.balance()));
+        }
+      }
+    }
+    for (PlayerState ps : players.values()) {
+      if (!"Dealer".equals(ps.role())) {
+        turnOrder.add(ps.playerId());
+      }
+    }
+  }
+
+  private void initializeZones() {
+    if (definition.zones() == null) {
+      return;
+    }
+    for (Map.Entry<String, ZoneDefinition> entry : definition.zones().entrySet()) {
+      ZoneDefinition zd = entry.getValue();
+      if (zd.perPlayer()) {
+        for (String pid : turnOrder) {
+          String zoneId = zd.id() + "_" + pid;
+          zones.put(zoneId, new ZoneState(zoneId));
+        }
+      } else {
+        zones.put(zd.id(), new ZoneState(zd.id()));
+      }
+    }
+  }
+
+  /**
+   * Creates a new card instance from a card type template.
+   *
+   * @param cardTypeId the card type to instantiate
+   * @param faceUp initial visibility
+   * @return a new {@link CardInstance} with a unique runtime id
+   */
+  public CardInstance createCardInstance(String cardTypeId, boolean faceUp) {
+    String instanceId = "card_" + (cardInstanceCounter++);
+    return new CardInstance(instanceId, cardTypeId, faceUp);
+  }
+
+  public ZoneState zone(String zoneId) {
+    ZoneState z = zones.get(zoneId);
+    if (z == null) {
+      throw new IllegalArgumentException("Unknown zone: " + zoneId);
+    }
+    return z;
+  }
+
+  public boolean hasZone(String zoneId) {
+    return zones.containsKey(zoneId);
+  }
+
+  public PlayerState player(String playerId) {
+    PlayerState p = players.get(playerId);
+    if (p == null) {
+      throw new IllegalArgumentException("Unknown player: " + playerId);
+    }
+    return p;
+  }
+
+  public Object getVariable(String name) {
+    return variables.get(name);
+  }
+
+  public void setVariable(String name, Object value) {
+    variables.put(name, value);
+  }
+
+  public Object getParam(String name) {
+    return params.get(name);
+  }
+
+  public void setParam(String name, Object value) {
+    params.put(name, value);
+  }
+
+  public CardTemplate getCardTemplate(String cardTypeId) {
+    return definition.cardTypes().get(cardTypeId);
+  }
+
+  public GameDefinition definition() {
+    return definition;
+  }
+
+  public Map<String, ZoneState> zones() {
+    return Collections.unmodifiableMap(zones);
+  }
+
+  public Map<String, PlayerState> players() {
+    return Collections.unmodifiableMap(players);
+  }
+
+  public List<String> turnOrder() {
+    return Collections.unmodifiableList(turnOrder);
+  }
+
+  public String currentPhase() {
+    return currentPhase;
+  }
+
+  public void setCurrentPhase(String phase) {
+    this.currentPhase = phase;
+  }
+
+  public String activePlayerId() {
+    return activePlayerId;
+  }
+
+  public void setActivePlayerId(String id) {
+    this.activePlayerId = id;
+  }
+
+  public Random random() {
+    return random;
+  }
+
+  public Map<String, String> roundResults() {
+    return Collections.unmodifiableMap(roundResults);
+  }
+
+  public void setRoundResult(String playerId, String result) {
+    roundResults.put(playerId, result);
+  }
+
+  public void clearRoundResults() {
+    roundResults.clear();
+  }
+
+  public Map<String, Object> params() {
+    return Collections.unmodifiableMap(params);
+  }
+
+  public Map<String, Object> variables() {
+    return Collections.unmodifiableMap(variables);
+  }
+}

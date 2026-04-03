@@ -3,7 +3,6 @@ package oogasalad.model.engine;
 import java.util.Objects;
 import java.util.Optional;
 import oogasalad.model.rules.ActionType;
-import oogasalad.model.rules.ValidationResult;
 
 /**
  * Fine-grained game event payload published by the engine.
@@ -32,7 +31,6 @@ public final class GameEvent {
   private final Optional<ActionType> actionType;
   private final Optional<String> playerId;
   private final Optional<String> message;
-  private final Optional<ValidationResult> validationResult;
 
   /**
    * Creates a game event.
@@ -41,19 +39,16 @@ public final class GameEvent {
    * @param actionType optional related action type
    * @param playerId optional actor id
    * @param message optional human-readable message
-   * @param validationResult optional validation payload
    */
   public GameEvent(
       Type type,
       Optional<ActionType> actionType,
       Optional<String> playerId,
-      Optional<String> message,
-      Optional<ValidationResult> validationResult) {
+      Optional<String> message) {
     this.type = Objects.requireNonNull(type, "type");
     this.actionType = Objects.requireNonNull(actionType, "actionType");
     this.playerId = Objects.requireNonNull(playerId, "playerId");
     this.message = Objects.requireNonNull(message, "message");
-    this.validationResult = Objects.requireNonNull(validationResult, "validationResult");
   }
 
   public Type type() {
@@ -72,10 +67,6 @@ public final class GameEvent {
     return message;
   }
 
-  public Optional<ValidationResult> validationResult() {
-    return validationResult;
-  }
-
   /**
    * Convenience factory for an event with only kind and message.
    *
@@ -85,6 +76,6 @@ public final class GameEvent {
    */
   public static GameEvent of(Type type, String message) {
     return new GameEvent(
-        type, Optional.empty(), Optional.empty(), Optional.ofNullable(message), Optional.empty());
+        type, Optional.empty(), Optional.empty(), Optional.ofNullable(message));
   }
 }
