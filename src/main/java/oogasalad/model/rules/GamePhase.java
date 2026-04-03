@@ -11,5 +11,12 @@ public enum GamePhase {
   PLAYING,
   DEALER,
   RESOLUTION,
-  ROUND_COMPLETE
+  ROUND_COMPLETE,
+
+  // Poker phases
+  PRE_FLOP,
+  FLOP,
+  TURN,
+  RIVER,
+  SHOWDOWN
 }

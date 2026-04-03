@@ -11,10 +11,12 @@ import oogasalad.model.table.RulesTableState;
 import oogasalad.util.JSONLoader;
 
 /**
- * Builds a GameEngine from a config path.
+ * Builds a GameEngine from a config path. Dispatches on {@code gameType} to the correct rule
+ * builder so callers don't need to know which game they're loading.
  *
  * @author Ashley Ruan
  * @author Larry
+ * @author Brian Chen
  */
 public class GameFactory {
 
@@ -29,6 +31,33 @@ public class GameFactory {
   }
 
   /**
+   * Loads a game config JSON, reads {@code gameType}, and dispatches to the appropriate rule
+   * builder. This is the primary entry point for creating engines from data files.
+   *
+   * @param configPath path to a game JSON (e.g. {@code data/games/blackjack.json})
+   * @param seatOrder  player ids in turn order (dealer not included)
+   * @param startingBalance starting chips per player
+   * @return a fully initialized GameEngine ready for play
+   * @throws IllegalArgumentException if the game type is unknown or the config is malformed
+   */
+  public GameEngine createEngine(String configPath, List<String> seatOrder, int startingBalance) {
+    Objects.requireNonNull(configPath, "configPath");
+    Objects.requireNonNull(seatOrder, "seatOrder");
+
+    GameConfig gameConfig = loader.load(configPath, GameConfig.class);
+    if (gameConfig == null || gameConfig.gameType() == null) {
+      throw new IllegalArgumentException("Invalid config: missing gameType");
+    }
+
+    return switch (gameConfig.gameType()) {
+      case "blackjack" -> buildBlackjackEngine(gameConfig, seatOrder, startingBalance);
+      case "poker" -> buildPokerEngine(gameConfig, seatOrder, startingBalance);
+      default -> throw new IllegalArgumentException(
+          "Unsupported game type: " + gameConfig.gameType());
+    };
+  }
+
+  /**
    * Builds a configured blackjack engine by reading the given game config JSON and its referenced
    * deck JSON.
    *
@@ -36,7 +65,8 @@ public class GameFactory {
    * @param seatOrder player ids in turn order (dealer not included)
    * @param startingBalance starting chips per player
    */
-  public GameEngine createBlackjackEngine(String blackjackConfigPath, List<String> seatOrder, int startingBalance) {
+  public GameEngine createBlackjackEngine(
+      String blackjackConfigPath, List<String> seatOrder, int startingBalance) {
     Objects.requireNonNull(blackjackConfigPath, "blackjackConfigPath");
     Objects.requireNonNull(seatOrder, "seatOrder");
 
@@ -45,15 +75,31 @@ public class GameFactory {
       throw new IllegalArgumentException("Invalid blackjack config: missing 'blackjack' section");
     }
 
+    return buildBlackjackEngine(gameConfig, seatOrder, startingBalance);
+  }
+
+  private GameEngine buildBlackjackEngine(
+      GameConfig gameConfig, List<String> seatOrder, int startingBalance) {
+    if (gameConfig.blackjack() == null) {
+      throw new IllegalArgumentException("Invalid blackjack config: missing 'blackjack' section");
+    }
+
     BlackjackRuleConfig ruleConfig = BlackjackRuleConfigMapper.fromGameConfig(gameConfig, loader);
     BlackjackRules rules = BlackjackRuleFactory.create(ruleConfig);
 
     RulesTableState table = new RulesTableState(seatOrder, startingBalance);
-
-    // Rules.setupTable will call DeckFactory.createDeck() and replaceShoe(...).
-    // DeckFactory returns a fresh copy each setup call, so the engine can reset cleanly.
     GameEngine engine = new GameEngine((GameRules) rules, table, new Random());
     engine.setupTable();
     return engine;
+  }
+
+  private GameEngine buildPokerEngine(
+      GameConfig gameConfig, List<String> seatOrder, int startingBalance) {
+    if (gameConfig.poker() == null) {
+      throw new IllegalArgumentException("Invalid poker config: missing 'poker' section");
+    }
+    // Poker rules implementation will be wired here once PokerRules is built.
+    throw new UnsupportedOperationException(
+        "Poker engine creation not yet implemented — add PokerRules first");
   }
 }
