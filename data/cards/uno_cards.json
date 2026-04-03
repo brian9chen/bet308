@@ -1,1 +1,221 @@
-{}
+{
+  "deckName": "UNO 108",
+  "cards": [
+    {
+      "suit": "Red",
+      "rank": "0"
+    },
+    {
+      "suit": "Red",
+      "rank": "1"
+    },
+    {
+      "suit": "Red",
+      "rank": "2"
+    },
+    {
+      "suit": "Red",
+      "rank": "3"
+    },
+    {
+      "suit": "Red",
+      "rank": "4"
+    },
+    {
+      "suit": "Red",
+      "rank": "5"
+    },
+    {
+      "suit": "Red",
+      "rank": "6"
+    },
+    {
+      "suit": "Red",
+      "rank": "7"
+    },
+    {
+      "suit": "Red",
+      "rank": "8"
+    },
+    {
+      "suit": "Red",
+      "rank": "9"
+    },
+    {
+      "suit": "Red",
+      "rank": "Skip"
+    },
+    {
+      "suit": "Red",
+      "rank": "Reverse"
+    },
+    {
+      "suit": "Red",
+      "rank": "DrawTwo"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "0"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "1"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "2"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "3"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "4"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "5"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "6"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "7"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "8"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "9"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "Skip"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "Reverse"
+    },
+    {
+      "suit": "Yellow",
+      "rank": "DrawTwo"
+    },
+    {
+      "suit": "Green",
+      "rank": "0"
+    },
+    {
+      "suit": "Green",
+      "rank": "1"
+    },
+    {
+      "suit": "Green",
+      "rank": "2"
+    },
+    {
+      "suit": "Green",
+      "rank": "3"
+    },
+    {
+      "suit": "Green",
+      "rank": "4"
+    },
+    {
+      "suit": "Green",
+      "rank": "5"
+    },
+    {
+      "suit": "Green",
+      "rank": "6"
+    },
+    {
+      "suit": "Green",
+      "rank": "7"
+    },
+    {
+      "suit": "Green",
+      "rank": "8"
+    },
+    {
+      "suit": "Green",
+      "rank": "9"
+    },
+    {
+      "suit": "Green",
+      "rank": "Skip"
+    },
+    {
+      "suit": "Green",
+      "rank": "Reverse"
+    },
+    {
+      "suit": "Green",
+      "rank": "DrawTwo"
+    },
+    {
+      "suit": "Blue",
+      "rank": "0"
+    },
+    {
+      "suit": "Blue",
+      "rank": "1"
+    },
+    {
+      "suit": "Blue",
+      "rank": "2"
+    },
+    {
+      "suit": "Blue",
+      "rank": "3"
+    },
+    {
+      "suit": "Blue",
+      "rank": "4"
+    },
+    {
+      "suit": "Blue",
+      "rank": "5"
+    },
+    {
+      "suit": "Blue",
+      "rank": "6"
+    },
+    {
+      "suit": "Blue",
+      "rank": "7"
+    },
+    {
+      "suit": "Blue",
+      "rank": "8"
+    },
+    {
+      "suit": "Blue",
+      "rank": "9"
+    },
+    {
+      "suit": "Blue",
+      "rank": "Skip"
+    },
+    {
+      "suit": "Blue",
+      "rank": "Reverse"
+    },
+    {
+      "suit": "Blue",
+      "rank": "DrawTwo"
+    },
+    {
+      "suit": "Wild",
+      "rank": "Wild"
+    },
+    {
+      "suit": "Wild",
+      "rank": "WildDrawFour"
+    }
+  ]
+}
