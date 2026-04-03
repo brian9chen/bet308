@@ -3,8 +3,8 @@ package oogasalad.app;
 import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
-import java.util.Set;
 import java.util.function.Consumer;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import oogasalad.controller.ActionHandler;
@@ -16,13 +16,17 @@ import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
+import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
+import oogasalad.view.board.PokerTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Owns the Stage; swaps scenes (splash → menu → game → menu).
+ * Owns the Stage; swaps scenes (splash -> menu -> game -> menu). Dispatches to
+ * game-specific scene builders via {@link #showGame(String)}.
  *
  * @author Allen Yao
+ * @author Brian Chen
  */
 public class SceneManager {
 
@@ -60,6 +64,19 @@ public class SceneManager {
   }
 
   /**
+   * Dispatches to the correct game scene builder based on game type string.
+   *
+   * @param gameType e.g. "blackjack", "poker"
+   */
+  public void showGame(String gameType) {
+    switch (gameType) {
+      case "blackjack" -> showBlackjack();
+      case "poker" -> showPoker();
+      default -> throw new IllegalArgumentException("Unknown game type: " + gameType);
+    }
+  }
+
+  /**
    * Shows the blackjack scene and wires engine-controller-view integration.
    */
   public void showBlackjack() {
@@ -70,7 +87,7 @@ public class SceneManager {
 
     RulesTableState table = requireRulesTableState(gameController.latestState());
     BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH, uiText);
-    tableView.refreshBlackjack(table, true);
+    tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
@@ -80,11 +97,44 @@ public class SceneManager {
     );
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
 
-    GameView root = new GameView(tableView, panel);
+    showGameScene(tableView, panel, actionHandler, "window.title.blackjack");
+  }
+
+  /**
+   * Shows the poker scene and wires engine-controller-view integration. Currently uses a
+   * default engine with blackjack config loader; will use poker-specific engine once
+   * PokerRules is fully implemented.
+   */
+  public void showPoker() {
+    String playerName = uiText.getString("player.you");
+    // TODO: replace with poker-specific GameEngine once PokerRules is wired to GameFactory
+    GameEngine gameEngine = new GameEngine(List.of(playerName));
+    GameController gameController = new GameController(gameEngine, gameEngine);
+    GameRules rules = gameEngine.rules();
+
+    RulesTableState table = requireRulesTableState(gameController.latestState());
+    PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, uiText);
+    tableView.refresh(table);
+
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forPoker(uiText), uiText);
+    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
+    GamePhase[] previousPhase = new GamePhase[] {null};
+    gameController.addStateObserver(state ->
+        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase)
+    );
+    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
+
+    showGameScene(tableView, panel, actionHandler, "window.title.poker");
+  }
+
+  private void showGameScene(
+      Node tableViewNode, ActionPanel panel, ActionHandler actionHandler, String titleKey) {
+    GameView root = new GameView(tableViewNode, panel);
     Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(gameScene);
 
-    primaryStage.setTitle(uiText.getString("window.title.blackjack"));
+    String title = uiText.containsKey(titleKey) ? uiText.getString(titleKey) : titleKey;
+    primaryStage.setTitle(title);
     primaryStage.setScene(gameScene);
     root.setUserData(actionHandler);
   }
@@ -108,13 +158,14 @@ public class SceneManager {
     throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
-  private static final Set<GamePhase> DEALER_VISIBLE_PHASES =
-      Set.of(GamePhase.DEALER, GamePhase.RESOLUTION, GamePhase.ROUND_COMPLETE);
-
+  /**
+   * Generic refresh: updates the action panel and table view from the latest engine state.
+   * Works for any game type via the {@link CardGameTableView} interface.
+   */
   private void refreshViewsFromState(
       GameTable state,
       GameRules rules,
-      BlackJackTableView tableView,
+      CardGameTableView tableView,
       ActionPanel panel,
       String playerId,
       GamePhase[] previousPhaseHolder
@@ -129,8 +180,7 @@ public class SceneManager {
     panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
     panel.updateAvailableActions(rules.availableActions(playerId, table));
 
-    boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(phase);
-    tableView.refreshBlackjack(table, hideDealerHoleCard);
+    tableView.refresh(table);
     previousPhaseHolder[0] = phase;
   }
 }
