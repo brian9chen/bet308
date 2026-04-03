@@ -1,6 +1,7 @@
 package oogasalad.view.board;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.RoundResult;
+import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.animation.CardDealAnimator;
 import oogasalad.view.animation.CardDealAnimator.DealAnimationConfig;
@@ -74,6 +76,12 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   private final Map<String, Label> playerResultLabels;
   private final ResourceBundle uiText;
 
+  /**
+   * When non-null, used to detect all-player bust so dealer reveal animation can be skipped. Optional
+   * for tests and callers that do not have rules handy.
+   */
+  private final BlackjackRules blackjackRules;
+
   /** Snapshots of last rendered hands for incremental deal animation. */
   private final Map<String, List<Card>> lastPlayerHandSnap = new LinkedHashMap<>();
 
@@ -87,6 +95,9 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   private boolean dealerRevealInProgress;
   private Animation activeDealerReveal;
 
+  /** When set, round result labels are applied after dealer reveal choreography finishes. */
+  private Map<String, RoundResult> pendingRoundResults;
+
   /**
    * Builds the scene structure from the table's current seat list. Seat order is fixed for the
    * lifetime of this node; it should match the table you keep refreshing.
@@ -95,7 +106,16 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * @param cardFitWidth width for every HandView on the table
    */
   public BlackJackTableView(RulesTableState table, double cardFitWidth) {
-    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE));
+    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null);
+  }
+
+  /**
+   * Same as {@link #BlackJackTableView(RulesTableState, double)} with default rules wiring for
+   * blackjack bust detection (dealer reveal skip when everyone busts).
+   */
+  public BlackJackTableView(
+      RulesTableState table, double cardFitWidth, BlackjackRules blackjackRules) {
+    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), blackjackRules);
   }
 
   /**
@@ -106,9 +126,21 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * @param uiText resource bundle for visible table text
    */
   public BlackJackTableView(RulesTableState table, double cardFitWidth, ResourceBundle uiText) {
+    this(table, cardFitWidth, uiText, null);
+  }
+
+  /**
+   * Full constructor: optional {@link BlackjackRules} enable all-player-bust detection for animation.
+   */
+  public BlackJackTableView(
+      RulesTableState table,
+      double cardFitWidth,
+      ResourceBundle uiText,
+      BlackjackRules blackjackRules) {
     super(ROOT_VERTICAL_SPACING);
     Objects.requireNonNull(table, "table");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.blackjackRules = blackjackRules;
     this.cardFitWidth = cardFitWidth;
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
@@ -157,7 +189,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * Same as BlackJackTableView(table, default card width).
    */
   public BlackJackTableView(RulesTableState table) {
-    this(table, DEFAULT_CARD_FIT_WIDTH);
+    this(table, DEFAULT_CARD_FIT_WIDTH, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null);
   }
 
   @Override
@@ -178,8 +210,14 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard, GamePhase phase) {
     Objects.requireNonNull(table, "table");
     Objects.requireNonNull(phase, "phase");
-    syncDealerHand(table.dealerHand(), hideDealerHoleCard, phase);
+    syncDealerHand(table, hideDealerHoleCard, phase);
     Map<String, RoundResult> results = table.roundResults();
+    boolean deferRoundResults = dealerRevealInProgress;
+    if (!deferRoundResults) {
+      pendingRoundResults = null;
+    } else {
+      pendingRoundResults = new HashMap<>(results);
+    }
     for (String playerId : table.seatOrder()) {
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
@@ -191,8 +229,11 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
       }
       Label resultLabel = playerResultLabels.get(playerId);
       if (resultLabel != null) {
-        RoundResult result = results.get(playerId);
-        updateResultLabel(resultLabel, result);
+        if (deferRoundResults) {
+          updateResultLabel(resultLabel, null);
+        } else {
+          updateResultLabel(resultLabel, results.get(playerId));
+        }
       }
     }
     lastPhaseSeen = phase;
@@ -206,16 +247,21 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
     refreshBlackjack(table, hideDealerHoleCard, table.phase());
   }
 
-  private void syncDealerHand(Hand dealerHand, boolean hideHole, GamePhase phase) {
+  private void syncDealerHand(RulesTableState table, boolean hideHole, GamePhase phase) {
     if (dealerRevealInProgress) {
       return;
     }
     stopDealerRevealAnimation();
 
+    Hand dealerHand = table.dealerHand();
     List<Card> next = snapshotHand(dealerHand);
+
+    boolean allPlayersBust =
+        blackjackRules != null && blackjackRules.allPlayersBust(table);
 
     boolean standToDealerReveal =
         dealAnimationsEnabled
+            && !allPlayersBust
             && lastPhaseSeen == GamePhase.PLAYING
             && phase == GamePhase.RESOLUTION
             && lastHideDealerHole
@@ -280,6 +326,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
     applyDealerFaceStates(dealerHandView, hideHole, next.size());
     lastDealerHandSnap = new ArrayList<>(next);
     dealerRevealInProgress = false;
+    applyPendingRoundResults();
   }
 
   private void stopDealerRevealAnimation() {
@@ -289,6 +336,17 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
       activeDealerReveal = null;
     }
     dealerRevealInProgress = false;
+  }
+
+  private void applyPendingRoundResults() {
+    if (pendingRoundResults == null) {
+      return;
+    }
+    Map<String, RoundResult> snapshot = pendingRoundResults;
+    pendingRoundResults = null;
+    for (var e : playerResultLabels.entrySet()) {
+      updateResultLabel(e.getValue(), snapshot.get(e.getKey()));
+    }
   }
 
   private void syncPlayerHand(String playerId, Hand hand) {

@@ -382,6 +382,15 @@ public final class BlackjackRules implements GameRules {
     return false;
   }
 
+  /**
+   * True when every seated player is bust. The dealer does not draw in that case, so the UI can skip
+   * slow reveal choreography.
+   */
+  public boolean allPlayersBust(GameTable state) {
+    Objects.requireNonNull(state, "state");
+    return !state.seatOrder().isEmpty() && !anyPlayerNotBust(state);
+  }
+
   @Override
   public void resolveRound(GameTable state) {
     if (state.phase() == GamePhase.ROUND_COMPLETE) {

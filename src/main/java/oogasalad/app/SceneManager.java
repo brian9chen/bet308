@@ -13,6 +13,7 @@ import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
+import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
@@ -87,7 +88,8 @@ public class SceneManager {
     GameRules rules = gameEngine.rules();
 
     RulesTableState table = requireRulesTableState(gameController.latestState());
-    BlackJackTableView tableView = new BlackJackTableView(table, CARD_WIDTH, uiText);
+    BlackJackTableView tableView =
+        new BlackJackTableView(table, CARD_WIDTH, uiText, (BlackjackRules) rules);
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
