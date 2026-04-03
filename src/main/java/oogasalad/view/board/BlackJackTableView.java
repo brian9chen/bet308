@@ -1,10 +1,15 @@
 package oogasalad.view.board;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.Set;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
+import javafx.animation.SequentialTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -12,10 +17,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.view.animation.CardDealAnimator;
+import oogasalad.view.animation.CardDealAnimator.DealAnimationConfig;
+import oogasalad.view.animation.CardFlipAnimator;
+import oogasalad.view.animation.RevealAnimationConfig;
+import oogasalad.view.card.CardView;
 
 /**
  * Blackjack table layout: dealer band at the top (single HandView), vertical spacer, then one row
@@ -63,6 +74,19 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   private final Map<String, Label> playerResultLabels;
   private final ResourceBundle uiText;
 
+  /** Snapshots of last rendered hands for incremental deal animation. */
+  private final Map<String, List<Card>> lastPlayerHandSnap = new LinkedHashMap<>();
+
+  private List<Card> lastDealerHandSnap = List.of();
+  private boolean dealAnimationsEnabled = true;
+
+  /** Phase from the previous refresh; used to detect PLAYING → RESOLUTION (stand → dealer). */
+  private GamePhase lastPhaseSeen;
+
+  private boolean lastHideDealerHole = true;
+  private boolean dealerRevealInProgress;
+  private Animation activeDealerReveal;
+
   /**
    * Builds the scene structure from the table's current seat list. Seat order is fixed for the
    * lifetime of this node; it should match the table you keep refreshing.
@@ -109,9 +133,24 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
     playerArea.getStyleClass().add(STYLE_CLASS_PLAYER_AREA);
     for (String playerId : table.seatOrder()) {
       playerArea.getChildren().add(buildPlayerRow(playerId, table));
+      lastPlayerHandSnap.put(playerId, List.of());
     }
 
     getChildren().addAll(dealerColumn, spacer, playerArea);
+  }
+
+  /**
+   * When true (default), newly dealt cards use a staggered peel animation. Disable for tests or
+   * headless runs where timelines are unreliable.
+   *
+   * @param dealAnimationsEnabled whether to animate appended cards
+   */
+  public void setDealAnimationsEnabled(boolean dealAnimationsEnabled) {
+    this.dealAnimationsEnabled = dealAnimationsEnabled;
+  }
+
+  public boolean isDealAnimationsEnabled() {
+    return dealAnimationsEnabled;
   }
 
   /**
@@ -123,8 +162,9 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
 
   @Override
   public void refresh(RulesTableState table) {
-    boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(table.phase());
-    refreshBlackjack(table, hideDealerHoleCard);
+    GamePhase phase = table.phase();
+    boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(phase);
+    refreshBlackjack(table, hideDealerHoleCard, phase);
   }
 
   /**
@@ -133,15 +173,17 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * @param table               current table state; must not be null
    * @param hideDealerHoleCard  when true and the dealer has at least two cards, only the hole card
    *                            renders face down; all other dealer cards are face up
+   * @param phase               current table phase (for stand → dealer reveal detection)
    */
-  public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
+  public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard, GamePhase phase) {
     Objects.requireNonNull(table, "table");
-    syncDealerHand(table.dealerHand(), hideDealerHoleCard);
+    Objects.requireNonNull(phase, "phase");
+    syncDealerHand(table.dealerHand(), hideDealerHoleCard, phase);
     Map<String, RoundResult> results = table.roundResults();
     for (String playerId : table.seatOrder()) {
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
-        hv.setCards(table.playerHand(playerId).asUnmodifiableList());
+        syncPlayerHand(playerId, table.playerHand(playerId));
       }
       Label info = playerInfoLabels.get(playerId);
       if (info != null) {
@@ -153,15 +195,141 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
         updateResultLabel(resultLabel, result);
       }
     }
+    lastPhaseSeen = phase;
+    lastHideDealerHole = hideDealerHoleCard;
   }
 
-  private void syncDealerHand(Hand dealerHand, boolean hideHole) {
-    dealerHandView.setCards(dealerHand.asUnmodifiableList());
-    int n = dealerHand.size();
+  /**
+   * Same as {@link #refreshBlackjack(RulesTableState, boolean, GamePhase)} using {@code table.phase()}.
+   */
+  public void refreshBlackjack(RulesTableState table, boolean hideDealerHoleCard) {
+    refreshBlackjack(table, hideDealerHoleCard, table.phase());
+  }
+
+  private void syncDealerHand(Hand dealerHand, boolean hideHole, GamePhase phase) {
+    if (dealerRevealInProgress) {
+      return;
+    }
+    stopDealerRevealAnimation();
+
+    List<Card> next = snapshotHand(dealerHand);
+
+    boolean standToDealerReveal =
+        dealAnimationsEnabled
+            && lastPhaseSeen == GamePhase.PLAYING
+            && phase == GamePhase.RESOLUTION
+            && lastHideDealerHole
+            && !hideHole
+            && lastDealerHandSnap.size() >= MIN_DEALER_CARDS_TO_HIDE_HOLE
+            && (sameCardSequence(lastDealerHandSnap, next)
+                || CardDealAnimator.isPrefixById(lastDealerHandSnap, next));
+
+    if (standToDealerReveal) {
+      runDealerStandRevealChoreography(next, hideHole);
+      return;
+    }
+
+    if (sameCardSequence(lastDealerHandSnap, next)) {
+      applyDealerFaceStates(dealerHandView, hideHole, next.size());
+      return;
+    }
+    if (dealAnimationsEnabled && CardDealAnimator.isPrefixById(lastDealerHandSnap, next)) {
+      CardDealAnimator.applyHandUpdate(
+          dealerHandView, lastDealerHandSnap, next, DealAnimationConfig.DEFAULT);
+    } else {
+      CardDealAnimator.applyInstant(dealerHandView, next);
+    }
+    applyDealerFaceStates(dealerHandView, hideHole, next.size());
+    lastDealerHandSnap = new ArrayList<>(next);
+  }
+
+  /**
+   * Pause → flip hole → optional gap → peel each new dealer hit in order. Uses only generic
+   * animators so poker can reuse the same building blocks with its own coordinator.
+   */
+  private void runDealerStandRevealChoreography(List<Card> next, boolean hideHole) {
+    dealerRevealInProgress = true;
+    RevealAnimationConfig cfg = RevealAnimationConfig.BLACKJACK_DEALER_DEFAULT;
+    CardView hole = dealerHandView.getCardViewAt(DEALER_HOLE_CARD_INDEX);
+    List<Card> tail = new ArrayList<>(next.subList(lastDealerHandSnap.size(), next.size()));
+
+    PauseTransition pauseAfterStand = new PauseTransition(cfg.pauseAfterStand());
+    SequentialTransition flipHole =
+        CardFlipAnimator.buildFlipToFaceUp(hole, cfg.holeFlipDuration());
+    PauseTransition gapBeforeTail = new PauseTransition(cfg.gapAfterHoleBeforeTail());
+    SequentialTransition intro =
+        new SequentialTransition(pauseAfterStand, flipHole, gapBeforeTail);
+    intro.setOnFinished(
+        e -> {
+          activeDealerReveal = null;
+          if (!tail.isEmpty()) {
+            CardDealAnimator.animateAppendPeeling(
+                dealerHandView,
+                tail,
+                cfg.tailPeel(),
+                () -> finalizeDealerRevealChoreography(next, hideHole));
+          } else {
+            finalizeDealerRevealChoreography(next, hideHole);
+          }
+        });
+    activeDealerReveal = intro;
+    intro.play();
+  }
+
+  private void finalizeDealerRevealChoreography(List<Card> next, boolean hideHole) {
+    applyDealerFaceStates(dealerHandView, hideHole, next.size());
+    lastDealerHandSnap = new ArrayList<>(next);
+    dealerRevealInProgress = false;
+  }
+
+  private void stopDealerRevealAnimation() {
+    dealerHandView.stopActiveDealAnimation();
+    if (activeDealerReveal != null) {
+      activeDealerReveal.stop();
+      activeDealerReveal = null;
+    }
+    dealerRevealInProgress = false;
+  }
+
+  private void syncPlayerHand(String playerId, Hand hand) {
+    HandView hv = playerHandViews.get(playerId);
+    if (hv == null) {
+      return;
+    }
+    List<Card> next = snapshotHand(hand);
+    List<Card> prev = lastPlayerHandSnap.getOrDefault(playerId, List.of());
+    if (sameCardSequence(prev, next)) {
+      return;
+    }
+    if (dealAnimationsEnabled && CardDealAnimator.isPrefixById(prev, next)) {
+      CardDealAnimator.applyHandUpdate(hv, prev, next, DealAnimationConfig.DEFAULT);
+    } else {
+      CardDealAnimator.applyInstant(hv, next);
+    }
+    lastPlayerHandSnap.put(playerId, new ArrayList<>(next));
+  }
+
+  private static List<Card> snapshotHand(Hand hand) {
+    return new ArrayList<>(hand.asUnmodifiableList());
+  }
+
+  private static boolean sameCardSequence(List<Card> a, List<Card> b) {
+    if (a.size() != b.size()) {
+      return false;
+    }
+    for (int i = 0; i < a.size(); i++) {
+      if (!a.get(i).getId().equals(b.get(i).getId())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private void applyDealerFaceStates(HandView handView, boolean hideHole, int n) {
     for (int i = 0; i < n; i++) {
       boolean faceUp =
           !(hideHole && n >= MIN_DEALER_CARDS_TO_HIDE_HOLE && i == DEALER_HOLE_CARD_INDEX);
-      dealerHandView.setCardFaceUp(i, faceUp);
+      handView.setCardFaceUp(i, faceUp);
     }
   }
 
