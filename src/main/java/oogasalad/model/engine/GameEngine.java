@@ -5,20 +5,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
-import oogasalad.model.config.BlackjackRuleConfig;
 import oogasalad.model.config.GameConfig;
-import oogasalad.model.data.Deck;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.ValidationResult;
-import oogasalad.model.rules.blackjack.BlackjackPayoutPolicy;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
-import oogasalad.model.rules.blackjack.BlackjackRules;
-import oogasalad.model.rules.blackjack.HandTotalRules;
-import oogasalad.model.rules.cards.StandardPlayingCards;
-import oogasalad.model.rules.dealing.RoundRobinInitialDeal;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.ConfigLoader;
 
@@ -30,17 +23,10 @@ import oogasalad.util.ConfigLoader;
  */
 public class GameEngine implements StatePublisher, EventPublisher {
 
-  /** Used when no JSON/config is supplied; {@link #createBlackjackRules} still uses hardcoded rules. */
   private static final ConfigLoader DEFAULT_CONFIG_LOADER =
       () -> new GameConfig("blackjack", "blackjack", null);
 
   private static final int DEFAULT_STARTING_BALANCE = 1000;
-  private static final int DEFAULT_MIN_BET = 10;
-  private static final int DEFAULT_MAX_BET = 500;
-  private static final int DEFAULT_BUST_THRESHOLD = 21;
-  private static final int DEFAULT_NATURAL_CARD_COUNT = 2;
-  private static final int DEFAULT_DOUBLE_DOWN_HAND_SIZE = 2;
-  private static final int DEFAULT_DOUBLE_DOWN_STAKE_MULTIPLIER = 2;
 
   private final List<StateListener> stateListeners = new ArrayList<>();
   private final GameEventPublisher eventPublisher;
@@ -96,7 +82,8 @@ public class GameEngine implements StatePublisher, EventPublisher {
   }
 
   /**
-   * Creates an engine with explicit player/random settings and loaded game config.
+   * Creates an engine with explicit player/random settings and loaded game config. Currently
+   * defaults to blackjack rules; future work will dispatch on {@code gameConfig.gameType()}.
    *
    * @param seatOrder ordered player ids
    * @param startingBalance initial chips per player
@@ -111,7 +98,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
         Objects.requireNonNull(
             Objects.requireNonNull(configLoader, "configLoader").load(), "loaded gameConfig");
     this.table = new RulesTableState(seatOrder, startingBalance);
-    this.rules = createBlackjackRules(gameConfig);
+    this.rules = createRulesForConfig(gameConfig);
     this.eventPublisher = new GameEventPublisher();
     initializeTable();
   }
@@ -223,14 +210,14 @@ public class GameEngine implements StatePublisher, EventPublisher {
   /**
    * After a NEW_ROUND action the shoe may be too small for another deal. Rather than letting
    * the next bet/deal cycle fail, reshuffle transparently when entering BETTING with a
-   * depleted shoe. The decision threshold is delegated to rules via the minimum deal size.
+   * depleted shoe. The threshold is delegated to the active {@link GameRules#minCardsForDeal}.
    */
   private void reshuffleIfShoeExhausted() {
     if (table.phase() != GamePhase.BETTING) {
       return;
     }
-    int minCards = table.seatOrder().size() * 2 + 2;
-    if (table.shoe().size() < minCards) {
+    int minCards = rules.minCardsForDeal(table);
+    if (minCards > 0 && table.shoe().size() < minCards) {
       rules.setupTable(table, random);
     }
   }
@@ -266,55 +253,15 @@ public class GameEngine implements StatePublisher, EventPublisher {
   }
 
   /**
-   * Default rules builder used when no JSON config is supplied. Rank keys match
-   * {@link StandardPlayingCards} so card IDs resolve to image assets correctly.
+   * Dispatches to the correct rule factory based on {@code config.gameType()}. Currently only
+   * blackjack is supported; future game types will be added here or replaced with a registry.
    */
-  private static BlackjackRules createBlackjackRules(GameConfig config) {
+  private static GameRules createRulesForConfig(GameConfig config) {
     Objects.requireNonNull(config, "config");
-    HandTotalRules handTotalRules =
-        HandTotalRules.builder()
-            .put("Ace", 1, 11)
-            .put("Jack", 10)
-            .put("Queen", 10)
-            .put("King", 10)
-            .build();
-
-    BlackjackRuleConfig blackjackConfig =
-        new BlackjackRuleConfig(
-            "blackjack",
-            DEFAULT_MIN_BET,
-            DEFAULT_MAX_BET,
-            handTotalRules,
-            () -> new Deck(StandardPlayingCards.singleDeckOrdered()),
-            Deck::shuffle,
-            new RoundRobinInitialDeal(2),
-            (dealerHand, evaluator) -> evaluator.bestTotal(dealerHand) < 17,
-            GameEngine::defaultPayoutCredit,
-            DEFAULT_BUST_THRESHOLD,
-            DEFAULT_NATURAL_CARD_COUNT,
-            DEFAULT_DOUBLE_DOWN_HAND_SIZE,
-            DEFAULT_DOUBLE_DOWN_STAKE_MULTIPLIER);
-    return BlackjackRuleFactory.create(blackjackConfig);
-  }
-
-  /**
-   * Standard blackjack payout: 2.5x on natural, 2x on win, 1x push, 0 on loss/bust.
-   */
-  private static int defaultPayoutCredit(BlackjackPayoutPolicy.SettlementContext context) {
-    int bet = context.betChips();
-    if (context.playerBust()) {
-      return 0;
-    }
-    if (context.playerNatural() && !context.dealerNatural()) {
-      return bet * 5 / 2;
-    }
-    boolean dealerBust = context.dealerTotal() > context.bustThreshold();
-    if (dealerBust || context.playerTotal() > context.dealerTotal()) {
-      return bet * 2;
-    }
-    if (context.playerTotal() == context.dealerTotal()) {
-      return bet;
-    }
-    return 0;
+    return switch (config.gameType()) {
+      case "blackjack" -> BlackjackRuleFactory.createDefault();
+      default -> throw new IllegalArgumentException(
+          "Unsupported game type: " + config.gameType());
+    };
   }
 }
