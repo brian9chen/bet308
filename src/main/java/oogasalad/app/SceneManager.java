@@ -2,6 +2,7 @@ package oogasalad.app;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.scene.Node;
@@ -14,6 +15,7 @@ import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.blackjack.BlackjackRules;
+import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
@@ -104,18 +106,18 @@ public class SceneManager {
   }
 
   /**
-   * Shows the poker scene and wires engine-controller-view integration. Currently uses a
-   * default engine with blackjack config loader; will use poker-specific engine once
-   * PokerRules is fully implemented.
+   * Shows the poker scene and wires engine-controller-view integration. Injects {@link PokerRules}
+   * into the same generic {@link GameEngine} used by every game type.
    */
   public void showPoker() {
     String playerName = uiText.getString("player.you");
-    // TODO: replace with poker-specific GameEngine once PokerRules is wired to GameFactory
-    GameEngine gameEngine = new GameEngine(List.of(playerName));
+    PokerRules pokerRules = new PokerRules("texas_holdem", 10, 20, 2, 5);
+    RulesTableState table = new RulesTableState(List.of(playerName), 1000);
+    GameEngine gameEngine = new GameEngine(pokerRules, table, new Random());
+    gameEngine.setupTable();
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
-    RulesTableState table = requireRulesTableState(gameController.latestState());
     PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, uiText);
     tableView.refresh(table);
 

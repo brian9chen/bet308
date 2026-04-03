@@ -12,6 +12,7 @@ import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.ValidationResult;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
+import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.ConfigLoader;
 
@@ -260,6 +261,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
     Objects.requireNonNull(config, "config");
     return switch (config.gameType()) {
       case "blackjack" -> BlackjackRuleFactory.createDefault();
+      case "poker" -> new PokerRules("poker", 10, 20, 2, 5);
       default -> throw new IllegalArgumentException(
           "Unsupported game type: " + config.gameType());
     };
