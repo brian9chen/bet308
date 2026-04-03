@@ -1,6 +1,7 @@
 package oogasalad.view.board;
 
 import java.util.Objects;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;
 import oogasalad.model.data.Card;
@@ -21,6 +22,8 @@ public class HandView extends HBox {
 
   private final double cardFitWidth;
   private final double overlapPixels;
+
+  private Timeline activeDealTimeline;
 
   /**
    * @param cardFitWidth  width passed to each CardView
@@ -59,6 +62,7 @@ public class HandView extends HBox {
    */
   public void setCards(Iterable<Card> cards) {
     Objects.requireNonNull(cards, "cards");
+    stopActiveDealAnimation();
     getChildren().clear();
     for (Card card : cards) {
       getChildren().add(new CardView(card, cardFitWidth));
@@ -72,15 +76,43 @@ public class HandView extends HBox {
    * @param faceUp  true for face, false for back
    */
   public void setCardFaceUp(int index, boolean faceUp) {
+    getCardViewAt(index).setFaceUp(faceUp);
+  }
+
+  /**
+   * @param index slot index from 0 through size minus one
+   * @return the card view at that index
+   */
+  public CardView getCardViewAt(int index) {
     var node = getChildren().get(index);
     if (!(node instanceof CardView cardView)) {
       throw new IllegalStateException("expected CardView at index " + index);
     }
-    cardView.setFaceUp(faceUp);
+    return cardView;
+  }
+
+  /** Stops any staggered deal animation started by {@link oogasalad.view.animation.CardDealAnimator}. */
+  public void stopActiveDealAnimation() {
+    if (activeDealTimeline != null) {
+      activeDealTimeline.stop();
+      activeDealTimeline = null;
+    }
+  }
+
+  /** @see oogasalad.view.animation.CardDealAnimator */
+  public void setActiveDealTimeline(Timeline timeline) {
+    stopActiveDealAnimation();
+    activeDealTimeline = Objects.requireNonNull(timeline, "timeline");
+  }
+
+  /** @see oogasalad.view.animation.CardDealAnimator */
+  public void clearActiveDealTimeline() {
+    activeDealTimeline = null;
   }
 
   /** Removes every card node. */
   public void clearCards() {
+    stopActiveDealAnimation();
     getChildren().clear();
   }
 

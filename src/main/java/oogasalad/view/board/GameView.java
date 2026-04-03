@@ -2,14 +2,14 @@ package oogasalad.view.board;
 
 import java.util.Objects;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Root layout for one game session: blackjack table in the center and the action panel along the
- * bottom. Controllers call refreshBlackjack on the table view and updateAvailableActions on the panel
- * when RulesTableState or legal actions change. Scoreboard or chrome can be added later (for example
- * BorderPane top or right).
+ * Root layout for one game session: a game-specific table view in the center and the action panel
+ * along the bottom. The table view must be a JavaFX Node that implements
+ * {@link CardGameTableView}. Scoreboard or chrome can be added later (BorderPane top or right).
  *
  * @author Brian Chen
  */
@@ -18,25 +18,25 @@ public class GameView extends BorderPane {
   private static final double EDGE_PADDING = 12;
   private static final String STYLE_CLASS_GAME_VIEW = "game-view";
 
-  private final BlackJackTableView blackJackTableView;
+  private final Node tableViewNode;
   private final ActionPanel actionPanel;
 
   /**
-   * @param blackJackTableView must not be null
-   * @param actionPanel        must not be null
+   * @param tableViewNode a JavaFX Node that implements {@link CardGameTableView}; must not be null
+   * @param actionPanel   must not be null
    */
-  public GameView(BlackJackTableView blackJackTableView, ActionPanel actionPanel) {
-    this.blackJackTableView = Objects.requireNonNull(blackJackTableView, "blackJackTableView");
+  public GameView(Node tableViewNode, ActionPanel actionPanel) {
+    this.tableViewNode = Objects.requireNonNull(tableViewNode, "tableViewNode");
     this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");
 
-    setCenter(this.blackJackTableView);
+    setCenter(this.tableViewNode);
     setBottom(this.actionPanel);
     setPadding(new Insets(EDGE_PADDING));
     getStyleClass().add(STYLE_CLASS_GAME_VIEW);
   }
 
-  public BlackJackTableView getBlackJackTableView() {
-    return blackJackTableView;
+  public Node getTableViewNode() {
+    return tableViewNode;
   }
 
   public ActionPanel getActionPanel() {
