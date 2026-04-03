@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.Set;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -12,6 +13,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.data.Hand;
+import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.RulesTableState;
 
@@ -29,7 +31,7 @@ import oogasalad.model.table.RulesTableState;
  *
  * @author Brian Chen, Allen Yao
  */
-public class BlackJackTableView extends VBox {
+public class BlackJackTableView extends VBox implements CardGameTableView {
 
   private static final double ROOT_VERTICAL_SPACING = 16;
   private static final double ROOT_PADDING = 20;
@@ -40,6 +42,8 @@ public class BlackJackTableView extends VBox {
   private static final int DEALER_HOLE_CARD_INDEX = 1;
   private static final int MIN_DEALER_CARDS_TO_HIDE_HOLE = 2;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
+  private static final Set<GamePhase> DEALER_VISIBLE_PHASES =
+      Set.of(GamePhase.DEALER, GamePhase.RESOLUTION, GamePhase.ROUND_COMPLETE);
 
   /** Child index of the player-area VBox: dealer column, spacer, then player rows. */
   public static final int ROOT_CHILD_INDEX_PLAYER_AREA = 2;
@@ -115,6 +119,12 @@ public class BlackJackTableView extends VBox {
    */
   public BlackJackTableView(RulesTableState table) {
     this(table, DEFAULT_CARD_FIT_WIDTH);
+  }
+
+  @Override
+  public void refresh(RulesTableState table) {
+    boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(table.phase());
+    refreshBlackjack(table, hideDealerHoleCard);
   }
 
   /**

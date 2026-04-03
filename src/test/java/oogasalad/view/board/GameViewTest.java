@@ -36,7 +36,7 @@ class GameViewTest {
     GameView game = new GameView(bj, panel);
     assertSame(bj, game.getCenter());
     assertSame(panel, game.getBottom());
-    assertSame(bj, game.getBlackJackTableView());
+    assertSame(bj, game.getTableViewNode());
     assertSame(panel, game.getActionPanel());
   }
 
