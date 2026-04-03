@@ -8,7 +8,12 @@ import java.util.Map;
  *
  * @author Ashley Ruan
  */
-public record GameConfig(String gameType, String gameId, Blackjack blackjack) {
+public record GameConfig(String gameType, String gameId, Blackjack blackjack, Poker poker) {
+
+  /** Convenience constructor for configs that only have a blackjack section. */
+  public GameConfig(String gameType, String gameId, Blackjack blackjack) {
+    this(gameType, gameId, blackjack, null);
+  }
 
   public record Blackjack(
       String deckSource,
@@ -23,6 +28,15 @@ public record GameConfig(String gameType, String gameId, Blackjack blackjack) {
       int initialDealPasses,
       int doubleDownHandSize,
       int doubleDownStakeMultiplier) {}
+
+  public record Poker(
+      String deckSource,
+      int numberOfDecks,
+      int smallBlind,
+      int bigBlind,
+      int maxPlayers,
+      int communityCardCount,
+      int holeCardCount) {}
 
   public record PayoutRatios(Ratio win, Ratio blackjack) {}
 
