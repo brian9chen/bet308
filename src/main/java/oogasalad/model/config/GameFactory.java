@@ -7,6 +7,7 @@ import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
 import oogasalad.model.rules.blackjack.BlackjackRules;
+import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.JSONLoader;
 
@@ -98,8 +99,14 @@ public class GameFactory {
     if (gameConfig.poker() == null) {
       throw new IllegalArgumentException("Invalid poker config: missing 'poker' section");
     }
-    // Poker rules implementation will be wired here once PokerRules is built.
-    throw new UnsupportedOperationException(
-        "Poker engine creation not yet implemented — add PokerRules first");
+    GameConfig.Poker pk = gameConfig.poker();
+    String gameId = (gameConfig.gameId() != null && !gameConfig.gameId().isBlank())
+        ? gameConfig.gameId() : "poker";
+    PokerRules rules = new PokerRules(
+        gameId, pk.smallBlind(), pk.bigBlind(), pk.holeCardCount(), pk.communityCardCount());
+    RulesTableState table = new RulesTableState(seatOrder, startingBalance);
+    GameEngine engine = new GameEngine((GameRules) rules, table, new Random());
+    engine.setupTable();
+    return engine;
   }
 }
