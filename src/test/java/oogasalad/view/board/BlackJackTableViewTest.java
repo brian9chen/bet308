@@ -14,7 +14,6 @@ import javafx.scene.layout.VBox;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.cards.StandardPlayingCards;
-import oogasalad.model.table.RulesTableState;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,8 +34,8 @@ class BlackJackTableViewTest {
     }
   }
 
-  private static RulesTableState blackjackTwoSeats() {
-    return new RulesTableState(List.of("alpha", "beta"), 1000);
+  private static TestTableState blackjackTwoSeats() {
+    return new TestTableState(List.of("alpha", "beta"), 1000);
   }
 
   private static List<Card> freshSlice(int n) {
@@ -45,7 +44,7 @@ class BlackJackTableViewTest {
 
   @Test
   void constructor_createsDealerHandViewAndRowForEachSeat() {
-    RulesTableState table = blackjackTwoSeats();
+    TestTableState table = blackjackTwoSeats();
     BlackJackTableView view = new BlackJackTableView(table, 50);
     assertNotNull(view.getDealerHandView());
     assertNotNull(view.getPlayerHandView("alpha"));
@@ -54,8 +53,8 @@ class BlackJackTableViewTest {
   }
 
   @Test
-  void constructor_copiesSeatOrderAtLeastOnePlayerFromRulesTableState() {
-    RulesTableState table = new RulesTableState(List.of("solo"), 500);
+  void constructor_copiesSeatOrderAtLeastOnePlayerFromTestTableState() {
+    TestTableState table = new TestTableState(List.of("solo"), 500);
     assertNotNull(new BlackJackTableView(table).getPlayerHandView("solo"));
   }
 
@@ -66,14 +65,14 @@ class BlackJackTableViewTest {
 
   @Test
   void refreshBlackjack_rejectsNullTable() {
-    BlackJackTableView view = new BlackJackTableView(new RulesTableState(List.of("p"), 100), 40);
+    BlackJackTableView view = new BlackJackTableView(new TestTableState(List.of("p"), 100), 40);
     assertThrows(
         NullPointerException.class, () -> view.refreshBlackjack(null, false));
   }
 
   @Test
   void refreshBlackjack_playerHandsAndLabelsMatchState() {
-    RulesTableState table = new RulesTableState(List.of("p1"), 900);
+    TestTableState table = new TestTableState(List.of("p1"), 900);
     table.setBet("p1", 100);
     table.addBalance("p1", -100);
 
@@ -110,7 +109,7 @@ class BlackJackTableViewTest {
 
   @Test
   void refreshBlackjack_dealerHoleRevealed_allDealerCardsFaceUp() {
-    RulesTableState table = new RulesTableState(List.of("p1"), 1000);
+    TestTableState table = new TestTableState(List.of("p1"), 1000);
     List<Card> slice = freshSlice(4);
     Hand dealer = table.dealerHand();
     dealer.addCard(slice.get(0));
@@ -126,7 +125,7 @@ class BlackJackTableViewTest {
 
   @Test
   void refreshBlackjack_dealerSingleCard_alwaysFaceUpEvenWhenHoleHiddenFlag() {
-    RulesTableState table = new RulesTableState(List.of("p1"), 1000);
+    TestTableState table = new TestTableState(List.of("p1"), 1000);
     table.dealerHand().addCard(freshSlice(1).getFirst());
 
     BlackJackTableView view = new BlackJackTableView(table, 38);
@@ -138,7 +137,7 @@ class BlackJackTableViewTest {
 
   @Test
   void refreshBlackjack_extraDealerHitCardsStayFaceUpWithHiddenHole() {
-    RulesTableState table = new RulesTableState(List.of("p1"), 1000);
+    TestTableState table = new TestTableState(List.of("p1"), 1000);
     List<Card> slice = freshSlice(5);
     Hand dealer = table.dealerHand();
     dealer.addCard(slice.get(0));
@@ -156,7 +155,7 @@ class BlackJackTableViewTest {
 
   @Test
   void refreshBlackjack_twoPlayersIndependentHands() {
-    RulesTableState table = blackjackTwoSeats();
+    TestTableState table = blackjackTwoSeats();
     List<Card> slice = freshSlice(8);
     table.playerHand("alpha").addCard(slice.get(0));
     table.playerHand("beta").addCard(slice.get(1));

@@ -9,8 +9,6 @@ import com.google.gson.JsonSyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import oogasalad.model.config.CardConfig;
-import oogasalad.model.config.GameConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,70 +23,23 @@ class JSONLoaderTest {
 
   private final JSONLoader loader = new JSONLoader();
 
+  record SampleDto(String name, int count) {}
+
   @Test
-  void happy_loadParsesGameConfigFromFilesystem(@TempDir Path dir) throws Exception {
-    Path json = dir.resolve("game.json");
+  void happy_loadParsesRecordFromFilesystem(@TempDir Path dir) throws Exception {
+    Path json = dir.resolve("sample.json");
     Files.writeString(
         json,
         """
-        {
-          "gameType": "blackjack",
-          "gameId": "test-id",
-          "blackjack": {
-            "deckSource": "cards.json",
-            "numberOfDecks": 2,
-            "tableMinBet": 5,
-            "tableMaxBet": 100,
-            "dealerStandsOn": "HARD17",
-            "payoutRatios": {
-              "win": { "numerator": 1, "denominator": 1 },
-              "blackjack": { "numerator": 3, "denominator": 2 }
-            },
-            "rankValues": { "Ace": [1, 11] },
-            "bustThreshold": 21,
-            "naturalHandCardCount": 2,
-            "initialDealPasses": 2,
-            "doubleDownHandSize": 2,
-            "doubleDownStakeMultiplier": 2
-          }
-        }
+        { "name": "hello", "count": 42 }
         """,
         StandardCharsets.UTF_8);
 
-    GameConfig config = loader.load(json.toString(), GameConfig.class);
+    SampleDto dto = loader.load(json.toString(), SampleDto.class);
 
-    assertNotNull(config);
-    assertEquals("blackjack", config.gameType());
-    assertEquals("test-id", config.gameId());
-    assertNotNull(config.blackjack());
-    assertEquals(2, config.blackjack().numberOfDecks());
-    assertEquals(5, config.blackjack().tableMinBet());
-    assertEquals(100, config.blackjack().tableMaxBet());
-  }
-
-  @Test
-  void happy_loadParsesCardConfigFromFilesystem(@TempDir Path dir) throws Exception {
-    Path json = dir.resolve("cards.json");
-    Files.writeString(
-        json,
-        """
-        {
-          "deckName": "Tiny",
-          "cards": [
-            { "suit": "Hearts", "rank": "Ace" },
-            { "suit": "Spades", "rank": "King" }
-          ]
-        }
-        """,
-        StandardCharsets.UTF_8);
-
-    CardConfig config = loader.load(json.toString(), CardConfig.class);
-
-    assertNotNull(config);
-    assertEquals("Tiny", config.deckName());
-    assertEquals(2, config.cards().size());
-    assertEquals("Hearts", config.cards().get(0).suit());
-    assertEquals("Ace", config.cards().get(0).rank());
+    assertNotNull(dto);
+    assertEquals("hello", dto.name());
+    assertEquals(42, dto.count());
   }
 
   @Test
@@ -96,7 +47,7 @@ class JSONLoaderTest {
     IllegalArgumentException ex =
         assertThrows(
             IllegalArgumentException.class,
-            () -> loader.load("/nonexistent/path/that/does/not/exist/game.json", GameConfig.class));
+            () -> loader.load("/nonexistent/path/that/does/not/exist/game.json", SampleDto.class));
 
     assertTrue(ex.getMessage().contains("not found") || ex.getMessage().contains("JSON"));
   }
@@ -106,7 +57,7 @@ class JSONLoaderTest {
     Path json = dir.resolve("bad.json");
     Files.writeString(json, "{ not json", StandardCharsets.UTF_8);
 
-    assertThrows(JsonSyntaxException.class, () -> loader.load(json.toString(), GameConfig.class));
+    assertThrows(JsonSyntaxException.class, () -> loader.load(json.toString(), SampleDto.class));
   }
 
   @Test
@@ -114,15 +65,16 @@ class JSONLoaderTest {
     Path json = dir.resolve("empty.json");
     Files.writeString(json, "{}", StandardCharsets.UTF_8);
 
-    GameConfig config = loader.load(json.toString(), GameConfig.class);
+    SampleDto dto = loader.load(json.toString(), SampleDto.class);
 
-    assertNotNull(config);
-    assertEquals(null, config.blackjack());
+    assertNotNull(dto);
+    assertEquals(null, dto.name());
+    assertEquals(0, dto.count());
   }
 
   @Test
   void exceptions_nullPath_throwsNullPointerException() {
-    assertThrows(NullPointerException.class, () -> loader.load(null, GameConfig.class));
+    assertThrows(NullPointerException.class, () -> loader.load(null, SampleDto.class));
   }
 
   @Test
