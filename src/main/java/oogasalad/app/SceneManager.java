@@ -52,10 +52,11 @@ public class SceneManager {
    * Shows the splash scene as the app's first screen.
    */
   public void showSplash() {
+    Consumer<String> onGameSelected = this::showGame;
     Consumer<String> onLanguageChanged = this::setLanguageBundle;
     SplashScreen splash = new SplashScreen(uiText);
     Scene splashScene = splash.buildScene(
-        this::showBlackjack, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
+        onGameSelected, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
     );
     applySharedStyling(splashScene);
     primaryStage.setTitle(uiText.getString("window.title.app"));
