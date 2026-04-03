@@ -453,6 +453,11 @@ public final class BlackjackRules implements GameRules {
     return new RoundResult(RoundResult.LOSE, net);
   }
 
+  @Override
+  public int minCardsForDeal(GameTable state) {
+    return state.seatOrder().size() * 2 + 2;
+  }
+
   private static List<ActionType> candidateActionsForPhase(GamePhase phase) {
     return switch (phase) {
       case PLAYING -> List.of(ActionType.HIT, ActionType.STAND, ActionType.DOUBLE_DOWN);
