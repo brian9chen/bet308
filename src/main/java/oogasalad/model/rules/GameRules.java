@@ -61,4 +61,15 @@ public interface GameRules {
   default List<ActionType> availableActions(String playerId, GameTable state) {
     return List.of();
   }
+
+  /**
+   * Minimum cards the shoe needs for another deal. The engine uses this to decide whether to
+   * reshuffle when re-entering the betting phase. Return 0 to opt out of auto-reshuffle.
+   *
+   * @param state current table state
+   * @return minimum card count needed for a deal
+   */
+  default int minCardsForDeal(GameTable state) {
+    return 0;
+  }
 }

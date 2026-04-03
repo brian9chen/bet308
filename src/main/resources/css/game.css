@@ -42,14 +42,55 @@
   -fx-text-fill: #b0bec5;
 }
 
-.language-selector {
+/* ComboBox -fx-text-fill alone does not style the visible ListCell; target .list-cell */
+.language-selector,
+.game-selector {
   -fx-background-color: #1f3050;
-  -fx-text-fill: #eceff1;
   -fx-border-color: #37474f;
   -fx-border-radius: 6px;
   -fx-background-radius: 6px;
-  -fx-padding: 6 12;
+  -fx-padding: 2 4;
   -fx-pref-width: 200;
+}
+
+.splash-screen .combo-box .list-cell {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+}
+
+.splash-screen .combo-box:hover .list-cell,
+.splash-screen .combo-box:showing .list-cell {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+}
+
+.splash-screen .combo-box .arrow-button {
+  -fx-background-color: #263238;
+}
+
+.splash-screen .combo-box .arrow-button .arrow {
+  -fx-background-color: #eceff1;
+}
+
+/* Dropdown popup rows */
+/* Popup is not a child of .splash-screen; keep splash ComboBoxes as the only app ComboBoxes */
+.combo-box-popup .list-view {
+  -fx-background-color: #1f3050;
+}
+
+.combo-box-popup .list-view .list-cell {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+}
+
+.combo-box-popup .list-view .list-cell:hover {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+}
+
+.combo-box-popup .list-view .list-cell:selected {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #d4af37;
 }
 
 /* ===================================================================

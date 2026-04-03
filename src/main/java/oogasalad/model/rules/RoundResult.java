@@ -20,6 +20,10 @@ public record RoundResult(String outcomeKey, int netChips) {
   public static final String LOSE = "outcome.lose";
   public static final String BUST = "outcome.bust";
 
+  // Poker outcomes
+  public static final String FOLD = "outcome.fold";
+  public static final String POT_WIN = "outcome.potWin";
+
   public RoundResult {
     Objects.requireNonNull(outcomeKey, "outcomeKey");
   }

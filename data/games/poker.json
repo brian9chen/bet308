@@ -1,1 +1,13 @@
-{}
+{
+  "gameType": "poker",
+  "gameId": "texas_holdem",
+  "poker": {
+    "deckSource": "data/cards/standard52.json",
+    "numberOfDecks": 1,
+    "smallBlind": 10,
+    "bigBlind": 20,
+    "maxPlayers": 6,
+    "communityCardCount": 5,
+    "holeCardCount": 2
+  }
+}
