@@ -1,10 +1,14 @@
 package oogasalad.app;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -25,41 +29,63 @@ import oogasalad.view.board.PokerTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Owns the Stage; swaps scenes (splash -> menu -> game -> menu). Dispatches to
- * game-specific scene builders via {@link #showGame(String)}.
+ * Owns the Stage and coordinates scene transitions: Welcome → Game Select → Game.
+ * Game launchers are registered via {@link #registerGameLauncher}, so adding a new
+ * game type requires no modifications to this class.
  *
  * @author Allen Yao
  * @author Brian Chen
+ * @author Michael Setji
  */
 public class SceneManager {
 
+  private static final Logger LOG = Logger.getLogger(SceneManager.class.getName());
   private static final double SCENE_WIDTH = 960;
   private static final double SCENE_HEIGHT = 640;
   private static final double CARD_WIDTH = 64;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
+  private final Map<String, Runnable> gameLaunchers = new HashMap<>();
   private ResourceBundle uiText;
 
   /**
-   * Creates a scene manager for the app's primary stage.
+   * Creates a scene manager for the app's primary stage and registers all built-in
+   * game launchers.
    *
    * @param primaryStage stage used to display all scenes
    */
   public SceneManager(Stage primaryStage) {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
     this.uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
+    registerBuiltInGames();
   }
 
   /**
-   * Shows the splash scene as the app's first screen.
+   * Registers a game launcher for the given game type. When a tile with a matching
+   * {@code gameType} is clicked, the provided launcher runs to build and show
+   * the game scene.
+   *
+   * @param gameType identifier matching the {@code "gameType"} field in the game's JSON config
+   * @param launcher runnable that sets up and displays the game scene
+   */
+  public void registerGameLauncher(String gameType, Runnable launcher) {
+    gameLaunchers.put(
+        Objects.requireNonNull(gameType, "gameType"),
+        Objects.requireNonNull(launcher, "launcher")
+    );
+  }
+
+  /**
+   * Shows the welcome scene as the app's first screen. The Continue button advances
+   * to the game selection screen.
    */
   public void showSplash() {
-    Consumer<String> onGameSelected = this::showGame;
+    Runnable onContinue = this::showGameSelect;
     Consumer<String> onLanguageChanged = this::setLanguageBundle;
     SplashScreen splash = new SplashScreen(uiText);
     Scene splashScene = splash.buildScene(
-        onGameSelected, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
+        onContinue, onLanguageChanged, SCENE_WIDTH, SCENE_HEIGHT
     );
     applySharedStyling(splashScene);
     primaryStage.setTitle(uiText.getString("window.title.app"));
@@ -68,22 +94,40 @@ public class SceneManager {
   }
 
   /**
-   * Dispatches to the correct game scene builder based on game type string.
-   *
-   * @param gameType e.g. "blackjack", "poker"
+   * Shows the game selection grid. Clicking a tile launches the corresponding game;
+   * clicking Back returns to the welcome screen.
    */
-  public void showGame(String gameType) {
-    switch (gameType) {
-      case "blackjack" -> showBlackjack();
-      case "poker" -> showPoker();
-      default -> throw new IllegalArgumentException("Unknown game type: " + gameType);
-    }
+  public void showGameSelect() {
+    GameSelectController controller = new GameSelectController();
+    List<GameSelectController.GameInfo> games = controller.loadAvailableGames(uiText);
+
+    GameSelectView selectView = new GameSelectView(uiText, games);
+    Scene selectScene = selectView.buildScene(
+        this::showGame, this::showSplash, SCENE_WIDTH, SCENE_HEIGHT
+    );
+    applySharedStyling(selectScene);
+    primaryStage.setTitle(uiText.getString("window.title.app"));
+    primaryStage.setScene(selectScene);
   }
 
   /**
-   * Shows the blackjack scene and wires engine-controller-view integration.
+   * Dispatches to the registered game launcher for the given type. If no launcher
+   * is registered, logs a warning and returns to the game selection screen.
+   *
+   * @param gameType identifier from the JSON config (e.g. "blackjack", "poker")
    */
-  public void showBlackjack() {
+  public void showGame(String gameType) {
+    Runnable launcher = gameLaunchers.get(gameType);
+    if (launcher == null) {
+      LOG.log(Level.WARNING, "No launcher registered for game type: {0}", gameType);
+      showGameSelect();
+      return;
+    }
+    launcher.run();
+  }
+
+
+  private void launchBlackjack() {
     String playerName = uiText.getString("player.you");
     GameEngine gameEngine = new GameEngine(List.of(playerName));
     GameController gameController = new GameController(gameEngine, gameEngine);
@@ -105,11 +149,8 @@ public class SceneManager {
     showGameScene(tableView, panel, actionHandler, "window.title.blackjack");
   }
 
-  /**
-   * Shows the poker scene and wires engine-controller-view integration. Injects {@link PokerRules}
-   * into the same generic {@link GameEngine} used by every game type.
-   */
-  public void showPoker() {
+
+  private void launchPoker() {
     String playerName = uiText.getString("player.you");
     PokerRules pokerRules = new PokerRules("texas_holdem", 10, 20, 2, 5);
     RulesTableState table = new RulesTableState(List.of(playerName), 1000);
@@ -130,6 +171,11 @@ public class SceneManager {
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
 
     showGameScene(tableView, panel, actionHandler, "window.title.poker");
+  }
+
+  private void registerBuiltInGames() {
+    registerGameLauncher("blackjack", this::launchBlackjack);
+    registerGameLauncher("poker", this::launchPoker);
   }
 
   private void showGameScene(
@@ -163,10 +209,7 @@ public class SceneManager {
     throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
-  /**
-   * Generic refresh: updates the action panel and table view from the latest engine state.
-   * Works for any game type via the {@link CardGameTableView} interface.
-   */
+
   private void refreshViewsFromState(
       GameTable state,
       GameRules rules,
