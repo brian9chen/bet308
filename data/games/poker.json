@@ -1,6 +1,10 @@
 {
   "gameType": "poker",
   "gameId": "texas_holdem",
+  "displayName": "Texas Hold'em",
+  "description": "The world's most popular poker variant. Bet, bluff, and win the pot.",
+  "minPlayers": 2,
+  "maxPlayers": 6,
   "poker": {
     "deckSource": "data/cards/standard52.json",
     "numberOfDecks": 1,

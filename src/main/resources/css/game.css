@@ -94,6 +94,111 @@
 }
 
 /* ===================================================================
+   Game Selection Screen
+   =================================================================== */
+
+.game-select-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 40 40;
+  -fx-spacing: 12;
+}
+
+.game-select-title {
+  -fx-font-size: 36px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 12, 0.3, 0, 2);
+}
+
+.game-select-subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: #b0bec5;
+  -fx-padding: 0 0 8 0;
+}
+
+.game-grid {
+  -fx-padding: 20 40;
+  -fx-hgap: 24;
+  -fx-vgap: 24;
+}
+
+.game-tile {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 14;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 14;
+  -fx-border-width: 2;
+  -fx-cursor: hand;
+  -fx-pref-width: 200;
+  -fx-pref-height: 180;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 8, 0.15, 0, 3);
+}
+
+.game-tile:hover {
+  -fx-border-color: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.35), 14, 0.3, 0, 2);
+}
+
+.game-tile-disabled {
+  -fx-opacity: 0.55;
+  -fx-cursor: default;
+}
+
+.game-tile-disabled:hover {
+  -fx-border-color: #37474f;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 8, 0.15, 0, 3);
+}
+
+.game-tile-content {
+  -fx-alignment: center;
+  -fx-padding: 16;
+  -fx-spacing: 8;
+}
+
+.game-tile-name {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.game-tile-desc {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
+  -fx-max-width: 176;
+}
+
+.game-tile-players {
+  -fx-font-size: 11px;
+  -fx-text-fill: #78909c;
+  -fx-padding: 4 0 0 0;
+}
+
+.game-tile-coming-soon {
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffa726;
+  -fx-background-color: rgba(0,0,0,0.55);
+  -fx-background-radius: 8;
+  -fx-padding: 6 16;
+}
+
+.back-btn {
+  -fx-background-color: transparent;
+  -fx-border-color: #546e7a;
+  -fx-border-radius: 8;
+  -fx-background-radius: 8;
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 13px;
+  -fx-padding: 8 20;
+  -fx-cursor: hand;
+}
+
+.back-btn:hover {
+  -fx-border-color: #d4af37;
+  -fx-text-fill: #d4af37;
+}
+
+/* ===================================================================
    Game View (root layout)
    =================================================================== */
 
