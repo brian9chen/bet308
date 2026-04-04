@@ -11,10 +11,12 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
 /**
- * Startup screen with game selection, language picker, and start button.
+ * Welcome screen branded as "Welcome to Bet308". Lets the user pick a language, then
+ * continue to the game selection screen.
  *
  * @author Allen Yao
  * @author Brian Chen
+ * @author Michael Setji
  */
 public class SplashScreen {
 
@@ -33,36 +35,19 @@ public class SplashScreen {
   }
 
   /**
-   * Builds and returns the splash scene.
+   * Builds and returns the welcome scene with language selection and a Continue button.
    *
-   * @param onStart callback to run when the user starts the game (receives no game type)
-   * @param onLanguageChanged callback to run when language selection changes
-   * @param width target scene width
-   * @param height target scene height
-   * @return splash scene
-   * @deprecated use {@link #buildScene(Consumer, Consumer, double, double)} to receive a game type
-   */
-  @Deprecated
-  public Scene buildScene(
-      Runnable onStart, Consumer<String> onLanguageChanged, double width, double height
-  ) {
-    return buildScene(gameType -> onStart.run(), onLanguageChanged, width, height);
-  }
-
-  /**
-   * Builds and returns the splash scene with game selection.
-   *
-   * @param onGameSelected callback receiving the selected game type string (e.g. "blackjack")
-   * @param onLanguageChanged callback to run when language selection changes
-   * @param width target scene width
-   * @param height target scene height
-   * @return splash scene
+   * @param onContinue        callback invoked when the user clicks Continue
+   * @param onLanguageChanged callback invoked when the language selection changes (receives bundle
+   *                          name)
+   * @param width             target scene width
+   * @param height            target scene height
+   * @return welcome scene
    */
   public Scene buildScene(
-      Consumer<String> onGameSelected, Consumer<String> onLanguageChanged,
-      double width, double height
+      Runnable onContinue, Consumer<String> onLanguageChanged, double width, double height
   ) {
-    Objects.requireNonNull(onGameSelected, "onGameSelected");
+    Objects.requireNonNull(onContinue, "onContinue");
     Objects.requireNonNull(onLanguageChanged, "onLanguageChanged");
 
     Label title = new Label(uiText.getString("splash.title"));
@@ -71,23 +56,16 @@ public class SplashScreen {
     Label subtitle = new Label(uiText.getString("splash.subtitle"));
     subtitle.getStyleClass().add("splash-subtitle");
 
-    Label gameLabel = new Label(resolveString("splash.gameLabel", "Game"));
-    ComboBox<GameOption> gameSelector = new ComboBox<>();
-    gameSelector.getStyleClass().add("game-selector");
-    refreshGameOptions(gameSelector, uiText);
-
     Label languageLabel = new Label(uiText.getString("splash.languageLabel"));
+    languageLabel.getStyleClass().add("splash-label");
+
     ComboBox<LanguageOption> languageSelector = new ComboBox<>();
     languageSelector.getStyleClass().add("language-selector");
     refreshLanguageOptions(languageSelector, uiText);
 
-    Button startButton = new Button(resolveString("splash.startButton", "Start"));
-    startButton.getStyleClass().addAll("action-btn", "btn-place-bet");
-    startButton.setOnAction(event -> {
-      GameOption selected = gameSelector.getValue();
-      String gameType = (selected != null) ? selected.gameType() : "blackjack";
-      onGameSelected.accept(gameType);
-    });
+    Button continueButton = new Button(resolveString("splash.continueButton", "Continue"));
+    continueButton.getStyleClass().addAll("action-btn", "btn-place-bet");
+    continueButton.setOnAction(event -> onContinue.run());
 
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -97,31 +75,18 @@ public class SplashScreen {
       ResourceBundle selectedBundle = ResourceBundle.getBundle(selected.bundleName());
       title.setText(selectedBundle.getString("splash.title"));
       subtitle.setText(selectedBundle.getString("splash.subtitle"));
-      gameLabel.setText(resolveString(selectedBundle, "splash.gameLabel", "Game"));
       languageLabel.setText(selectedBundle.getString("splash.languageLabel"));
-      startButton.setText(resolveString(selectedBundle, "splash.startButton", "Start"));
+      continueButton.setText(
+          resolveString(selectedBundle, "splash.continueButton", "Continue"));
       refreshLanguageOptions(languageSelector, selectedBundle);
-      refreshGameOptions(gameSelector, selectedBundle);
       onLanguageChanged.accept(selected.bundleName());
     });
 
-    VBox root = new VBox(16,
-        title, subtitle, gameLabel, gameSelector, languageLabel, languageSelector, startButton);
+    VBox root = new VBox(title, subtitle, languageLabel, languageSelector, continueButton);
     root.setAlignment(Pos.CENTER);
     root.getStyleClass().add("splash-screen");
 
     return new Scene(root, width, height);
-  }
-
-  private void refreshGameOptions(ComboBox<GameOption> gameSelector, ResourceBundle bundle) {
-    GameOption blackjack = new GameOption(
-        "blackjack", resolveString(bundle, "game.option.blackjack", "Blackjack"));
-    GameOption poker = new GameOption(
-        "poker", resolveString(bundle, "game.option.poker", "Poker"));
-    String previousType = (gameSelector.getValue() != null)
-        ? gameSelector.getValue().gameType() : "blackjack";
-    gameSelector.getItems().setAll(blackjack, poker);
-    gameSelector.setValue("poker".equals(previousType) ? poker : blackjack);
   }
 
   private void refreshLanguageOptions(
@@ -159,13 +124,6 @@ public class SplashScreen {
   }
 
   private record LanguageOption(String bundleName, String displayText) {
-    @Override
-    public String toString() {
-      return displayText;
-    }
-  }
-
-  private record GameOption(String gameType, String displayText) {
     @Override
     public String toString() {
       return displayText;
