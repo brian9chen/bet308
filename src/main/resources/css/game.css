@@ -451,7 +451,8 @@
 }
 
 .btn-undo-chip,
-.btn-clear-bet {
+.btn-clear-bet,
+.btn-exchange-chips {
   -fx-min-width: 100;
   -fx-font-size: 12px;
   -fx-padding: 8 16;
