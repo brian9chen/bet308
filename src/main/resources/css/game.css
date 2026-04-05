@@ -238,6 +238,29 @@
   -fx-background-radius: 10;
 }
 
+.player-chip-column {
+  -fx-padding: 2 0 2 4;
+}
+
+.table-chip-title {
+  -fx-font-size: 11px;
+  -fx-text-fill: #b0bec5;
+}
+
+.table-chip-lane {
+  -fx-min-width: 220;
+  -fx-max-width: 280;
+}
+
+.table-chip-token {
+  -fx-font-size: 11px;
+}
+
+.table-chip-empty {
+  -fx-text-fill: #78909c;
+  -fx-font-size: 11px;
+}
+
 .player-table-info {
   -fx-font-size: 13px;
   -fx-text-fill: #eceff1;
@@ -394,44 +417,44 @@
   -fx-padding: 0 6 0 0;
 }
 
-.bet-slider {
-  -fx-control-inner-background: #263238;
+.chip-tray {
+  -fx-padding: 4 0 2 0;
 }
 
-.bet-slider .track {
-  -fx-background-color: #37474f;
-  -fx-background-radius: 4;
-  -fx-pref-height: 6;
+.chip-btn {
+  -fx-min-width: 50;
+  -fx-min-height: 50;
+  -fx-max-width: 50;
+  -fx-max-height: 50;
+  -fx-font-size: 12px;
+  -fx-cursor: hand;
 }
 
-.bet-slider .thumb {
-  -fx-background-color: #d4af37;
-  -fx-background-radius: 10;
-  -fx-pref-width: 18;
-  -fx-pref-height: 18;
-  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.5), 4, 0.3, 0, 1);
+.chip-btn:hover {
+  -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.35), 8, 0.2, 0, 1);
 }
 
-.bet-slider .thumb:hover {
-  -fx-background-color: #e6c84a;
+.placed-chip-area {
+  -fx-padding: 2 0 0 0;
 }
 
-.bet-slider .axis {
-  -fx-tick-label-fill: #78909c;
+.placed-chip {
+  -fx-min-width: 36;
+  -fx-min-height: 36;
+  -fx-alignment: center;
+  -fx-font-size: 11px;
 }
 
-.bet-field {
-  -fx-background-color: #263238;
-  -fx-text-fill: #eceff1;
-  -fx-border-color: #37474f;
-  -fx-border-radius: 6;
-  -fx-background-radius: 6;
-  -fx-padding: 6 10;
-  -fx-font-size: 14px;
+.chip-count-label {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
 }
 
-.bet-field:focused {
-  -fx-border-color: #d4af37;
+.btn-undo-chip,
+.btn-clear-bet {
+  -fx-min-width: 100;
+  -fx-font-size: 12px;
+  -fx-padding: 8 16;
 }
 
 .field-error {
