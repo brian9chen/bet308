@@ -1,6 +1,7 @@
 package oogasalad.view.board;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,14 +11,18 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
+import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
@@ -68,12 +73,29 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   private static final String STYLE_CLASS_PLAYER_INFO = "player-table-info";
   private static final String STYLE_CLASS_PLAYER_ROW = "player-table-row";
   private static final String STYLE_CLASS_RESULT_LABEL = "round-result-label";
+  private static final String STYLE_CLASS_CHIP_COLUMN = "player-chip-column";
+  private static final String STYLE_CLASS_CHIP_LANE = "table-chip-lane";
+  private static final String STYLE_CLASS_CHIP_TOKEN = "table-chip-token";
+  private static final int MAX_VISIBLE_TOKENS_PER_LANE = 24;
+  private static final int HIGH_DENOMINATION_THRESHOLD = 100;
+  private static final int MEDIUM_DENOMINATION_THRESHOLD = 50;
+  private static final int LOW_DENOMINATION_THRESHOLD = 10;
+  private static final String CHIP_COLOR_HIGH = "#8e24aa";
+  private static final String CHIP_COLOR_MEDIUM = "#fb8c00";
+  private static final String CHIP_COLOR_LOW = "#26a69a";
+  private static final String CHIP_COLOR_BASE = "#5c6bc0";
+  private static final int CHIP_TOKEN_SIZE_PX = 16;
+  private static final int CHIP_TOKEN_BORDER_RADIUS_PX = 999;
+  private static final String CHIP_TOKEN_BORDER_COLOR = "rgba(255,255,255,0.55)";
 
   private final double cardFitWidth;
   private final HandView dealerHandView;
   private final Map<String, HandView> playerHandViews;
   private final Map<String, Label> playerInfoLabels;
   private final Map<String, Label> playerResultLabels;
+  private final Map<String, FlowPane> playerBetChipLanes;
+  private final Map<String, Integer> lastBetByPlayer;
+  private final List<Integer> chipDenominations;
   private final ResourceBundle uiText;
 
   /**
@@ -106,7 +128,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * @param cardFitWidth width for every HandView on the table
    */
   public BlackJackTableView(RulesTableState table, double cardFitWidth) {
-    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null);
+    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null, List.of());
   }
 
   /**
@@ -115,7 +137,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    */
   public BlackJackTableView(
       RulesTableState table, double cardFitWidth, BlackjackRules blackjackRules) {
-    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), blackjackRules);
+    this(table, cardFitWidth, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), blackjackRules, List.of());
   }
 
   /**
@@ -126,7 +148,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * @param uiText resource bundle for visible table text
    */
   public BlackJackTableView(RulesTableState table, double cardFitWidth, ResourceBundle uiText) {
-    this(table, cardFitWidth, uiText, null);
+    this(table, cardFitWidth, uiText, null, List.of());
   }
 
   /**
@@ -137,14 +159,35 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
       double cardFitWidth,
       ResourceBundle uiText,
       BlackjackRules blackjackRules) {
+    this(table, cardFitWidth, uiText, blackjackRules, List.of());
+  }
+
+  /**
+   * Full constructor including optional rules integration and explicit chip denominations.
+   *
+   * @param table initial table snapshot
+   * @param cardFitWidth width for card rendering
+   * @param uiText localized text bundle
+   * @param blackjackRules optional rules object used for reveal heuristics
+   * @param chipDenominations chip values used when visualizing felt stacks
+   */
+  public BlackJackTableView(
+      RulesTableState table,
+      double cardFitWidth,
+      ResourceBundle uiText,
+      BlackjackRules blackjackRules,
+      List<Integer> chipDenominations) {
     super(ROOT_VERTICAL_SPACING);
     Objects.requireNonNull(table, "table");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
     this.blackjackRules = blackjackRules;
     this.cardFitWidth = cardFitWidth;
+    this.chipDenominations = normalizeChipDenominations(chipDenominations);
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
     this.playerResultLabels = new LinkedHashMap<>();
+    this.playerBetChipLanes = new LinkedHashMap<>();
+    this.lastBetByPlayer = new LinkedHashMap<>();
 
     setPadding(new Insets(ROOT_PADDING));
     setAlignment(Pos.TOP_CENTER);
@@ -166,6 +209,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
     for (String playerId : table.seatOrder()) {
       playerArea.getChildren().add(buildPlayerRow(playerId, table));
       lastPlayerHandSnap.put(playerId, List.of());
+      lastBetByPlayer.put(playerId, table.bet(playerId));
     }
 
     getChildren().addAll(dealerColumn, spacer, playerArea);
@@ -189,7 +233,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
    * Same as BlackJackTableView(table, default card width).
    */
   public BlackJackTableView(RulesTableState table) {
-    this(table, DEFAULT_CARD_FIT_WIDTH, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null);
+    this(table, DEFAULT_CARD_FIT_WIDTH, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE), null, List.of());
   }
 
   @Override
@@ -235,6 +279,7 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
           updateResultLabel(resultLabel, results.get(playerId));
         }
       }
+      refreshChipLanes(playerId, table, results.get(playerId));
     }
     lastPhaseSeen = phase;
     lastHideDealerHole = hideDealerHoleCard;
@@ -404,9 +449,17 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
 
     HandView hand = new HandView(cardFitWidth);
     playerHandViews.put(playerId, hand);
-    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand, resultLabel);
+
+    VBox chipColumn = new VBox(4);
+    chipColumn.getStyleClass().add(STYLE_CLASS_CHIP_COLUMN);
+    FlowPane betLane = new FlowPane(6, 4);
+    betLane.getStyleClass().add(STYLE_CLASS_CHIP_LANE);
+    playerBetChipLanes.put(playerId, betLane);
+    chipColumn.getChildren().add(betLane);
+    HBox row = new HBox(PLAYER_ROW_HORIZONTAL_SPACING, info, hand, chipColumn, resultLabel);
     row.setAlignment(Pos.CENTER_LEFT);
     row.getStyleClass().add(STYLE_CLASS_PLAYER_ROW);
+    refreshChipLanes(playerId, table, null);
     return row;
   }
 
@@ -418,6 +471,125 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
         + this.uiText.getString("table.infoSeparator")
         + this.uiText.getString("table.chipsPrefix")
         + table.balance(playerId);
+  }
+
+  private void refreshChipLanes(String playerId, RulesTableState table, RoundResult roundResult) {
+    FlowPane betLane = playerBetChipLanes.get(playerId);
+    if (betLane == null) {
+      return;
+    }
+
+    int currentBet = table.bet(playerId);
+    int previousBet = lastBetByPlayer.getOrDefault(playerId, currentBet);
+    int winAmount = (roundResult != null && roundResult.netChips() > 0) ? roundResult.netChips() : 0;
+
+    int baseFeltAmount = currentBet;
+    if (currentBet == 0 && winAmount > 0) {
+      // Settlement may clear bet to zero before the UI paints; preserve last bet so win chips can join it.
+      baseFeltAmount = previousBet;
+    }
+    renderChipLaneWithWinAnimation(betLane, baseFeltAmount, winAmount);
+    lastBetByPlayer.put(playerId, currentBet);
+  }
+
+  private void renderChipLaneWithWinAnimation(FlowPane lane, int baseAmount, int winAmount) {
+    int total = Math.max(0, baseAmount) + Math.max(0, winAmount);
+    Map<Integer, Integer> totalCounts = decomposeAmount(total);
+    Map<Integer, Integer> winCounts = decomposeAmount(Math.max(0, winAmount));
+    lane.getChildren().clear();
+
+    int tokensRendered = 0;
+    for (int denomination : chipDenominations) {
+      int totalCountForDenomination = totalCounts.getOrDefault(denomination, 0);
+      int winCountForDenomination = winCounts.getOrDefault(denomination, 0);
+      int baseCountForDenomination = Math.max(0, totalCountForDenomination - winCountForDenomination);
+      for (int i = 0; i < totalCountForDenomination && tokensRendered < MAX_VISIBLE_TOKENS_PER_LANE; i++) {
+        Label chip = buildChipToken(denomination);
+        lane.getChildren().add(chip);
+        if (i >= baseCountForDenomination && winAmount > 0) {
+          animateWinChipJoin(chip);
+        }
+        tokensRendered++;
+      }
+      if (tokensRendered >= MAX_VISIBLE_TOKENS_PER_LANE) {
+        break;
+      }
+    }
+  }
+
+  private Label buildChipToken(int denomination) {
+    Label chip = new Label();
+    chip.getStyleClass().add(STYLE_CLASS_CHIP_TOKEN);
+    chip.setStyle(chipColorStyle(denomination));
+    return chip;
+  }
+
+  private void animateWinChipJoin(Label chip) {
+    chip.setTranslateY(-10);
+    TranslateTransition drop = new TranslateTransition(Duration.millis(180), chip);
+    drop.setFromY(-10);
+    drop.setToY(0);
+    ScaleTransition pop = new ScaleTransition(Duration.millis(180), chip);
+    pop.setFromX(0.65);
+    pop.setFromY(0.65);
+    pop.setToX(1.0);
+    pop.setToY(1.0);
+    new javafx.animation.ParallelTransition(drop, pop).play();
+  }
+
+  private Map<Integer, Integer> decomposeAmount(int amount) {
+    Map<Integer, Integer> counts = emptyChipCountMap();
+    int remaining = Math.max(0, amount);
+    for (int denomination : chipDenominations) {
+      int count = remaining / denomination;
+      counts.put(denomination, count);
+      remaining -= count * denomination;
+    }
+    return counts;
+  }
+
+  private Map<Integer, Integer> emptyChipCountMap() {
+    Map<Integer, Integer> counts = new LinkedHashMap<>();
+    for (int denomination : chipDenominations) {
+      counts.put(denomination, 0);
+    }
+    return counts;
+  }
+
+  private List<Integer> normalizeChipDenominations(List<Integer> configured) {
+    if (configured == null || configured.isEmpty()) {
+      return List.of();
+    }
+    return configured.stream()
+        .filter(value -> value != null && value > 0)
+        .distinct()
+        .sorted(Collections.reverseOrder())
+        .toList();
+  }
+
+  private String chipColorStyle(int value) {
+    String color = resolveChipColor(value);
+    return "-fx-background-color: " + color + ";"
+        + "-fx-min-width: " + CHIP_TOKEN_SIZE_PX + ";"
+        + "-fx-min-height: " + CHIP_TOKEN_SIZE_PX + ";"
+        + "-fx-max-width: " + CHIP_TOKEN_SIZE_PX + ";"
+        + "-fx-max-height: " + CHIP_TOKEN_SIZE_PX + ";"
+        + "-fx-background-radius: " + CHIP_TOKEN_BORDER_RADIUS_PX + ";"
+        + "-fx-border-radius: " + CHIP_TOKEN_BORDER_RADIUS_PX + ";"
+        + "-fx-border-color: " + CHIP_TOKEN_BORDER_COLOR + ";";
+  }
+
+  private String resolveChipColor(int value) {
+    if (value >= HIGH_DENOMINATION_THRESHOLD) {
+      return CHIP_COLOR_HIGH;
+    }
+    if (value >= MEDIUM_DENOMINATION_THRESHOLD) {
+      return CHIP_COLOR_MEDIUM;
+    }
+    if (value >= LOW_DENOMINATION_THRESHOLD) {
+      return CHIP_COLOR_LOW;
+    }
+    return CHIP_COLOR_BASE;
   }
 
   private void updateResultLabel(Label label, RoundResult result) {
@@ -445,14 +617,30 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
     };
   }
 
+  /**
+   * Returns the dealer hand view node.
+   *
+   * @return dealer hand renderer
+   */
   public HandView getDealerHandView() {
     return dealerHandView;
   }
 
+  /**
+   * Returns the hand view for a player seat.
+   *
+   * @param playerId seat id
+   * @return player hand renderer, or null when unknown
+   */
   public HandView getPlayerHandView(String playerId) {
     return playerHandViews.get(playerId);
   }
 
+  /**
+   * Returns configured card width used by hand views.
+   *
+   * @return card fit width in pixels
+   */
   public double getCardFitWidth() {
     return cardFitWidth;
   }
