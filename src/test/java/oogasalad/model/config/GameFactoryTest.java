@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.util.List;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GamePhase;
+import oogasalad.model.table.UnoRulesTableState;
+import oogasalad.model.uno.UnoRules;
 import oogasalad.util.JSONLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -255,5 +257,30 @@ class GameFactoryTest {
         factory.createBlackjackEngine(gamePath.toString(), List.of("P1"), 0);
 
     assertEquals(0, engine.getState().balance("P1"));
+  }
+
+  @Test
+  void happy_createUnoEngine_loadsJsonAndUsesUnoTable(@TempDir Path dir) throws Exception {
+    Path gamePath = dir.resolve("uno.json");
+    Files.writeString(
+        gamePath,
+        """
+        {
+          "gameType": "uno",
+          "gameId": "uno-test",
+          "uno": { "minPlayers": 2, "maxPlayers": 10 }
+        }
+        """,
+        StandardCharsets.UTF_8);
+
+    GameFactory factory = new GameFactory(new JSONLoader());
+    GameEngine engine =
+        factory.createEngine(gamePath.toString(), List.of("P1", "P2"), 0);
+
+    assertTrue(engine.rules() instanceof UnoRules);
+    assertEquals("uno-test", engine.rules().gameId());
+    assertTrue(engine.getState() instanceof UnoRulesTableState);
+    assertEquals(GamePhase.PLAYING, engine.getState().phase());
+    assertEquals(2, ((UnoRules) engine.rules()).config().maxParticipants());
   }
 }

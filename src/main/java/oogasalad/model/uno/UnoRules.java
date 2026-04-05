@@ -2,15 +2,16 @@ package oogasalad.model.uno;
 
 import java.util.Objects;
 import java.util.Random;
+import oogasalad.model.data.Deck;
 import oogasalad.model.rules.GameAction;
+import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.ValidationResult;
 import oogasalad.model.uno.config.UNOConfig;
 
 /**
- * UNO rules implementation; skeleton rejects all actions until table wiring (TODO 2) and gameplay
- * logic land.
+ * UNO rules implementation; skeleton rejects actions until gameplay logic is implemented.
  *
  * <p>Intended flow: start of turn {@link oogasalad.model.uno.flow.UnoFlowStep#CHECK_TAG_EFFECT},
  * then {@link oogasalad.model.uno.flow.UnoFlowStep#MUST_PLAY_CARD} / draw transitions.
@@ -38,7 +39,11 @@ public final class UnoRules implements GameRules {
   public void setupTable(GameTable state, Random random) {
     Objects.requireNonNull(state, "state");
     Objects.requireNonNull(random, "random");
-    // TODO: shuffle draw pile, deal, set TurnManager / phase
+    state.clearHandsOnly();
+    state.replaceShoe(new Deck());
+    state.dealerHand().clear();
+    state.setPhase(GamePhase.PLAYING);
+    // TODO: build UNO deck from config, shuffle, deal, orient TurnManager
   }
 
   @Override

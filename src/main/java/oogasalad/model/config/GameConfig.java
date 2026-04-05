@@ -8,12 +8,16 @@ import java.util.Map;
  *
  * @author Ashley Ruan
  */
-public record GameConfig(String gameType, String gameId, Blackjack blackjack, Poker poker) {
+public record GameConfig(
+    String gameType, String gameId, Blackjack blackjack, Poker poker, Uno uno) {
 
   /** Convenience constructor for configs that only have a blackjack section. */
   public GameConfig(String gameType, String gameId, Blackjack blackjack) {
-    this(gameType, gameId, blackjack, null);
+    this(gameType, gameId, blackjack, null, null);
   }
+
+  /** UNO-specific section in game JSON. */
+  public record Uno(int minPlayers, int maxPlayers) {}
 
   public record Blackjack(
       String deckSource,

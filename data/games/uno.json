@@ -1,7 +1,10 @@
 {
   "gameType": "uno",
+  "gameId": "uno",
   "displayName": "UNO",
   "description": "Classic color-matching card game for the whole table.",
-  "minPlayers": 2,
-  "maxPlayers": 10
+  "uno": {
+    "minPlayers": 2,
+    "maxPlayers": 10
+  }
 }
