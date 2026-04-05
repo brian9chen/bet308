@@ -294,6 +294,7 @@ class ActionPanelTest {
         .filter(b -> !b.getStyleClass().contains("btn-place-bet"))
         .filter(b -> !b.getStyleClass().contains("btn-undo-chip"))
         .filter(b -> !b.getStyleClass().contains("btn-clear-bet"))
+        .filter(b -> !b.getStyleClass().contains("btn-exchange-chips"))
         .count();
     assertEquals(2, buttonCount);
   }

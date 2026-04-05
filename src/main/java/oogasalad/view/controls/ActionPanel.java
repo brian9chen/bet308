@@ -16,10 +16,17 @@ import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.model.config.ActionButtonConfig;
 import oogasalad.model.config.ActionPanelConfig;
@@ -54,9 +61,18 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private static final String CSS_CHIP_COUNT_LABEL = "chip-count-label";
   private static final String CSS_BTN_UNDO_CHIP = "btn-undo-chip";
   private static final String CSS_BTN_CLEAR_BET = "btn-clear-bet";
+  private static final String CSS_BTN_EXCHANGE_CHIPS = "btn-exchange-chips";
 
   private static final String I18N_UNDO_CHIP = "action.undoChip";
   private static final String I18N_CLEAR_BET = "action.clearBet";
+  private static final String I18N_EXCHANGE_CHIPS = "action.exchangeChips";
+  private static final String I18N_EXCHANGE_WINDOW_TITLE = "action.exchangeWindowTitle";
+  private static final String I18N_EXCHANGE_FROM = "action.exchangeFrom";
+  private static final String I18N_EXCHANGE_QUANTITY = "action.exchangeQuantity";
+  private static final String I18N_EXCHANGE_TARGETS = "action.exchangeTargets";
+  private static final String I18N_EXCHANGE_VALUE = "action.exchangeValue";
+  private static final String I18N_EXCHANGE_APPLY = "action.exchangeApply";
+  private static final String I18N_EXCHANGE_CANCEL = "action.exchangeCancel";
   private static final String I18N_ON_FELT = "action.onFelt";
   private static final String I18N_CHIP_BREAKDOWN_PREFIX = "action.chipBreakdownPrefix";
   private static final String I18N_CHIPS_AVAILABLE_PREFIX = "action.chipsAvailablePrefix";
@@ -65,6 +81,10 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private static final String CHIP_BUTTON_FORMAT = "%d%n x%d";
   private static final String CHIP_BREAKDOWN_SEPARATOR = "  ";
   private static final String EMPTY_CHIP_BREAKDOWN = "-";
+  private static final String EXCHANGE_VALUE_FORMAT = "%d / %d";
+  private static final int EXCHANGE_DIALOG_WIDTH = 420;
+  private static final int EXCHANGE_DIALOG_HEIGHT = 360;
+  private static final int EXCHANGE_DIALOG_PADDING = 12;
 
   private final Map<ActionType, Button> buttonMap = new HashMap<>();
   private final Map<Integer, Button> chipButtons = new LinkedHashMap<>();
@@ -79,6 +99,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private final FlowPane feltChipsPane;
   private final Button undoChipButton;
   private final Button clearBetButton;
+  private final Button exchangeChipButton;
   private final Button placeBetButton;
 
   private final List<Integer> selectedChipHistory = new ArrayList<>();
@@ -96,6 +117,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private int currentCommittedBet;
   private int currentBet;
   private boolean shouldSeedDefaultBet;
+  private boolean inventoryInitialized;
 
   private Consumer<ActionType> onActionSelected;
   private Consumer<Integer> onBetPlaced;
@@ -139,6 +161,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.currentCommittedBet = 0;
     this.currentBet = 0;
     this.shouldSeedDefaultBet = true;
+    this.inventoryInitialized = false;
 
     this.stackInventoryLabel = new Label();
     this.feltAmountLabel = new Label();
@@ -150,6 +173,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.feltChipsPane = new FlowPane(HBOX_SPACING, 6);
     this.undoChipButton = new Button(localizedText(I18N_UNDO_CHIP));
     this.clearBetButton = new Button(localizedText(I18N_CLEAR_BET));
+    this.exchangeChipButton = new Button(localizedText(I18N_EXCHANGE_CHIPS));
     this.placeBetButton = new Button(this.uiText.getString("action.placeBet"));
     this.bettingBuilderContainer = buildBettingBuilderContainer();
     this.feltContainer = buildFeltContainer();
@@ -188,6 +212,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     chipBreakdownLabel.getStyleClass().add(CSS_CHIP_COUNT_LABEL);
 
     HBox bettingHeader = new HBox(HBOX_SPACING, betLabel, betAmountLabel, undoChipButton, clearBetButton,
+        exchangeChipButton,
         placeBetButton);
     bettingHeader.setAlignment(Pos.CENTER_LEFT);
 
@@ -245,6 +270,9 @@ public class ActionPanel extends VBox implements ActionPanelView {
     clearBetButton.getStyleClass().addAll(CSS_ACTION_BTN, CSS_BTN_CLEAR_BET);
     clearBetButton.setOnAction(e -> clearBetSelection());
 
+    exchangeChipButton.getStyleClass().addAll(CSS_ACTION_BTN, CSS_BTN_EXCHANGE_CHIPS);
+    exchangeChipButton.setOnAction(e -> openExchangeDialog());
+
     bettingBuilderContainer.setAlignment(Pos.CENTER_LEFT);
     bettingBuilderContainer.setVisible(false);
     bettingBuilderContainer.setManaged(false);
@@ -252,6 +280,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
       placeBetButton.setDisable(true);
       undoChipButton.setDisable(true);
       clearBetButton.setDisable(true);
+      exchangeChipButton.setDisable(true);
     }
   }
 
@@ -280,6 +309,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     if (!visible) {
       undoChipButton.setDisable(true);
       clearBetButton.setDisable(true);
+      exchangeChipButton.setDisable(true);
       chipButtons.values().forEach(button -> button.setDisable(true));
     } else {
       refreshChipVisuals(false);
@@ -394,6 +424,143 @@ public class ActionPanel extends VBox implements ActionPanelView {
     refreshChipVisuals(false);
   }
 
+  private void openExchangeDialog() {
+    if (!isBettingUIActive() || !selectedChipHistory.isEmpty()) {
+      triggerBetErrorAnimation();
+      return;
+    }
+
+    List<Integer> exchangeableSources = chipDenominations.stream()
+        .filter(denomination -> availableChipCounts.getOrDefault(denomination, 0) > 0)
+        .filter(this::hasSmallerDenomination)
+        .toList();
+    if (exchangeableSources.isEmpty()) {
+      triggerBetErrorAnimation();
+      return;
+    }
+
+    Stage dialog = new Stage();
+    dialog.initModality(Modality.APPLICATION_MODAL);
+    dialog.setTitle(localizedText(I18N_EXCHANGE_WINDOW_TITLE));
+
+    VBox root = new VBox(SMALL_SPACING);
+    root.setPadding(new Insets(EXCHANGE_DIALOG_PADDING));
+    root.getStyleClass().add(CSS_ACTION_PANEL);
+
+    ComboBox<Integer> sourceSelector = new ComboBox<>();
+    sourceSelector.getItems().addAll(exchangeableSources);
+    sourceSelector.getSelectionModel().selectFirst();
+
+    Spinner<Integer> quantitySpinner = new Spinner<>();
+    quantitySpinner.setEditable(true);
+
+    GridPane targetGrid = new GridPane();
+    targetGrid.setHgap(HBOX_SPACING);
+    targetGrid.setVgap(6);
+
+    Label valueLabel = new Label();
+    valueLabel.getStyleClass().add(CSS_CHIP_COUNT_LABEL);
+
+    Button applyButton = new Button(localizedText(I18N_EXCHANGE_APPLY));
+    Button cancelButton = new Button(localizedText(I18N_EXCHANGE_CANCEL));
+    applyButton.getStyleClass().addAll(CSS_ACTION_BTN, CSS_BTN_EXCHANGE_CHIPS);
+    cancelButton.getStyleClass().add(CSS_ACTION_BTN);
+
+    HBox actionButtons = new HBox(HBOX_SPACING, applyButton, cancelButton);
+    actionButtons.setAlignment(Pos.CENTER_RIGHT);
+
+    Map<Integer, Spinner<Integer>> targetSpinners = new LinkedHashMap<>();
+    Runnable rebuildTargets = () -> rebuildExchangeTargets(
+        sourceSelector.getValue(), quantitySpinner, targetGrid, targetSpinners, valueLabel, applyButton);
+    sourceSelector.valueProperty().addListener((obs, oldValue, newValue) -> rebuildTargets.run());
+    quantitySpinner.valueProperty().addListener((obs, oldValue, newValue) ->
+        updateExchangeValueAndApplyState(
+            sourceSelector.getValue(), quantitySpinner.getValue(), targetSpinners, valueLabel, applyButton));
+
+    cancelButton.setOnAction(e -> dialog.close());
+    applyButton.setOnAction(e -> applyExchange(sourceSelector.getValue(), quantitySpinner.getValue(), targetSpinners, dialog));
+
+    root.getChildren().addAll(
+        new Label(localizedText(I18N_EXCHANGE_FROM)),
+        sourceSelector,
+        new Label(localizedText(I18N_EXCHANGE_QUANTITY)),
+        quantitySpinner,
+        new Label(localizedText(I18N_EXCHANGE_TARGETS)),
+        targetGrid,
+        valueLabel,
+        actionButtons
+    );
+
+    rebuildTargets.run();
+    Scene scene = new Scene(root, EXCHANGE_DIALOG_WIDTH, EXCHANGE_DIALOG_HEIGHT);
+    dialog.setScene(scene);
+    dialog.showAndWait();
+  }
+
+  private void rebuildExchangeTargets(
+      int sourceDenomination,
+      Spinner<Integer> quantitySpinner,
+      GridPane targetGrid,
+      Map<Integer, Spinner<Integer>> targetSpinners,
+      Label valueLabel,
+      Button applyButton) {
+    int maxQuantity = availableChipCounts.getOrDefault(sourceDenomination, 0);
+    quantitySpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, maxQuantity, 1));
+    targetGrid.getChildren().clear();
+    targetSpinners.clear();
+
+    int row = 0;
+    for (int denomination : chipDenominations) {
+      if (denomination >= sourceDenomination) {
+        continue;
+      }
+      Label label = new Label(String.valueOf(denomination));
+      Spinner<Integer> spinner = new Spinner<>(0, Math.max(sourceDenomination * maxQuantity, 1), 0);
+      spinner.setEditable(true);
+      spinner.valueProperty().addListener((obs, oldValue, newValue) ->
+          updateExchangeValueAndApplyState(
+              sourceDenomination, quantitySpinner.getValue(), targetSpinners, valueLabel, applyButton));
+      targetSpinners.put(denomination, spinner);
+      targetGrid.addRow(row++, label, spinner);
+    }
+    updateExchangeValueAndApplyState(
+        sourceDenomination, quantitySpinner.getValue(), targetSpinners, valueLabel, applyButton);
+  }
+
+  private void updateExchangeValueAndApplyState(
+      int sourceDenomination,
+      int sourceQuantity,
+      Map<Integer, Spinner<Integer>> targetSpinners,
+      Label valueLabel,
+      Button applyButton) {
+    int requiredValue = sourceDenomination * sourceQuantity;
+    int targetValue = targetSpinners.entrySet().stream()
+        .mapToInt(entry -> entry.getKey() * entry.getValue().getValue())
+        .sum();
+    valueLabel.setText(localizedText(I18N_EXCHANGE_VALUE) + EXCHANGE_VALUE_FORMAT.formatted(targetValue, requiredValue));
+    applyButton.setDisable(requiredValue <= 0 || targetValue != requiredValue || targetSpinners.isEmpty());
+  }
+
+  private void applyExchange(
+      int sourceDenomination,
+      int sourceQuantity,
+      Map<Integer, Spinner<Integer>> targetSpinners,
+      Stage dialog) {
+    availableChipCounts.merge(sourceDenomination, -sourceQuantity, Integer::sum);
+    for (Map.Entry<Integer, Spinner<Integer>> entry : targetSpinners.entrySet()) {
+      int quantity = entry.getValue().getValue();
+      if (quantity > 0) {
+        availableChipCounts.merge(entry.getKey(), quantity, Integer::sum);
+      }
+    }
+    refreshChipVisuals(false);
+    dialog.close();
+  }
+
+  private boolean hasSmallerDenomination(int denomination) {
+    return chipDenominations.stream().anyMatch(other -> other < denomination);
+  }
+
   private void resetBetToDefault() {
     clearPendingSelection();
     if (defaultBet <= 0) {
@@ -421,6 +588,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     betAmountLabel.getStyleClass().remove(CSS_FIELD_ERROR);
     undoChipButton.setDisable(selectedChipHistory.isEmpty() || !isBettingUIActive());
     clearBetButton.setDisable(selectedChipHistory.isEmpty() || !isBettingUIActive());
+    exchangeChipButton.setDisable(!isBettingUIActive() || selectedChipHistory.size() > 0);
     updateInventoryLabel();
     updateChipButtons();
 
@@ -588,19 +756,34 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * @param committedBet chips currently committed on felt for this player
    */
   public void updateChipState(int playerBalance, int committedBet) {
-    currentBalance = Math.max(playerBalance, 0);
-    currentCommittedBet = Math.max(committedBet, 0);
-    Map<Integer, Integer> nextAvailable = decomposeStackAmount(currentBalance);
-    Map<Integer, Integer> nextFelt = decomposeAmount(currentCommittedBet);
-    for (int denomination : chipDenominations) {
-      availableChipCounts.put(denomination, nextAvailable.getOrDefault(denomination, 0));
-      feltChipCounts.put(denomination, nextFelt.getOrDefault(denomination, 0));
+    int normalizedBalance = Math.max(playerBalance, 0);
+    int normalizedCommittedBet = Math.max(committedBet, 0);
+
+    boolean balanceChanged = !inventoryInitialized || normalizedBalance != currentBalance;
+    boolean committedBetChanged = !inventoryInitialized || normalizedCommittedBet != currentCommittedBet;
+
+    currentBalance = normalizedBalance;
+    currentCommittedBet = normalizedCommittedBet;
+
+    if (balanceChanged) {
+      Map<Integer, Integer> nextAvailable = decomposeStackAmount(currentBalance);
+      for (int denomination : chipDenominations) {
+        availableChipCounts.put(denomination, nextAvailable.getOrDefault(denomination, 0));
+      }
     }
-    if (shouldSeedDefaultBet && currentCommittedBet == 0) {
+    if (committedBetChanged) {
+      Map<Integer, Integer> nextFelt = decomposeAmount(currentCommittedBet);
+      for (int denomination : chipDenominations) {
+        feltChipCounts.put(denomination, nextFelt.getOrDefault(denomination, 0));
+      }
+    }
+
+    inventoryInitialized = true;
+    if (balanceChanged && shouldSeedDefaultBet && currentCommittedBet == 0) {
       resetBetToDefault();
       shouldSeedDefaultBet = false;
     }
-    if (!selectionFitsAvailableInventory()) {
+    if (balanceChanged && !selectionFitsAvailableInventory()) {
       clearPendingSelection();
     }
     refreshChipVisuals(false);
