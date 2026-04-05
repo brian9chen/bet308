@@ -77,12 +77,13 @@ public final class MatchCardCondition {
   private static boolean evalPayload(PropertyPayload p, UNOCard played, UNOCard top) {
     Object playedRaw = extract(played, p.prop());
     Object topRaw = extract(top, p.prop());
-    Object left = p.function().apply(playedRaw, p.modDivisor());
+    List<Object> args = p.functionArgs();
+    Object left = p.function().apply(playedRaw, args);
     Object right;
     if (p.literalRight().isPresent()) {
       right = coerceLiteral(left, p.literalRight().get());
     } else {
-      right = p.function().apply(topRaw, p.modDivisor());
+      right = p.function().apply(topRaw, args);
     }
     return p.evaluator().eval(left, right);
   }
@@ -121,25 +122,25 @@ public final class MatchCardCondition {
             new PropertyPayload(
                 "color",
                 PropertyFunction.IDENTITY,
-                1,
+                List.of(),
                 PropertyEvaluator.EQUALS,
                 Optional.empty()),
             new PropertyPayload(
                 "rank",
                 PropertyFunction.IDENTITY,
-                1,
+                List.of(),
                 PropertyEvaluator.EQUALS,
                 Optional.empty()),
             new PropertyPayload(
                 "effect",
                 PropertyFunction.IDENTITY,
-                1,
+                List.of(),
                 PropertyEvaluator.EQUALS,
                 Optional.empty()),
             new PropertyPayload(
                 "color",
                 PropertyFunction.IDENTITY,
-                1,
+                List.of(),
                 PropertyEvaluator.EQUALS,
                 Optional.of("wild"))));
   }

@@ -1,5 +1,7 @@
 package oogasalad.model.uno.config;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -9,13 +11,14 @@ import oogasalad.model.uno.action.PropertyPayload;
 
 /**
  * JSON-friendly DTO for {@link PropertyPayload}. {@code function} defaults to identity; {@code
- * evaluator} to {@code ==}; {@code modDivisor} defaults to 2 when function is {@code %}.
+ * evaluator} to {@code ==}. Positional {@code functionArgs} follow {@link PropertyFunction}. For
+ * {@code REMAINDER} with no args, defaults to divisor {@code 2}.
  */
 public record PropertyPayloadConfig(
     String prop,
     String function,
     String evaluator,
-    Integer modDivisor,
+    List<Object> functionArgs,
     String literalRight) {
 
   public PropertyPayload toPayload() {
@@ -23,15 +26,18 @@ public record PropertyPayloadConfig(
         Objects.requireNonNull(prop, "prop").trim().toLowerCase(Locale.ROOT);
     PropertyFunction fn = parseFunction(function);
     PropertyEvaluator ev = parseEvaluator(evaluator);
-    int div = 1;
-    if (fn == PropertyFunction.REMAINDER) {
-      div = modDivisor != null && modDivisor > 0 ? modDivisor : 2;
+    List<Object> args = new ArrayList<>();
+    if (functionArgs != null) {
+      args.addAll(functionArgs);
+    }
+    if (fn == PropertyFunction.REMAINDER && args.isEmpty()) {
+      args.add(2);
     }
     Optional<String> lit =
         literalRight == null || literalRight.isBlank()
             ? Optional.empty()
             : Optional.of(literalRight);
-    return new PropertyPayload(p, fn, div, ev, lit);
+    return new PropertyPayload(p, fn, args, ev, lit);
   }
 
   private static PropertyFunction parseFunction(String raw) {
@@ -39,8 +45,9 @@ public record PropertyPayloadConfig(
       return PropertyFunction.IDENTITY;
     }
     return switch (raw.trim().toLowerCase(Locale.ROOT)) {
-      case "identity", "itself", "id" -> PropertyFunction.IDENTITY;
-      case "%", "remainder", "mod" -> PropertyFunction.REMAINDER;
+      case "identity" -> PropertyFunction.IDENTITY;
+      case "mod" -> PropertyFunction.REMAINDER;
+      case "min" -> PropertyFunction.MIN;
       default -> throw new IllegalArgumentException("Unknown function: " + raw);
     };
   }
@@ -50,9 +57,9 @@ public record PropertyPayloadConfig(
       return PropertyEvaluator.EQUALS;
     }
     return switch (raw.trim()) {
-      case "==", "eq", "equals" -> PropertyEvaluator.EQUALS;
-      case ">=", "gte" -> PropertyEvaluator.GTE;
-      case "<", "lt" -> PropertyEvaluator.LT;
+      case "==" -> PropertyEvaluator.EQUALS;
+      case ">=" -> PropertyEvaluator.GTE;
+      case "<" -> PropertyEvaluator.LT;
       default -> throw new IllegalArgumentException("Unknown evaluator: " + raw);
     };
   }

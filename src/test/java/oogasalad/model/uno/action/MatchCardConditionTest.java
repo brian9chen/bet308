@@ -1,6 +1,8 @@
 package oogasalad.model.uno.action;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -47,7 +49,7 @@ class MatchCardConditionTest {
             1,
             false,
             List.of(
-                new PropertyPayloadConfig("rank", "%", "==", 2, null)));
+                new PropertyPayloadConfig("rank", "%", "==", List.of(2), null)));
     MatchCardCondition cond = cfg.toMatchCardCondition();
     UNOCard top = new UNOCard("t1", "red", 4, null);
     UNOCard played = new UNOCard("p1", "blue", 6, null);
@@ -58,5 +60,39 @@ class MatchCardConditionTest {
   void emptyTop_noMatch() {
     UNOCard played = new UNOCard("p1", "red", 1, null);
     assertFalse(MatchCardCondition.classicUno().hasMatch(played, Optional.empty()));
+  }
+
+  @Test
+  void remainder_requiresDivisorInFunctionArgs() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new PropertyPayload(
+                "rank",
+                PropertyFunction.REMAINDER,
+                List.of(),
+                PropertyEvaluator.EQUALS,
+                Optional.empty()));
+  }
+
+  @Test
+  void identity_rejectsExtraFunctionArgs() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new PropertyPayload(
+                "color",
+                PropertyFunction.IDENTITY,
+                List.of(2),
+                PropertyEvaluator.EQUALS,
+                Optional.empty()));
+  }
+
+  @Test
+  void minFunction_twoArgs() {
+    assertEquals(
+        1.0,
+        (double) PropertyFunction.callFunction(PropertyFunction.MIN, null, List.of(3, 1)),
+        1e-9);
   }
 }
