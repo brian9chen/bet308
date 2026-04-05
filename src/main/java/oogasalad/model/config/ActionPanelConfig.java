@@ -11,6 +11,7 @@ public record ActionPanelConfig(
     boolean showBetControls,
     int minBet,
     int maxBet,
-    int defaultBet
+    int defaultBet,
+    List<Integer> chipDenominations
 ) {
 }
