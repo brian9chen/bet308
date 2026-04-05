@@ -15,6 +15,7 @@ import javafx.stage.Stage;
 import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfigs;
+import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
@@ -44,6 +45,7 @@ public class SceneManager {
   private static final double SCENE_HEIGHT = 640;
   private static final double CARD_WIDTH = 64;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
+  private static final int DEFAULT_BET_DIVISOR = 10;
 
   private final Stage primaryStage;
   private final Map<String, Runnable> gameLaunchers = new HashMap<>();
@@ -134,11 +136,14 @@ public class SceneManager {
     GameRules rules = gameEngine.rules();
 
     RulesTableState table = requireRulesTableState(gameController.latestState());
+    ActionPanelConfig blackjackPanelConfig =
+        withStartingStackBetScale(ActionPanelConfigs.forBlackjack(uiText), table.balance(playerName));
     BlackJackTableView tableView =
-        new BlackJackTableView(table, CARD_WIDTH, uiText, (BlackjackRules) rules);
+        new BlackJackTableView(
+            table, CARD_WIDTH, uiText, (BlackjackRules) rules, blackjackPanelConfig.chipDenominations());
     tableView.refresh(table);
 
-    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(uiText), uiText);
+    ActionPanel panel = new ActionPanel(blackjackPanelConfig, uiText);
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state ->
@@ -159,10 +164,13 @@ public class SceneManager {
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
-    PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, uiText);
+    ActionPanelConfig pokerPanelConfig =
+        withStartingStackBetScale(ActionPanelConfigs.forPoker(uiText), table.balance(playerName));
+    PokerTableView tableView = new PokerTableView(
+        table, CARD_WIDTH, uiText, pokerPanelConfig.chipDenominations());
     tableView.refresh(table);
 
-    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forPoker(uiText), uiText);
+    ActionPanel panel = new ActionPanel(pokerPanelConfig, uiText);
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state ->
@@ -209,6 +217,22 @@ public class SceneManager {
     throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
+  private static ActionPanelConfig withStartingStackBetScale(ActionPanelConfig config, int startingStack) {
+    int safeStartingStack = Math.max(startingStack, 1);
+    int minBet = Math.max(1, Math.min(config.minBet(), safeStartingStack));
+    int maxBet = Math.max(minBet, safeStartingStack);
+    int suggestedDefaultBet = Math.max(minBet, safeStartingStack / DEFAULT_BET_DIVISOR);
+    int defaultBet = Math.max(minBet, Math.min(maxBet, Math.max(config.defaultBet(), suggestedDefaultBet)));
+    return new ActionPanelConfig(
+        config.buttons(),
+        config.showBetControls(),
+        minBet,
+        maxBet,
+        defaultBet,
+        config.chipDenominations()
+    );
+  }
+
 
   private void refreshViewsFromState(
       GameTable state,
@@ -226,6 +250,7 @@ public class SceneManager {
     }
 
     panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
+    panel.updateChipState(table.balance(playerId), table.bet(playerId));
     panel.updateAvailableActions(rules.availableActions(playerId, table));
 
     tableView.refresh(table);
