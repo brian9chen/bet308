@@ -13,6 +13,7 @@ import oogasalad.model.rules.ActionType;
 public class ActionPanelConfigs {
 
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
+  private static final List<Integer> DEFAULT_CHIP_DENOMINATIONS = List.of(100, 50, 10, 1);
 
   private ActionPanelConfigs() {} // utility class — not instantiable
 
@@ -28,7 +29,7 @@ public class ActionPanelConfigs {
             localizeActionLabel(uiText, ActionType.DOUBLE_DOWN), "btn-double-down"),
         new ActionButtonConfig(ActionType.NEW_ROUND,
             localizeActionLabel(uiText, ActionType.NEW_ROUND), "btn-new-round")
-    ), true, 10, 500, 50);
+    ), true, 10, 500, 50, DEFAULT_CHIP_DENOMINATIONS);
   }
 
   public static ActionPanelConfig forPoker() {
@@ -41,7 +42,7 @@ public class ActionPanelConfigs {
         new ActionButtonConfig(ActionType.CALL, localizeActionLabel(uiText, ActionType.CALL), "btn-call"),
         new ActionButtonConfig(ActionType.RAISE, localizeActionLabel(uiText, ActionType.RAISE), "btn-raise"),
         new ActionButtonConfig(ActionType.CHECK, localizeActionLabel(uiText, ActionType.CHECK), "btn-check")
-    ), true, 20, 1000, 100); // FIXED: defaultBet = 100
+    ), true, 20, 1000, 100, DEFAULT_CHIP_DENOMINATIONS);
   }
 
   public static ActionPanelConfig forUno() {
@@ -54,7 +55,7 @@ public class ActionPanelConfigs {
             localizeActionLabel(uiText, ActionType.DRAW_CARD), "btn-draw"),
         new ActionButtonConfig(ActionType.CALL_UNO,
             localizeActionLabel(uiText, ActionType.CALL_UNO), "btn-uno")
-    ), false, 0, 0, 0); // no betting — all zeros are intentional
+    ), false, 0, 0, 0, List.of()); // no betting — all zeros are intentional
   }
 
   private static String localizeActionLabel(ResourceBundle uiText, ActionType action) {

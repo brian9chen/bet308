@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.TextField;
+import javafx.scene.control.Label;
 import javafx.stage.Stage;
 
 import oogasalad.model.config.ActionPanelConfigs;
@@ -33,6 +33,7 @@ class ActionPanelTest {
   @Start
   void start(Stage stage) {
     panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
+    panel.updateChipState(1000, 0);
     stage.setScene(new Scene(panel, 700, 200));
     stage.show();
   }
@@ -132,11 +133,10 @@ class ActionPanelTest {
   }
 
   @Test
-  void resetForNewRound_restoresDefaultBetInField(FxRobot robot) {
-    // Blackjack defaultBet = 50
+  void resetForNewRound_clearsBetSelectionToZero(FxRobot robot) {
     robot.interact(() -> panel.resetForNewRound());
-    TextField betField = robot.lookup(".bet-field").queryAs(TextField.class);
-    assertEquals("50", betField.getText());
+    Label amountLabel = robot.lookup("#bet-amount-label").queryAs(Label.class);
+    assertEquals("0", amountLabel.getText());
   }
 
   // -----------------------------------------------------------------------
@@ -190,8 +190,10 @@ class ActionPanelTest {
     robot.interact(() -> {
       panel.setOnBetPlaced(received::set);
       panel.showBetControls(true);
+      panel.resetForNewRound();
     });
-    robot.doubleClickOn(".bet-field").write("100");
+    robot.clickOn(".btn-clear-bet");
+    clickChip(robot, "100");
     robot.clickOn(".btn-place-bet");
     assertEquals(100, received.get());
   }
@@ -202,14 +204,15 @@ class ActionPanelTest {
     robot.interact(() -> {
       panel.setOnBetPlaced(received::set);
       panel.showBetControls(true);
+      panel.resetForNewRound();
     });
-    // minBet = 10; type 5 which is below minimum
-    robot.doubleClickOn(".bet-field").write("5");
+    // minBet = 10, clear creates a zero bet
+    robot.clickOn(".btn-clear-bet");
     robot.clickOn(".btn-place-bet");
     assertEquals(-1, received.get(), "callback should not fire for out-of-range bet");
     assertTrue(
-        robot.lookup(".bet-field").queryAs(TextField.class).getStyleClass().contains("field-error"),
-        "field-error style should be applied"
+        robot.lookup("#bet-amount-label").queryAs(Label.class).getStyleClass().contains("field-error"),
+        "field-error style should be applied on the current bet label"
     );
   }
 
@@ -219,20 +222,39 @@ class ActionPanelTest {
     robot.interact(() -> {
       panel.setOnBetPlaced(received::set);
       panel.showBetControls(true);
+      panel.resetForNewRound();
     });
-    // maxBet = 500; type 999 which is above maximum
-    robot.doubleClickOn(".bet-field").write("999");
+    // maxBet = 500; once at max, adding any extra chip should be rejected.
+    robot.clickOn(".btn-clear-bet");
+    clickChip(robot, "100");
+    clickChip(robot, "100");
+    clickChip(robot, "100");
+    clickChip(robot, "100");
+    clickChip(robot, "100");
+    clickChip(robot, "100");
     robot.clickOn(".btn-place-bet");
-    assertEquals(-1, received.get());
+    assertEquals(500, received.get(), "bet should remain clamped at max and still place");
   }
 
   @Test
-  void betField_rejectsNonNumericInput(FxRobot robot) {
+  void undoChip_removesLastChipFromCurrentBet(FxRobot robot) {
     robot.interact(() -> panel.showBetControls(true));
-    robot.doubleClickOn(".bet-field").write("abc");
-    TextField betField = robot.lookup(".bet-field").queryAs(TextField.class);
-    // Non-numeric input should be rejected — field should not contain letters
-    assertFalse(betField.getText().matches(".*[a-zA-Z].*"));
+    robot.clickOn(".btn-clear-bet");
+    clickChip(robot, "10");
+    clickChip(robot, "1");
+    robot.clickOn(".btn-undo-chip");
+    Label amountLabel = robot.lookup("#bet-amount-label").queryAs(Label.class);
+    assertEquals("10", amountLabel.getText());
+  }
+
+  private void clickChip(FxRobot robot, String denominationText) {
+    robot.interact(() -> robot.lookup(".chip-btn")
+        .queryAllAs(Button.class)
+        .stream()
+        .filter(button -> button.getText().startsWith(denominationText + "\n"))
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("Missing chip denomination: " + denominationText))
+        .fire());
   }
 
   // -----------------------------------------------------------------------
@@ -269,6 +291,9 @@ class ActionPanelTest {
         .stream()
         // exclude the place-bet button itself
         .filter(b -> !b.getStyleClass().contains("btn-place-bet"))
+        .filter(b -> !b.getStyleClass().contains("btn-undo-chip"))
+        .filter(b -> !b.getStyleClass().contains("btn-clear-bet"))
+        .filter(b -> !b.getStyleClass().contains("btn-exchange-chips"))
         .count();
     assertEquals(2, buttonCount);
   }
