@@ -133,11 +133,10 @@ class ActionPanelTest {
   }
 
   @Test
-  void resetForNewRound_restoresDefaultBetInField(FxRobot robot) {
-    // Blackjack defaultBet = 50
+  void resetForNewRound_clearsBetSelectionToZero(FxRobot robot) {
     robot.interact(() -> panel.resetForNewRound());
     Label amountLabel = robot.lookup("#bet-amount-label").queryAs(Label.class);
-    assertEquals("50", amountLabel.getText());
+    assertEquals("0", amountLabel.getText());
   }
 
   // -----------------------------------------------------------------------
