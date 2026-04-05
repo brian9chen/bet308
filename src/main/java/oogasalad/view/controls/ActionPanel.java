@@ -109,14 +109,12 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
   private final int minBet;
   private final int maxBet;
-  private final int defaultBet;
   private final List<Integer> chipDenominations;
   private final ResourceBundle uiText;
 
   private int currentBalance;
   private int currentCommittedBet;
   private int currentBet;
-  private boolean shouldSeedDefaultBet;
   private boolean inventoryInitialized;
 
   private Consumer<ActionType> onActionSelected;
@@ -147,7 +145,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
     this.minBet = config.minBet();
     this.maxBet = config.maxBet();
-    this.defaultBet = clampBet(config.defaultBet());
     this.chipDenominations = normalizeChipDenominations(config.chipDenominations());
     if (config.showBetControls() && this.chipDenominations.isEmpty()) {
       throw new IllegalArgumentException("chipDenominations required when betting is enabled");
@@ -160,7 +157,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.currentBalance = 0;
     this.currentCommittedBet = 0;
     this.currentBet = 0;
-    this.shouldSeedDefaultBet = true;
     this.inventoryInitialized = false;
 
     this.stackInventoryLabel = new Label();
@@ -323,8 +319,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     disableAllGameplayButtons();
     showBetControls(true);
     clearPendingSelection();
-    resetBetToDefault();
-    shouldSeedDefaultBet = false;
+    refreshChipVisuals(false);
   }
 
   /**
@@ -561,28 +556,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     return chipDenominations.stream().anyMatch(other -> other < denomination);
   }
 
-  private void resetBetToDefault() {
-    clearPendingSelection();
-    if (defaultBet <= 0) {
-      refreshChipVisuals(false);
-      return;
-    }
-    Map<Integer, Integer> seed = allocateChipsForAmount(defaultBet, availableChipCounts);
-    if (seed.isEmpty()) {
-      refreshChipVisuals(false);
-      return;
-    }
-    for (int denomination : chipDenominations) {
-      int count = seed.getOrDefault(denomination, 0);
-      for (int i = 0; i < count; i++) {
-        selectedChipHistory.add(denomination);
-        pendingChipCounts.merge(denomination, 1, Integer::sum);
-        currentBet += denomination;
-      }
-    }
-    refreshChipVisuals(false);
-  }
-
   private void refreshChipVisuals(boolean animateChip) {
     betAmountLabel.setText(String.valueOf(currentBet));
     betAmountLabel.getStyleClass().remove(CSS_FIELD_ERROR);
@@ -677,10 +650,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     }
     chipBreakdownLabel.setText(
         localizedText(I18N_CHIP_BREAKDOWN_PREFIX) + String.join(CHIP_BREAKDOWN_SEPARATOR, parts));
-  }
-
-  private int clampBet(int requestedBet) {
-    return Math.max(minBet, Math.min(maxBet, requestedBet));
   }
 
   private List<Integer> normalizeChipDenominations(List<Integer> configured) {
@@ -779,10 +748,6 @@ public class ActionPanel extends VBox implements ActionPanelView {
     }
 
     inventoryInitialized = true;
-    if (balanceChanged && shouldSeedDefaultBet && currentCommittedBet == 0) {
-      resetBetToDefault();
-      shouldSeedDefaultBet = false;
-    }
     if (balanceChanged && !selectionFitsAvailableInventory()) {
       clearPendingSelection();
     }
