@@ -1,6 +1,5 @@
 package oogasalad.app;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,33 +9,28 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javafx.animation.PauseTransition;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import javafx.util.Duration;
+import oogasalad.app.poker.PokerGameLauncher;
 import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
-import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.config.ActionPanelConfig;
+import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.player.BankrollTracker;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
-import oogasalad.model.rules.ActionType;
-import oogasalad.model.rules.blackjack.BlackjackRules;
-import oogasalad.model.rules.poker.PokerRules;
-import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GameTable;
+import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
 import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
-import oogasalad.view.board.PokerTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Owns the Stage and coordinates scene transitions: Welcome → Game Select → Game.
+ * Owns the Stage and coordinates scene transitions: Welcome -> Game Select -> Game.
  * Game launchers are registered via {@link #registerGameLauncher}, so adding a new
  * game type requires no modifications to this class.
  *
@@ -52,33 +46,17 @@ public class SceneManager {
   private static final double CARD_WIDTH = 64;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
   private static final int DEFAULT_BET_DIVISOR = 10;
-  private static final double AI_THINK_DELAY_MS = 1000;
 
   private final Stage primaryStage;
   private final Map<String, Runnable> gameLaunchers = new HashMap<>();
   private ResourceBundle uiText;
-  private boolean aiActionPending;
 
-  /**
-   * Creates a scene manager for the app's primary stage and registers all built-in
-   * game launchers.
-   *
-   * @param primaryStage stage used to display all scenes
-   */
   public SceneManager(Stage primaryStage) {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
     this.uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
     registerBuiltInGames();
   }
 
-  /**
-   * Registers a game launcher for the given game type. When a tile with a matching
-   * {@code gameType} is clicked, the provided launcher runs to build and show
-   * the game scene.
-   *
-   * @param gameType identifier matching the {@code "gameType"} field in the game's JSON config
-   * @param launcher runnable that sets up and displays the game scene
-   */
   public void registerGameLauncher(String gameType, Runnable launcher) {
     gameLaunchers.put(
         Objects.requireNonNull(gameType, "gameType"),
@@ -86,10 +64,6 @@ public class SceneManager {
     );
   }
 
-  /**
-   * Shows the welcome scene as the app's first screen. The Continue button advances
-   * to the game selection screen.
-   */
   public void showSplash() {
     Runnable onContinue = this::showGameSelect;
     Consumer<String> onLanguageChanged = this::setLanguageBundle;
@@ -103,10 +77,6 @@ public class SceneManager {
     primaryStage.show();
   }
 
-  /**
-   * Shows the game selection grid. Clicking a tile launches the corresponding game;
-   * clicking Back returns to the welcome screen.
-   */
   public void showGameSelect() {
     GameSelectController controller = new GameSelectController();
     List<GameSelectController.GameInfo> games = controller.loadAvailableGames(uiText);
@@ -120,12 +90,6 @@ public class SceneManager {
     primaryStage.setScene(selectScene);
   }
 
-  /**
-   * Dispatches to the registered game launcher for the given type. If no launcher
-   * is registered, logs a warning and returns to the game selection screen.
-   *
-   * @param gameType identifier from the JSON config (e.g. "blackjack", "poker")
-   */
   public void showGame(String gameType) {
     Runnable launcher = gameLaunchers.get(gameType);
     if (launcher == null) {
@@ -136,6 +100,9 @@ public class SceneManager {
     launcher.run();
   }
 
+  // =========================================================================
+  // Blackjack (stays here — small enough, and mirrors the original pattern)
+  // =========================================================================
 
   private void launchBlackjack() {
     String playerName = uiText.getString("player.you");
@@ -156,82 +123,30 @@ public class SceneManager {
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state -> {
-        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase);
+        refreshBlackjackViews(state, rules, tableView, panel, playerName, previousPhase);
         syncBankroll(state, playerName);
     });
-    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
+    refreshBlackjackViews(table, rules, tableView, panel, playerName, previousPhase);
 
     showGameScene(tableView, panel, actionHandler, "window.title.blackjack");
   }
 
-
-  private void launchPoker() {
-    showPokerModeSelect();
-  }
-
-  private void showPokerModeSelect() {
-    PokerModeSelectView modeView = new PokerModeSelectView(uiText);
-    Scene scene = modeView.buildScene(this::showPokerConfig, this::showGameSelect,
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("window.title.poker"));
-    primaryStage.setScene(scene);
-  }
-
-  private void showPokerConfig() {
-    PokerConfigView configView = new PokerConfigView(uiText, BankrollTracker.getInstance());
-    Scene scene = configView.buildScene(this::launchPokerGame, this::showPokerModeSelect,
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("window.title.poker"));
-    primaryStage.setScene(scene);
-  }
-
-  private void launchPokerGame(PokerGameConfig config) {
-    String playerName = uiText.getString("player.you");
-    BankrollTracker.getInstance().deduct(config.startingStack());
-
-    List<String> seatOrder = new ArrayList<>();
-    seatOrder.add(playerName);
-    for (int i = 1; i <= config.aiCount(); i++) {
-      seatOrder.add("AI " + i);
-    }
-
-    PokerRules pokerRules = new PokerRules(
-        "texas_holdem", config.smallBlind(), config.bigBlind(), 2, 5);
-    RulesTableState table = new RulesTableState(seatOrder, config.startingStack());
-    GameEngine gameEngine = new GameEngine(pokerRules, table, new Random());
-    gameEngine.setupTable();
-    GameController gameController = new GameController(gameEngine, gameEngine);
-    GameRules rules = gameEngine.rules();
-
-    ActionPanelConfig pokerPanelConfig = ActionPanelConfigs.forPoker(uiText);
-    PokerTableView tableView = new PokerTableView(
-        table, CARD_WIDTH, uiText, playerName);
-    tableView.refresh(table);
-
-    ActionPanel panel = new ActionPanel(pokerPanelConfig, uiText);
-    panel.setOnExitAction(() -> {
-      int currentStack = table.balance(playerName);
-      BankrollTracker.getInstance().deposit(currentStack);
-      showGameSelect();
-    });
-    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
-    GamePhase[] previousPhase = new GamePhase[] {null};
-    gameController.addStateObserver(state -> {
-      refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase);
-      scheduleAiActionIfNeeded(state, rules, gameController, playerName);
-    });
-    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
-    scheduleAiActionIfNeeded(table, rules, gameController, playerName);
-
-    showGameScene(tableView, panel, actionHandler, "window.title.poker");
-  }
+  // =========================================================================
+  // Game registration
+  // =========================================================================
 
   private void registerBuiltInGames() {
     registerGameLauncher("blackjack", this::launchBlackjack);
-    registerGameLauncher("poker", this::launchPoker);
+
+    PokerGameLauncher pokerLauncher = new PokerGameLauncher(
+        primaryStage, uiText, SCENE_WIDTH, SCENE_HEIGHT,
+        this::showGameSelect, this::applySharedStyling);
+    registerGameLauncher("poker", pokerLauncher::launch);
   }
+
+  // =========================================================================
+  // Shared helpers
+  // =========================================================================
 
   private void showGameScene(
       Node tableViewNode, ActionPanel panel, ActionHandler actionHandler, String titleKey) {
@@ -255,48 +170,6 @@ public class SceneManager {
     if (css != null) {
       scene.getStylesheets().add(css.toExternalForm());
     }
-  }
-
-  private void scheduleAiActionIfNeeded(
-      GameTable state, GameRules rules, GameController controller, String humanPlayerId) {
-    if (aiActionPending) {
-      return;
-    }
-    if (!(state instanceof RulesTableState table)) {
-      return;
-    }
-    String activePlayer = table.activePlayerId();
-    if (activePlayer.equals(humanPlayerId)) {
-      return;
-    }
-    if (!isBettingRelevantPhase(table.phase())) {
-      return;
-    }
-    List<ActionType> actions = rules.availableActions(activePlayer, table);
-    if (actions.isEmpty()) {
-      return;
-    }
-    GameAction aiAction;
-    if (actions.contains(ActionType.FOLD)) {
-      aiAction = GameAction.of(ActionType.FOLD, activePlayer);
-    } else {
-      aiAction = GameAction.of(actions.get(0), activePlayer);
-    }
-    aiActionPending = true;
-    PauseTransition pause = new PauseTransition(Duration.millis(AI_THINK_DELAY_MS));
-    pause.setOnFinished(e -> {
-      aiActionPending = false;
-      controller.handleAction(aiAction);
-    });
-    pause.play();
-  }
-
-  private static boolean isBettingRelevantPhase(GamePhase phase) {
-    return phase == GamePhase.BETTING
-        || phase == GamePhase.PRE_FLOP
-        || phase == GamePhase.FLOP
-        || phase == GamePhase.TURN
-        || phase == GamePhase.RIVER;
   }
 
   private static void syncBankroll(GameTable state, String playerName) {
@@ -328,27 +201,22 @@ public class SceneManager {
     );
   }
 
-
-  private void refreshViewsFromState(
+  private static void refreshBlackjackViews(
       GameTable state,
       GameRules rules,
       CardGameTableView tableView,
       ActionPanel panel,
       String playerId,
-      GamePhase[] previousPhaseHolder
-  ) {
+      GamePhase[] previousPhaseHolder) {
     RulesTableState table = requireRulesTableState(state);
     GamePhase phase = table.phase();
 
-    boolean newRoundStarted =
-        (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING)
-        || (phase == GamePhase.PRE_FLOP && previousPhaseHolder[0] != GamePhase.PRE_FLOP);
-    if (newRoundStarted) {
+    if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
       panel.resetForNewRound();
     }
 
     boolean isPlayerTurn = playerId.equals(table.activePlayerId());
-    boolean showBets = isPlayerTurn && isBettingRelevantPhase(phase);
+    boolean showBets = isPlayerTurn && phase == GamePhase.BETTING;
     panel.showBetControls(showBets);
     panel.updateChipState(table.balance(playerId), table.bet(playerId));
     panel.updateAvailableActions(rules.availableActions(playerId, table));

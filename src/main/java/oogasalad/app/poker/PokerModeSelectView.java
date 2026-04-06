@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.app.poker;
 
 import java.util.Objects;
 import java.util.ResourceBundle;
