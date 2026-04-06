@@ -1,15 +1,16 @@
 package oogasalad.model.player;
 
 /**
- * In-memory bankroll tracker for the human player across poker sessions. Resets on app restart.
- * Thread-safe for JavaFX single-thread usage but synchronized for safety.
+ * Global chip bankroll shared across all games (blackjack, poker, etc.). The same pool of chips
+ * is used everywhere -- winning at blackjack grows the bankroll, buying into poker deducts from it.
+ * Starts at the same default as the blackjack starting balance (1000). Resets on app restart.
  *
  * @author Brian Chen
  */
 public final class BankrollTracker {
 
-  private static final int DEFAULT_BANKROLL = 10_000;
-  private static final BankrollTracker INSTANCE = new BankrollTracker(DEFAULT_BANKROLL);
+  private static final int DEFAULT_STARTING_CHIPS = 1000;
+  private static final BankrollTracker INSTANCE = new BankrollTracker(DEFAULT_STARTING_CHIPS);
 
   private int bankroll;
 
@@ -23,6 +24,19 @@ public final class BankrollTracker {
 
   public synchronized int getBankroll() {
     return bankroll;
+  }
+
+  /**
+   * Sets the bankroll to an exact value. Used when a blackjack session ends to sync the
+   * global balance with whatever the player finished with.
+   *
+   * @param amount new bankroll value (non-negative)
+   */
+  public synchronized void setBankroll(int amount) {
+    if (amount < 0) {
+      throw new IllegalArgumentException("Bankroll cannot be negative");
+    }
+    bankroll = amount;
   }
 
   /**
@@ -42,21 +56,14 @@ public final class BankrollTracker {
   }
 
   /**
-   * Deposits chips back into the bankroll when a game session ends.
+   * Deposits chips back into the bankroll (e.g. when a poker session ends with winnings).
    *
-   * @param amount chips to deposit (player's final stack)
+   * @param amount chips to deposit
    */
   public synchronized void deposit(int amount) {
     if (amount < 0) {
       throw new IllegalArgumentException("Cannot deposit negative amount");
     }
     bankroll += amount;
-  }
-
-  /**
-   * Resets the bankroll to the default value.
-   */
-  public synchronized void reset() {
-    bankroll = DEFAULT_BANKROLL;
   }
 }

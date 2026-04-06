@@ -133,7 +133,8 @@ public class SceneManager {
 
   private void launchBlackjack() {
     String playerName = uiText.getString("player.you");
-    GameEngine gameEngine = new GameEngine(List.of(playerName));
+    int startingBalance = BankrollTracker.getInstance().getBankroll();
+    GameEngine gameEngine = new GameEngine(List.of(playerName), startingBalance, new Random());
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
@@ -148,9 +149,10 @@ public class SceneManager {
     ActionPanel panel = new ActionPanel(blackjackPanelConfig, uiText);
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
-    gameController.addStateObserver(state ->
-        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase)
-    );
+    gameController.addStateObserver(state -> {
+        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase);
+        syncBankroll(state, playerName);
+    });
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
 
     showGameScene(tableView, panel, actionHandler, "window.title.blackjack");
@@ -240,6 +242,12 @@ public class SceneManager {
     var css = getClass().getResource("/css/game.css");
     if (css != null) {
       scene.getStylesheets().add(css.toExternalForm());
+    }
+  }
+
+  private static void syncBankroll(GameTable state, String playerName) {
+    if (state instanceof RulesTableState table) {
+      BankrollTracker.getInstance().setBankroll(table.balance(playerName));
     }
   }
 
