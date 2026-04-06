@@ -1,6 +1,7 @@
 package oogasalad.model.uno.action;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,7 +12,10 @@ import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.model.uno.config.ActionDef;
 import oogasalad.model.uno.config.MatchExpressionConfig;
 import oogasalad.model.uno.config.PropertyPayloadConfig;
+import oogasalad.model.uno.config.CardDef;
+import oogasalad.model.uno.config.CardType;
 import oogasalad.model.uno.config.UNOConfig;
+import oogasalad.model.uno.UnoDeckFactory;
 import oogasalad.model.uno.card.UNOCard;
 import org.junit.jupiter.api.Test;
 
@@ -20,15 +24,15 @@ class UnoActionRuntimeTest {
   @Test
   void defaultPlayCard_allowsEmptyDiscard() {
     UnoAction a = UnoActionRuntime.defaultPlayCard();
-    UNOCard played = new UNOCard("p1", "red", 3, null);
+    UNOCard played = new UNOCard("p1", "p1", "red", 3, null, List.of());
     assertTrue(a.condition().evaluate(new EvaluationContext(played, Optional.empty())));
   }
 
   @Test
   void defaultPlayCard_allowsAnyOnWildTop() {
     UnoAction a = UnoActionRuntime.defaultPlayCard();
-    UNOCard played = new UNOCard("p1", "red", 3, null);
-    UNOCard top = new UNOCard("t1", "wild", null, null);
+    UNOCard played = new UNOCard("p1", "p1", "red", 3, null, List.of());
+    UNOCard top = new UNOCard("t1", "t1", "wild", null, null, List.of());
     assertTrue(a.condition().evaluate(new EvaluationContext(played, Optional.of(top))));
   }
 
@@ -36,7 +40,10 @@ class UnoActionRuntimeTest {
   void fromConfig_emptyActions_fallsBackToDefault() {
     UNOConfig cfg = UNOConfig.placeholder();
     UnoAction a = UnoActionRuntime.resolvePlayCard(cfg);
-    assertTrue(a.condition().evaluate(new EvaluationContext(new UNOCard("p", "wild", 0, null), Optional.empty())));
+    assertTrue(
+        a.condition()
+            .evaluate(
+                new EvaluationContext(new UNOCard("p", "p", "wild", 0, null, List.of()), Optional.empty())));
   }
 
   @Test
@@ -53,6 +60,20 @@ class UnoActionRuntimeTest {
   }
 
   @Test
+  void cardPlayEffect_skipCard_advancesOnceUntilSkipApplyImplemented() {
+    List<oogasalad.model.data.Card> cards =
+        UnoDeckFactory.cardsFromDefinitions(
+            List.of(
+                new CardDef(new CardType("skip1", "blue", null, "SKIP", List.of()), 1)));
+    UnoRulesTableState table = new UnoRulesTableState(List.of("P1", "P2", "P3"), 0);
+    table.playerHand("P1").addCard(cards.get(0));
+    assertEquals("P1", table.turnManager().getCurrentPlayer());
+    CardPlayEffect.INSTANCE.execute(table, GameAction.playCard("P1", cards.get(0).getId()));
+    // Baseline advance only; SkipTurnEffect#apply is still TODO (no extra seat skip yet).
+    assertEquals("P2", table.turnManager().getCurrentPlayer());
+  }
+
+  @Test
   void fromActionDef_customParityMatch() {
     MatchExpressionConfig match =
         new MatchExpressionConfig(
@@ -61,8 +82,8 @@ class UnoActionRuntimeTest {
             List.of(new PropertyPayloadConfig("rank", "mod", "==", List.of(2), null)));
     ActionDef def = new ActionDef("PLAY_CARD", match, "CARD_PLAY");
     UnoAction a = UnoActionRuntime.fromActionDef(def);
-    UNOCard top = new UNOCard("t1", "red", 4, null);
-    UNOCard played = new UNOCard("p1", "blue", 6, null);
+    UNOCard top = new UNOCard("t1", "t1", "red", 4, null, List.of());
+    UNOCard played = new UNOCard("p1", "p1", "blue", 6, null, List.of());
     assertTrue(a.condition().evaluate(new EvaluationContext(played, Optional.of(top))));
   }
 }
