@@ -854,6 +854,11 @@ public class ActionPanel extends VBox implements ActionPanelView {
     return uiText.getString(key);
   }
 
+  @Override
+  public int currentBetAmount() {
+    return currentBet;
+  }
+
   /**
    * For testing purposes: verifies if the betting interface is currently active and managed.
    */
