@@ -77,4 +77,12 @@ public interface GameTable {
   void setRoundResult(String playerId, RoundResult result);
 
   void clearRoundResults();
+
+  int pot();
+
+  void setPot(int pot);
+
+  int dealerButtonIndex();
+
+  void setDealerButtonIndex(int index);
 }

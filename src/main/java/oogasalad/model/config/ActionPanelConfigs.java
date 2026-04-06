@@ -44,7 +44,7 @@ public class ActionPanelConfigs {
         new ActionButtonConfig(ActionType.CHECK, localizeActionLabel(uiText, ActionType.CHECK), "btn-check"),
         new ActionButtonConfig(ActionType.NEW_ROUND,
             localizeActionLabel(uiText, ActionType.NEW_ROUND), "btn-new-round")
-    ), true, 20, 1000, 100, DEFAULT_CHIP_DENOMINATIONS);
+    ), false, 0, 0, 0, List.of(), true);
   }
 
   public static ActionPanelConfig forUno() {
