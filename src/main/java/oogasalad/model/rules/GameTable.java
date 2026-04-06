@@ -2,6 +2,7 @@ package oogasalad.model.rules;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Deck;
 import oogasalad.model.data.Hand;
@@ -22,9 +23,13 @@ public interface GameTable {
 
   Hand dealerHand();
 
+  void replaceDealerHand(Hand hand);
+
   Hand playerHand(String playerId);
 
   int balance(String playerId);
+
+  void setBalance(String playerId, int chips);
 
   void addBalance(String playerId, int delta);
 
@@ -50,6 +55,12 @@ public interface GameTable {
 
   void markPlayerInactive(String playerId);
 
+  void clearInactivePlayers();
+
+  Set<String> inactivePlayersView();
+
+  List<String> playersStillInHand();
+
   void clearHandsOnly();
 
   void clearHandsForNewRound();
@@ -66,4 +77,12 @@ public interface GameTable {
   void setRoundResult(String playerId, RoundResult result);
 
   void clearRoundResults();
+
+  int pot();
+
+  void setPot(int pot);
+
+  int dealerButtonIndex();
+
+  void setDealerButtonIndex(int index);
 }

@@ -178,7 +178,12 @@ public class ActionHandler {
       System.out.printf("[ActionHandler] Dispatching action: %s%n", action);
       return;
     }
-    gameController.handleAction(GameAction.of(action, playerId));
+    if (action == ActionType.RAISE) {
+      int raiseAmount = actionPanel.currentBetAmount();
+      gameController.handleAction(GameAction.raise(playerId, raiseAmount));
+    } else {
+      gameController.handleAction(GameAction.of(action, playerId));
+    }
   }
 
   /**

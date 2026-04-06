@@ -41,8 +41,10 @@ public class ActionPanelConfigs {
         new ActionButtonConfig(ActionType.FOLD, localizeActionLabel(uiText, ActionType.FOLD), "btn-fold"),
         new ActionButtonConfig(ActionType.CALL, localizeActionLabel(uiText, ActionType.CALL), "btn-call"),
         new ActionButtonConfig(ActionType.RAISE, localizeActionLabel(uiText, ActionType.RAISE), "btn-raise"),
-        new ActionButtonConfig(ActionType.CHECK, localizeActionLabel(uiText, ActionType.CHECK), "btn-check")
-    ), true, 20, 1000, 100, DEFAULT_CHIP_DENOMINATIONS);
+        new ActionButtonConfig(ActionType.CHECK, localizeActionLabel(uiText, ActionType.CHECK), "btn-check"),
+        new ActionButtonConfig(ActionType.NEW_ROUND,
+            localizeActionLabel(uiText, ActionType.NEW_ROUND), "btn-new-round")
+    ), false, 0, 0, 0, List.of(), true);
   }
 
   public static ActionPanelConfig forUno() {

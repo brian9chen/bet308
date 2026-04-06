@@ -31,6 +31,11 @@ public record GameAction(
         ActionType.PLACE_BET, playerId, Optional.of(stake), Optional.empty());
   }
 
+  public static GameAction raise(String playerId, int raiseToAmount) {
+    return new GameAction(
+        ActionType.RAISE, playerId, Optional.of(raiseToAmount), Optional.empty());
+  }
+
   public static GameAction playCard(String playerId, String playedCardId) {
     return new GameAction(
         ActionType.PLAY_CARD, playerId, Optional.empty(), Optional.of(playedCardId));
