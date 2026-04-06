@@ -14,8 +14,8 @@ public record PokerGameConfig(int aiCount, int smallBlind, int bigBlind, int sta
   public static final int MIN_AI = 1;
   public static final int MAX_AI = 7;
   public static final int DEFAULT_AI_COUNT = 3;
-  public static final int DEFAULT_SMALL_BLIND = 10;
-  public static final int DEFAULT_BIG_BLIND = 20;
+  public static final int DEFAULT_SMALL_BLIND = 5;
+  public static final int DEFAULT_BIG_BLIND = 10;
   public static final int DEFAULT_STARTING_STACK = 1000;
 
   public PokerGameConfig {
