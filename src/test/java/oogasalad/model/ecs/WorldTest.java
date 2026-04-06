@@ -36,6 +36,7 @@ class WorldTest {
 
     assertFalse(world.entityExists(entityId));
     assertTrue(world.getComponent(entityId, MockComponent.class).isEmpty());
+    assertTrue(world.getEntitiesWithComponent(MockComponent.class).isEmpty());
   }
 
   @Test
@@ -109,7 +110,7 @@ class WorldTest {
   }
 
   @Test
-  void addComponent_sameType_replacesPreviousInstance() {
+  void addComponent_sameType_replacesPreviousInstanceInEntityAndComponentMajorIndices() {
     World world = new World();
     long entityId = world.spawnEntity();
     MockComponent first = new MockComponent();
@@ -119,6 +120,10 @@ class WorldTest {
 
     assertSame(second, world.getComponent(entityId, MockComponent.class).orElseThrow());
     assertNotEquals(first, second);
+
+    Map<Long, MockComponent> byType = world.getEntitiesWithComponent(MockComponent.class);
+    assertEquals(1, byType.size());
+    assertSame(second, byType.get(entityId));
   }
 
   @Test
@@ -202,6 +207,9 @@ class WorldTest {
         world.getEntitiesWithComponent(MockComponent.class);
 
     assertThrows(UnsupportedOperationException.class, entitiesHavingMock::clear);
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> entitiesHavingMock.put(entityId, new MockComponent()));
   }
 
   @Test
@@ -211,5 +219,65 @@ class WorldTest {
     assertThrows(NullPointerException.class, () -> world.getEntitiesWithComponent(null));
   }
 
+  @Test
+  void getEntitiesWithComponent_typeNeverRegistered_returnsEmptyMapThatRejectsStructuralChange() {
+    World world = new World();
+    world.spawnEntity();
+
+    Map<Long, UnusedComponent> row = world.getEntitiesWithComponent(UnusedComponent.class);
+    assertTrue(row.isEmpty());
+    assertThrows(
+        UnsupportedOperationException.class, () -> row.put(1L, new UnusedComponent()));
+  }
+
+  @Test
+  void getEntitiesWithComponent_interfaceKeyReturnsEmptyWhenOnlyConcreteImplementationsStored() {
+    World world = new World();
+    long entityId = world.spawnEntity();
+    world.addComponent(entityId, new PlayerSprite());
+
+    assertTrue(world.getEntitiesWithComponent(SpriteFace.class).isEmpty());
+    Map<Long, PlayerSprite> concrete = world.getEntitiesWithComponent(PlayerSprite.class);
+    assertEquals(1, concrete.size());
+    assertTrue(concrete.containsKey(entityId));
+  }
+
+  @Test
+  void getEntitiesWithComponent_liveViewReflectsSubsequentAddOnSameMapReference() {
+    World world = new World();
+    long firstEntity = world.spawnEntity();
+    long secondEntity = world.spawnEntity();
+    world.addComponent(firstEntity, new MockComponent());
+
+    Map<Long, MockComponent> view = world.getEntitiesWithComponent(MockComponent.class);
+    assertEquals(1, view.size());
+
+    world.addComponent(secondEntity, new MockComponent());
+    assertEquals(2, view.size());
+    assertTrue(view.containsKey(secondEntity));
+  }
+
+  @Test
+  void destroyEntity_entityWithNoComponents_doesNotCorruptComponentMajorIndexForOtherEntities() {
+    World world = new World();
+    long bareEntity = world.spawnEntity();
+    long equippedEntity = world.spawnEntity();
+    MockComponent only = new MockComponent();
+    world.addComponent(equippedEntity, only);
+
+    world.destroyEntity(bareEntity);
+
+    assertFalse(world.entityExists(bareEntity));
+    Map<Long, MockComponent> row = world.getEntitiesWithComponent(MockComponent.class);
+    assertEquals(1, row.size());
+    assertSame(only, row.get(equippedEntity));
+  }
+
   private static final class MockComponent implements Component {}
+
+  private static final class UnusedComponent implements Component {}
+
+  private interface SpriteFace extends Component {}
+
+  private static final class PlayerSprite implements SpriteFace {}
 }
