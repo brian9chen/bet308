@@ -76,6 +76,11 @@ public final class UnoRules implements GameRules {
     UnoRulesTableState uno = requireUno(state);
     uno.clearHandsOnly();
     clearTags(uno);
+    dealFreshHand(uno, r);
+  }
+
+  /** Shuffles a new shoe, deals hands and starter discard, sets phase to {@link GamePhase#PLAYING}. */
+  private void dealFreshHand(UnoRulesTableState uno, Random r) {
     List<Card> cards = UnoDeckFactory.compactDeckCards();
     Deck deck = new Deck(cards);
     deck.shuffle(r);
@@ -108,10 +113,16 @@ public final class UnoRules implements GameRules {
       return ValidationResult.invalid("UNO requires UnoRulesTableState");
     }
     if (uno.phase() == GamePhase.RESOLUTION) {
+      if (action.type() == ActionType.NEW_ROUND) {
+        return validateNewRound(uno, action.playerId());
+      }
       return ValidationResult.invalid("hand finished");
     }
     if (uno.phase() != GamePhase.PLAYING) {
       return ValidationResult.invalid("not in play phase");
+    }
+    if (action.type() == ActionType.NEW_ROUND) {
+      return ValidationResult.invalid("NEW_ROUND only after a finished hand");
     }
     String active = uno.activePlayerId();
     if (!action.playerId().equals(active)) {
@@ -130,6 +141,13 @@ public final class UnoRules implements GameRules {
       case CALL_UNO -> ValidationResult.ok();
       default -> ValidationResult.invalid("unsupported action for UNO: " + action.type());
     };
+  }
+
+  private static ValidationResult validateNewRound(UnoRulesTableState uno, String playerId) {
+    if (!uno.turnManager().getSeatOrder().contains(playerId)) {
+      return ValidationResult.invalid("unknown player");
+    }
+    return ValidationResult.ok();
   }
 
   private static ValidationResult validateDraw(@SuppressWarnings("unused") Optional<DrawCardEffect> drawTag) {
@@ -168,12 +186,19 @@ public final class UnoRules implements GameRules {
     Objects.requireNonNull(state, "state");
     UnoRulesTableState uno = requireUno(state);
     switch (action.type()) {
+      case NEW_ROUND -> applyNewRound(uno);
       case DRAW_CARD -> applyDraw(uno, action.playerId());
       case PLAY_CARD -> applyPlayCard(uno, action);
       case CALL_UNO -> { /* no-op for model */ }
       default -> throw new IllegalStateException("unexpected action: " + action.type());
     }
     maybeSettleGame(uno);
+  }
+
+  private void applyNewRound(UnoRulesTableState uno) {
+    uno.clearHandsForNewRound();
+    clearTags(uno);
+    dealFreshHand(uno, random);
   }
 
   private void applyDraw(UnoRulesTableState uno, String playerId) {
@@ -219,6 +244,12 @@ public final class UnoRules implements GameRules {
   public List<ActionType> availableActions(String playerId, GameTable state) {
     try {
       UnoRulesTableState uno = requireUno(state);
+      if (uno.phase() == GamePhase.RESOLUTION) {
+        if (uno.turnManager().getSeatOrder().contains(playerId)) {
+          return List.of(ActionType.NEW_ROUND);
+        }
+        return List.of();
+      }
       if (uno.phase() != GamePhase.PLAYING) {
         return List.of();
       }

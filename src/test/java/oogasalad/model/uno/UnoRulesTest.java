@@ -108,6 +108,39 @@ class UnoRulesTest {
   }
 
   @Test
+  void newRound_afterResolution_redealsAndReturnsToPlaying() {
+    Random random = new Random(42L);
+    UnoRules rules = new UnoRules("uno", UNOConfig.placeholder(), random);
+    UnoRulesTableState table = new UnoRulesTableState(List.of("P1", "P2"), 0);
+    rules.setupTable(table, random);
+    String active = table.activePlayerId();
+    table.playerHand(active).clear();
+    rules.applyAction(GameAction.of(ActionType.CALL_UNO, active), table);
+    assertEquals(GamePhase.RESOLUTION, table.phase());
+
+    var newRound = GameAction.of(ActionType.NEW_ROUND, active);
+    assertTrue(rules.validateAction(newRound, table).valid());
+    rules.applyAction(newRound, table);
+
+    assertEquals(GamePhase.PLAYING, table.phase());
+    assertTrue(table.roundResults().isEmpty());
+    assertEquals(7, table.playerHand("P1").size());
+    assertEquals(7, table.playerHand("P2").size());
+    assertEquals(1, table.dealerHand().size());
+  }
+
+  @Test
+  void newRound_invalidWhilePlaying() {
+    Random random = new Random(1L);
+    UnoRules rules = new UnoRules("uno", UNOConfig.placeholder(), random);
+    UnoRulesTableState table = new UnoRulesTableState(List.of("P1", "P2"), 0);
+    rules.setupTable(table, random);
+    String active = table.activePlayerId();
+    assertFalse(
+        rules.validateAction(GameAction.of(ActionType.NEW_ROUND, active), table).valid());
+  }
+
+  @Test
   void endPolicies_seeEmptyHand() {
     UnoRulesTableState table = new UnoRulesTableState(List.of("A", "B"), 0);
     table.playerHand("A").clear();

@@ -100,8 +100,8 @@ class ActionPanelConfigsTest {
   // -----------------------------------------------------------------------
 
   @Test
-  void uno_hasExactlyTwoButtons() {
-    assertEquals(2, ActionPanelConfigs.forUno().buttons().size());
+  void uno_hasExactlyThreeButtons() {
+    assertEquals(3, ActionPanelConfigs.forUno().buttons().size());
   }
 
   @Test
@@ -110,6 +110,7 @@ class ActionPanelConfigsTest {
         .stream().map(ActionButtonConfig::action).toList();
     assertTrue(actions.contains(ActionType.DRAW_CARD));
     assertTrue(actions.contains(ActionType.CALL_UNO));
+    assertTrue(actions.contains(ActionType.NEW_ROUND));
   }
 
   @Test

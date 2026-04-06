@@ -277,7 +277,7 @@ class ActionPanelTest {
   }
 
   @Test
-  void unoPanel_hasTwoButtons(FxRobot robot) {
+  void unoPanel_hasThreeActionButtons(FxRobot robot) {
     AtomicReference<ActionPanel> unoPanel = new AtomicReference<>();
     robot.interact(() -> {
       unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
@@ -295,6 +295,6 @@ class ActionPanelTest {
         .filter(b -> !b.getStyleClass().contains("btn-clear-bet"))
         .filter(b -> !b.getStyleClass().contains("btn-exchange-chips"))
         .count();
-    assertEquals(2, buttonCount);
+    assertEquals(3, buttonCount);
   }
 }
