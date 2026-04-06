@@ -12,8 +12,14 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
+import oogasalad.model.ai.AIDecisionEngine;
+import oogasalad.model.ai.AlwaysCallEngine;
+import oogasalad.model.ai.GameContext;
+import oogasalad.model.ai.HandActionLog;
+import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.config.ActionPanelConfigs;
+import oogasalad.model.engine.GameEvent;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.player.BankrollTracker;
 import oogasalad.model.rules.ActionType;
@@ -47,6 +53,8 @@ public class PokerGameLauncher {
   private final SceneStyling sceneStyling;
 
   private boolean aiActionPending;
+  private HandActionLog handActionLog;
+  private AIDecisionEngine aiEngine;
 
   /**
    * Callback for applying shared CSS to a scene (avoids coupling to SceneManager internals).
@@ -121,6 +129,21 @@ public class PokerGameLauncher {
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
+    handActionLog = new HandActionLog();
+    aiEngine = new AlwaysCallEngine();
+
+    // TODO: uncomment this when we have an LLM API key
+    // aiEngine = new LLMDecisionEngine(new PokerPromptBuilder(), new OpenAIClient("sk-your-key"));
+
+    gameController.addEventObserver(event -> {
+      if (event.type() == GameEvent.Type.ACTION_APPLIED
+          && event.actionType().isPresent()
+          && event.playerId().isPresent()) {
+        handActionLog.record(
+            event.playerId().get(), event.actionType().get(), table.phase().name());
+      }
+    });
+
     ActionPanelConfig pokerPanelConfig = ActionPanelConfigs.forPoker(uiText);
     PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, uiText, playerName);
     tableView.refresh(table);
@@ -136,10 +159,10 @@ public class PokerGameLauncher {
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state -> {
       refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase);
-      scheduleAiActionIfNeeded(state, rules, gameController, playerName);
+      scheduleAiActionIfNeeded(state, pokerRules, gameController, playerName);
     });
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
-    scheduleAiActionIfNeeded(table, rules, gameController, playerName);
+    scheduleAiActionIfNeeded(table, pokerRules, gameController, playerName);
 
     showGameScene(tableView, panel, actionHandler);
   }
@@ -158,7 +181,7 @@ public class PokerGameLauncher {
   // =========================================================================
 
   private void scheduleAiActionIfNeeded(
-      GameTable state, GameRules rules, GameController controller, String humanPlayerId) {
+      GameTable state, PokerRules pokerRules, GameController controller, String humanPlayerId) {
     if (aiActionPending) {
       return;
     }
@@ -170,18 +193,19 @@ public class PokerGameLauncher {
       return;
     }
     if (!isPokerActionPhase(table.phase())) {
+      if (table.phase() == GamePhase.ROUND_COMPLETE) {
+        handActionLog.clear();
+      }
       return;
     }
-    List<ActionType> actions = rules.availableActions(activePlayer, table);
+    List<ActionType> actions = pokerRules.availableActions(activePlayer, table);
     if (actions.isEmpty()) {
       return;
     }
-    GameAction aiAction;
-    if (actions.contains(ActionType.FOLD)) {
-      aiAction = GameAction.of(ActionType.FOLD, activePlayer);
-    } else {
-      aiAction = GameAction.of(actions.get(0), activePlayer);
-    }
+
+    GameContext context = PokerGameContext.fromTableState(table, pokerRules, activePlayer);
+    GameAction aiAction = aiEngine.decideAction(context, handActionLog, actions);
+
     aiActionPending = true;
     PauseTransition pause = new PauseTransition(Duration.millis(AI_THINK_DELAY_MS));
     pause.setOnFinished(e -> {
