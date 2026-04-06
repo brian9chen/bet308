@@ -37,6 +37,8 @@ public final class RulesTableState implements GameTable {
   private GamePhase phase;
   private int activeSeatIndex;
   private boolean betsLocked;
+  private int pot;
+  private int dealerButtonIndex;
 
   /**
    * @param seatOrder player ids clockwise without dealer
@@ -143,6 +145,22 @@ public final class RulesTableState implements GameTable {
 
   public void setBetsLocked(boolean betsLocked) {
     this.betsLocked = betsLocked;
+  }
+
+  public int pot() {
+    return pot;
+  }
+
+  public void setPot(int pot) {
+    this.pot = pot;
+  }
+
+  public int dealerButtonIndex() {
+    return dealerButtonIndex;
+  }
+
+  public void setDealerButtonIndex(int dealerButtonIndex) {
+    this.dealerButtonIndex = dealerButtonIndex;
   }
 
   public boolean isPlayerInactive(String playerId) {

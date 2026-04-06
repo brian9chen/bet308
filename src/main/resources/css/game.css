@@ -493,3 +493,184 @@
   -fx-padding: 6 10;
   -fx-font-size: 13px;
 }
+
+/* ===================================================================
+   Poker Mode Select Screen
+   =================================================================== */
+
+.poker-mode-select {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 40 40;
+  -fx-spacing: 18;
+}
+
+.mode-tile {
+  -fx-pref-width: 260;
+  -fx-pref-height: 200;
+}
+
+/* ===================================================================
+   Poker Config Screen
+   =================================================================== */
+
+.poker-config-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 40 40;
+  -fx-spacing: 14;
+}
+
+.config-bankroll-label {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 4 0 8 0;
+}
+
+.config-label {
+  -fx-font-size: 14px;
+  -fx-text-fill: #eceff1;
+  -fx-min-width: 140;
+}
+
+.config-field {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6px;
+  -fx-background-radius: 6px;
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 14px;
+  -fx-padding: 6 10;
+}
+
+.config-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.config-combo {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6px;
+  -fx-background-radius: 6px;
+  -fx-padding: 2 4;
+  -fx-pref-width: 120;
+}
+
+.config-combo .list-cell {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+}
+
+.config-error-label {
+  -fx-text-fill: #ef5350;
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-padding: 4 0;
+}
+
+/* ===================================================================
+   Poker Table — Dealer Button & Active Player
+   =================================================================== */
+
+.dealer-button {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-min-width: 24;
+  -fx-min-height: 24;
+  -fx-max-width: 24;
+  -fx-max-height: 24;
+  -fx-background-radius: 999;
+  -fx-alignment: center;
+}
+
+.active-player-row {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+  -fx-border-radius: 10;
+}
+
+.opponent-seat {
+  -fx-background-color: rgba(0,0,0,0.2);
+  -fx-background-radius: 12;
+  -fx-min-width: 100;
+  -fx-max-width: 140;
+}
+
+.pot-label {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 4 12;
+  -fx-background-color: rgba(0,0,0,0.25);
+  -fx-background-radius: 10;
+}
+
+/* Poker action button accents */
+.btn-fold.btn-active {
+  -fx-background-color: #e53935;
+  -fx-text-fill: white;
+}
+
+.btn-fold.btn-active:hover {
+  -fx-background-color: #ef5350;
+}
+
+.btn-call.btn-active {
+  -fx-background-color: #43a047;
+  -fx-text-fill: white;
+}
+
+.btn-call.btn-active:hover {
+  -fx-background-color: #66bb6a;
+}
+
+.btn-raise.btn-active {
+  -fx-background-color: #fb8c00;
+  -fx-text-fill: white;
+}
+
+.btn-raise.btn-active:hover {
+  -fx-background-color: #ffa726;
+}
+
+.btn-check.btn-active {
+  -fx-background-color: #5c6bc0;
+  -fx-text-fill: white;
+}
+
+.btn-check.btn-active:hover {
+  -fx-background-color: #7986cb;
+}
+
+.btn-exit {
+  -fx-background-color: #78909c;
+  -fx-text-fill: white;
+  -fx-font-weight: bold;
+}
+
+.btn-exit:hover {
+  -fx-background-color: #90a4ae;
+}
+
+.turn-indicator {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffffff;
+  -fx-padding: 6 16;
+  -fx-background-color: rgba(212, 175, 55, 0.35);
+  -fx-background-radius: 8;
+  -fx-border-color: #d4af37;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+}
+
+.raise-amount-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #e0e0e0;
+  -fx-border-color: #546e7a;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-font-size: 14px;
+  -fx-padding: 4 8;
+}

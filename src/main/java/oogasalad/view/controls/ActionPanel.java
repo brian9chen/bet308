@@ -20,6 +20,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -117,8 +118,13 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private int currentBet;
   private boolean inventoryInitialized;
 
+  private final boolean useSimpleBetting;
+  private TextField raiseAmountField;
+  private HBox simpleBetRow;
+
   private Consumer<ActionType> onActionSelected;
   private Consumer<Integer> onBetPlaced;
+  private Runnable onExitAction;
 
   /**
    * Creates an action panel using the default UI resource bundle.
@@ -139,6 +145,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
     super(VERTICAL_SPACING);
     Objects.requireNonNull(config, "config");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.useSimpleBetting = config.useSimpleBetting();
     setPadding(new Insets(DEFAULT_PADDING));
     setAlignment(Pos.CENTER);
     getStyleClass().add(CSS_ACTION_PANEL);
@@ -175,16 +182,38 @@ public class ActionPanel extends VBox implements ActionPanelView {
     this.feltContainer = buildFeltContainer();
 
     HBox gameplayButtons = buildGameplayButtons(config);
-    setupBetControls(config.showBetControls());
-    refreshChipVisuals(false);
-    updateFeltDisplay();
 
-    getChildren().addAll(gameplayButtons, bettingBuilderContainer, feltContainer);
-    disableAllGameplayButtons();
-
-    if (!config.showBetControls()) {
+    if (useSimpleBetting) {
+      simpleBetRow = buildSimpleBetRow();
+      getChildren().addAll(gameplayButtons, simpleBetRow);
       showBetControls(false);
+    } else {
+      setupBetControls(config.showBetControls());
+      refreshChipVisuals(false);
+      updateFeltDisplay();
+      getChildren().addAll(gameplayButtons, bettingBuilderContainer, feltContainer);
+      if (!config.showBetControls()) {
+        showBetControls(false);
+      }
     }
+    disableAllGameplayButtons();
+  }
+
+  private HBox buildSimpleBetRow() {
+    raiseAmountField = new TextField();
+    raiseAmountField.setPromptText("Raise amount");
+    raiseAmountField.setPrefWidth(120);
+    raiseAmountField.getStyleClass().add("raise-amount-field");
+    raiseAmountField.textProperty().addListener((obs, oldVal, newVal) -> {
+      if (!newVal.matches("\\d*")) {
+        raiseAmountField.setText(oldVal);
+      }
+    });
+    Label label = new Label("Raise to:");
+    label.getStyleClass().add(CSS_BET_LABEL);
+    HBox row = new HBox(HBOX_SPACING, label, raiseAmountField);
+    row.setAlignment(Pos.CENTER);
+    return row;
   }
 
   private HBox buildGameplayButtons(ActionPanelConfig config) {
@@ -197,6 +226,18 @@ public class ActionPanel extends VBox implements ActionPanelView {
       buttonMap.put(btnConfig.action(), button);
       gameplayButtons.getChildren().add(button);
     }
+
+    if (useSimpleBetting) {
+      Button exitButton = buildActionButton("Cash Out", "btn-exit");
+      exitButton.setDisable(false);
+      exitButton.setOnAction(e -> {
+        if (onExitAction != null) {
+          onExitAction.run();
+        }
+      });
+      gameplayButtons.getChildren().add(exitButton);
+    }
+
     return gameplayButtons;
   }
 
@@ -299,6 +340,9 @@ public class ActionPanel extends VBox implements ActionPanelView {
    * @param visible true to show betting controls; false to hide
    */
   public void showBetControls(boolean visible) {
+    if (useSimpleBetting) {
+      return;
+    }
     bettingBuilderContainer.setVisible(visible);
     bettingBuilderContainer.setManaged(visible);
     placeBetButton.setDisable(!visible);
@@ -317,9 +361,15 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   public void resetForNewRound() {
     disableAllGameplayButtons();
-    showBetControls(true);
-    clearPendingSelection();
-    refreshChipVisuals(false);
+    if (useSimpleBetting) {
+      if (raiseAmountField != null) {
+        raiseAmountField.clear();
+      }
+    } else {
+      showBetControls(true);
+      clearPendingSelection();
+      refreshChipVisuals(false);
+    }
   }
 
   /**
@@ -338,6 +388,15 @@ public class ActionPanel extends VBox implements ActionPanelView {
    */
   public void setOnBetPlaced(Consumer<Integer> handler) {
     this.onBetPlaced = handler;
+  }
+
+  /**
+   * Registers callback for exit / cash out.
+   *
+   * @param handler exit action callback
+   */
+  public void setOnExitAction(Runnable handler) {
+    this.onExitAction = handler;
   }
 
   private Button buildActionButton(String label, String styleClass) {
@@ -852,6 +911,22 @@ public class ActionPanel extends VBox implements ActionPanelView {
 
   private String localizedText(String key) {
     return uiText.getString(key);
+  }
+
+  @Override
+  public int currentBetAmount() {
+    if (useSimpleBetting && raiseAmountField != null) {
+      String text = raiseAmountField.getText();
+      if (text != null && !text.isBlank()) {
+        try {
+          return Integer.parseInt(text.trim());
+        } catch (NumberFormatException e) {
+          return 0;
+        }
+      }
+      return 0;
+    }
+    return currentBet;
   }
 
   /**

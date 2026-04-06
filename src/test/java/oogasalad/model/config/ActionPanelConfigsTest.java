@@ -69,8 +69,8 @@ class ActionPanelConfigsTest {
   // -----------------------------------------------------------------------
 
   @Test
-  void poker_hasExactlyFourButtons() {
-    assertEquals(4, ActionPanelConfigs.forPoker().buttons().size());
+  void poker_hasExactlyFiveButtons() {
+    assertEquals(5, ActionPanelConfigs.forPoker().buttons().size());
   }
 
   @Test
@@ -84,15 +84,10 @@ class ActionPanelConfigsTest {
   }
 
   @Test
-  void poker_bettingEnabled() {
-    assertTrue(ActionPanelConfigs.forPoker().showBetControls());
-  }
-
-  @Test
-  void poker_defaultBetIsWithinBounds() {
+  void poker_usesSimpleBetting() {
     ActionPanelConfig config = ActionPanelConfigs.forPoker();
-    assertTrue(config.defaultBet() >= config.minBet());
-    assertTrue(config.defaultBet() <= config.maxBet());
+    assertFalse(config.showBetControls());
+    assertTrue(config.useSimpleBetting());
   }
 
   // -----------------------------------------------------------------------
