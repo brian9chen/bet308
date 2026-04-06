@@ -5,6 +5,8 @@ import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.table.UnoRulesTableState;
+import oogasalad.model.uno.UnoCardMapper;
+import oogasalad.model.uno.card.EffectContext;
 
 /** Moves the played card from the actor's hand to the discard pile and advances turn. */
 public enum CardPlayEffect implements UnoActionEffect {
@@ -19,6 +21,17 @@ public enum CardPlayEffect implements UnoActionEffect {
     hand.removeCard(played);
     table.dealerHand().addCard(played);
     table.turnManager().advanceClockwise(1);
+    var uno = UnoCardMapper.toUno(played);
+    uno.effect()
+        .ifPresent(
+            effect ->
+                effect.apply(
+                    new EffectContext(
+                        table.turnManager(),
+                        table.playersManager(),
+                        table,
+                        Optional.of(action.playerId()),
+                        uno.effectPayload())));
   }
 
   private static Optional<Card> findCardById(Hand hand, String cardId) {

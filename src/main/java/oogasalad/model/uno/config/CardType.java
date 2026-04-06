@@ -1,19 +1,23 @@
 package oogasalad.model.uno.config;
 
-import java.util.Collections;
-import java.util.Map;
+import java.util.List;
+import java.util.Objects;
 
 /**
- * Deck definition for one printable UNO card archetype (color, rank, optional effect payload).
+ * Deck definition for one printable UNO card archetype.
  *
- * @param color  required color or "wild"
- * @param rank   numeric or face rank, or null when not applicable
- * @param effect optional effect map, e.g. {@code DRAW_CARD -> 4}
+ * @param typeId         stable id for this archetype (e.g. for matching config to runtime cards)
+ * @param color          required color or "wild"
+ * @param rank           numeric rank, or null when not applicable
+ * @param effect         optional effect id resolved by {@link oogasalad.model.uno.card.CardEffectIds}
+ * @param effectPayload  parameters for that effect (e.g. draw count)
  */
-public record CardType(String color, Integer rank, Map<String, Object> effect) {
+public record CardType(
+    String typeId, String color, Integer rank, String effect, List<Object> effectPayload) {
 
   public CardType {
-    effect =
-        effect != null ? Map.copyOf(effect) : Collections.<String, Object>emptyMap();
+    Objects.requireNonNull(typeId, "typeId");
+    Objects.requireNonNull(color, "color");
+    effectPayload = effectPayload != null ? List.copyOf(effectPayload) : List.of();
   }
 }
