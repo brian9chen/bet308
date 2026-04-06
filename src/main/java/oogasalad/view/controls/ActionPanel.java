@@ -79,7 +79,7 @@ public class ActionPanel extends VBox implements ActionPanelView {
   private static final String I18N_CHIPS_AVAILABLE_PREFIX = "action.chipsAvailablePrefix";
 
   private static final String CHIP_COUNT_FORMAT = "%dx%d";
-  private static final String CHIP_BUTTON_FORMAT = "%d%n x%d";
+  private static final String CHIP_BUTTON_FORMAT = "%d\n x%d";
   private static final String CHIP_BREAKDOWN_SEPARATOR = "  ";
   private static final String EMPTY_CHIP_BREAKDOWN = "-";
   private static final String EXCHANGE_VALUE_FORMAT = "%d / %d";
