@@ -65,4 +65,16 @@ public final class DefaultTurnManager implements TurnManager {
   public void setCurrentPlayer(String playerId) {
     setNextPlayer(playerId);
   }
+
+  @Override
+  public void advanceClockwise(int steps) {
+    if (steps < 1) {
+      throw new IllegalArgumentException("steps must be at least 1");
+    }
+    if (seatOrder.isEmpty()) {
+      return;
+    }
+    int n = seatOrder.size();
+    currentIndex = (currentIndex + steps) % n;
+  }
 }
