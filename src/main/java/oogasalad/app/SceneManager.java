@@ -223,6 +223,7 @@ public class SceneManager {
       scheduleAiActionIfNeeded(state, rules, gameController, playerName);
     });
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
+    scheduleAiActionIfNeeded(table, rules, gameController, playerName);
 
     showGameScene(tableView, panel, actionHandler, "window.title.poker");
   }
@@ -276,11 +277,7 @@ public class SceneManager {
       return;
     }
     GameAction aiAction;
-    if (actions.contains(ActionType.CHECK)) {
-      aiAction = GameAction.of(ActionType.CHECK, activePlayer);
-    } else if (actions.contains(ActionType.CALL)) {
-      aiAction = GameAction.of(ActionType.CALL, activePlayer);
-    } else if (actions.contains(ActionType.FOLD)) {
+    if (actions.contains(ActionType.FOLD)) {
       aiAction = GameAction.of(ActionType.FOLD, activePlayer);
     } else {
       aiAction = GameAction.of(actions.get(0), activePlayer);

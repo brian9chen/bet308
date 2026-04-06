@@ -653,6 +653,18 @@
   -fx-background-color: #90a4ae;
 }
 
+.turn-indicator {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffffff;
+  -fx-padding: 6 16;
+  -fx-background-color: rgba(212, 175, 55, 0.35);
+  -fx-background-radius: 8;
+  -fx-border-color: #d4af37;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+}
+
 .raise-amount-field {
   -fx-background-color: #263238;
   -fx-text-fill: #e0e0e0;

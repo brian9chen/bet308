@@ -55,6 +55,7 @@ public class PokerTableView extends VBox implements CardGameTableView {
   private final String humanPlayerId;
   private HandView communityCardsView;
   private Label potLabel;
+  private Label turnIndicatorLabel;
   private final Map<String, HandView> playerHandViews = new LinkedHashMap<>();
   private final Map<String, Label> playerInfoLabels = new LinkedHashMap<>();
   private final Map<String, Label> playerResultLabels = new LinkedHashMap<>();
@@ -130,6 +131,24 @@ public class PokerTableView extends VBox implements CardGameTableView {
     }
     int totalPot = table.pot() + currentBets;
     potLabel.setText(uiText.getString("table.pot") + ": " + totalPot);
+    refreshTurnIndicator(table);
+  }
+
+  private void refreshTurnIndicator(RulesTableState table) {
+    if (isPlayerActionPhase(table.phase())) {
+      String active = table.activePlayerId();
+      boolean isYou = active.equals(humanPlayerId);
+      turnIndicatorLabel.setText(isYou ? "Your turn" : active + "'s turn...");
+      turnIndicatorLabel.setVisible(true);
+      turnIndicatorLabel.setManaged(true);
+    } else if (table.phase() == GamePhase.ROUND_COMPLETE) {
+      turnIndicatorLabel.setText("Round over — click New Round");
+      turnIndicatorLabel.setVisible(true);
+      turnIndicatorLabel.setManaged(true);
+    } else {
+      turnIndicatorLabel.setVisible(false);
+      turnIndicatorLabel.setManaged(false);
+    }
   }
 
   public HandView getCommunityCardsView() {
@@ -152,7 +171,9 @@ public class PokerTableView extends VBox implements CardGameTableView {
     communityCardsView = new HandView(cardFitWidth);
     potLabel = new Label(uiText.getString("table.pot") + ": 0");
     potLabel.getStyleClass().add(STYLE_POT_LABEL);
-    col.getChildren().addAll(title, communityCardsView, potLabel);
+    turnIndicatorLabel = new Label();
+    turnIndicatorLabel.getStyleClass().add("turn-indicator");
+    col.getChildren().addAll(turnIndicatorLabel, title, communityCardsView, potLabel);
     return col;
   }
 
