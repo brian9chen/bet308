@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.app.poker;
 
 /**
  * Immutable configuration selected by the player on the poker setup screen before launching a game.
