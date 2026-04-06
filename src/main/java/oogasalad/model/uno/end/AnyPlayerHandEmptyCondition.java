@@ -8,6 +8,6 @@ public final class AnyPlayerHandEmptyCondition implements GameEndCondition {
   @Override
   public boolean isGameOver(UnoReadOnlyView view) {
     Objects.requireNonNull(view, "view");
-    return false;
+    return view.seatOrder().stream().anyMatch(pid -> view.handSize(pid) == 0);
   }
 }

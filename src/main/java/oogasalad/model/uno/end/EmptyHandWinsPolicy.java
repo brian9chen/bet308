@@ -9,6 +9,6 @@ public final class EmptyHandWinsPolicy implements WinningPolicy {
   @Override
   public Optional<String> winner(UnoReadOnlyView view) {
     Objects.requireNonNull(view, "view");
-    return Optional.empty();
+    return view.seatOrder().stream().filter(pid -> view.handSize(pid) == 0).findFirst();
   }
 }
