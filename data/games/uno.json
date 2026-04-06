@@ -5,6 +5,22 @@
   "description": "Classic color-matching card game for the whole table.",
   "uno": {
     "minPlayers": 2,
-    "maxPlayers": 10
+    "maxPlayers": 10,
+    "actions": [
+      {
+        "id": "PLAY_CARD",
+        "effect": "CARD_PLAY",
+        "match": {
+          "n": 1,
+          "exactly": false,
+          "propertyPayloads": [
+            { "prop": "color", "evaluator": "==" },
+            { "prop": "rank", "evaluator": "==" },
+            { "prop": "effect", "evaluator": "==" },
+            { "prop": "color", "literalRight": "wild", "evaluator": "==" }
+          ]
+        }
+      }
+    ]
   }
 }
