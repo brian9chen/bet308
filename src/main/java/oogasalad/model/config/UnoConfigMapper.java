@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import oogasalad.model.uno.config.GameEndPolicyKind;
 import oogasalad.model.uno.config.InitPolicy;
-import oogasalad.model.uno.config.TurnPolicyKind;
 import oogasalad.model.uno.config.UNOConfig;
 import oogasalad.model.uno.config.WinningPolicyKind;
 
@@ -26,7 +25,6 @@ public final class UnoConfigMapper {
         List.of(),
         u.actions(),
         List.of(InitPolicy.PLACEHOLDER),
-        List.of(TurnPolicyKind.PLACEHOLDER),
         List.of(GameEndPolicyKind.PLACEHOLDER),
         List.of(WinningPolicyKind.PLACEHOLDER));
   }

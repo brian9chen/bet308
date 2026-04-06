@@ -1,6 +1,5 @@
 package oogasalad.model.uno.config;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -12,7 +11,6 @@ import java.util.List;
  * @param deck                deck specification
  * @param actions             declarative action definitions
  * @param initPolicies        setup-time policies
- * @param turnPolicies        turn-order policies
  * @param gameEndConditions   when the match ends
  * @param winningPolicies     how a winner is chosen
  */
@@ -23,7 +21,6 @@ public record UNOConfig(
     List<CardDef> deck,
     List<ActionDef> actions,
     List<InitPolicy> initPolicies,
-    List<TurnPolicyKind> turnPolicies,
     List<GameEndPolicyKind> gameEndConditions,
     List<WinningPolicyKind> winningPolicies) {
 
@@ -32,7 +29,6 @@ public record UNOConfig(
     deck = deck != null ? List.copyOf(deck) : List.of();
     actions = actions != null ? List.copyOf(actions) : List.of();
     initPolicies = initPolicies != null ? List.copyOf(initPolicies) : List.of();
-    turnPolicies = turnPolicies != null ? List.copyOf(turnPolicies) : List.of();
     gameEndConditions =
         gameEndConditions != null ? List.copyOf(gameEndConditions) : List.of();
     winningPolicies =
@@ -48,7 +44,6 @@ public record UNOConfig(
         List.of(),
         List.of(),
         List.of(InitPolicy.PLACEHOLDER),
-        List.of(TurnPolicyKind.PLACEHOLDER),
         List.of(GameEndPolicyKind.PLACEHOLDER),
         List.of(WinningPolicyKind.PLACEHOLDER));
   }
