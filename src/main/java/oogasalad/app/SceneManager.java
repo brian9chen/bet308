@@ -1,5 +1,6 @@
 package oogasalad.app;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.engine.GameEngine;
+import oogasalad.model.player.BankrollTracker;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.blackjack.BlackjackRules;
@@ -156,9 +158,40 @@ public class SceneManager {
 
 
   private void launchPoker() {
+    showPokerModeSelect();
+  }
+
+  private void showPokerModeSelect() {
+    PokerModeSelectView modeView = new PokerModeSelectView(uiText);
+    Scene scene = modeView.buildScene(this::showPokerConfig, this::showGameSelect,
+        SCENE_WIDTH, SCENE_HEIGHT);
+    applySharedStyling(scene);
+    primaryStage.setTitle(uiText.getString("window.title.poker"));
+    primaryStage.setScene(scene);
+  }
+
+  private void showPokerConfig() {
+    PokerConfigView configView = new PokerConfigView(uiText, BankrollTracker.getInstance());
+    Scene scene = configView.buildScene(this::launchPokerGame, this::showPokerModeSelect,
+        SCENE_WIDTH, SCENE_HEIGHT);
+    applySharedStyling(scene);
+    primaryStage.setTitle(uiText.getString("window.title.poker"));
+    primaryStage.setScene(scene);
+  }
+
+  private void launchPokerGame(PokerGameConfig config) {
     String playerName = uiText.getString("player.you");
-    PokerRules pokerRules = new PokerRules("texas_holdem", 10, 20, 2, 5);
-    RulesTableState table = new RulesTableState(List.of(playerName), 1000);
+    BankrollTracker.getInstance().deduct(config.startingStack());
+
+    List<String> seatOrder = new ArrayList<>();
+    seatOrder.add(playerName);
+    for (int i = 1; i <= config.aiCount(); i++) {
+      seatOrder.add("AI " + i);
+    }
+
+    PokerRules pokerRules = new PokerRules(
+        "texas_holdem", config.smallBlind(), config.bigBlind(), 2, 5);
+    RulesTableState table = new RulesTableState(seatOrder, config.startingStack());
     GameEngine gameEngine = new GameEngine(pokerRules, table, new Random());
     gameEngine.setupTable();
     GameController gameController = new GameController(gameEngine, gameEngine);
