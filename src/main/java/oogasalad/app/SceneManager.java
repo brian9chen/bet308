@@ -292,7 +292,8 @@ public class SceneManager {
   }
 
   private static boolean isBettingRelevantPhase(GamePhase phase) {
-    return phase == GamePhase.PRE_FLOP
+    return phase == GamePhase.BETTING
+        || phase == GamePhase.PRE_FLOP
         || phase == GamePhase.FLOP
         || phase == GamePhase.TURN
         || phase == GamePhase.RIVER;
@@ -339,7 +340,10 @@ public class SceneManager {
     RulesTableState table = requireRulesTableState(state);
     GamePhase phase = table.phase();
 
-    if (phase == GamePhase.PRE_FLOP && previousPhaseHolder[0] != GamePhase.PRE_FLOP) {
+    boolean newRoundStarted =
+        (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING)
+        || (phase == GamePhase.PRE_FLOP && previousPhaseHolder[0] != GamePhase.PRE_FLOP);
+    if (newRoundStarted) {
       panel.resetForNewRound();
     }
 
