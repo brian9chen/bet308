@@ -1,5 +1,6 @@
 package oogasalad.model.ecs;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -9,9 +10,9 @@ import java.util.Optional;
  * Central store for entities (opaque numeric ids) and their {@link Component} instances.
  *
  * <p><strong>Contract vs. implementation:</strong> Callers depend only on this public surface.
- * Internal layout (today: one map per entity) may change—for example to columnar {@code Map<Class,
- * Map<Long, Component>>)—without altering method behavior, as long as these operations remain
- * consistent. Do not rely on object identity of internal collections.
+ * Internally the world maintains a synchronized pair of indices (entity-major and
+ * component-major) so single-entity and type-wide queries stay cheap. Do not rely on object
+ * identity of returned collections.
  *
  * <p><strong>Component typing:</strong> Components are stored and retrieved by <em>exact</em>
  * runtime class ({@link Object#getClass()}). A value stored as a subtype is not returned when
@@ -21,6 +22,7 @@ public final class World {
 
   private long nextEntityId = 1L;
   private final Map<Long, Map<Class<?>, Component>> entityComponents = new HashMap<>();
+  private final Map<Class<?>, Map<Long, Component>> entitiesByComponentType = new HashMap<>();
 
   /**
    * Allocates a new unique entity id and an empty component set for that id.
@@ -43,10 +45,18 @@ public final class World {
    * <p>Idempotent: if {@code entityId} was never spawned or was already destroyed, there is no
    * effect.
    *
+   * <p>An entity spawned but never given components still has an empty bundle; removal clears the
+   * entity-major row only and does not touch the component-major index, which had no entries for
+   * that id.
+   *
    * @param entityId id previously returned from {@link #spawnEntity()}
    */
   public void destroyEntity(long entityId) {
-    entityComponents.remove(entityId);
+    Map<Class<?>, Component> detachedComponentBundle = entityComponents.remove(entityId);
+    if (detachedComponentBundle == null) {
+      return;
+    }
+    removeEntityFromAllComponentTypeRows(entityId, detachedComponentBundle);
   }
 
   /**
@@ -71,7 +81,9 @@ public final class World {
   public void addComponent(long entityId, Component component) {
     Objects.requireNonNull(component, "component");
     Map<Class<?>, Component> bundle = bundleForActiveEntity(entityId);
-    bundle.put(component.getClass(), component);
+    Class<?> runtimeType = component.getClass();
+    bundle.put(runtimeType, component);
+    registerEntityUnderComponentType(entityId, runtimeType, component);
   }
 
   /**
@@ -103,18 +115,68 @@ public final class World {
   }
 
   /**
-   * @return the live component map for {@code entityId}, or empty if none
+   * Returns a live, unmodifiable view of every active entity id that carries {@code componentType},
+   * mapped to that entity's component instance.
+   *
+   * <p><strong>Exact type only:</strong> The lookup uses reference equality on the {@link Class}
+   * object used as the map key. That key is always the value of {@code component.getClass()} at
+   * {@linkplain #addComponent(long, Component) add} time. Querying a <em>superclass or
+   * interface</em> (for example passing {@code CharSequence.class} when instances are {@code
+   * String}) always produces an <em>empty</em> map. That behavior is deliberate; it is easy to
+   * mistake for a bug if teammates expect polymorphic matching.
+   *
+   * <p><strong>Structural privacy:</strong> The returned map does not support {@code put}, {@code
+   * remove}, or {@code clear}. The world may still add or remove entries as entities and components
+   * change, and those changes are visible through the same view.
+   *
+   * <p><strong>Cast safety:</strong> Each row is filled only through {@link #addComponent(long,
+   * Component)}, so every value in the row for {@code componentType} is an instance of that exact
+   * class. The view is cast to {@code Map<Long, T>} without copying.
+   *
+   * @param componentType non-null class token for {@code T}
+   * @return unmodifiable, live view; empty when no entities carry this exact type
+   * @apiNote Do not pass an interface type or abstract superclass unless components were literally
+   *     added with that same {@code Class} token (which {@link Object#getClass()} never produces
+   *     for concrete instances). Prefer querying the concrete component class.
    */
+  public <T extends Component> Map<Long, T> getEntitiesWithComponent(Class<T> componentType) {
+    Objects.requireNonNull(componentType, "componentType");
+    return unmodifiableLiveRowForComponentType(componentType);
+  }
+
   private Optional<Map<Class<?>, Component>> componentsFor(long entityId) {
     return Optional.ofNullable(entityComponents.get(entityId));
   }
 
-  /**
-   * @return the component map for a tracked entity
-   * @throws IllegalArgumentException if the entity is not tracked (never spawned or destroyed)
-   */
   private Map<Class<?>, Component> bundleForActiveEntity(long entityId) {
     return componentsFor(entityId)
         .orElseThrow(() -> new IllegalArgumentException("Unknown entity: " + entityId));
+  }
+
+  private void registerEntityUnderComponentType(
+      long entityId, Class<?> runtimeType, Component component) {
+    entitiesByComponentType
+        .computeIfAbsent(runtimeType, ignoredKey -> new HashMap<>())
+        .put(entityId, component);
+  }
+
+  private void removeEntityFromAllComponentTypeRows(
+      long entityId, Map<Class<?>, Component> componentsFormerlyOnEntity) {
+    componentsFormerlyOnEntity.forEach(
+        (componentTypeKey, ignoredComponent) ->
+            entitiesByComponentType.computeIfPresent(
+                componentTypeKey,
+                (ignoredTypeKey, entityIdsHavingThisType) -> {
+                  entityIdsHavingThisType.remove(entityId);
+                  return entityIdsHavingThisType.isEmpty() ? null : entityIdsHavingThisType;
+                }));
+  }
+
+  @SuppressWarnings("unchecked")
+  private <T extends Component> Map<Long, T> unmodifiableLiveRowForComponentType(
+      Class<T> componentType) {
+    Map<Long, Component> entityIdsHavingType =
+        entitiesByComponentType.getOrDefault(componentType, Map.of());
+    return Collections.unmodifiableMap((Map<Long, T>) entityIdsHavingType);
   }
 }
