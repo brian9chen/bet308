@@ -14,4 +14,9 @@ public interface PlayersManager {
 
   /** Move pending effect from one player to another (e.g. draw stacking). */
   void transferTag(String fromPlayerId, String toPlayerId);
+
+  /** Convenience: pending effect for {@code playerId}, if any. */
+  default Optional<CardEffect> pendingTagFor(String playerId) {
+    return getPlayer(playerId).flatMap(UNOPlayer::pendingTag);
+  }
 }

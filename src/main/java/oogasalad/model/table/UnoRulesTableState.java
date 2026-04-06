@@ -13,6 +13,9 @@ import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.RoundResult;
+import java.util.ArrayList;
+import oogasalad.model.uno.player.DefaultPlayersManager;
+import oogasalad.model.uno.player.PlayersManager;
 import oogasalad.model.uno.turn.DefaultTurnManager;
 import oogasalad.model.uno.turn.TurnManager;
 
@@ -28,6 +31,7 @@ public final class UnoRulesTableState implements GameTable {
   private final Set<String> inactivePlayers;
   private final Map<String, RoundResult> roundResults;
   private final TurnManager turnManager;
+  private final PlayersManager playersManager;
 
   private Deck shoe;
   private Hand discardPile;
@@ -44,6 +48,8 @@ public final class UnoRulesTableState implements GameTable {
       throw new IllegalArgumentException("need at least one player seat");
     }
     this.turnManager = new DefaultTurnManager(seatOrder);
+    this.playersManager =
+        new DefaultPlayersManager(new ArrayList<>(turnManager.getSeatOrder()));
     this.playerHands = new LinkedHashMap<>();
     this.balances = new HashMap<>();
     this.bets = new HashMap<>();
@@ -63,6 +69,11 @@ public final class UnoRulesTableState implements GameTable {
   /** Turn order and reverse/skip; card effects use this alongside {@link GameTable}. */
   public TurnManager turnManager() {
     return turnManager;
+  }
+
+  /** Pending draw/skip tags between turns. */
+  public PlayersManager playersManager() {
+    return playersManager;
   }
 
   @Override
@@ -181,6 +192,9 @@ public final class UnoRulesTableState implements GameTable {
     }
     betsLocked = false;
     roundResults.clear();
+    if (playersManager instanceof DefaultPlayersManager d) {
+      d.clearAllTags();
+    }
   }
 
   @Override
