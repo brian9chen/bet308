@@ -22,12 +22,11 @@ import oogasalad.model.rules.cards.StandardPlayingCards;
 /**
  * Texas Hold'em poker rules. Implements the {@link GameRules} contract for a full poker session.
  *
- * <p>Game flow: BETTING (place bet triggers blinds + deal) -> PRE_FLOP (betting round) ->
- * FLOP (3 community cards + betting) -> TURN (1 community card + betting) ->
- * RIVER (1 community card + betting) -> SHOWDOWN -> RESOLUTION -> ROUND_COMPLETE.
+ * <p>Game flow: setupTable auto-posts blinds and deals hole cards, entering PRE_FLOP directly.
+ * PRE_FLOP -> FLOP (3 community cards + betting) -> TURN (1 community card + betting) ->
+ * RIVER (1 community card + betting) -> RESOLUTION -> ROUND_COMPLETE -> NEW_ROUND repeats.
  *
  * <p>Community cards are stored in the dealer hand slot on {@link GameTable}.
- * The human player is always seat 0 (button) in single-player.
  *
  * @author Brian Chen
  */
@@ -101,7 +100,12 @@ public final class PokerRules implements GameRules {
     state.clearHandsForNewRound();
     resetStreetState();
     pot = 0;
-    state.setPhase(GamePhase.BETTING);
+    postBlinds(state);
+    dealHoleCards(state);
+    state.setBetsLocked(true);
+    setFirstActionPreFlop(state);
+    syncMetaToState(state);
+    state.setPhase(GamePhase.PRE_FLOP);
   }
 
   @Override
@@ -109,7 +113,6 @@ public final class PokerRules implements GameRules {
     Objects.requireNonNull(action, "action");
     Objects.requireNonNull(state, "state");
     return switch (action.type()) {
-      case PLACE_BET -> validatePlaceBet(state);
       case FOLD -> validatePlayerAction(state, action.playerId());
       case CALL -> validateCall(state, action.playerId());
       case RAISE -> validateRaise(action, state);
@@ -126,7 +129,6 @@ public final class PokerRules implements GameRules {
       throw new IllegalStateException(v.message().orElse("invalid"));
     }
     switch (action.type()) {
-      case PLACE_BET -> applyPlaceBet(action, state);
       case FOLD -> applyFold(state, action.playerId());
       case CALL -> applyCall(state, action.playerId());
       case RAISE -> applyRaise(action, state);
@@ -175,13 +177,6 @@ public final class PokerRules implements GameRules {
   // =========================================================================
   // Validation
   // =========================================================================
-
-  private ValidationResult validatePlaceBet(GameTable state) {
-    if (state.phase() != GamePhase.BETTING) {
-      return ValidationResult.invalid("PLACE_BET only during BETTING phase");
-    }
-    return ValidationResult.ok();
-  }
 
   private ValidationResult validatePlayerAction(GameTable state, String playerId) {
     if (!isPlayerActionPhase(state.phase())) {
@@ -249,14 +244,6 @@ public final class PokerRules implements GameRules {
   // Apply
   // =========================================================================
 
-  private void applyPlaceBet(GameAction action, GameTable state) {
-    postBlinds(state);
-    dealHoleCards(state);
-    state.setBetsLocked(true);
-    setFirstActionPreFlop(state);
-    state.setPhase(GamePhase.PRE_FLOP);
-  }
-
   private void applyFold(GameTable state, String playerId) {
     state.markPlayerInactive(playerId);
     actedThisStreet.add(playerId);
@@ -304,7 +291,12 @@ public final class PokerRules implements GameRules {
     Deck deck = new Deck(StandardPlayingCards.singleDeckOrdered());
     deck.shuffle(new Random());
     state.replaceShoe(deck);
-    state.setPhase(GamePhase.BETTING);
+    postBlinds(state);
+    dealHoleCards(state);
+    state.setBetsLocked(true);
+    setFirstActionPreFlop(state);
+    syncMetaToState(state);
+    state.setPhase(GamePhase.PRE_FLOP);
   }
 
   // =========================================================================
@@ -487,6 +479,7 @@ public final class PokerRules implements GameRules {
       pot += state.bet(playerId);
       state.setBet(playerId, 0);
     }
+    state.setPot(pot);
   }
 
   private int sumCurrentBets(GameTable state) {
@@ -503,6 +496,11 @@ public final class PokerRules implements GameRules {
     streetContribution.clear();
   }
 
+  private void syncMetaToState(GameTable state) {
+    state.setPot(pot);
+    state.setDealerButtonIndex(dealerButtonIndex);
+  }
+
   private static boolean isPlayerActionPhase(GamePhase phase) {
     return phase == GamePhase.PRE_FLOP
         || phase == GamePhase.FLOP
@@ -511,9 +509,6 @@ public final class PokerRules implements GameRules {
   }
 
   private static List<ActionType> candidateActionsForPhase(GamePhase phase) {
-    if (phase == GamePhase.BETTING) {
-      return List.of(ActionType.PLACE_BET);
-    }
     if (isPlayerActionPhase(phase)) {
       return List.of(ActionType.FOLD, ActionType.CALL, ActionType.RAISE, ActionType.CHECK);
     }

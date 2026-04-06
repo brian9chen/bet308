@@ -642,3 +642,23 @@
 .btn-check.btn-active:hover {
   -fx-background-color: #7986cb;
 }
+
+.btn-exit {
+  -fx-background-color: #78909c;
+  -fx-text-fill: white;
+  -fx-font-weight: bold;
+}
+
+.btn-exit:hover {
+  -fx-background-color: #90a4ae;
+}
+
+.raise-amount-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #e0e0e0;
+  -fx-border-color: #546e7a;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-font-size: 14px;
+  -fx-padding: 4 8;
+}

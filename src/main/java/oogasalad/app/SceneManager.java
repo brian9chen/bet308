@@ -52,11 +52,12 @@ public class SceneManager {
   private static final double CARD_WIDTH = 64;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
   private static final int DEFAULT_BET_DIVISOR = 10;
-  private static final double AI_THINK_DELAY_MS = 500;
+  private static final double AI_THINK_DELAY_MS = 1000;
 
   private final Stage primaryStage;
   private final Map<String, Runnable> gameLaunchers = new HashMap<>();
   private ResourceBundle uiText;
+  private boolean aiActionPending;
 
   /**
    * Creates a scene manager for the app's primary stage and registers all built-in
@@ -204,13 +205,17 @@ public class SceneManager {
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
-    ActionPanelConfig pokerPanelConfig =
-        withStartingStackBetScale(ActionPanelConfigs.forPoker(uiText), table.balance(playerName));
+    ActionPanelConfig pokerPanelConfig = ActionPanelConfigs.forPoker(uiText);
     PokerTableView tableView = new PokerTableView(
-        table, CARD_WIDTH, uiText, pokerPanelConfig.chipDenominations(), playerName);
+        table, CARD_WIDTH, uiText, playerName);
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(pokerPanelConfig, uiText);
+    panel.setOnExitAction(() -> {
+      int currentStack = table.balance(playerName);
+      BankrollTracker.getInstance().deposit(currentStack);
+      showGameSelect();
+    });
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state -> {
@@ -253,6 +258,9 @@ public class SceneManager {
 
   private void scheduleAiActionIfNeeded(
       GameTable state, GameRules rules, GameController controller, String humanPlayerId) {
+    if (aiActionPending) {
+      return;
+    }
     if (!(state instanceof RulesTableState table)) {
       return;
     }
@@ -260,7 +268,7 @@ public class SceneManager {
     if (activePlayer.equals(humanPlayerId)) {
       return;
     }
-    if (!isBettingRelevantPhase(table.phase()) && table.phase() != GamePhase.BETTING) {
+    if (!isBettingRelevantPhase(table.phase())) {
       return;
     }
     List<ActionType> actions = rules.availableActions(activePlayer, table);
@@ -270,21 +278,24 @@ public class SceneManager {
     GameAction aiAction;
     if (actions.contains(ActionType.CHECK)) {
       aiAction = GameAction.of(ActionType.CHECK, activePlayer);
+    } else if (actions.contains(ActionType.CALL)) {
+      aiAction = GameAction.of(ActionType.CALL, activePlayer);
     } else if (actions.contains(ActionType.FOLD)) {
       aiAction = GameAction.of(ActionType.FOLD, activePlayer);
-    } else if (actions.contains(ActionType.PLACE_BET)) {
-      aiAction = GameAction.bet(activePlayer, 0);
     } else {
       aiAction = GameAction.of(actions.get(0), activePlayer);
     }
+    aiActionPending = true;
     PauseTransition pause = new PauseTransition(Duration.millis(AI_THINK_DELAY_MS));
-    pause.setOnFinished(e -> controller.handleAction(aiAction));
+    pause.setOnFinished(e -> {
+      aiActionPending = false;
+      controller.handleAction(aiAction);
+    });
     pause.play();
   }
 
   private static boolean isBettingRelevantPhase(GamePhase phase) {
-    return phase == GamePhase.BETTING
-        || phase == GamePhase.PRE_FLOP
+    return phase == GamePhase.PRE_FLOP
         || phase == GamePhase.FLOP
         || phase == GamePhase.TURN
         || phase == GamePhase.RIVER;
@@ -331,7 +342,7 @@ public class SceneManager {
     RulesTableState table = requireRulesTableState(state);
     GamePhase phase = table.phase();
 
-    if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
+    if (phase == GamePhase.PRE_FLOP && previousPhaseHolder[0] != GamePhase.PRE_FLOP) {
       panel.resetForNewRound();
     }
 

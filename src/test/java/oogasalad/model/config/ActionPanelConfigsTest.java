@@ -84,15 +84,10 @@ class ActionPanelConfigsTest {
   }
 
   @Test
-  void poker_bettingEnabled() {
-    assertTrue(ActionPanelConfigs.forPoker().showBetControls());
-  }
-
-  @Test
-  void poker_defaultBetIsWithinBounds() {
+  void poker_usesSimpleBetting() {
     ActionPanelConfig config = ActionPanelConfigs.forPoker();
-    assertTrue(config.defaultBet() >= config.minBet());
-    assertTrue(config.defaultBet() <= config.maxBet());
+    assertFalse(config.showBetControls());
+    assertTrue(config.useSimpleBetting());
   }
 
   // -----------------------------------------------------------------------

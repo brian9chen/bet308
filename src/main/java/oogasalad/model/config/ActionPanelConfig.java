@@ -12,6 +12,17 @@ public record ActionPanelConfig(
     int minBet,
     int maxBet,
     int defaultBet,
-    List<Integer> chipDenominations
+    List<Integer> chipDenominations,
+    boolean useSimpleBetting
 ) {
+
+  public ActionPanelConfig(
+      List<ActionButtonConfig> buttons,
+      boolean showBetControls,
+      int minBet,
+      int maxBet,
+      int defaultBet,
+      List<Integer> chipDenominations) {
+    this(buttons, showBetControls, minBet, maxBet, defaultBet, chipDenominations, false);
+  }
 }
