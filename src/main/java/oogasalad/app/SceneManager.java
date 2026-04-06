@@ -10,9 +10,11 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javafx.animation.PauseTransition;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfigs;
@@ -21,8 +23,10 @@ import oogasalad.model.engine.GameEngine;
 import oogasalad.model.player.BankrollTracker;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
+import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.rules.poker.PokerRules;
+import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.board.BlackJackTableView;
@@ -48,6 +52,7 @@ public class SceneManager {
   private static final double CARD_WIDTH = 64;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
   private static final int DEFAULT_BET_DIVISOR = 10;
+  private static final double AI_THINK_DELAY_MS = 500;
 
   private final Stage primaryStage;
   private final Map<String, Runnable> gameLaunchers = new HashMap<>();
@@ -202,15 +207,16 @@ public class SceneManager {
     ActionPanelConfig pokerPanelConfig =
         withStartingStackBetScale(ActionPanelConfigs.forPoker(uiText), table.balance(playerName));
     PokerTableView tableView = new PokerTableView(
-        table, CARD_WIDTH, uiText, pokerPanelConfig.chipDenominations());
+        table, CARD_WIDTH, uiText, pokerPanelConfig.chipDenominations(), playerName);
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(pokerPanelConfig, uiText);
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
-    gameController.addStateObserver(state ->
-        refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase)
-    );
+    gameController.addStateObserver(state -> {
+      refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase);
+      scheduleAiActionIfNeeded(state, rules, gameController, playerName);
+    });
     refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
 
     showGameScene(tableView, panel, actionHandler, "window.title.poker");
@@ -243,6 +249,45 @@ public class SceneManager {
     if (css != null) {
       scene.getStylesheets().add(css.toExternalForm());
     }
+  }
+
+  private void scheduleAiActionIfNeeded(
+      GameTable state, GameRules rules, GameController controller, String humanPlayerId) {
+    if (!(state instanceof RulesTableState table)) {
+      return;
+    }
+    String activePlayer = table.activePlayerId();
+    if (activePlayer.equals(humanPlayerId)) {
+      return;
+    }
+    if (!isBettingRelevantPhase(table.phase()) && table.phase() != GamePhase.BETTING) {
+      return;
+    }
+    List<ActionType> actions = rules.availableActions(activePlayer, table);
+    if (actions.isEmpty()) {
+      return;
+    }
+    GameAction aiAction;
+    if (actions.contains(ActionType.CHECK)) {
+      aiAction = GameAction.of(ActionType.CHECK, activePlayer);
+    } else if (actions.contains(ActionType.FOLD)) {
+      aiAction = GameAction.of(ActionType.FOLD, activePlayer);
+    } else if (actions.contains(ActionType.PLACE_BET)) {
+      aiAction = GameAction.bet(activePlayer, 0);
+    } else {
+      aiAction = GameAction.of(actions.get(0), activePlayer);
+    }
+    PauseTransition pause = new PauseTransition(Duration.millis(AI_THINK_DELAY_MS));
+    pause.setOnFinished(e -> controller.handleAction(aiAction));
+    pause.play();
+  }
+
+  private static boolean isBettingRelevantPhase(GamePhase phase) {
+    return phase == GamePhase.BETTING
+        || phase == GamePhase.PRE_FLOP
+        || phase == GamePhase.FLOP
+        || phase == GamePhase.TURN
+        || phase == GamePhase.RIVER;
   }
 
   private static void syncBankroll(GameTable state, String playerName) {
@@ -290,7 +335,9 @@ public class SceneManager {
       panel.resetForNewRound();
     }
 
-    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
+    boolean isPlayerTurn = playerId.equals(table.activePlayerId());
+    boolean showBets = isPlayerTurn && isBettingRelevantPhase(phase);
+    panel.showBetControls(showBets);
     panel.updateChipState(table.balance(playerId), table.bet(playerId));
     panel.updateAvailableActions(rules.availableActions(playerId, table));
 

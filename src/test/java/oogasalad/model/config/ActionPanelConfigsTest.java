@@ -69,8 +69,8 @@ class ActionPanelConfigsTest {
   // -----------------------------------------------------------------------
 
   @Test
-  void poker_hasExactlyFourButtons() {
-    assertEquals(4, ActionPanelConfigs.forPoker().buttons().size());
+  void poker_hasExactlyFiveButtons() {
+    assertEquals(5, ActionPanelConfigs.forPoker().buttons().size());
   }
 
   @Test

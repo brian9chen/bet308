@@ -15,4 +15,11 @@ public interface ActionPanelView {
   void resetForNewRound();
   void setOnActionSelected(Consumer<ActionType> handler);
   void setOnBetPlaced(Consumer<Integer> handler);
+
+  /**
+   * @return the current bet/raise amount entered by the player (from chips or text input)
+   */
+  default int currentBetAmount() {
+    return 0;
+  }
 }
