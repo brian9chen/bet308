@@ -119,9 +119,11 @@ public class GameFactory {
         gameConfig.gameId() != null && !gameConfig.gameId().isBlank()
             ? gameConfig.gameId()
             : "uno";
-    UnoRules rules = new UnoRules(gameId, UnoConfigMapper.fromGameConfig(gameConfig));
+    Random random = new Random();
+    UnoRules rules =
+        new UnoRules(gameId, UnoConfigMapper.fromGameConfig(gameConfig), random);
     UnoRulesTableState table = new UnoRulesTableState(seatOrder, startingBalance);
-    GameEngine engine = new GameEngine((GameRules) rules, table, new Random());
+    GameEngine engine = new GameEngine((GameRules) rules, table, random);
     engine.setupTable();
     return engine;
   }

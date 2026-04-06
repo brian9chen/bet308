@@ -2,6 +2,7 @@ package oogasalad.model.config;
 
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.uno.config.ActionDef;
 
 /**
  * For deserialized game JSON.
@@ -17,7 +18,12 @@ public record GameConfig(
   }
 
   /** UNO-specific section in game JSON. */
-  public record Uno(int minPlayers, int maxPlayers) {}
+  public record Uno(int minPlayers, int maxPlayers, List<ActionDef> actions) {
+
+    public Uno {
+      actions = actions != null ? List.copyOf(actions) : List.of();
+    }
+  }
 
   public record Blackjack(
       String deckSource,

@@ -24,7 +24,7 @@ public final class UnoConfigMapper {
         u.maxPlayers(),
         List.of("UNOPlayer"),
         List.of(),
-        List.of(),
+        u.actions(),
         List.of(InitPolicy.PLACEHOLDER),
         List.of(TurnPolicyKind.PLACEHOLDER),
         List.of(GameEndPolicyKind.PLACEHOLDER),
