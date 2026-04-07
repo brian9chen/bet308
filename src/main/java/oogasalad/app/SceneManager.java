@@ -16,6 +16,7 @@ import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.config.ActionPanelConfig;
+import oogasalad.model.config.GameFactory;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
@@ -23,10 +24,12 @@ import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.view.board.BlackJackTableView;
 import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.PokerTableView;
+import oogasalad.view.board.UnoTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
@@ -181,9 +184,32 @@ public class SceneManager {
     showGameScene(tableView, panel, actionHandler, "window.title.poker");
   }
 
+  private void launchUno() {
+    String playerName = uiText.getString("player.you");
+    GameFactory factory = new GameFactory();
+    GameEngine gameEngine =
+        factory.createEngine("data/games/uno.json", List.of(playerName), 1000);
+    GameController gameController = new GameController(gameEngine, gameEngine);
+    GameRules rules = gameEngine.rules();
+
+    UnoRulesTableState table = requireUnoRulesTableState(gameController.latestState());
+    UnoTableView tableView = new UnoTableView(table, CARD_WIDTH, uiText);
+    tableView.refresh(table);
+
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forUno(uiText), uiText);
+    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
+    GamePhase[] previousPhase = new GamePhase[] {null};
+    gameController.addStateObserver(
+        state -> refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase));
+    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
+
+    showGameScene(tableView, panel, actionHandler, "window.title.uno");
+  }
+
   private void registerBuiltInGames() {
     registerGameLauncher("blackjack", this::launchBlackjack);
     registerGameLauncher("poker", this::launchPoker);
+    registerGameLauncher("uno", this::launchUno);
   }
 
   private void showGameScene(
@@ -217,6 +243,13 @@ public class SceneManager {
     throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
+  private static UnoRulesTableState requireUnoRulesTableState(GameTable state) {
+    if (state instanceof UnoRulesTableState unoTable) {
+      return unoTable;
+    }
+    throw new IllegalStateException("Expected UnoRulesTableState from engine state");
+  }
+
   private static ActionPanelConfig withStartingStackBetScale(ActionPanelConfig config, int startingStack) {
     int safeStartingStack = Math.max(startingStack, 1);
     int minBet = Math.max(1, Math.min(config.minBet(), safeStartingStack));
@@ -242,18 +275,17 @@ public class SceneManager {
       String playerId,
       GamePhase[] previousPhaseHolder
   ) {
-    RulesTableState table = requireRulesTableState(state);
-    GamePhase phase = table.phase();
+    GamePhase phase = state.phase();
 
     if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
       panel.resetForNewRound();
     }
 
-    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(table.activePlayerId()));
-    panel.updateChipState(table.balance(playerId), table.bet(playerId));
-    panel.updateAvailableActions(rules.availableActions(playerId, table));
+    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(state.activePlayerId()));
+    panel.updateChipState(state.balance(playerId), state.bet(playerId));
+    panel.updateAvailableActions(rules.availableActions(playerId, state));
 
-    tableView.refresh(table);
+    tableView.refresh(state);
     previousPhaseHolder[0] = phase;
   }
 }
