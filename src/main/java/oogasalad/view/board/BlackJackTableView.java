@@ -26,6 +26,7 @@ import javafx.util.Duration;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.GamePhase;
+import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.table.RulesTableState;
@@ -237,10 +238,18 @@ public class BlackJackTableView extends VBox implements CardGameTableView {
   }
 
   @Override
-  public void refresh(RulesTableState table) {
-    GamePhase phase = table.phase();
+  public void refresh(GameTable table) {
+    RulesTableState rts = requireRulesTable(table);
+    GamePhase phase = rts.phase();
     boolean hideDealerHoleCard = !DEALER_VISIBLE_PHASES.contains(phase);
-    refreshBlackjack(table, hideDealerHoleCard, phase);
+    refreshBlackjack(rts, hideDealerHoleCard, phase);
+  }
+
+  private static RulesTableState requireRulesTable(GameTable table) {
+    if (table instanceof RulesTableState rts) {
+      return rts;
+    }
+    throw new IllegalStateException("BlackJackTableView requires RulesTableState");
   }
 
   /**

@@ -17,6 +17,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.RulesTableState;
 
@@ -153,32 +154,40 @@ public class PokerTableView extends VBox implements CardGameTableView {
   }
 
   @Override
-  public void refresh(RulesTableState table) {
-    Objects.requireNonNull(table, "table");
+  public void refresh(GameTable table) {
+    RulesTableState rts = requireRulesTable(table);
+    Objects.requireNonNull(rts, "table");
 
     // Community cards are stored in the dealer hand slot for poker
-    communityCardsView.setCards(table.dealerHand().asUnmodifiableList());
+    communityCardsView.setCards(rts.dealerHand().asUnmodifiableList());
 
     int totalPot = 0;
-    Map<String, RoundResult> results = table.roundResults();
-    for (String playerId : table.seatOrder()) {
-      totalPot += table.bet(playerId);
+    Map<String, RoundResult> results = rts.roundResults();
+    for (String playerId : rts.seatOrder()) {
+      totalPot += rts.bet(playerId);
 
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
-        hv.setCards(table.playerHand(playerId).asUnmodifiableList());
+        hv.setCards(rts.playerHand(playerId).asUnmodifiableList());
       }
       Label info = playerInfoLabels.get(playerId);
       if (info != null) {
-        info.setText(formatPlayerInfo(playerId, table));
+        info.setText(formatPlayerInfo(playerId, rts));
       }
       Label resultLabel = playerResultLabels.get(playerId);
       if (resultLabel != null) {
         updateResultLabel(resultLabel, results.get(playerId));
       }
-      refreshChipLanes(playerId, table, results.get(playerId));
+      refreshChipLanes(playerId, rts, results.get(playerId));
     }
     potLabel.setText(uiText.getString("table.pot") + ": " + totalPot);
+  }
+
+  private static RulesTableState requireRulesTable(GameTable table) {
+    if (table instanceof RulesTableState rts) {
+      return rts;
+    }
+    throw new IllegalStateException("PokerTableView requires RulesTableState");
   }
 
   private HBox buildPlayerRow(String playerId, RulesTableState table) {
