@@ -15,6 +15,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.rules.GamePhase;
+import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.RulesTableState;
 
@@ -110,28 +111,31 @@ public class PokerTableView extends VBox implements CardGameTableView {
   }
 
   @Override
-  public void refresh(RulesTableState table) {
+  public void refresh(GameTable table) {
     Objects.requireNonNull(table, "table");
-    communityCardsView.setCards(table.dealerHand().asUnmodifiableList());
+    if (!(table instanceof RulesTableState rts)) {
+      throw new IllegalStateException("PokerTableView requires RulesTableState");
+    }
+    communityCardsView.setCards(rts.dealerHand().asUnmodifiableList());
 
     int currentBets = 0;
-    Map<String, RoundResult> results = table.roundResults();
-    boolean showdown = table.phase() == GamePhase.SHOWDOWN
-        || table.phase() == GamePhase.ROUND_COMPLETE
-        || table.phase() == GamePhase.RESOLUTION;
+    Map<String, RoundResult> results = rts.roundResults();
+    boolean showdown = rts.phase() == GamePhase.SHOWDOWN
+        || rts.phase() == GamePhase.ROUND_COMPLETE
+        || rts.phase() == GamePhase.RESOLUTION;
 
-    for (String playerId : table.seatOrder()) {
-      currentBets += table.bet(playerId);
-      refreshPlayerHand(playerId, table, showdown);
-      refreshPlayerInfo(playerId, table);
+    for (String playerId : rts.seatOrder()) {
+      currentBets += rts.bet(playerId);
+      refreshPlayerHand(playerId, rts, showdown);
+      refreshPlayerInfo(playerId, rts);
       refreshResultLabel(playerId, results.get(playerId));
-      refreshDealerButton(playerId, table);
-      refreshActiveHighlight(playerId, table);
-      refreshBetLabel(playerId, table);
+      refreshDealerButton(playerId, rts);
+      refreshActiveHighlight(playerId, rts);
+      refreshBetLabel(playerId, rts);
     }
-    int totalPot = table.pot() + currentBets;
+    int totalPot = rts.pot() + currentBets;
     potLabel.setText(uiText.getString("table.pot") + ": " + totalPot);
-    refreshTurnIndicator(table);
+    refreshTurnIndicator(rts);
   }
 
   private void refreshTurnIndicator(RulesTableState table) {

@@ -24,6 +24,8 @@ public record RoundResult(String outcomeKey, int netChips) {
   public static final String FOLD = "outcome.fold";
   public static final String POT_WIN = "outcome.potWin";
 
+  public static final String UNO_WIN = "outcome.unoWin";
+
   public RoundResult {
     Objects.requireNonNull(outcomeKey, "outcomeKey");
   }

@@ -13,8 +13,7 @@ public record ActionPanelConfig(
     int maxBet,
     int defaultBet,
     List<Integer> chipDenominations,
-    boolean useSimpleBetting
-) {
+    boolean useSimpleBetting) {
 
   public ActionPanelConfig(
       List<ActionButtonConfig> buttons,

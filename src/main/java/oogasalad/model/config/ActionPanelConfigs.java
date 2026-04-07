@@ -56,8 +56,10 @@ public class ActionPanelConfigs {
         new ActionButtonConfig(ActionType.DRAW_CARD,
             localizeActionLabel(uiText, ActionType.DRAW_CARD), "btn-draw"),
         new ActionButtonConfig(ActionType.CALL_UNO,
-            localizeActionLabel(uiText, ActionType.CALL_UNO), "btn-uno")
-    ), false, 0, 0, 0, List.of()); // no betting — all zeros are intentional
+            localizeActionLabel(uiText, ActionType.CALL_UNO), "btn-uno"),
+        new ActionButtonConfig(ActionType.NEW_ROUND,
+            localizeActionLabel(uiText, ActionType.NEW_ROUND), "btn-new-round")
+    ), false, 0, 0, 0, List.of(), false);
   }
 
   private static String localizeActionLabel(ResourceBundle uiText, ActionType action) {

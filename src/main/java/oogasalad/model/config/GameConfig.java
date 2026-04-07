@@ -2,17 +2,30 @@ package oogasalad.model.config;
 
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.uno.config.ActionDef;
+import oogasalad.model.uno.config.CardDef;
 
 /**
  * For deserialized game JSON.
  *
  * @author Ashley Ruan
  */
-public record GameConfig(String gameType, String gameId, Blackjack blackjack, Poker poker) {
+public record GameConfig(
+    String gameType, String gameId, Blackjack blackjack, Poker poker, Uno uno) {
 
   /** Convenience constructor for configs that only have a blackjack section. */
   public GameConfig(String gameType, String gameId, Blackjack blackjack) {
-    this(gameType, gameId, blackjack, null);
+    this(gameType, gameId, blackjack, null, null);
+  }
+
+  /** UNO-specific section in game JSON. */
+  public record Uno(
+      int minPlayers, int maxPlayers, List<ActionDef> actions, List<CardDef> deck) {
+
+    public Uno {
+      actions = actions != null ? List.copyOf(actions) : List.of();
+      deck = deck != null ? List.copyOf(deck) : List.of();
+    }
   }
 
   public record Blackjack(

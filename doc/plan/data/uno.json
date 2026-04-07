@@ -6,6 +6,7 @@
     "max": 4
   },
   "deck": {
+    "_note": "Conceptual deck authoring; runtime deck is built from UNOConfig.deck List<CardDef> or UnoDeckFactory.",
     "type": "custom",
     "attributes": ["color", "symbol", "action"],
     "cards": [
@@ -13,6 +14,41 @@
       { "color": "blue", "symbol": "skip", "action": "SKIP" },
       { "color": "wild", "symbol": "wild", "action": "CHANGE_COLOR" },
       { "color": "wild", "symbol": "draw4", "action": "DRAW_FOUR" }
+    ]
+  },
+  "cardDefShape": {
+    "_note": "Java: CardDef(CardType type, int count). CardType: typeId, color, rank (int|null), effect (string|null), effectPayload (array). Effect ids resolved by CardEffectIds (e.g. SKIP, REVERSE, DRAW).",
+    "exampleArchetypes": [
+      {
+        "type": {
+          "typeId": "blue_skip",
+          "color": "blue",
+          "rank": null,
+          "effect": "SKIP",
+          "effectPayload": []
+        },
+        "count": 1
+      },
+      {
+        "type": {
+          "typeId": "red_5",
+          "color": "red",
+          "rank": 5,
+          "effect": null,
+          "effectPayload": []
+        },
+        "count": 1
+      },
+      {
+        "type": {
+          "typeId": "wild_draw4",
+          "color": "wild",
+          "rank": null,
+          "effect": "DRAW",
+          "effectPayload": [4]
+        },
+        "count": 1
+      }
     ]
   },
   "zones": [
@@ -38,5 +74,32 @@
     "winCondition": {
       "emptyHand": true
     }
+  },
+  "gameConfigRuntimeShape": {
+    "_note": "data/games/uno.json → GameConfig.Uno: minPlayers, maxPlayers, actions (List<ActionDef>). Loaded by UnoConfigMapper → UNOConfig (deck still empty unless extended).",
+    "exampleUnoSection": {
+      "minPlayers": 2,
+      "maxPlayers": 10,
+      "actions": [
+        {
+          "id": "PLAY_CARD",
+          "effect": "CARD_PLAY",
+          "match": {
+            "n": 1,
+            "exactly": false,
+            "propertyPayloads": [
+              { "prop": "color", "evaluator": "==" },
+              { "prop": "rank", "evaluator": "==" },
+              { "prop": "effect", "evaluator": "==" },
+              { "prop": "color", "literalRight": "wild", "evaluator": "==" }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "propertyPayloadConfigFields": {
+    "_note": "Optional fields omit to default: function→identity, evaluator→==, functionArgs→[].",
+    "fields": ["prop", "function", "evaluator", "functionArgs", "literalRight"]
   }
 }
