@@ -14,15 +14,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
+import oogasalad.model.uno.UnoCardMapper;
 import oogasalad.view.card.CardView;
 
 /**
- * UNO layout: current phase, top discard card, draw pile size, and one row per seat with a hand
- * strip. Discard uses {@link GameTable#dealerHand()} per {@link
+ * UNO layout: current phase, top discard card, draw pile (face-down card back + count), and one
+ * row per seat with a hand strip. Discard uses {@link GameTable#dealerHand()} per {@link
  * oogasalad.model.table.UnoRulesTableState}.
  *
  * <p>The {@code interactivePlayerId} hand is wired so a click sends {@link ActionType#PLAY_CARD} via
@@ -36,6 +38,15 @@ public class UnoTableView extends VBox implements CardGameTableView {
   private static final double ROOT_PADDING = 20;
   private static final String STYLE_CLASS = "uno-table-view";
   private static final String STYLE_PLAYABLE = "uno-card-playable";
+  private static final String STYLE_DRAW_PILE_CARD = "uno-draw-pile-card";
+
+  /** Placeholder identity so {@link CardView} loads UNO card-back art for the stock. */
+  private static final Card DRAW_PILE_PLACEHOLDER =
+      new Card(
+          "uno_draw_pile__placeholder",
+          "wild",
+          "wild",
+          Map.of(UnoCardMapper.ATTR_UNO_TYPE_ID, "wild_plain"));
 
   private final double cardFitWidth;
   private final ResourceBundle uiText;
@@ -43,6 +54,7 @@ public class UnoTableView extends VBox implements CardGameTableView {
   private final String interactivePlayerId;
   private final Consumer<String> onPlayCard;
   private final HandView discardView;
+  private final CardView drawPileCardView;
   private final Label drawPileLabel;
   private final Label phaseLabel;
   private final Map<String, HandView> playerHandViews;
@@ -87,10 +99,19 @@ public class UnoTableView extends VBox implements CardGameTableView {
     VBox discardColumn = new VBox(8, discardTitle, discardView);
     discardColumn.setAlignment(Pos.TOP_CENTER);
 
+    drawPileCardView = new CardView(DRAW_PILE_PLACEHOLDER, cardFitWidth);
+    drawPileCardView.setFaceUp(false);
+    drawPileCardView.getStyleClass().add(STYLE_DRAW_PILE_CARD);
+    drawPileCardView.setMouseTransparent(true);
+
     drawPileLabel = new Label();
     drawPileLabel.getStyleClass().add("uno-draw-pile-label");
 
-    HBox centerRow = new HBox(24, discardColumn, drawPileLabel);
+    VBox drawPileColumn = new VBox(8, drawPileCardView, drawPileLabel);
+    drawPileColumn.setAlignment(Pos.TOP_CENTER);
+    drawPileColumn.getStyleClass().add("uno-draw-pile-column");
+
+    HBox centerRow = new HBox(24, discardColumn, drawPileColumn);
     centerRow.setAlignment(Pos.CENTER);
 
     Region spacer = new Region();
@@ -129,7 +150,11 @@ public class UnoTableView extends VBox implements CardGameTableView {
       discardView.setCards(List.of(discard.getCard(discard.size() - 1)));
     }
 
-    drawPileLabel.setText(uiText.getString("table.uno.drawPile") + ": " + table.shoe().size());
+    int stock = table.shoe().size();
+    drawPileLabel.setText(uiText.getString("table.uno.drawPile") + ": " + stock);
+    boolean showStock = stock > 0;
+    drawPileCardView.setVisible(showStock);
+    drawPileCardView.setManaged(showStock);
 
     String active = table.activePlayerId();
     String activeSuffix = uiText.getString("table.uno.activeTurn");
