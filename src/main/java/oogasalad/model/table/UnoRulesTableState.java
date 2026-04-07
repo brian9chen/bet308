@@ -37,6 +37,8 @@ public final class UnoRulesTableState implements GameTable {
   private Hand discardPile;
   private GamePhase phase;
   private boolean betsLocked;
+  private int pot;
+  private int dealerButtonIndex;
 
   /**
    * @param seatOrder       clockwise player ids
@@ -97,6 +99,11 @@ public final class UnoRulesTableState implements GameTable {
   }
 
   @Override
+  public void replaceDealerHand(Hand hand) {
+    this.discardPile = Objects.requireNonNull(hand, "hand");
+  }
+
+  @Override
   public Hand playerHand(String playerId) {
     return Objects.requireNonNull(playerHands.get(playerId), "unknown player: " + playerId);
   }
@@ -104,6 +111,11 @@ public final class UnoRulesTableState implements GameTable {
   @Override
   public int balance(String playerId) {
     return balances.getOrDefault(playerId, 0);
+  }
+
+  @Override
+  public void setBalance(String playerId, int chips) {
+    balances.put(playerId, chips);
   }
 
   @Override
@@ -162,6 +174,26 @@ public final class UnoRulesTableState implements GameTable {
   }
 
   @Override
+  public int pot() {
+    return pot;
+  }
+
+  @Override
+  public void setPot(int pot) {
+    this.pot = pot;
+  }
+
+  @Override
+  public int dealerButtonIndex() {
+    return dealerButtonIndex;
+  }
+
+  @Override
+  public void setDealerButtonIndex(int index) {
+    this.dealerButtonIndex = index;
+  }
+
+  @Override
   public boolean isPlayerInactive(String playerId) {
     return inactivePlayers.contains(playerId);
   }
@@ -169,6 +201,23 @@ public final class UnoRulesTableState implements GameTable {
   @Override
   public void markPlayerInactive(String playerId) {
     inactivePlayers.add(playerId);
+  }
+
+  @Override
+  public void clearInactivePlayers() {
+    inactivePlayers.clear();
+  }
+
+  @Override
+  public Set<String> inactivePlayersView() {
+    return Collections.unmodifiableSet(inactivePlayers);
+  }
+
+  @Override
+  public List<String> playersStillInHand() {
+    return turnManager.getSeatOrder().stream()
+        .filter(p -> !inactivePlayers.contains(p))
+        .toList();
   }
 
   @Override
@@ -223,6 +272,6 @@ public final class UnoRulesTableState implements GameTable {
 
   /** Replaces discard pile (e.g. after reshuffle). */
   public void replaceDiscardPile(Hand hand) {
-    this.discardPile = Objects.requireNonNull(hand, "hand");
+    replaceDealerHand(hand);
   }
 }
