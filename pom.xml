@@ -92,6 +92,13 @@
                 <directory>data/images/standarduno</directory>
                 <targetPath>images/standarduno</targetPath>
             </resource>
+            <resource>
+                <directory>data/images</directory>
+                <includes>
+                    <include>default.jpg</include>
+                </includes>
+                <targetPath>images</targetPath>
+            </resource>
         </resources>
         <plugins>
             <!-- compiles project source code using correct version and flags -->

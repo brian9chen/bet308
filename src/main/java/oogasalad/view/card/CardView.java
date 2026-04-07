@@ -11,7 +11,9 @@ import oogasalad.model.uno.UnoCardMapper;
 
 /**
  * JavaFX node that shows a playing card using bundled standard-52 PNGs, or UNO art from
- * {@link UnoCardImagePaths} when the card carries {@link UnoCardMapper#ATTR_UNO_TYPE_ID}.
+ * {@link UnoCardImagePaths} when the card carries {@link UnoCardMapper#ATTR_UNO_TYPE_ID}. If no
+ * asset exists for the card, {@code /images/default.jpg} (from {@code data/images/default.jpg}) is
+ * used for face or back.
  *
  * @author Brian Chen
  */
@@ -19,6 +21,9 @@ public class CardView extends StackPane {
 
   private static final double DEFAULT_FIT_WIDTH = 72;
   private static final boolean DEFAULT_FACE_UP = true;
+
+  /** Bundled from {@code data/images/default.jpg} when a specific face/back asset is missing. */
+  private static final String DEFAULT_CARD_IMAGE_PATH = "/images/default.jpg";
 
   private final ImageView imageView;
   private final Image backImage;
@@ -62,22 +67,34 @@ public class CardView extends StackPane {
 
   private static Image loadFaceImage(Card card) {
     if (card.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
-      Image uno = loadRequired(UnoCardImagePaths.faceImagePathFor(card));
-      if (uno != null) {
-        return uno;
+      for (String path : UnoCardImagePaths.faceImagePathCandidatesFor(card)) {
+        Image uno = loadRequired(path);
+        if (uno != null) {
+          return uno;
+        }
       }
     }
-    return loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+    Image standard = loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+    if (standard != null) {
+      return standard;
+    }
+    return loadRequired(DEFAULT_CARD_IMAGE_PATH);
   }
 
   private static Image loadBackImage(Card card) {
     if (card.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
-      Image unoBack = loadRequired(UnoCardImagePaths.faceDownImagePath());
-      if (unoBack != null) {
-        return unoBack;
+      for (String path : UnoCardImagePaths.faceDownImagePathCandidates()) {
+        Image unoBack = loadRequired(path);
+        if (unoBack != null) {
+          return unoBack;
+        }
       }
     }
-    return loadRequired(Standard52CardImagePaths.faceDownImagePath());
+    Image standard = loadRequired(Standard52CardImagePaths.faceDownImagePath());
+    if (standard != null) {
+      return standard;
+    }
+    return loadRequired(DEFAULT_CARD_IMAGE_PATH);
   }
 
   private static Image loadRequired(String classpathPath) {
