@@ -19,21 +19,15 @@ import org.testfx.framework.junit5.Start;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * TestFX tests for {@link ActionPanel} behavior: visibility, enablement, callbacks, and chip UX.
+ * TestFX tests for {@link ActionPanel}.
  *
- * <p>Declarative button counts, {@link oogasalad.model.rules.ActionType} sets, and bet metadata live
- * in {@link oogasalad.model.config.ActionPanelConfigsTest} — not re-asserted here.
- *
- * <p>User gestures that must invoke handlers use {@link Button#fire()} on the FX thread via
- * {@link FxRobot#interact(Runnable)} so results do not depend on the TestFX mouse robot (Monocle /
- * display server). {@link org.testfx.api.FxRobot#clickOn(String)} is avoided for that reason.
+ * author Lydia Jung
  */
 @ExtendWith(ApplicationExtension.class)
 class ActionPanelTest {
 
   private ActionPanel panel;
 
-  /** Builds a blackjack panel for most tests. */
   @Start
   void start(Stage stage) {
     panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
@@ -41,10 +35,6 @@ class ActionPanelTest {
     stage.setScene(new Scene(panel, 700, 200));
     stage.show();
   }
-
-  // -----------------------------------------------------------------------
-  // Initial state
-  // -----------------------------------------------------------------------
 
   @Test
   void allGameplayButtons_disabledOnStart(FxRobot robot) {
@@ -58,10 +48,6 @@ class ActionPanelTest {
     assertFalse(panel.isBettingUIActive());
   }
 
-  // -----------------------------------------------------------------------
-  // updateAvailableActions
-  // -----------------------------------------------------------------------
-
   @Test
   void updateAvailableActions_enablesOnlyAllowedButtons(FxRobot robot) {
     robot.interact(() ->
@@ -74,9 +60,7 @@ class ActionPanelTest {
 
   @Test
   void updateAvailableActions_emptyList_disablesAll(FxRobot robot) {
-    // First enable something
     robot.interact(() -> panel.updateAvailableActions(List.of(ActionType.HIT)));
-    // Then clear
     robot.interact(() -> panel.updateAvailableActions(List.of()));
     assertTrue(robot.lookup(".btn-hit").queryButton().isDisabled());
   }
@@ -100,10 +84,6 @@ class ActionPanelTest {
     );
   }
 
-  // -----------------------------------------------------------------------
-  // showBetControls
-  // -----------------------------------------------------------------------
-
   @Test
   void showBetControls_true_makesBetContainerVisible(FxRobot robot) {
     robot.interact(() -> panel.showBetControls(true));
@@ -117,10 +97,6 @@ class ActionPanelTest {
     robot.interact(() -> panel.showBetControls(false));
     assertFalse(panel.isBettingUIActive());
   }
-
-  // -----------------------------------------------------------------------
-  // resetForNewRound
-  // -----------------------------------------------------------------------
 
   @Test
   void resetForNewRound_disablesAllButtons(FxRobot robot) {
@@ -142,10 +118,6 @@ class ActionPanelTest {
     Label amountLabel = robot.lookup("#bet-amount-label").queryAs(Label.class);
     assertEquals("0", amountLabel.getText());
   }
-
-  // -----------------------------------------------------------------------
-  // Action callback firing
-  // -----------------------------------------------------------------------
 
   @Test
   void hitButton_click_firesCorrectAction(FxRobot robot) {
@@ -174,19 +146,11 @@ class ActionPanelTest {
     AtomicReference<ActionType> received = new AtomicReference<>(null);
     robot.interact(() -> {
       panel.setOnActionSelected(received::set);
-      // HIT is NOT in available actions — button stays disabled
       panel.updateAvailableActions(List.of(ActionType.STAND));
     });
-    // Clicking a disabled button should have no effect
-    robot.interact(() ->
-        robot.lookup(".btn-hit").queryButton().fire() // fire() respects disabled state
-    );
+    robot.interact(() -> robot.lookup(".btn-hit").queryButton().fire());
     assertNull(received.get(), "disabled button should not fire callback");
   }
-
-  // -----------------------------------------------------------------------
-  // Bet callback and validation
-  // -----------------------------------------------------------------------
 
   @Test
   void placeBet_validAmount_firesBetCallback(FxRobot robot) {
@@ -210,7 +174,6 @@ class ActionPanelTest {
       panel.showBetControls(true);
       panel.resetForNewRound();
     });
-    // minBet = 10, clear creates a zero bet
     fireButton(robot, ".btn-clear-bet");
     fireButton(robot, ".btn-place-bet");
     assertEquals(-1, received.get(), "callback should not fire for out-of-range bet");
@@ -228,7 +191,6 @@ class ActionPanelTest {
       panel.showBetControls(true);
       panel.resetForNewRound();
     });
-    // maxBet = 500; once at max, adding any extra chip should be rejected.
     fireButton(robot, ".btn-clear-bet");
     clickChip(robot, "100");
     clickChip(robot, "100");
@@ -251,7 +213,6 @@ class ActionPanelTest {
     assertEquals("10", amountLabel.getText());
   }
 
-  /** Invokes the button's action on the FX thread (stable without Monocle / mouse robot). */
   private static void fireButton(FxRobot robot, String cssSelector) {
     robot.interact(() -> robot.lookup(cssSelector).queryButton().fire());
   }
@@ -265,10 +226,6 @@ class ActionPanelTest {
         .orElseThrow(() -> new AssertionError("Missing chip denomination: " + denominationText))
         .fire());
   }
-
-  // -----------------------------------------------------------------------
-  // Uno config → widget wiring (bet affordance must stay off; button count is config-owned)
-  // -----------------------------------------------------------------------
 
   @Test
   void unoPanel_placeBetStaysDisabledWhenBuiltFromUnoConfig(FxRobot robot) {

@@ -13,9 +13,10 @@ import org.junit.jupiter.api.Test;
 import util.JfxPlatformFixture;
 
 /**
- * Tests the HandView class.
- * 
+ * Unit tests for {@link HandView}.
+ *
  * @author Brian Chen
+ * author Lydia Jung
  */
 class HandViewTest {
 

@@ -15,12 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * {@link GameFactory} integration: JSON on disk → {@link oogasalad.model.engine.GameEngine} state.
- *
- * <p>Raw load/parse errors and Gson edge cases belong in {@link JSONLoader}; exercised by
- * {@link oogasalad.util.JSONLoaderTest}. This suite asserts factory and engine outcomes only.
+ * Unit tests for {@link GameFactory}.
  *
  * @author Ashley Ruan
+ * author Lydia Jung
  */
 class GameFactoryTest {
 

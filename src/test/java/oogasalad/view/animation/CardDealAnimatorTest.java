@@ -17,9 +17,10 @@ import org.junit.jupiter.api.Test;
 import util.JfxPlatformFixture;
 
 /**
- * Tests for {@link CardDealAnimator}.
+ * Unit tests for {@link CardDealAnimator}.
  *
  * @author Brian Chen
+ * author Lydia Jung
  */
 class CardDealAnimatorTest {
 

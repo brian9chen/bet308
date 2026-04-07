@@ -23,9 +23,7 @@ import org.mockito.MockitoAnnotations;
 /**
  * Unit tests for {@link ActionHandler}.
  *
- * <p>Uses Mockito to mock {@link ActionPanelView} — no JavaFX toolkit required.
- * Routing from phase/context to {@link ActionPanelView} calls. Constructor wiring is one concern;
- * phase-specific side effects another; degraded context maps another.
+ * author Lydia Jung
  */
 class ActionHandlerTest {
 
@@ -37,23 +35,14 @@ class ActionHandlerTest {
   @BeforeEach
   void setUp() {
     MockitoAnnotations.openMocks(this);
-    // Object stub for gameController — replace with real type in Part 8
     handler = new ActionHandler(mockPanel, new Object());
   }
-
-  // -----------------------------------------------------------------------
-  // Constructor wiring
-  // -----------------------------------------------------------------------
 
   @Test
   void constructor_wiresActionAndBetCallbacksOnPanel() {
     verify(mockPanel, times(1)).setOnActionSelected(any());
     verify(mockPanel, times(1)).setOnBetPlaced(any());
   }
-
-  // -----------------------------------------------------------------------
-  // onGamePhaseChanged — BETTING phase
-  // -----------------------------------------------------------------------
 
   @Test
   void waitingState_showsBetControls() {
@@ -77,10 +66,6 @@ class ActionHandlerTest {
     handler.onGamePhaseChanged(GamePhase.BETTING, Map.of("availableActions", actions));
     verify(mockPanel).updateAvailableActions(actions);
   }
-
-  // -----------------------------------------------------------------------
-  // onGamePhaseChanged — non-BETTING phases
-  // -----------------------------------------------------------------------
 
   @Test
   void playerTurnState_hidesBetControls() {
@@ -113,10 +98,6 @@ class ActionHandlerTest {
     ));
     verify(mockPanel).updateAvailableActions(List.of());
   }
-
-  // -----------------------------------------------------------------------
-  // Degraded context → empty available-actions list (PLAYING phase)
-  // -----------------------------------------------------------------------
 
   static Stream<Arguments> playingPhaseContextsYieldingEmptyActions() {
     return Stream.of(

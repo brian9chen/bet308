@@ -8,9 +8,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * In-memory {@link CardConfig} / {@link CardConfig.CardDefinition} contracts.
+ * Unit tests for {@link CardConfig}.
  *
- * <p>Filesystem JSON binding is owned by {@link oogasalad.util.JSONLoaderTest}.
+ * author Lydia Jung
  */
 class CardConfigTest {
 
