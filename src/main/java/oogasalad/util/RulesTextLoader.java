@@ -35,7 +35,7 @@ public final class RulesTextLoader {
     this(Path.of("data", "rules"));
   }
 
-  RulesTextLoader(Path baseDir) {
+  public RulesTextLoader(Path baseDir) {
     this.baseDir = Objects.requireNonNull(baseDir, "baseDir");
   }
 
