@@ -208,9 +208,10 @@ public class UnoTableView extends StackPane implements CardGameTableView {
       b.getStyleClass().add("uno-wild-color-choice-btn");
       b.setOnAction(
           e -> {
+            String playedId = pendingWildCardId;
             hideWildColorModal();
-            if (pendingWildCardId != null) {
-              onPlayCard.accept(pendingWildCardId, Optional.of(key));
+            if (playedId != null) {
+              onPlayCard.accept(playedId, Optional.of(key));
             }
           });
       grid.add(b, i % 2, i / 2);
