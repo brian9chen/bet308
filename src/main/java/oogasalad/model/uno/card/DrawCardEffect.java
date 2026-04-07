@@ -18,6 +18,7 @@ public final class DrawCardEffect implements CardEffect {
 
   @Override
   public void apply(EffectContext context) {
-    // TODO: coordinate with PlayersManager / deck via RulesTableState adapter
+    String victim = context.turnManager().getNextPlayer();
+    context.playersManager().setTag(victim, this);
   }
 }

@@ -8,7 +8,12 @@ import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.model.uno.UnoCardMapper;
 import oogasalad.model.uno.card.EffectContext;
 
-/** Moves the played card from the actor's hand to the discard pile and advances turn. */
+/**
+ * Moves the played card from the actor's hand to the discard pile, applies {@link
+ * oogasalad.model.uno.card.CardEffect}s (reverse, skip, draw tag) while the current player is still
+ * the actor, then advances turn once. Effects run before advance so reverse/skip interact
+ * correctly with play order.
+ */
 public enum CardPlayEffect implements UnoActionEffect {
   INSTANCE;
 
@@ -20,7 +25,6 @@ public enum CardPlayEffect implements UnoActionEffect {
     Card played = findCardById(hand, cid).orElseThrow();
     hand.removeCard(played);
     table.dealerHand().addCard(played);
-    table.turnManager().advanceClockwise(1);
     var uno = UnoCardMapper.toUno(played);
     uno.effect()
         .ifPresent(
@@ -32,6 +36,7 @@ public enum CardPlayEffect implements UnoActionEffect {
                         table,
                         Optional.of(action.playerId()),
                         uno.effectPayload())));
+    table.turnManager().advanceClockwise(1);
   }
 
   private static Optional<Card> findCardById(Hand hand, String cardId) {

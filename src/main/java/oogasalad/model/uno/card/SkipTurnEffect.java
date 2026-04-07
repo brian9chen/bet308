@@ -1,10 +1,14 @@
 package oogasalad.model.uno.card;
 
-/** Advances turn so the next player is skipped (implementation detail in rules). */
+/**
+ * Skips the next player's turn. Runs after the card is on the discard pile but before the normal
+ * end-of-play advance in {@link oogasalad.model.uno.action.CardPlayEffect}, so one advance here
+ * plus the standard advance skips one seat.
+ */
 public final class SkipTurnEffect implements CardEffect {
 
   @Override
   public void apply(EffectContext context) {
-    // TODO: call TurnManager to set next player to skip one seat
+    context.turnManager().advanceClockwise(1);
   }
 }
