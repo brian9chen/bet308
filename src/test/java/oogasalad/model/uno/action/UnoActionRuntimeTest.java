@@ -3,6 +3,7 @@ package oogasalad.model.uno.action;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import oogasalad.model.uno.config.CardDef;
 import oogasalad.model.uno.config.CardType;
 import oogasalad.model.uno.config.UNOConfig;
 import oogasalad.model.uno.UnoDeckFactory;
+import oogasalad.model.uno.card.DrawCardEffect;
 import oogasalad.model.uno.card.UNOCard;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +62,7 @@ class UnoActionRuntimeTest {
   }
 
   @Test
-  void cardPlayEffect_skipCard_advancesOnceUntilSkipApplyImplemented() {
+  void cardPlayEffect_skipCard_skipsNextSeat() {
     List<oogasalad.model.data.Card> cards =
         UnoDeckFactory.cardsFromDefinitions(
             List.of(
@@ -69,8 +71,25 @@ class UnoActionRuntimeTest {
     table.playerHand("P1").addCard(cards.get(0));
     assertEquals("P1", table.turnManager().getCurrentPlayer());
     CardPlayEffect.INSTANCE.execute(table, GameAction.playCard("P1", cards.get(0).getId()));
-    // Baseline advance only; SkipTurnEffect#apply is still TODO (no extra seat skip yet).
+    assertEquals("P3", table.turnManager().getCurrentPlayer());
+  }
+
+  @Test
+  void cardPlayEffect_drawTwo_tagsNextPlayer() {
+    List<oogasalad.model.data.Card> cards =
+        UnoDeckFactory.cardsFromDefinitions(
+            List.of(
+                new CardDef(new CardType("d2", "blue", null, "DRAW", List.of(2)), 1)));
+    UnoRulesTableState table = new UnoRulesTableState(List.of("P1", "P2", "P3"), 0);
+    table.playerHand("P1").addCard(cards.get(0));
+    CardPlayEffect.INSTANCE.execute(table, GameAction.playCard("P1", cards.get(0).getId()));
     assertEquals("P2", table.turnManager().getCurrentPlayer());
+    assertTrue(table.playersManager().pendingTagFor("P2").isPresent());
+    assertInstanceOf(
+        DrawCardEffect.class, table.playersManager().pendingTagFor("P2").orElseThrow());
+    assertEquals(
+        2,
+        ((DrawCardEffect) table.playersManager().pendingTagFor("P2").orElseThrow()).count());
   }
 
   @Test
