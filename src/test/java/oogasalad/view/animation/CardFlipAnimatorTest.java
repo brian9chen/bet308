@@ -19,9 +19,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import util.JfxPlatformFixture;
 
 /**
- * Tests for {@link CardFlipAnimator}.
+ * Unit tests for {@link CardFlipAnimator}.
  *
  * @author Brian Chen
+ * author Lydia Jung
  */
 class CardFlipAnimatorTest {
 

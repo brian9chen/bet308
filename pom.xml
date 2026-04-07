@@ -118,7 +118,6 @@
                 <configuration>
                     <failIfNoTests>true</failIfNoTests>
                     <skipTests>false</skipTests>
-                    <!-- TestFX: Monocle headless glass robot so UI clicks work in CI and plain mvn test -->
                     <systemPropertyVariables>
                         <testfx.robot>glass</testfx.robot>
                         <glass.platform>Monocle</glass.platform>

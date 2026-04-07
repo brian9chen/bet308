@@ -7,17 +7,11 @@ import oogasalad.model.rules.ActionType;
 import org.junit.jupiter.api.Test;
 
 /**
- * Declarative invariants for {@link ActionPanelConfigs} (button counts, {@link ActionType} sets,
- * bet flags and bounds).
+ * Unit tests for {@link ActionPanelConfigs}.
  *
- * <p>UI wiring, visibility, and click behavior belong in {@link oogasalad.view.controls.ActionPanelTest}
- * — not duplicated here.
+ * author Lydia Jung
  */
 class ActionPanelConfigsTest {
-
-  // -----------------------------------------------------------------------
-  // Blackjack
-  // -----------------------------------------------------------------------
 
   @Test
   void blackjack_hasExpectedButtonCount() {
@@ -64,10 +58,6 @@ class ActionPanelConfigsTest {
     }
   }
 
-  // -----------------------------------------------------------------------
-  // Poker
-  // -----------------------------------------------------------------------
-
   @Test
   void poker_hasExactlyFiveButtons() {
     assertEquals(5, ActionPanelConfigs.forPoker().buttons().size());
@@ -89,10 +79,6 @@ class ActionPanelConfigsTest {
     assertFalse(config.showBetControls());
     assertTrue(config.useSimpleBetting());
   }
-
-  // -----------------------------------------------------------------------
-  // Uno
-  // -----------------------------------------------------------------------
 
   @Test
   void uno_hasExactlyTwoButtons() {

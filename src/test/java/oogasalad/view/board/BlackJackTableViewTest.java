@@ -24,13 +24,13 @@ import org.junit.jupiter.api.Test;
 import util.JfxPlatformFixture;
 
 /**
- * Tests the BlackJackTableView class.
- * 
+ * Unit tests for {@link BlackJackTableView}.
+ *
  * @author Brian Chen
+ * author Lydia Jung
  */
 class BlackJackTableViewTest {
 
-  /** Deal animations use timelines; disable so assertions see final card nodes immediately. */
   private static BlackJackTableView tableView(RulesTableState table, double width) {
     BlackJackTableView v = new BlackJackTableView(table, width);
     v.setDealAnimationsEnabled(false);
