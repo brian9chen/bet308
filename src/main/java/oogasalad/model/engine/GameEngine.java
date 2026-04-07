@@ -10,9 +10,11 @@ import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
+import oogasalad.model.config.UnoConfigMapper;
 import oogasalad.model.rules.ValidationResult;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
 import oogasalad.model.rules.poker.PokerRules;
+import oogasalad.model.uno.UnoRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.ConfigLoader;
 
@@ -262,6 +264,13 @@ public class GameEngine implements StatePublisher, EventPublisher {
     return switch (config.gameType()) {
       case "blackjack" -> BlackjackRuleFactory.createDefault();
       case "poker" -> new PokerRules("poker", 10, 20, 2, 5);
+      case "uno" -> {
+        String gid =
+            config.gameId() != null && !config.gameId().isBlank()
+                ? config.gameId()
+                : "uno";
+        yield new UnoRules(gid, UnoConfigMapper.fromGameConfig(config));
+      }
       default -> throw new IllegalArgumentException(
           "Unsupported game type: " + config.gameType());
     };

@@ -9,6 +9,8 @@ import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.model.table.UnoRulesTableState;
+import oogasalad.model.uno.UnoRules;
 import oogasalad.util.JSONLoader;
 
 /**
@@ -53,6 +55,7 @@ public class GameFactory {
     return switch (gameConfig.gameType()) {
       case "blackjack" -> buildBlackjackEngine(gameConfig, seatOrder, startingBalance);
       case "poker" -> buildPokerEngine(gameConfig, seatOrder, startingBalance);
+      case "uno" -> buildUnoEngine(gameConfig, seatOrder, startingBalance);
       default -> throw new IllegalArgumentException(
           "Unsupported game type: " + gameConfig.gameType());
     };
@@ -106,6 +109,21 @@ public class GameFactory {
         gameId, pk.smallBlind(), pk.bigBlind(), pk.holeCardCount(), pk.communityCardCount());
     RulesTableState table = new RulesTableState(seatOrder, startingBalance);
     GameEngine engine = new GameEngine((GameRules) rules, table, new Random());
+    engine.setupTable();
+    return engine;
+  }
+
+  private GameEngine buildUnoEngine(
+      GameConfig gameConfig, List<String> seatOrder, int startingBalance) {
+    String gameId =
+        gameConfig.gameId() != null && !gameConfig.gameId().isBlank()
+            ? gameConfig.gameId()
+            : "uno";
+    Random random = new Random();
+    UnoRules rules =
+        new UnoRules(gameId, UnoConfigMapper.fromGameConfig(gameConfig), random);
+    UnoRulesTableState table = new UnoRulesTableState(seatOrder, startingBalance);
+    GameEngine engine = new GameEngine((GameRules) rules, table, random);
     engine.setupTable();
     return engine;
   }

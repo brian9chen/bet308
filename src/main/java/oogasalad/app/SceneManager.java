@@ -17,20 +17,27 @@ import oogasalad.controller.ActionHandler;
 import oogasalad.controller.GameController;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.config.ActionPanelConfigs;
+import oogasalad.model.config.GameFactory;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.player.BankrollTracker;
+import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.util.RulesTextLoader;
 import oogasalad.view.board.BlackJackTableView;
 import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
+import oogasalad.view.board.UnoTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
+ * Owns the Stage and coordinates scene transitions: Welcome → Game Select → Game.
+ * Game launchers are registered via {@link #registerGameLauncher}.
+ *
  * @author Allen Yao
  * @author Brian Chen
  * @author Michael Setji
@@ -56,6 +63,12 @@ public class SceneManager {
     registerBuiltInGames();
   }
 
+  /**
+   * Registers a game launcher for the given game type.
+   *
+   * @param gameType identifier matching the {@code "gameType"} field in the game's JSON config
+   * @param launcher runnable that sets up and displays the game scene
+   */
   public void registerGameLauncher(String gameType, Runnable launcher) {
     gameLaunchers.put(
         Objects.requireNonNull(gameType, "gameType"),
@@ -118,12 +131,43 @@ public class SceneManager {
     ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
     GamePhase[] previousPhase = new GamePhase[] {null};
     gameController.addStateObserver(state -> {
-        refreshBlackjackViews(state, rules, tableView, panel, playerName, previousPhase);
-        syncBankroll(state, playerName);
+      refreshBlackjackViews(state, rules, tableView, panel, playerName, previousPhase);
+      syncBankroll(state, playerName);
     });
     refreshBlackjackViews(table, rules, tableView, panel, playerName, previousPhase);
 
     showGameScene(tableView, panel, actionHandler, "window.title.blackjack", "blackjack");
+  }
+
+  private void launchUno() {
+    String playerName = uiText.getString("player.you");
+    GameFactory factory = new GameFactory();
+    GameEngine gameEngine =
+        factory.createEngine("data/games/uno.json", List.of(playerName), 1000);
+    GameController gameController = new GameController(gameEngine, gameEngine);
+    GameRules rules = gameEngine.rules();
+
+    UnoRulesTableState table = requireUnoRulesTableState(gameController.latestState());
+    UnoTableView tableView =
+        new UnoTableView(
+            table,
+            CARD_WIDTH,
+            uiText,
+            rules,
+            playerName,
+            (cardId, wildColor) ->
+                gameController.handleAction(
+                    GameAction.playCard(playerName, cardId, wildColor)));
+    tableView.refresh(table);
+
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forUno(uiText), uiText);
+    ActionHandler actionHandler = new ActionHandler(panel, gameController, playerName);
+    GamePhase[] previousPhase = new GamePhase[] {null};
+    gameController.addStateObserver(
+        state -> refreshViewsFromState(state, rules, tableView, panel, playerName, previousPhase));
+    refreshViewsFromState(table, rules, tableView, panel, playerName, previousPhase);
+
+    showGameScene(tableView, panel, actionHandler, "window.title.uno", "uno");
   }
 
   private void registerBuiltInGames() {
@@ -133,6 +177,7 @@ public class SceneManager {
         primaryStage, () -> this.uiText, SCENE_WIDTH, SCENE_HEIGHT,
         this::showGameSelect, this::applySharedStyling);
     registerGameLauncher("poker", pokerLauncher::launch);
+    registerGameLauncher("uno", this::launchUno);
   }
 
   private void showGameScene(
@@ -178,6 +223,13 @@ public class SceneManager {
     throw new IllegalStateException("Expected RulesTableState from engine state");
   }
 
+  private static UnoRulesTableState requireUnoRulesTableState(GameTable state) {
+    if (state instanceof UnoRulesTableState unoTable) {
+      return unoTable;
+    }
+    throw new IllegalStateException("Expected UnoRulesTableState from engine state");
+  }
+
   private static ActionPanelConfig withStartingStackBetScale(ActionPanelConfig config, int startingStack) {
     int safeStartingStack = Math.max(startingStack, 1);
     int minBet = Math.max(1, Math.min(config.minBet(), safeStartingStack));
@@ -190,8 +242,8 @@ public class SceneManager {
         minBet,
         maxBet,
         defaultBet,
-        config.chipDenominations()
-    );
+        config.chipDenominations(),
+        config.useSimpleBetting());
   }
 
   private static void refreshBlackjackViews(
@@ -215,6 +267,27 @@ public class SceneManager {
     panel.updateAvailableActions(rules.availableActions(playerId, table));
 
     tableView.refresh(table);
+    previousPhaseHolder[0] = phase;
+  }
+
+  private static void refreshViewsFromState(
+      GameTable state,
+      GameRules rules,
+      CardGameTableView tableView,
+      ActionPanel panel,
+      String playerId,
+      GamePhase[] previousPhaseHolder) {
+    GamePhase phase = state.phase();
+
+    if (phase == GamePhase.BETTING && previousPhaseHolder[0] != GamePhase.BETTING) {
+      panel.resetForNewRound();
+    }
+
+    panel.showBetControls(phase == GamePhase.BETTING && playerId.equals(state.activePlayerId()));
+    panel.updateChipState(state.balance(playerId), state.bet(playerId));
+    panel.updateAvailableActions(rules.availableActions(playerId, state));
+
+    tableView.refresh(state);
     previousPhaseHolder[0] = phase;
   }
 }

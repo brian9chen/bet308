@@ -51,6 +51,13 @@ public class Card {
     }
 
     /**
+     * @return unmodifiable view of all extra attributes (never null)
+     */
+    public Map<String, Object> getAttributes() {
+        return attributes;
+    }
+
+    /**
      * @param key attribute name
      * @return the value, or null if there is no such attribute
      */

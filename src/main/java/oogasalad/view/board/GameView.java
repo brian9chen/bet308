@@ -16,6 +16,9 @@ import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.dialog.GameRulesDialog;
 
 /**
+ * Root layout for one game session: a game-specific table view in the center and the action panel
+ * along the bottom. Optional rules button when constructed with {@link RulesTextLoader}.
+ *
  * @author Brian Chen
  * @author Lydia Jung
  */
@@ -27,6 +30,10 @@ public class GameView extends BorderPane {
   private final Node tableViewNode;
   private final ActionPanel actionPanel;
 
+  /**
+   * @param tableViewNode a JavaFX Node that implements {@link CardGameTableView}; must not be null
+   * @param actionPanel   must not be null
+   */
   public GameView(Node tableViewNode, ActionPanel actionPanel) {
     this.tableViewNode = Objects.requireNonNull(tableViewNode, "tableViewNode");
     this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");

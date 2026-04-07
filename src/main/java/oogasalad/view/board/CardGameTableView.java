@@ -1,13 +1,14 @@
 package oogasalad.view.board;
 
-import oogasalad.model.table.RulesTableState;
+import oogasalad.model.rules.GameTable;
 
 /**
  * Common contract for game-specific table layouts (blackjack, poker, etc.). Each implementation
  * is a JavaFX Node (typically a VBox or Pane subclass) that knows how to render a
- * {@link RulesTableState} snapshot for its genre.
+ * {@link GameTable} snapshot for its genre.
  *
  * @author Brian Chen
+ * @author Ashley Ruan
  */
 public interface CardGameTableView {
 
@@ -17,5 +18,5 @@ public interface CardGameTableView {
    *
    * @param table current table state; must not be null
    */
-  void refresh(RulesTableState table);
+  void refresh(GameTable table);
 }

@@ -146,7 +146,7 @@ class ActionHandlerTest {
     captured[0].accept(25);
 
     verify(mockController).handleAction(
-        new GameAction(ActionType.PLACE_BET, "You", Optional.of(25), Optional.empty())
+        new GameAction(ActionType.PLACE_BET, "You", Optional.of(25), Optional.empty(), Optional.empty())
     );
   }
 
