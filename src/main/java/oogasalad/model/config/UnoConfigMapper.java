@@ -22,7 +22,7 @@ public final class UnoConfigMapper {
         u.minPlayers(),
         u.maxPlayers(),
         List.of("UNOPlayer"),
-        List.of(),
+        u.deck(),
         u.actions(),
         List.of(InitPolicy.PLACEHOLDER),
         List.of(GameEndPolicyKind.PLACEHOLDER),
