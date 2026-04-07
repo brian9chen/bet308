@@ -1,25 +1,35 @@
 package oogasalad.view.board;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
+import javafx.animation.PauseTransition;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
 import oogasalad.model.rules.ActionType;
+import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.uno.UnoCardMapper;
+import oogasalad.view.animation.UnoCardFlyAnimator;
 import oogasalad.view.card.CardView;
 
 /**
@@ -27,18 +37,22 @@ import oogasalad.view.card.CardView;
  * row per seat with a hand strip. Discard uses {@link GameTable#dealerHand()} per {@link
  * oogasalad.model.table.UnoRulesTableState}.
  *
- * <p>The {@code interactivePlayerId} hand is wired so a click sends {@link ActionType#PLAY_CARD} via
- * {@code onPlayCard} with the card id; legality is enforced by the engine.
+ * <p>Play and draw actions animate a card flying between the relevant hand, discard, and stock when
+ * the table update is a single logical play or draw step.
+ *
+ * <p>The {@code interactivePlayerId} hand is wired so a click sends {@link ActionType#PLAY_CARD}
+ * via {@code onPlayCard} with the card id; legality is enforced by the engine.
  *
  * @author Ashley Ruan
  */
-public class UnoTableView extends VBox implements CardGameTableView {
+public class UnoTableView extends StackPane implements CardGameTableView {
 
   private static final double ROOT_SPACING = 14;
   private static final double ROOT_PADDING = 20;
   private static final String STYLE_CLASS = "uno-table-view";
   private static final String STYLE_PLAYABLE = "uno-card-playable";
   private static final String STYLE_DRAW_PILE_CARD = "uno-draw-pile-card";
+  private static final Duration FLY_STAGGER = Duration.millis(72);
 
   /** Placeholder identity so {@link CardView} loads UNO card-back art for the stock. */
   private static final Card DRAW_PILE_PLACEHOLDER =
@@ -48,6 +62,8 @@ public class UnoTableView extends VBox implements CardGameTableView {
           "wild",
           Map.of(UnoCardMapper.ATTR_UNO_TYPE_ID, "wild_plain"));
 
+  private final VBox contentRoot;
+  private final Pane flyLayer;
   private final double cardFitWidth;
   private final ResourceBundle uiText;
   private final GameRules rules;
@@ -59,6 +75,9 @@ public class UnoTableView extends VBox implements CardGameTableView {
   private final Label phaseLabel;
   private final Map<String, HandView> playerHandViews;
   private final Map<String, Label> playerInfoLabels;
+
+  private UnoSnapshot lastSnapshot;
+  private boolean animating;
 
   /**
    * @param table               initial snapshot (seat order drives rows)
@@ -76,7 +95,6 @@ public class UnoTableView extends VBox implements CardGameTableView {
       GameRules rules,
       String interactivePlayerId,
       Consumer<String> onPlayCard) {
-    super(ROOT_SPACING);
     Objects.requireNonNull(table, "table");
     this.cardFitWidth = cardFitWidth;
     this.uiText = Objects.requireNonNull(uiText, "uiText");
@@ -86,9 +104,15 @@ public class UnoTableView extends VBox implements CardGameTableView {
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
 
-    setPadding(new Insets(ROOT_PADDING));
-    setAlignment(Pos.TOP_CENTER);
     getStyleClass().add(STYLE_CLASS);
+
+    flyLayer = new Pane();
+    flyLayer.setMouseTransparent(true);
+    flyLayer.setPickOnBounds(false);
+
+    contentRoot = new VBox(ROOT_SPACING);
+    contentRoot.setPadding(new Insets(ROOT_PADDING));
+    contentRoot.setAlignment(Pos.TOP_CENTER);
 
     phaseLabel = new Label();
     phaseLabel.getStyleClass().add("uno-phase-label");
@@ -123,7 +147,8 @@ public class UnoTableView extends VBox implements CardGameTableView {
       playerArea.getChildren().add(buildPlayerRow(playerId));
     }
 
-    getChildren().addAll(phaseLabel, centerRow, spacer, playerArea);
+    contentRoot.getChildren().addAll(phaseLabel, centerRow, spacer, playerArea);
+    getChildren().addAll(contentRoot, flyLayer);
   }
 
   private HBox buildPlayerRow(String playerId) {
@@ -141,6 +166,110 @@ public class UnoTableView extends VBox implements CardGameTableView {
   @Override
   public void refresh(GameTable table) {
     Objects.requireNonNull(table, "table");
+    if (lastSnapshot == null || phaseOrSeatStructureChanged(lastSnapshot, table)) {
+      applyFullSnapshot(table);
+      lastSnapshot = UnoSnapshot.capture(table);
+      return;
+    }
+    if (animating) {
+      applyFullSnapshot(table);
+      lastSnapshot = UnoSnapshot.capture(table);
+      return;
+    }
+    Optional<PlayInfo> play = detectPlay(lastSnapshot, table);
+    if (play.isPresent()) {
+      runPlayAnimation(play.get(), table);
+      return;
+    }
+    Optional<DrawInfo> draw = detectDraw(lastSnapshot, table);
+    if (draw.isPresent()) {
+      runDrawAnimation(draw.get(), table);
+      return;
+    }
+    applyFullSnapshot(table);
+    lastSnapshot = UnoSnapshot.capture(table);
+  }
+
+  private static boolean phaseOrSeatStructureChanged(UnoSnapshot prev, GameTable next) {
+    if (prev.phase() != next.phase()) {
+      return true;
+    }
+    return !prev.seatOrder().equals(next.seatOrder());
+  }
+
+  private void runPlayAnimation(PlayInfo info, GameTable newTable) {
+    HandView hv = playerHandViews.get(info.playerId());
+    CardView source = hv != null ? findCardViewById(hv, info.cardId()) : null;
+    Card top = topDiscard(newTable);
+    if (source == null || top == null || !top.getId().equals(info.cardId())) {
+      applyFullSnapshot(newTable);
+      lastSnapshot = UnoSnapshot.capture(newTable);
+      return;
+    }
+    animating = true;
+    source.setOpacity(0);
+    Bounds srcScene = source.localToScene(source.getBoundsInLocal());
+    Bounds dstScene = discardView.localToScene(discardView.getBoundsInLocal());
+    UnoCardFlyAnimator.fly(
+        flyLayer,
+        top,
+        true,
+        cardFitWidth,
+        srcScene,
+        dstScene,
+        UnoCardFlyAnimator.DEFAULT_DURATION,
+        () -> {
+          animating = false;
+          applyFullSnapshot(newTable);
+          lastSnapshot = UnoSnapshot.capture(newTable);
+        });
+  }
+
+  private void runDrawAnimation(DrawInfo info, GameTable newTable) {
+    animating = true;
+    List<Card> drawn = info.drawnCards();
+    Bounds srcScene = drawPileCardView.localToScene(drawPileCardView.getBoundsInLocal());
+    HandView hv = playerHandViews.get(info.playerId());
+    if (hv == null || drawn.isEmpty()) {
+      animating = false;
+      applyFullSnapshot(newTable);
+      lastSnapshot = UnoSnapshot.capture(newTable);
+      return;
+    }
+    Bounds dstScene = hv.localToScene(hv.getBoundsInLocal());
+    runDrawChain(info.playerId(), drawn, 0, newTable, srcScene, dstScene);
+  }
+
+  private void runDrawChain(
+      String playerId, List<Card> drawn, int index, GameTable newTable, Bounds srcScene, Bounds dstScene) {
+    if (index >= drawn.size()) {
+      animating = false;
+      applyFullSnapshot(newTable);
+      lastSnapshot = UnoSnapshot.capture(newTable);
+      return;
+    }
+    Card c = drawn.get(index);
+    UnoCardFlyAnimator.fly(
+        flyLayer,
+        c,
+        false,
+        cardFitWidth,
+        srcScene,
+        dstScene,
+        UnoCardFlyAnimator.DEFAULT_DURATION,
+        () -> {
+          if (index + 1 < drawn.size()) {
+            PauseTransition pause = new PauseTransition(FLY_STAGGER);
+            pause.setOnFinished(
+                e -> runDrawChain(playerId, drawn, index + 1, newTable, srcScene, dstScene));
+            pause.play();
+          } else {
+            runDrawChain(playerId, drawn, index + 1, newTable, srcScene, dstScene);
+          }
+        });
+  }
+
+  private void applyFullSnapshot(GameTable table) {
     phaseLabel.setText(table.phase().name());
 
     Hand discard = table.dealerHand();
@@ -168,8 +297,7 @@ public class UnoTableView extends VBox implements CardGameTableView {
       }
       Label info = playerInfoLabels.get(playerId);
       if (info != null) {
-        info.setText(
-            playerId.equals(active) ? playerId + activeSuffix : playerId);
+        info.setText(playerId.equals(active) ? playerId + activeSuffix : playerId);
       }
     }
   }
@@ -181,6 +309,7 @@ public class UnoTableView extends VBox implements CardGameTableView {
     for (int i = 0; i < n; i++) {
       CardView cv = handView.getCardViewAt(i);
       String cardId = cv.getCard().getId();
+      cv.setOpacity(1);
       if (canPlay) {
         cv.setOnMouseClicked(e -> onPlayCard.accept(cardId));
         cv.setCursor(Cursor.HAND);
@@ -192,6 +321,131 @@ public class UnoTableView extends VBox implements CardGameTableView {
         cv.setCursor(Cursor.DEFAULT);
         cv.getStyleClass().remove(STYLE_PLAYABLE);
       }
+    }
+  }
+
+  private static CardView findCardViewById(HandView hv, String cardId) {
+    int n = hv.getChildren().size();
+    for (int i = 0; i < n; i++) {
+      CardView cv = hv.getCardViewAt(i);
+      if (cv.getCard().getId().equals(cardId)) {
+        return cv;
+      }
+    }
+    return null;
+  }
+
+  private static Card topDiscard(GameTable table) {
+    Hand h = table.dealerHand();
+    if (h.isEmpty()) {
+      return null;
+    }
+    return h.getCard(h.size() - 1);
+  }
+
+  private static Optional<PlayInfo> detectPlay(UnoSnapshot prev, GameTable next) {
+    Hand discard = next.dealerHand();
+    if (discard.isEmpty()) {
+      return Optional.empty();
+    }
+    String newTop = discard.getCard(discard.size() - 1).getId();
+    String oldTop = prev.topDiscardId();
+    if (newTop.equals(oldTop)) {
+      return Optional.empty();
+    }
+    for (String pid : next.seatOrder()) {
+      List<String> before = prev.handIds().get(pid);
+      List<String> after = UnoSnapshot.ids(next.playerHand(pid));
+      if (before == null) {
+        continue;
+      }
+      if (before.size() != after.size() + 1) {
+        continue;
+      }
+      String removed = findSingletonRemoved(before, after);
+      if (removed != null && removed.equals(newTop)) {
+        return Optional.of(new PlayInfo(pid, newTop));
+      }
+    }
+    return Optional.empty();
+  }
+
+  private static Optional<DrawInfo> detectDraw(UnoSnapshot prev, GameTable next) {
+    int stockDrop = prev.stockSize() - next.shoe().size();
+    if (stockDrop <= 0) {
+      return Optional.empty();
+    }
+    for (String pid : next.seatOrder()) {
+      List<String> pPrev = prev.handIds().get(pid);
+      if (pPrev == null || pPrev.isEmpty()) {
+        continue;
+      }
+      Hand hand = next.playerHand(pid);
+      List<Card> cards = hand.asUnmodifiableList();
+      List<String> pNext = UnoSnapshot.ids(hand);
+      if (!strictPrefixIds(pPrev, pNext)) {
+        continue;
+      }
+      int delta = pNext.size() - pPrev.size();
+      if (delta <= 0 || delta != stockDrop) {
+        continue;
+      }
+      List<Card> tail = new ArrayList<>();
+      for (int i = pPrev.size(); i < cards.size(); i++) {
+        tail.add(cards.get(i));
+      }
+      return Optional.of(new DrawInfo(pid, tail));
+    }
+    return Optional.empty();
+  }
+
+  private static boolean strictPrefixIds(List<String> prefix, List<String> full) {
+    if (prefix.size() > full.size()) {
+      return false;
+    }
+    for (int i = 0; i < prefix.size(); i++) {
+      if (!prefix.get(i).equals(full.get(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static String findSingletonRemoved(List<String> before, List<String> after) {
+    Map<String, Integer> counts = new HashMap<>();
+    for (String id : before) {
+      counts.merge(id, 1, Integer::sum);
+    }
+    for (String id : after) {
+      counts.merge(id, -1, Integer::sum);
+    }
+    for (Map.Entry<String, Integer> e : counts.entrySet()) {
+      if (e.getValue() == 1) {
+        return e.getKey();
+      }
+    }
+    return null;
+  }
+
+  private record PlayInfo(String playerId, String cardId) {}
+
+  private record DrawInfo(String playerId, List<Card> drawnCards) {}
+
+  private record UnoSnapshot(
+      GamePhase phase, List<String> seatOrder, Map<String, List<String>> handIds, String topDiscardId, int stockSize) {
+
+    static UnoSnapshot capture(GameTable t) {
+      Map<String, List<String>> m = new LinkedHashMap<>();
+      for (String pid : t.seatOrder()) {
+        m.put(pid, ids(t.playerHand(pid)));
+      }
+      Hand d = t.dealerHand();
+      String top = d.isEmpty() ? null : d.getCard(d.size() - 1).getId();
+      return new UnoSnapshot(t.phase(), List.copyOf(t.seatOrder()), m, top, t.shoe().size());
+    }
+
+    static List<String> ids(Hand hand) {
+      return hand.asUnmodifiableList().stream().map(Card::getId).toList();
     }
   }
 }
