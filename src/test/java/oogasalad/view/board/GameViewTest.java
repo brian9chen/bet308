@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.util.ResourceBundle;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.util.RulesTextLoader;
 import oogasalad.view.controls.ActionPanel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -49,5 +51,16 @@ class GameViewTest {
     RulesTableState table = new RulesTableState(List.of("p"), 100);
     BlackJackTableView bj = new BlackJackTableView(table, 36);
     assertThrows(NullPointerException.class, () -> new GameView(bj, null));
+  }
+
+  @Test
+  void rulesConstructor_rejectsNullOwnerStage() {
+    RulesTableState table = new RulesTableState(List.of("p"), 100);
+    BlackJackTableView bj = new BlackJackTableView(table, 40);
+    ResourceBundle en = ResourceBundle.getBundle("i18n.English");
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack(en), en);
+    assertThrows(
+        NullPointerException.class,
+        () -> new GameView(bj, panel, null, en, "blackjack", new RulesTextLoader()));
   }
 }

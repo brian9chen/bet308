@@ -29,10 +29,7 @@ public final class GameRulesDialog {
     Objects.requireNonNull(gameType, "gameType");
     Objects.requireNonNull(loader, "loader");
 
-    String body = loader.load(gameType, RulesTextLoader.localeFromUiBundle(uiText));
-    if (body == null || body.isBlank()) {
-      body = uiText.getString("help.missing");
-    }
+    String body = resolveDisplayedRulesBody(gameType, uiText, loader);
 
     ButtonType closeType =
         new ButtonType(uiText.getString("help.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -61,5 +58,14 @@ public final class GameRulesDialog {
     dialog.setResizable(true);
 
     dialog.showAndWait();
+  }
+
+  static String resolveDisplayedRulesBody(
+      String gameType, ResourceBundle uiText, RulesTextLoader loader) {
+    String body = loader.load(gameType, RulesTextLoader.localeFromUiBundle(uiText));
+    if (body == null || body.isBlank()) {
+      return uiText.getString("help.missing");
+    }
+    return body;
   }
 }

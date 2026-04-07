@@ -2,6 +2,7 @@ package oogasalad.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -72,5 +73,102 @@ class RulesTextLoaderTest {
           }
         };
     assertEquals("en", RulesTextLoader.localeFromUiBundle(bare).getLanguage());
+  }
+
+  @Test
+  void load_nullLocaleUsesEnglishSuffix(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("uno_en.txt"), "EN", StandardCharsets.UTF_8);
+    RulesTextLoader loader = new RulesTextLoader(rulesDir);
+    assertEquals("EN", loader.load("uno", null));
+  }
+
+  @Test
+  void load_nullGameTypeThrows() {
+    assertThrows(
+        NullPointerException.class,
+        () -> new RulesTextLoader(Path.of("data", "rules")).load(null, Locale.ENGLISH));
+  }
+
+  @Test
+  void localeFromUiBundle_nullBundleThrows() {
+    assertThrows(NullPointerException.class, () -> RulesTextLoader.localeFromUiBundle(null));
+  }
+
+  @Test
+  void localeFromUiBundle_trimsLocaleTag(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("g_es.txt"), "S", StandardCharsets.UTF_8);
+    ResourceBundle b =
+        new ListResourceBundle() {
+          @Override
+          protected Object[][] getContents() {
+            return new Object[][] {
+                {RulesTextLoader.UI_BUNDLE_LOCALE_TAG_KEY, "  es  "},
+            };
+          }
+        };
+    RulesTextLoader loader = new RulesTextLoader(rulesDir);
+    assertEquals("S", loader.load("g", RulesTextLoader.localeFromUiBundle(b)));
+  }
+
+  @Test
+  void localeFromUiBundle_emptyTagDefaultsToEn(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("g_en.txt"), "E", StandardCharsets.UTF_8);
+    ResourceBundle b =
+        new ListResourceBundle() {
+          @Override
+          protected Object[][] getContents() {
+            return new Object[][] {
+                {RulesTextLoader.UI_BUNDLE_LOCALE_TAG_KEY, "   "},
+            };
+          }
+        };
+    assertEquals("E", new RulesTextLoader(rulesDir).load("g", RulesTextLoader.localeFromUiBundle(b)));
+  }
+
+  @Test
+  void localeFromUiBundle_enUsTagUsesEnLanguage(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("g_en.txt"), "US", StandardCharsets.UTF_8);
+    ResourceBundle b =
+        new ListResourceBundle() {
+          @Override
+          protected Object[][] getContents() {
+            return new Object[][] {
+                {RulesTextLoader.UI_BUNDLE_LOCALE_TAG_KEY, "en-US"},
+            };
+          }
+        };
+    assertEquals("US", new RulesTextLoader(rulesDir).load("g", RulesTextLoader.localeFromUiBundle(b)));
+  }
+
+  @Test
+  void load_prefersPrimaryLocaleOverEnglishFallback(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("x_es.txt"), "primaria", StandardCharsets.UTF_8);
+    Files.writeString(rulesDir.resolve("x_en.txt"), "secondary", StandardCharsets.UTF_8);
+    RulesTextLoader loader = new RulesTextLoader(rulesDir);
+    assertEquals("primaria", loader.load("x", Locale.forLanguageTag("es")));
+  }
+
+  @Test
+  void load_englishMissingReturnsNullEvenIfOtherLanguageExists(@TempDir Path dir) throws Exception {
+    Path rulesDir = dir.resolve("rules");
+    Files.createDirectories(rulesDir);
+    Files.writeString(rulesDir.resolve("y_fr.txt"), "FR", StandardCharsets.UTF_8);
+    RulesTextLoader loader = new RulesTextLoader(rulesDir);
+    assertNull(loader.load("y", Locale.ENGLISH));
+  }
+
+  @Test
+  void uiBundleLocaleTagKey_matchesPropertyKeyUsedByBundles() {
+    assertEquals("app.localeTag", RulesTextLoader.UI_BUNDLE_LOCALE_TAG_KEY);
   }
 }
