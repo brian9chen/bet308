@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import javafx.application.Platform;
 import oogasalad.model.data.Card;
 import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.view.animation.CardDealAnimator.DealAnimationConfig;
@@ -15,6 +14,7 @@ import oogasalad.view.board.HandView;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import util.JfxPlatformFixture;
 
 /**
  * Tests for {@link CardDealAnimator}.
@@ -25,11 +25,7 @@ class CardDealAnimatorTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
   private static List<Card> slice(int from, int to) {

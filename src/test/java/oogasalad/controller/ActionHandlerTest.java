@@ -7,22 +7,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import oogasalad.model.rules.ActionType;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
-import oogasalad.view.controls.ActionPanel;
 import oogasalad.view.controls.ActionPanelView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 /**
  * Unit tests for {@link ActionHandler}.
  *
- * <p>Uses Mockito to mock {@link ActionPanel} — no JavaFX toolkit required.
- * Tests focus on the handler's routing logic: does it call the right panel
- * methods with the right arguments for each game state?
+ * <p>Uses Mockito to mock {@link ActionPanelView} — no JavaFX toolkit required.
+ * Routing from phase/context to {@link ActionPanelView} calls. Constructor wiring is one concern;
+ * phase-specific side effects another; degraded context maps another.
  */
 class ActionHandlerTest {
 
@@ -39,17 +42,12 @@ class ActionHandlerTest {
   }
 
   // -----------------------------------------------------------------------
-  // wirePanel() — verified implicitly via constructor side effects
+  // Constructor wiring
   // -----------------------------------------------------------------------
 
   @Test
-  void constructor_wiresActionCallbackOnPanel() {
-    // setOnActionSelected must have been called exactly once during construction
+  void constructor_wiresActionAndBetCallbacksOnPanel() {
     verify(mockPanel, times(1)).setOnActionSelected(any());
-  }
-
-  @Test
-  void constructor_wiresBetCallbackOnPanel() {
     verify(mockPanel, times(1)).setOnBetPlaced(any());
   }
 
@@ -117,42 +115,23 @@ class ActionHandlerTest {
   }
 
   // -----------------------------------------------------------------------
-  // extractAvailableActions — null/missing context safety
+  // Degraded context → empty available-actions list (PLAYING phase)
   // -----------------------------------------------------------------------
 
-  @Test
-  void nullContext_doesNotThrow() {
-    assertDoesNotThrow(() ->
-        handler.onGamePhaseChanged(GamePhase.PLAYING, null)
-    );
+  static Stream<Arguments> playingPhaseContextsYieldingEmptyActions() {
+    return Stream.of(
+        Arguments.of((Map<String, Object>) null, "null context"),
+        Arguments.of(Map.of(), "missing availableActions key"),
+        Arguments.of(
+            Map.of("availableActions", "not-a-list"), "wrong type for availableActions"),
+        Arguments.of(Map.of("availableActions", List.of()), "explicit empty action list"));
   }
 
-  @Test
-  void nullContext_updatesWithEmptyList() {
-    handler.onGamePhaseChanged(GamePhase.PLAYING, null);
-    verify(mockPanel).updateAvailableActions(List.of());
-  }
-
-  @Test
-  void missingActionsKey_updatesWithEmptyList() {
-    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of());
-    verify(mockPanel).updateAvailableActions(List.of());
-  }
-
-  @Test
-  void wrongTypeForActionsKey_updatesWithEmptyList() {
-    // Context has the right key but wrong value type — should degrade gracefully
-    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
-        "availableActions", "not-a-list"
-    ));
-    verify(mockPanel).updateAvailableActions(List.of());
-  }
-
-  @Test
-  void emptyActionsList_disablesAllButtons() {
-    handler.onGamePhaseChanged(GamePhase.PLAYING, Map.of(
-        "availableActions", List.of()
-    ));
+  @ParameterizedTest(name = "{1}")
+  @MethodSource("playingPhaseContextsYieldingEmptyActions")
+  void playingPhase_degradedContext_updatesWithEmptyActions(
+      Map<String, Object> context, String ignoredLabel) {
+    assertDoesNotThrow(() -> handler.onGamePhaseChanged(GamePhase.PLAYING, context));
     verify(mockPanel).updateAvailableActions(List.of());
   }
 

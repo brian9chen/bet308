@@ -7,11 +7,11 @@ import oogasalad.model.rules.ActionType;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for {@link ActionPanelConfigs}.
+ * Declarative invariants for {@link ActionPanelConfigs} (button counts, {@link ActionType} sets,
+ * bet flags and bounds).
  *
- * <p>These are pure data-shape tests — no JavaFX, no Mockito.
- * They exist to catch regressions when game configs are modified
- * (e.g. a button accidentally removed, wrong bet bounds, wrong flag).
+ * <p>UI wiring, visibility, and click behavior belong in {@link oogasalad.view.controls.ActionPanelTest}
+ * — not duplicated here.
  */
 class ActionPanelConfigsTest {
 

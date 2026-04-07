@@ -19,10 +19,14 @@ import org.testfx.framework.junit5.Start;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * TestFX integration tests for {@link ActionPanel}.
+ * TestFX tests for {@link ActionPanel} behavior: visibility, enablement, callbacks, and chip UX.
  *
- * <p>For headless CI, add this JVM arg:
- * {@code -Dtestfx.robot=glass -Dglass.platform=Monocle -Dmonocle.platform=Headless}
+ * <p>Declarative button counts, {@link oogasalad.model.rules.ActionType} sets, and bet metadata live
+ * in {@link oogasalad.model.config.ActionPanelConfigsTest} — not re-asserted here.
+ *
+ * <p>User gestures that must invoke handlers use {@link Button#fire()} on the FX thread via
+ * {@link FxRobot#interact(Runnable)} so results do not depend on the TestFX mouse robot (Monocle /
+ * display server). {@link org.testfx.api.FxRobot#clickOn(String)} is avoided for that reason.
  */
 @ExtendWith(ApplicationExtension.class)
 class ActionPanelTest {
@@ -150,7 +154,7 @@ class ActionPanelTest {
       panel.setOnActionSelected(received::set);
       panel.updateAvailableActions(List.of(ActionType.HIT));
     });
-    robot.clickOn(".btn-hit");
+    fireButton(robot, ".btn-hit");
     assertEquals(ActionType.HIT, received.get());
   }
 
@@ -161,7 +165,7 @@ class ActionPanelTest {
       panel.setOnActionSelected(received::set);
       panel.updateAvailableActions(List.of(ActionType.STAND));
     });
-    robot.clickOn(".btn-stand");
+    fireButton(robot, ".btn-stand");
     assertEquals(ActionType.STAND, received.get());
   }
 
@@ -192,9 +196,9 @@ class ActionPanelTest {
       panel.showBetControls(true);
       panel.resetForNewRound();
     });
-    robot.clickOn(".btn-clear-bet");
+    fireButton(robot, ".btn-clear-bet");
     clickChip(robot, "100");
-    robot.clickOn(".btn-place-bet");
+    fireButton(robot, ".btn-place-bet");
     assertEquals(100, received.get());
   }
 
@@ -207,8 +211,8 @@ class ActionPanelTest {
       panel.resetForNewRound();
     });
     // minBet = 10, clear creates a zero bet
-    robot.clickOn(".btn-clear-bet");
-    robot.clickOn(".btn-place-bet");
+    fireButton(robot, ".btn-clear-bet");
+    fireButton(robot, ".btn-place-bet");
     assertEquals(-1, received.get(), "callback should not fire for out-of-range bet");
     assertTrue(
         robot.lookup("#bet-amount-label").queryAs(Label.class).getStyleClass().contains("field-error"),
@@ -225,26 +229,31 @@ class ActionPanelTest {
       panel.resetForNewRound();
     });
     // maxBet = 500; once at max, adding any extra chip should be rejected.
-    robot.clickOn(".btn-clear-bet");
+    fireButton(robot, ".btn-clear-bet");
     clickChip(robot, "100");
     clickChip(robot, "100");
     clickChip(robot, "100");
     clickChip(robot, "100");
     clickChip(robot, "100");
     clickChip(robot, "100");
-    robot.clickOn(".btn-place-bet");
+    fireButton(robot, ".btn-place-bet");
     assertEquals(500, received.get(), "bet should remain clamped at max and still place");
   }
 
   @Test
   void undoChip_removesLastChipFromCurrentBet(FxRobot robot) {
     robot.interact(() -> panel.showBetControls(true));
-    robot.clickOn(".btn-clear-bet");
+    fireButton(robot, ".btn-clear-bet");
     clickChip(robot, "10");
     clickChip(robot, "1");
-    robot.clickOn(".btn-undo-chip");
+    fireButton(robot, ".btn-undo-chip");
     Label amountLabel = robot.lookup("#bet-amount-label").queryAs(Label.class);
     assertEquals("10", amountLabel.getText());
+  }
+
+  /** Invokes the button's action on the FX thread (stable without Monocle / mouse robot). */
+  private static void fireButton(FxRobot robot, String cssSelector) {
+    robot.interact(() -> robot.lookup(cssSelector).queryButton().fire());
   }
 
   private void clickChip(FxRobot robot, String denominationText) {
@@ -258,12 +267,11 @@ class ActionPanelTest {
   }
 
   // -----------------------------------------------------------------------
-  // Config-driven behaviour — Uno (no bet controls)
+  // Uno config → widget wiring (bet affordance must stay off; button count is config-owned)
   // -----------------------------------------------------------------------
 
   @Test
-  void unoPanel_betControlsPermanentlyHidden(FxRobot robot) {
-    // Build a fresh Uno panel in a new scene on the FX thread
+  void unoPanel_placeBetStaysDisabledWhenBuiltFromUnoConfig(FxRobot robot) {
     AtomicReference<ActionPanel> unoPanel = new AtomicReference<>();
     robot.interact(() -> {
       unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
@@ -272,29 +280,6 @@ class ActionPanelTest {
       s.show();
     });
     Button placeBet = robot.from(unoPanel.get()).lookup(".btn-place-bet").queryButton();
-    // showBetControls=false means bet button is permanently disabled
     assertTrue(placeBet.isDisabled());
-  }
-
-  @Test
-  void unoPanel_hasTwoButtons(FxRobot robot) {
-    AtomicReference<ActionPanel> unoPanel = new AtomicReference<>();
-    robot.interact(() -> {
-      unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
-      Stage s = new Stage();
-      s.setScene(new Scene(unoPanel.get(), 400, 150));
-      s.show();
-    });
-    long buttonCount = robot.from(unoPanel.get())
-        .lookup(".action-btn")
-        .queryAllAs(Button.class)
-        .stream()
-        // exclude the place-bet button itself
-        .filter(b -> !b.getStyleClass().contains("btn-place-bet"))
-        .filter(b -> !b.getStyleClass().contains("btn-undo-chip"))
-        .filter(b -> !b.getStyleClass().contains("btn-clear-bet"))
-        .filter(b -> !b.getStyleClass().contains("btn-exchange-chips"))
-        .count();
-    assertEquals(2, buttonCount);
   }
 }

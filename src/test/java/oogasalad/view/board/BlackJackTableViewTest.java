@@ -11,7 +11,6 @@ import oogasalad.model.rules.RoundResult;
 import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
 
 import java.util.List;
-import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -22,6 +21,7 @@ import oogasalad.model.table.RulesTableState;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import util.JfxPlatformFixture;
 
 /**
  * Tests the BlackJackTableView class.
@@ -45,11 +45,7 @@ class BlackJackTableViewTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
   private static RulesTableState blackjackTwoSeats() {

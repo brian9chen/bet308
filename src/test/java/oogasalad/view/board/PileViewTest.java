@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
-import javafx.application.Platform;
 import javafx.scene.layout.HBox;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Pile;
@@ -16,6 +15,7 @@ import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import util.JfxPlatformFixture;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -29,11 +29,7 @@ class PileViewTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
   private static List<Card> sampleCards(int n) {

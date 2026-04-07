@@ -1,7 +1,6 @@
 package oogasalad.view.animation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,6 +14,9 @@ import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import util.JfxPlatformFixture;
 
 /**
  * Tests for {@link CardFlipAnimator}.
@@ -25,20 +27,19 @@ class CardFlipAnimatorTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
-  @Test
-  void buildFlipToFaceUp_isSequentialShrinkPauseGrow() {
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void buildFlip_isSequentialShrinkPauseGrow(boolean flipToFaceUp) {
     Card card = StandardPlayingCards.singleDeckOrdered().getFirst();
     CardView node = new CardView(card, 40);
-    node.setFaceUp(false);
+    node.setFaceUp(!flipToFaceUp);
     SequentialTransition seq =
-        CardFlipAnimator.buildFlipToFaceUp(node, Duration.millis(40));
+        flipToFaceUp
+            ? CardFlipAnimator.buildFlipToFaceUp(node, Duration.millis(40))
+            : CardFlipAnimator.buildFlipToFaceDown(node, Duration.millis(40));
     assertEquals(3, seq.getChildren().size());
     assertInstanceOf(ScaleTransition.class, seq.getChildren().getFirst());
     assertInstanceOf(PauseTransition.class, seq.getChildren().get(1));
@@ -46,48 +47,28 @@ class CardFlipAnimatorTest {
   }
 
   @Test
-  void buildFlipToFaceDown_isSequentialShrinkPauseGrow() {
-    Card card = StandardPlayingCards.singleDeckOrdered().getFirst();
-    CardView node = new CardView(card, 40);
-    node.setFaceUp(true);
-    SequentialTransition seq =
-        CardFlipAnimator.buildFlipToFaceDown(node, Duration.millis(40));
-    assertEquals(3, seq.getChildren().size());
-  }
-
-  @Test
   void buildFlipToFaceUp_usesAtLeastEightMsPerHalf() {
     Card card = StandardPlayingCards.singleDeckOrdered().getFirst();
     CardView node = new CardView(card, 36);
+    node.setFaceUp(false);
     SequentialTransition seq =
         CardFlipAnimator.buildFlipToFaceUp(node, Duration.millis(10));
     ScaleTransition shrink = (ScaleTransition) seq.getChildren().getFirst();
     assertTrue(shrink.getDuration().toMillis() >= 8.0);
   }
 
-  @Test
-  void playFlipToFaceUp_setsFaceUpAtEnd() throws InterruptedException {
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void playFlip_reachesExpectedFaceState(boolean flipToFaceUp) throws InterruptedException {
     Card card = StandardPlayingCards.singleDeckOrdered().getFirst();
     CardView node = new CardView(card, 32);
-    node.setFaceUp(false);
+    node.setFaceUp(!flipToFaceUp);
     SequentialTransition seq =
-        CardFlipAnimator.buildFlipToFaceUp(node, Duration.millis(48));
-    seq.setOnFinished(e -> assertTrue(node.isFaceUp()));
+        flipToFaceUp
+            ? CardFlipAnimator.buildFlipToFaceUp(node, Duration.millis(48))
+            : CardFlipAnimator.buildFlipToFaceDown(node, Duration.millis(48));
     Platform.runLater(seq::play);
     Thread.sleep(250);
-    assertTrue(node.isFaceUp());
-  }
-
-  @Test
-  void playFlipToFaceDown_setsFaceDownAtEnd() throws InterruptedException {
-    Card card = StandardPlayingCards.singleDeckOrdered().getFirst();
-    CardView node = new CardView(card, 32);
-    node.setFaceUp(true);
-    SequentialTransition seq =
-        CardFlipAnimator.buildFlipToFaceDown(node, Duration.millis(48));
-    seq.setOnFinished(e -> assertFalse(node.isFaceUp()));
-    Platform.runLater(seq::play);
-    Thread.sleep(250);
-    assertFalse(node.isFaceUp());
+    assertEquals(flipToFaceUp, node.isFaceUp());
   }
 }
