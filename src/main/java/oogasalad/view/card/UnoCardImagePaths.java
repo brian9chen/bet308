@@ -6,12 +6,12 @@ import oogasalad.model.uno.UnoCardMapper;
 
 /**
  * Maps UNO {@link Card} archetypes to PNGs under {@value #RESOURCE_DIR}, populated from
- * {@code data/images/unocards} at build time. Filenames match {@link UnoCardMapper#ATTR_UNO_TYPE_ID}
+ * {@code data/images/standarduno} at build time. Filenames match {@link UnoCardMapper#ATTR_UNO_TYPE_ID}
  * (e.g. {@code red_0.png}, {@code wild_draw4.png}).
  */
 public final class UnoCardImagePaths {
 
-  public static final String RESOURCE_DIR = "/images/unocards/";
+  public static final String RESOURCE_DIR = "/images/standarduno/";
 
   private UnoCardImagePaths() {}
 

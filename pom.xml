@@ -89,8 +89,8 @@
                 <targetPath>images/standard52</targetPath>
             </resource>
             <resource>
-                <directory>data/images/unocards</directory>
-                <targetPath>images/unocards</targetPath>
+                <directory>data/images/standarduno</directory>
+                <targetPath>images/standarduno</targetPath>
             </resource>
         </resources>
         <plugins>

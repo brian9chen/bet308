@@ -16,7 +16,7 @@ class UnoCardImagePathsTest {
     Map<String, Object> attrs = new HashMap<>();
     attrs.put(UnoCardMapper.ATTR_UNO_TYPE_ID, "red_skip");
     Card c = new Card("red_skip__0", "red", "", attrs);
-    assertEquals("/images/unocards/red_skip.png", UnoCardImagePaths.faceImagePathFor(c));
+    assertEquals("/images/standarduno/red_skip.png", UnoCardImagePaths.faceImagePathFor(c));
   }
 
   @Test
