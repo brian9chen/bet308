@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import oogasalad.model.data.Card;
+import oogasalad.model.uno.UnoDeckFactory;
 import oogasalad.model.uno.end.AnyPlayerHandEmptyCondition;
 import oogasalad.model.uno.end.EmptyHandWinsPolicy;
 import oogasalad.model.uno.end.UnoTableReadView;
@@ -18,8 +21,12 @@ import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.RoundResult;
 import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.model.uno.action.EvaluationContext;
+import oogasalad.model.uno.action.UnoAction;
 import oogasalad.model.uno.action.UnoActionRuntime;
 import oogasalad.model.uno.card.DrawCardEffect;
+import oogasalad.model.uno.card.SkipTurnEffect;
+import oogasalad.model.uno.config.CardDef;
+import oogasalad.model.uno.config.CardType;
 import oogasalad.model.uno.config.UNOConfig;
 import oogasalad.model.uno.player.DefaultPlayersManager;
 import org.junit.jupiter.api.Test;
@@ -37,6 +44,22 @@ class UnoRulesTest {
     assertEquals(7, table.playerHand("P2").size());
     assertEquals(1, table.dealerHand().size());
     assertFalse(table.shoe().isEmpty());
+  }
+
+  @Test
+  void wildPlay_requiresChosenColor() {
+    Random random = new Random(2L);
+    UnoRules rules = new UnoRules("uno", UNOConfig.placeholder(), random);
+    UnoRulesTableState table = new UnoRulesTableState(List.of("P1", "P2"), 0);
+    rules.setupTable(table, random);
+    String active = table.activePlayerId();
+    Card wild =
+        UnoDeckFactory.cardsFromDefinitions(
+                List.of(new CardDef(new CardType("wild_plain", "wild", null, null, List.of()), 1)))
+            .get(0);
+    table.playerHand(active).addCard(wild);
+    assertFalse(
+        rules.validateAction(GameAction.playCard(active, wild.getId()), table).valid());
   }
 
   @Test
@@ -74,21 +97,34 @@ class UnoRulesTest {
             .findFirst()
             .orElseThrow();
     Card top = table.dealerHand().getCard(0);
-    var playCardAction = UnoActionRuntime.resolvePlayCard(UNOConfig.placeholder());
+    UnoAction playCardAction = UnoActionRuntime.resolvePlayCard(UNOConfig.placeholder());
     Card toPlay = null;
     for (Card c : table.playerHand(first)) {
-      if (playCardAction
-          .condition()
-          .evaluate(
-              new EvaluationContext(
-                  UnoCardMapper.toUno(c), Optional.of(UnoCardMapper.toUno(top))))) {
+      var uno = UnoCardMapper.toUno(c);
+      // Skip cards add an extra advance in CardPlayEffect; with two players that wraps back to
+      // the same seat, so "next player" is not simply the other seat.
+      if (uno.effect().filter(SkipTurnEffect.class::isInstance).isPresent()) {
+        continue;
+      }
+      EvaluationContext ctx = new EvaluationContext(uno, Optional.of(UnoCardMapper.toUno(top)));
+      boolean legal = playCardAction.condition().evaluate(ctx);
+      if (legal) {
         toPlay = c;
         break;
       }
     }
     assertNotNull(toPlay, "deck should allow at least one legal play from seed");
-    assertTrue(rules.validateAction(GameAction.playCard(first, toPlay.getId()), table).valid());
-    rules.applyAction(GameAction.playCard(first, toPlay.getId()), table);
+    Optional<String> wildColor = Optional.empty();
+    if (toPlay.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      String tid = String.valueOf(toPlay.getAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID));
+      String t = tid.toLowerCase(Locale.ROOT);
+      if (t.startsWith("wild_") || t.equals("wild")) {
+        wildColor = Optional.of("red");
+      }
+    }
+    GameAction playWildOrNormal = GameAction.playCard(first, toPlay.getId(), wildColor);
+    assertTrue(rules.validateAction(playWildOrNormal, table).valid());
+    rules.applyAction(playWildOrNormal, table);
     assertEquals(second, table.activePlayerId());
   }
 
@@ -103,8 +139,10 @@ class UnoRulesTest {
     assertTrue(rules.validateAction(GameAction.of(ActionType.CALL_UNO, active), table).valid());
     rules.applyAction(GameAction.of(ActionType.CALL_UNO, active), table);
     assertEquals(GamePhase.RESOLUTION, table.phase());
-    assertEquals(
-        RoundResult.UNO_WIN, table.roundResults().get(active).outcomeKey());
+    Map<String, RoundResult> results = table.roundResults();
+    RoundResult activeResult = results.get(active);
+    assertNotNull(activeResult);
+    assertEquals(RoundResult.UNO_WIN, activeResult.outcomeKey());
   }
 
   @Test

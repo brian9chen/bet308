@@ -532,3 +532,31 @@
 .uno-wild-color-toast-close:hover {
   -fx-text-fill: #eceff1;
 }
+
+/* UNO — full-screen dim + panel when choosing wild color */
+.uno-wild-color-modal-dim {
+  -fx-background-color: rgba(0, 0, 0, 0.45);
+}
+
+.uno-wild-color-modal-panel {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 10;
+  -fx-border-color: rgba(212, 175, 55, 0.45);
+  -fx-border-radius: 10;
+  -fx-padding: 18 22;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 16, 0.25, 0, 1);
+}
+
+.uno-wild-color-modal-title {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+}
+
+.uno-wild-color-choice-btn {
+  -fx-min-width: 120;
+  -fx-padding: 8 14;
+}
+
+.uno-wild-color-cancel-btn {
+  -fx-padding: 6 12;
+}
