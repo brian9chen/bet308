@@ -5,21 +5,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.data.Hand;
+import oogasalad.model.rules.ActionType;
+import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
+import oogasalad.view.card.CardView;
 
 /**
  * UNO layout: current phase, top discard card, draw pile size, and one row per seat with a hand
  * strip. Discard uses {@link GameTable#dealerHand()} per {@link
  * oogasalad.model.table.UnoRulesTableState}.
- * 
+ *
+ * <p>The {@code interactivePlayerId} hand is wired so a click sends {@link ActionType#PLAY_CARD} via
+ * {@code onPlayCard} with the card id; legality is enforced by the engine.
+ *
  * @author Ashley Ruan
  */
 public class UnoTableView extends VBox implements CardGameTableView {
@@ -27,9 +35,13 @@ public class UnoTableView extends VBox implements CardGameTableView {
   private static final double ROOT_SPACING = 14;
   private static final double ROOT_PADDING = 20;
   private static final String STYLE_CLASS = "uno-table-view";
+  private static final String STYLE_PLAYABLE = "uno-card-playable";
 
   private final double cardFitWidth;
   private final ResourceBundle uiText;
+  private final GameRules rules;
+  private final String interactivePlayerId;
+  private final Consumer<String> onPlayCard;
   private final HandView discardView;
   private final Label drawPileLabel;
   private final Label phaseLabel;
@@ -37,15 +49,28 @@ public class UnoTableView extends VBox implements CardGameTableView {
   private final Map<String, Label> playerInfoLabels;
 
   /**
-   * @param table        initial snapshot (seat order drives rows)
-   * @param cardFitWidth width for {@link oogasalad.view.card.CardView}
-   * @param uiText       localized labels
+   * @param table               initial snapshot (seat order drives rows)
+   * @param cardFitWidth        width for {@link oogasalad.view.card.CardView}
+   * @param uiText              localized labels
+   * @param rules                 rules used to decide when {@code PLAY_CARD} is legal for the human
+   * @param interactivePlayerId seat id that may click cards (e.g. localized "You")
+   * @param onPlayCard          invoked with {@link oogasalad.model.data.Card#getId()} when a hand
+   *                            card is clicked while {@code PLAY_CARD} is available
    */
-  public UnoTableView(GameTable table, double cardFitWidth, ResourceBundle uiText) {
+  public UnoTableView(
+      GameTable table,
+      double cardFitWidth,
+      ResourceBundle uiText,
+      GameRules rules,
+      String interactivePlayerId,
+      Consumer<String> onPlayCard) {
     super(ROOT_SPACING);
     Objects.requireNonNull(table, "table");
     this.cardFitWidth = cardFitWidth;
     this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.rules = Objects.requireNonNull(rules, "rules");
+    this.interactivePlayerId = Objects.requireNonNull(interactivePlayerId, "interactivePlayerId");
+    this.onPlayCard = Objects.requireNonNull(onPlayCard, "onPlayCard");
     this.playerHandViews = new LinkedHashMap<>();
     this.playerInfoLabels = new LinkedHashMap<>();
 
@@ -112,11 +137,35 @@ public class UnoTableView extends VBox implements CardGameTableView {
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
         hv.setCards(table.playerHand(playerId).asUnmodifiableList());
+        if (playerId.equals(interactivePlayerId)) {
+          wirePlayableHand(hv, table);
+        }
       }
       Label info = playerInfoLabels.get(playerId);
       if (info != null) {
         info.setText(
             playerId.equals(active) ? playerId + activeSuffix : playerId);
+      }
+    }
+  }
+
+  private void wirePlayableHand(HandView handView, GameTable table) {
+    boolean canPlay =
+        rules.availableActions(interactivePlayerId, table).contains(ActionType.PLAY_CARD);
+    int n = handView.getChildren().size();
+    for (int i = 0; i < n; i++) {
+      CardView cv = handView.getCardViewAt(i);
+      String cardId = cv.getCard().getId();
+      if (canPlay) {
+        cv.setOnMouseClicked(e -> onPlayCard.accept(cardId));
+        cv.setCursor(Cursor.HAND);
+        if (!cv.getStyleClass().contains(STYLE_PLAYABLE)) {
+          cv.getStyleClass().add(STYLE_PLAYABLE);
+        }
+      } else {
+        cv.setOnMouseClicked(null);
+        cv.setCursor(Cursor.DEFAULT);
+        cv.getStyleClass().remove(STYLE_PLAYABLE);
       }
     }
   }

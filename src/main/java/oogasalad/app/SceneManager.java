@@ -18,6 +18,7 @@ import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.config.GameFactory;
 import oogasalad.model.engine.GameEngine;
+import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.blackjack.BlackjackRules;
@@ -193,7 +194,15 @@ public class SceneManager {
     GameRules rules = gameEngine.rules();
 
     UnoRulesTableState table = requireUnoRulesTableState(gameController.latestState());
-    UnoTableView tableView = new UnoTableView(table, CARD_WIDTH, uiText);
+    UnoTableView tableView =
+        new UnoTableView(
+            table,
+            CARD_WIDTH,
+            uiText,
+            rules,
+            playerName,
+            cardId ->
+                gameController.handleAction(GameAction.playCard(playerName, cardId)));
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forUno(uiText), uiText);

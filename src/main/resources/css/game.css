@@ -493,3 +493,8 @@
   -fx-padding: 6 10;
   -fx-font-size: 13px;
 }
+
+/* UNO — clickable hand when PLAY_CARD is legal */
+.uno-card-playable:hover {
+  -fx-effect: dropshadow(gaussian, rgba(212, 175, 55, 0.55), 10, 0.35, 0, 1);
+}
