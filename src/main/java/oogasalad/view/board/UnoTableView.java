@@ -1,10 +1,13 @@
 package oogasalad.view.board;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.MissingResourceException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -14,6 +17,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -38,7 +42,8 @@ import oogasalad.view.card.CardView;
  * oogasalad.model.table.UnoRulesTableState}.
  *
  * <p>Play and draw actions animate a card flying between the relevant hand, discard, and stock when
- * the table update is a single logical play or draw step.
+ * the table update is a single logical play or draw step. When the discard top changes from a wild
+ * to a colored card, a small dismissible toast shows the new current color.
  *
  * <p>The {@code interactivePlayerId} hand is wired so a click sends {@link ActionType#PLAY_CARD}
  * via {@code onPlayCard} with the card id; legality is enforced by the engine.
@@ -75,6 +80,8 @@ public class UnoTableView extends StackPane implements CardGameTableView {
   private final Label phaseLabel;
   private final Map<String, HandView> playerHandViews;
   private final Map<String, Label> playerInfoLabels;
+  private final VBox wildColorToast;
+  private final Label wildColorToastMessage;
 
   private UnoSnapshot lastSnapshot;
   private boolean animating;
@@ -148,7 +155,27 @@ public class UnoTableView extends StackPane implements CardGameTableView {
     }
 
     contentRoot.getChildren().addAll(phaseLabel, centerRow, spacer, playerArea);
-    getChildren().addAll(contentRoot, flyLayer);
+
+    Label wildTitle = new Label(uiText.getString("uno.wildColor.title"));
+    wildTitle.getStyleClass().add("uno-wild-color-toast-title");
+    wildColorToastMessage = new Label();
+    wildColorToastMessage.getStyleClass().add("uno-wild-color-toast-message");
+    wildColorToastMessage.setWrapText(true);
+    Button wildClose = new Button("\u00D7");
+    wildClose.getStyleClass().add("uno-wild-color-toast-close");
+    wildClose.setOnAction(e -> hideWildColorToast());
+    HBox wildHeader = new HBox(10);
+    wildHeader.setAlignment(Pos.CENTER_LEFT);
+    HBox.setHgrow(wildTitle, Priority.ALWAYS);
+    wildHeader.getChildren().addAll(wildTitle, wildClose);
+    wildColorToast = new VBox(6, wildHeader, wildColorToastMessage);
+    wildColorToast.getStyleClass().add("uno-wild-color-toast");
+    wildColorToast.setVisible(false);
+    wildColorToast.setManaged(false);
+
+    getChildren().addAll(contentRoot, flyLayer, wildColorToast);
+    StackPane.setAlignment(wildColorToast, Pos.TOP_RIGHT);
+    StackPane.setMargin(wildColorToast, new Insets(10));
   }
 
   private HBox buildPlayerRow(String playerId) {
@@ -166,28 +193,32 @@ public class UnoTableView extends StackPane implements CardGameTableView {
   @Override
   public void refresh(GameTable table) {
     Objects.requireNonNull(table, "table");
+    UnoSnapshot prevAtStart = lastSnapshot;
     if (lastSnapshot == null || phaseOrSeatStructureChanged(lastSnapshot, table)) {
       applyFullSnapshot(table);
       lastSnapshot = UnoSnapshot.capture(table);
+      notifyWildColorIfChanged(prevAtStart, table);
       return;
     }
     if (animating) {
       applyFullSnapshot(table);
       lastSnapshot = UnoSnapshot.capture(table);
+      notifyWildColorIfChanged(prevAtStart, table);
       return;
     }
     Optional<PlayInfo> play = detectPlay(lastSnapshot, table);
     if (play.isPresent()) {
-      runPlayAnimation(play.get(), table);
+      runPlayAnimation(play.get(), table, prevAtStart);
       return;
     }
     Optional<DrawInfo> draw = detectDraw(lastSnapshot, table);
     if (draw.isPresent()) {
-      runDrawAnimation(draw.get(), table);
+      runDrawAnimation(draw.get(), table, prevAtStart);
       return;
     }
     applyFullSnapshot(table);
     lastSnapshot = UnoSnapshot.capture(table);
+    notifyWildColorIfChanged(prevAtStart, table);
   }
 
   private static boolean phaseOrSeatStructureChanged(UnoSnapshot prev, GameTable next) {
@@ -197,13 +228,14 @@ public class UnoTableView extends StackPane implements CardGameTableView {
     return !prev.seatOrder().equals(next.seatOrder());
   }
 
-  private void runPlayAnimation(PlayInfo info, GameTable newTable) {
+  private void runPlayAnimation(PlayInfo info, GameTable newTable, UnoSnapshot prevSnapshot) {
     HandView hv = playerHandViews.get(info.playerId());
     CardView source = hv != null ? findCardViewById(hv, info.cardId()) : null;
     Card top = topDiscard(newTable);
     if (source == null || top == null || !top.getId().equals(info.cardId())) {
       applyFullSnapshot(newTable);
       lastSnapshot = UnoSnapshot.capture(newTable);
+      notifyWildColorIfChanged(prevSnapshot, newTable);
       return;
     }
     animating = true;
@@ -222,10 +254,11 @@ public class UnoTableView extends StackPane implements CardGameTableView {
           animating = false;
           applyFullSnapshot(newTable);
           lastSnapshot = UnoSnapshot.capture(newTable);
+          notifyWildColorIfChanged(prevSnapshot, newTable);
         });
   }
 
-  private void runDrawAnimation(DrawInfo info, GameTable newTable) {
+  private void runDrawAnimation(DrawInfo info, GameTable newTable, UnoSnapshot prevSnapshot) {
     animating = true;
     List<Card> drawn = info.drawnCards();
     Bounds srcScene = drawPileCardView.localToScene(drawPileCardView.getBoundsInLocal());
@@ -234,18 +267,26 @@ public class UnoTableView extends StackPane implements CardGameTableView {
       animating = false;
       applyFullSnapshot(newTable);
       lastSnapshot = UnoSnapshot.capture(newTable);
+      notifyWildColorIfChanged(prevSnapshot, newTable);
       return;
     }
     Bounds dstScene = hv.localToScene(hv.getBoundsInLocal());
-    runDrawChain(info.playerId(), drawn, 0, newTable, srcScene, dstScene);
+    runDrawChain(info.playerId(), drawn, 0, newTable, srcScene, dstScene, prevSnapshot);
   }
 
   private void runDrawChain(
-      String playerId, List<Card> drawn, int index, GameTable newTable, Bounds srcScene, Bounds dstScene) {
+      String playerId,
+      List<Card> drawn,
+      int index,
+      GameTable newTable,
+      Bounds srcScene,
+      Bounds dstScene,
+      UnoSnapshot prevSnapshot) {
     if (index >= drawn.size()) {
       animating = false;
       applyFullSnapshot(newTable);
       lastSnapshot = UnoSnapshot.capture(newTable);
+      notifyWildColorIfChanged(prevSnapshot, newTable);
       return;
     }
     Card c = drawn.get(index);
@@ -261,12 +302,72 @@ public class UnoTableView extends StackPane implements CardGameTableView {
           if (index + 1 < drawn.size()) {
             PauseTransition pause = new PauseTransition(FLY_STAGGER);
             pause.setOnFinished(
-                e -> runDrawChain(playerId, drawn, index + 1, newTable, srcScene, dstScene));
+                e ->
+                    runDrawChain(
+                        playerId, drawn, index + 1, newTable, srcScene, dstScene, prevSnapshot));
             pause.play();
           } else {
-            runDrawChain(playerId, drawn, index + 1, newTable, srcScene, dstScene);
+            runDrawChain(playerId, drawn, index + 1, newTable, srcScene, dstScene, prevSnapshot);
           }
         });
+  }
+
+  /**
+   * Shows a corner toast when the top discard changes from a wild to a non-wild colored card
+   * (classic UNO: active color is set by the first colored card after a wild).
+   */
+  private void notifyWildColorIfChanged(UnoSnapshot prev, GameTable current) {
+    if (prev == null) {
+      return;
+    }
+    String prevTopId = prev.topDiscardId();
+    if (prevTopId == null) {
+      return;
+    }
+    String prevArch = archetypeFromPhysicalId(prevTopId);
+    if (!isWildArchetype(prevArch)) {
+      return;
+    }
+    Card newTop = topDiscard(current);
+    if (newTop == null) {
+      return;
+    }
+    String newArch = archetypeFromPhysicalId(newTop.getId());
+    if (isWildArchetype(newArch)) {
+      return;
+    }
+    String suit = newTop.getSuit();
+    if (suit == null || "wild".equalsIgnoreCase(suit)) {
+      return;
+    }
+    String colorName = localizedColorName(suit);
+    wildColorToastMessage.setText(
+        MessageFormat.format(uiText.getString("uno.wildColor.message"), colorName));
+    wildColorToast.setVisible(true);
+    wildColorToast.setManaged(true);
+  }
+
+  private void hideWildColorToast() {
+    wildColorToast.setVisible(false);
+    wildColorToast.setManaged(false);
+  }
+
+  private String localizedColorName(String suit) {
+    try {
+      return uiText.getString("uno.color." + suit.toLowerCase(Locale.ROOT));
+    } catch (MissingResourceException e) {
+      return suit;
+    }
+  }
+
+  private static String archetypeFromPhysicalId(String physicalId) {
+    int sep = physicalId.indexOf("__");
+    return sep > 0 ? physicalId.substring(0, sep) : physicalId;
+  }
+
+  private static boolean isWildArchetype(String archetype) {
+    String a = archetype.toLowerCase(Locale.ROOT);
+    return a.startsWith("wild_") || a.equals("wild");
   }
 
   private void applyFullSnapshot(GameTable table) {

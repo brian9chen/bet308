@@ -498,3 +498,37 @@
 .uno-card-playable:hover {
   -fx-effect: dropshadow(gaussian, rgba(212, 175, 55, 0.55), 10, 0.35, 0, 1);
 }
+
+/* UNO — toast when discard top changes from wild to a color card */
+.uno-wild-color-toast {
+  -fx-background-color: rgba(31, 48, 80, 0.95);
+  -fx-background-radius: 8;
+  -fx-border-color: rgba(212, 175, 55, 0.45);
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+  -fx-padding: 10 12;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 12, 0.3, 0, 2);
+  -fx-max-width: 280;
+}
+
+.uno-wild-color-toast-title {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+}
+
+.uno-wild-color-toast-message {
+  -fx-font-size: 12px;
+  -fx-wrap-text: true;
+}
+
+.uno-wild-color-toast-close {
+  -fx-background-color: transparent;
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 16px;
+  -fx-padding: 0 4 0 8;
+  -fx-cursor: hand;
+}
+
+.uno-wild-color-toast-close:hover {
+  -fx-text-fill: #eceff1;
+}
