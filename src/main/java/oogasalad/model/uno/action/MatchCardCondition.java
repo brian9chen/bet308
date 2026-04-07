@@ -85,6 +85,11 @@ public final class MatchCardCondition {
     } else {
       right = p.function().apply(topRaw, args);
     }
+    // Plain number cards have no CardEffect; Objects.equals(null, null) must not count as a match
+    // for the "effect" row (that row is for Skip/Reverse/Draw-on-Draw matching).
+    if ("effect".equals(p.prop()) && left == null && right == null) {
+      return false;
+    }
     return p.evaluator().eval(left, right);
   }
 

@@ -43,6 +43,13 @@ class MatchCardConditionTest {
   }
 
   @Test
+  void classicUno_differentColorAndRankNumberCards_noMatch() {
+    UNOCard top = new UNOCard("t1", "t1", "blue", 9, null, List.of());
+    UNOCard played = new UNOCard("p1", "p1", "red", 8, null, List.of());
+    assertFalse(MatchCardCondition.classicUno().hasMatch(played, Optional.of(top)));
+  }
+
+  @Test
   void parity_sameRemainderMatches_viaConfig() {
     MatchExpressionConfig cfg =
         new MatchExpressionConfig(
