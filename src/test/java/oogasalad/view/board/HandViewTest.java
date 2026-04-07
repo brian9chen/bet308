@@ -5,12 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import javafx.application.Platform;
 import oogasalad.model.data.Card;
 import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import util.JfxPlatformFixture;
 
 /**
  * Tests the HandView class.
@@ -21,11 +21,7 @@ class HandViewTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started (e.g. another test)
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
   @Test

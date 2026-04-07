@@ -15,9 +15,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * JSON loading behavior (ZOMBIES-aligned: happy, sad, boundary).
+ * File I/O and Gson binding for {@link JSONLoader} (ZOMBIES: happy, sad, boundary).
  *
  * <p>Uses temp files so tests do not depend on {@code user.dir} or bundled {@code data/}.
+ *
+ * <p>Engine bootstrap from the same JSON is covered by
+ * {@link oogasalad.model.config.GameFactoryTest}; in-memory {@link CardConfig} construction is covered
+ * by {@link oogasalad.model.config.CardConfigTest}.
  *
  * @author Ashley Ruan
  */

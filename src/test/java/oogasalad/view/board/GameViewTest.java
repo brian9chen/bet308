@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
-import javafx.application.Platform;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.view.controls.ActionPanel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import util.JfxPlatformFixture;
 
 
 /**
@@ -21,11 +21,7 @@ class GameViewTest {
 
   @BeforeAll
   static void initJavaFX() {
-    try {
-      Platform.startup(() -> {});
-    } catch (IllegalStateException ignored) {
-      // toolkit already started
-    }
+    JfxPlatformFixture.initToolkitIfNeeded();
   }
 
   @Test

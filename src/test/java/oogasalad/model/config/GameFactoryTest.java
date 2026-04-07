@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * End-to-end config loading into a playable engine (aligns with TEST_PLAN Sprint 1 JSON path and
- * ZOMBIES: happy/sad/boundary).
+ * {@link GameFactory} integration: JSON on disk → {@link oogasalad.model.engine.GameEngine} state.
+ *
+ * <p>Raw load/parse errors and Gson edge cases belong in {@link JSONLoader}; exercised by
+ * {@link oogasalad.util.JSONLoaderTest}. This suite asserts factory and engine outcomes only.
  *
  * @author Ashley Ruan
  */
