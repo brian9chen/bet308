@@ -130,7 +130,7 @@ public class SceneManager {
     registerGameLauncher("blackjack", this::launchBlackjack);
 
     PokerGameLauncher pokerLauncher = new PokerGameLauncher(
-        primaryStage, uiText, SCENE_WIDTH, SCENE_HEIGHT,
+        primaryStage, () -> this.uiText, SCENE_WIDTH, SCENE_HEIGHT,
         this::showGameSelect, this::applySharedStyling);
     registerGameLauncher("poker", pokerLauncher::launch);
   }

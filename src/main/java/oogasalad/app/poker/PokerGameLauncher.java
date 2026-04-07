@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.ResourceBundle;
+import java.util.function.Supplier;
 import javafx.animation.PauseTransition;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -45,7 +46,7 @@ public class PokerGameLauncher {
   private static final double CARD_WIDTH = 64;
 
   private final Stage primaryStage;
-  private final ResourceBundle uiText;
+  private final Supplier<ResourceBundle> uiText;
   private final double sceneWidth;
   private final double sceneHeight;
   private final Runnable onNavigateBack;
@@ -63,7 +64,7 @@ public class PokerGameLauncher {
 
   public PokerGameLauncher(
       Stage primaryStage,
-      ResourceBundle uiText,
+      Supplier<ResourceBundle> uiText,
       double sceneWidth,
       double sceneHeight,
       Runnable onNavigateBack,
@@ -81,24 +82,27 @@ public class PokerGameLauncher {
   }
 
   private void showModeSelect() {
-    PokerModeSelectView modeView = new PokerModeSelectView(uiText);
+    ResourceBundle bundle = uiText.get();
+    PokerModeSelectView modeView = new PokerModeSelectView(bundle);
     Scene scene = modeView.buildScene(this::showConfig, onNavigateBack, sceneWidth, sceneHeight);
     sceneStyling.apply(scene);
-    primaryStage.setTitle(uiText.getString("window.title.poker"));
+    primaryStage.setTitle(bundle.getString("window.title.poker"));
     primaryStage.setScene(scene);
   }
 
   private void showConfig() {
-    PokerConfigView configView = new PokerConfigView(uiText, BankrollTracker.getInstance());
+    ResourceBundle bundle = uiText.get();
+    PokerConfigView configView = new PokerConfigView(bundle, BankrollTracker.getInstance());
     Scene scene = configView.buildScene(this::launchGame, this::showModeSelect,
         sceneWidth, sceneHeight);
     sceneStyling.apply(scene);
-    primaryStage.setTitle(uiText.getString("window.title.poker"));
+    primaryStage.setTitle(bundle.getString("window.title.poker"));
     primaryStage.setScene(scene);
   }
 
   private void launchGame(PokerGameConfig config) {
-    String playerName = uiText.getString("player.you");
+    ResourceBundle bundle = uiText.get();
+    String playerName = bundle.getString("player.you");
     BankrollTracker.getInstance().deduct(config.startingStack());
 
     List<String> seatOrder = new ArrayList<>();
@@ -130,11 +134,11 @@ public class PokerGameLauncher {
       }
     });
 
-    ActionPanelConfig pokerPanelConfig = ActionPanelConfigs.forPoker(uiText);
-    PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, uiText, playerName);
+    ActionPanelConfig pokerPanelConfig = ActionPanelConfigs.forPoker(bundle);
+    PokerTableView tableView = new PokerTableView(table, CARD_WIDTH, bundle, playerName);
     tableView.refresh(table);
 
-    ActionPanel panel = new ActionPanel(pokerPanelConfig, uiText);
+    ActionPanel panel = new ActionPanel(pokerPanelConfig, bundle);
     panel.setOnExitAction(() -> {
       int currentStack = table.balance(playerName);
       BankrollTracker.getInstance().deposit(currentStack);
@@ -154,12 +158,13 @@ public class PokerGameLauncher {
   }
 
   private void showGameScene(Node tableViewNode, ActionPanel panel, ActionHandler actionHandler) {
+    ResourceBundle bundle = uiText.get();
     GameView root =
         new GameView(
-            tableViewNode, panel, primaryStage, uiText, "poker", rulesTextLoader);
+            tableViewNode, panel, primaryStage, bundle, "poker", rulesTextLoader);
     Scene gameScene = new Scene(root, sceneWidth, sceneHeight);
     sceneStyling.apply(gameScene);
-    primaryStage.setTitle(uiText.getString("window.title.poker"));
+    primaryStage.setTitle(bundle.getString("window.title.poker"));
     primaryStage.setScene(gameScene);
     root.setUserData(actionHandler);
   }
