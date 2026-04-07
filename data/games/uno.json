@@ -4,7 +4,7 @@
   "displayName": "UNO",
   "description": "Classic color-matching card game for the whole table.",
   "uno": {
-    "minPlayers": 2,
+    "minPlayers": 1,
     "maxPlayers": 10,
     "actions": [
       {

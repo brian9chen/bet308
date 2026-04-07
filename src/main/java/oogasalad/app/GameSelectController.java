@@ -23,6 +23,11 @@ import java.util.logging.Logger;
  * keyed by {@code gameType} (e.g. a {@code "blackjack":{...}} section). Games without
  * that section are treated as coming-soon placeholders.
  *
+ * <p>Player counts for the selection grid: {@code minPlayers}/{@code maxPlayers} may appear at
+ * the root and/or inside the nested object named {@code gameType}. Values in the nested section
+ * override the root when present, so UNO can declare limits only under {@code "uno"} without
+ * duplicating them at the root.
+ *
  * @author Allen Yao
  * @author Brian Chen
  * @author Michael Setji
@@ -97,6 +102,11 @@ public class GameSelectController {
 
       int minPlayers = getIntOr(root, "minPlayers", 1);
       int maxPlayers = getIntOr(root, "maxPlayers", 4);
+      if (root.has(gameType) && root.get(gameType).isJsonObject()) {
+        JsonObject section = root.getAsJsonObject(gameType);
+        minPlayers = getIntOr(section, "minPlayers", minPlayers);
+        maxPlayers = getIntOr(section, "maxPlayers", maxPlayers);
+      }
 
       boolean available = root.has(gameType) && root.get(gameType).isJsonObject()
           && !root.getAsJsonObject(gameType).entrySet().isEmpty();
