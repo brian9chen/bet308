@@ -30,11 +30,13 @@ import oogasalad.model.uno.player.DefaultPlayersManager;
 
 /**
  * UNO rules: deal, play/draw turns, pending draw tags, empty-hand win. Uses {@link Card} with
- * suit=color, rank=face; see {@link UnoDeckFactory}.
+ * suit=color, rank=face; shoe from {@link UnoDeckFactory#standardDeckCards()} when {@link
+ * UNOConfig#deck()} is empty, else {@link UnoDeckFactory#cardsFromDefinitions(java.util.List)}.
  *
  * <p>Turn flow: {@link oogasalad.model.uno.flow.UnoFlowStep#CHECK_TAG_EFFECT} — if the current
  * player has a {@link DrawCardEffect} tag, only {@link ActionType#DRAW_CARD} is legal until the
  * draw is applied, then the tag clears.
+ * @author Ashley Ruan
  */
 public final class UnoRules implements GameRules {
 
@@ -81,7 +83,10 @@ public final class UnoRules implements GameRules {
 
   /** Shuffles a new shoe, deals hands and starter discard, sets phase to {@link GamePhase#PLAYING}. */
   private void dealFreshHand(UnoRulesTableState uno, Random r) {
-    List<Card> cards = UnoDeckFactory.compactDeckCards();
+    List<Card> cards =
+        config.deck().isEmpty()
+            ? UnoDeckFactory.standardDeckCards()
+            : UnoDeckFactory.cardsFromDefinitions(config.deck());
     Deck deck = new Deck(cards);
     deck.shuffle(r);
     uno.replaceShoe(deck);

@@ -63,10 +63,42 @@ public final class UnoDeckFactory {
   }
 
   /**
+   * Classic retail UNO–sized deck (108 cards): per color one 0, two of each 1–9, two Skip, two
+   * Reverse, two Draw Two; plus four Wild and four Wild Draw Four. Effect ids match {@link
+   * oogasalad.model.uno.card.CardEffectIds} ({@code SKIP}, {@code REVERSE}, {@code DRAW} with
+   * payload counts).
+   */
+  public static List<CardDef> standardUnoDeckDefinitions() {
+    List<CardDef> defs = new ArrayList<>();
+    for (String color : COLORS) {
+      defs.add(new CardDef(new CardType(color + "_0", color, 0, null, List.of()), 1));
+      for (int r = 1; r <= 9; r++) {
+        defs.add(new CardDef(new CardType(color + "_" + r, color, r, null, List.of()), 2));
+      }
+      defs.add(new CardDef(new CardType(color + "_skip", color, null, "SKIP", List.of()), 2));
+      defs.add(new CardDef(new CardType(color + "_reverse", color, null, "REVERSE", List.of()), 2));
+      defs.add(
+          new CardDef(
+              new CardType(
+                  color + "_draw2", color, null, "DRAW", List.of((Object) 2)), 2));
+    }
+    defs.add(new CardDef(new CardType("wild_plain", "wild", null, null, List.of()), 4));
+    defs.add(
+        new CardDef(
+            new CardType("wild_draw4", "wild", null, "DRAW", List.of((Object) 4)), 4));
+    return defs;
+  }
+
+  /**
    * Default playable deck: {@link #compactDeckDefinitions()} materialized to {@link Card}
    * instances.
    */
   public static List<Card> compactDeckCards() {
     return cardsFromDefinitions(compactDeckDefinitions());
+  }
+
+  /** Full UNO deck: {@link #standardUnoDeckDefinitions()} materialized to {@link Card} instances. */
+  public static List<Card> standardDeckCards() {
+    return cardsFromDefinitions(standardUnoDeckDefinitions());
   }
 }
