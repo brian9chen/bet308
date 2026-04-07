@@ -1,0 +1,1 @@
+Texas Hold'em (this table): use the action panel for fold, call, raise, or check when it is your turn. Blinds post automatically at the start of a hand. The strongest five-card hand wins the pot at showdown.

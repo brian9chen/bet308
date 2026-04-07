@@ -674,3 +674,12 @@
   -fx-font-size: 14px;
   -fx-padding: 4 8;
 }
+
+.text-area.rules-dialog-text {
+  -fx-text-fill: black;
+  -fx-highlight-text-fill: black;
+}
+
+.text-area.rules-dialog-text .content {
+  -fx-background-color: #fafafa;
+}

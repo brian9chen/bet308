@@ -22,7 +22,7 @@ import util.JfxPlatformFixture;
  * Unit tests for {@link CardFlipAnimator}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class CardFlipAnimatorTest {
 
