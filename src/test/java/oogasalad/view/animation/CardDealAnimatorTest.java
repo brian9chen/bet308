@@ -20,7 +20,7 @@ import util.JfxPlatformFixture;
  * Unit tests for {@link CardDealAnimator}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class CardDealAnimatorTest {
 

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Unit tests for {@link GameFactory}.
  *
  * @author Ashley Ruan
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class GameFactoryTest {
 

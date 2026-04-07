@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Unit tests for {@link JSONLoader}.
  *
  * @author Ashley Ruan
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class JSONLoaderTest {
 

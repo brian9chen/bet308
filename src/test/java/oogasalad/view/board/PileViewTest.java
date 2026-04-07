@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  * Unit tests for {@link PileView}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class PileViewTest {
 

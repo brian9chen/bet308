@@ -27,7 +27,7 @@ import util.JfxPlatformFixture;
  * Unit tests for {@link BlackJackTableView}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class BlackJackTableViewTest {
 

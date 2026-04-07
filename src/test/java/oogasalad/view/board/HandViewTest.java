@@ -16,7 +16,7 @@ import util.JfxPlatformFixture;
  * Unit tests for {@link HandView}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class HandViewTest {
 

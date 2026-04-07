@@ -16,7 +16,7 @@ import util.JfxPlatformFixture;
  * Unit tests for {@link GameView}.
  *
  * @author Brian Chen
- * author Lydia Jung
+ * @author Lydia Jung
  */
 class GameViewTest {
 

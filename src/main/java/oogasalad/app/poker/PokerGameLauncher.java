@@ -29,16 +29,15 @@ import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.poker.PokerRules;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.util.RulesTextLoader;
 import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.PokerTableView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Encapsulates the full poker launch flow: mode select -> config -> game session, plus
- * AI action scheduling. Keeps poker-specific wiring out of SceneManager.
- *
  * @author Brian Chen
+ * @author Lydia Jung
  */
 public class PokerGameLauncher {
 
@@ -55,23 +54,13 @@ public class PokerGameLauncher {
   private boolean aiActionPending;
   private HandActionLog handActionLog;
   private AIDecisionEngine aiEngine;
+  private final RulesTextLoader rulesTextLoader = new RulesTextLoader();
 
-  /**
-   * Callback for applying shared CSS to a scene (avoids coupling to SceneManager internals).
-   */
   @FunctionalInterface
   public interface SceneStyling {
     void apply(Scene scene);
   }
 
-  /**
-   * @param primaryStage   the app stage
-   * @param uiText         localized text bundle
-   * @param sceneWidth     standard scene width
-   * @param sceneHeight    standard scene height
-   * @param onNavigateBack called when the player wants to go back to game select
-   * @param sceneStyling   callback to apply shared CSS to a scene
-   */
   public PokerGameLauncher(
       Stage primaryStage,
       ResourceBundle uiText,
@@ -87,9 +76,6 @@ public class PokerGameLauncher {
     this.sceneStyling = Objects.requireNonNull(sceneStyling, "sceneStyling");
   }
 
-  /**
-   * Entry point: shows the mode selection screen.
-   */
   public void launch() {
     showModeSelect();
   }
@@ -168,17 +154,15 @@ public class PokerGameLauncher {
   }
 
   private void showGameScene(Node tableViewNode, ActionPanel panel, ActionHandler actionHandler) {
-    GameView root = new GameView(tableViewNode, panel);
+    GameView root =
+        new GameView(
+            tableViewNode, panel, primaryStage, uiText, "poker", rulesTextLoader);
     Scene gameScene = new Scene(root, sceneWidth, sceneHeight);
     sceneStyling.apply(gameScene);
     primaryStage.setTitle(uiText.getString("window.title.poker"));
     primaryStage.setScene(gameScene);
     root.setUserData(actionHandler);
   }
-
-  // =========================================================================
-  // AI scheduling
-  // =========================================================================
 
   private void scheduleAiActionIfNeeded(
       GameTable state, PokerRules pokerRules, GameController controller, String humanPlayerId) {
@@ -221,10 +205,6 @@ public class PokerGameLauncher {
         || phase == GamePhase.TURN
         || phase == GamePhase.RIVER;
   }
-
-  // =========================================================================
-  // View refresh
-  // =========================================================================
 
   private static void refreshViewsFromState(
       GameTable state,

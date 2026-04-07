@@ -24,19 +24,17 @@ import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
 import oogasalad.model.rules.blackjack.BlackjackRules;
 import oogasalad.model.table.RulesTableState;
+import oogasalad.util.RulesTextLoader;
 import oogasalad.view.board.BlackJackTableView;
 import oogasalad.view.board.CardGameTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.controls.ActionPanel;
 
 /**
- * Owns the Stage and coordinates scene transitions: Welcome -> Game Select -> Game.
- * Game launchers are registered via {@link #registerGameLauncher}, so adding a new
- * game type requires no modifications to this class.
- *
  * @author Allen Yao
  * @author Brian Chen
  * @author Michael Setji
+ * @author Lydia Jung
  */
 public class SceneManager {
 
@@ -49,6 +47,7 @@ public class SceneManager {
 
   private final Stage primaryStage;
   private final Map<String, Runnable> gameLaunchers = new HashMap<>();
+  private final RulesTextLoader rulesTextLoader = new RulesTextLoader();
   private ResourceBundle uiText;
 
   public SceneManager(Stage primaryStage) {
@@ -100,10 +99,6 @@ public class SceneManager {
     launcher.run();
   }
 
-  // =========================================================================
-  // Blackjack (stays here — small enough, and mirrors the original pattern)
-  // =========================================================================
-
   private void launchBlackjack() {
     String playerName = uiText.getString("player.you");
     int startingBalance = BankrollTracker.getInstance().getBankroll();
@@ -128,12 +123,8 @@ public class SceneManager {
     });
     refreshBlackjackViews(table, rules, tableView, panel, playerName, previousPhase);
 
-    showGameScene(tableView, panel, actionHandler, "window.title.blackjack");
+    showGameScene(tableView, panel, actionHandler, "window.title.blackjack", "blackjack");
   }
-
-  // =========================================================================
-  // Game registration
-  // =========================================================================
 
   private void registerBuiltInGames() {
     registerGameLauncher("blackjack", this::launchBlackjack);
@@ -144,13 +135,15 @@ public class SceneManager {
     registerGameLauncher("poker", pokerLauncher::launch);
   }
 
-  // =========================================================================
-  // Shared helpers
-  // =========================================================================
-
   private void showGameScene(
-      Node tableViewNode, ActionPanel panel, ActionHandler actionHandler, String titleKey) {
-    GameView root = new GameView(tableViewNode, panel);
+      Node tableViewNode,
+      ActionPanel panel,
+      ActionHandler actionHandler,
+      String titleKey,
+      String gameType) {
+    GameView root =
+        new GameView(
+            tableViewNode, panel, primaryStage, uiText, gameType, rulesTextLoader);
     Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(gameScene);
 
