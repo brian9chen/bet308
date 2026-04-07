@@ -283,4 +283,45 @@ class GameFactoryTest {
     assertEquals(GamePhase.PLAYING, engine.getState().phase());
     assertEquals(2, ((UnoRules) engine.rules()).config().maxParticipants());
   }
+
+  @Test
+  void happy_createUnoEngine_mapsDeckFromJson(@TempDir Path dir) throws Exception {
+    Path gamePath = dir.resolve("uno.json");
+    Files.writeString(
+        gamePath,
+        """
+        {
+          "gameType": "uno",
+          "gameId": "uno-deck-test",
+          "uno": {
+            "minPlayers": 2,
+            "maxPlayers": 10,
+            "actions": [],
+            "deck": [
+              {
+                "type": {
+                  "typeId": "red_0",
+                  "color": "red",
+                  "rank": 0,
+                  "effect": null,
+                  "effectPayload": []
+                },
+                "count": 50
+              }
+            ]
+          }
+        }
+        """,
+        StandardCharsets.UTF_8);
+
+    GameFactory factory = new GameFactory(new JSONLoader());
+    GameEngine engine =
+        factory.createEngine(gamePath.toString(), List.of("P1", "P2"), 0);
+
+    UnoRules rules = (UnoRules) engine.rules();
+    assertEquals(1, rules.config().deck().size());
+    assertEquals(50, rules.config().deck().get(0).count());
+    assertEquals("red_0", rules.config().deck().get(0).type().typeId());
+    assertEquals(GamePhase.PLAYING, engine.getState().phase());
+  }
 }
