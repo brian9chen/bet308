@@ -2,9 +2,11 @@ package oogasalad.model.uno;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Deck;
 import oogasalad.model.data.Hand;
@@ -41,6 +43,7 @@ import oogasalad.model.uno.player.DefaultPlayersManager;
 public final class UnoRules implements GameRules {
 
   private static final int CARDS_DEALT = 7;
+  private static final Set<String> UNO_WILD_COLORS = Set.of("red", "blue", "green", "yellow");
 
   private final String gameId;
   private final UNOConfig config;
@@ -174,6 +177,10 @@ public final class UnoRules implements GameRules {
       return ValidationResult.invalid("card not in hand");
     }
     Card played = cardOpt.get();
+    ValidationResult wildColor = validateWildColorChoice(played, action);
+    if (!wildColor.valid()) {
+      return wildColor;
+    }
     Card top = topDiscard(uno);
     EvaluationContext ctx =
         new EvaluationContext(
@@ -183,6 +190,34 @@ public final class UnoRules implements GameRules {
       return ValidationResult.invalid("card does not match discard pile");
     }
     return ValidationResult.ok();
+  }
+
+  private static ValidationResult validateWildColorChoice(Card played, GameAction action) {
+    boolean wild = isWildCard(played);
+    Optional<String> chosen = action.wildChosenColor();
+    if (wild) {
+      if (chosen.isEmpty()) {
+        return ValidationResult.invalid("wild card requires a chosen color");
+      }
+      String c = chosen.get().trim().toLowerCase(Locale.ROOT);
+      if (!UNO_WILD_COLORS.contains(c)) {
+        return ValidationResult.invalid("invalid wild color");
+      }
+      return ValidationResult.ok();
+    }
+    if (chosen.isPresent()) {
+      return ValidationResult.invalid("chosen color only allowed for wild cards");
+    }
+    return ValidationResult.ok();
+  }
+
+  private static boolean isWildCard(Card played) {
+    if (!played.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      return false;
+    }
+    String tid = String.valueOf(played.getAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID));
+    String t = tid.toLowerCase(Locale.ROOT);
+    return t.startsWith("wild_") || t.equals("wild");
   }
 
   @Override

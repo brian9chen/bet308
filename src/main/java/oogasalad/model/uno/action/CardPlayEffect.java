@@ -1,5 +1,6 @@
 package oogasalad.model.uno.action;
 
+import java.util.Locale;
 import java.util.Optional;
 import oogasalad.model.data.Card;
 import oogasalad.model.data.Hand;
@@ -24,8 +25,13 @@ public enum CardPlayEffect implements UnoActionEffect {
     Hand hand = table.playerHand(action.playerId());
     Card played = findCardById(hand, cid).orElseThrow();
     hand.removeCard(played);
-    table.dealerHand().addCard(played);
-    var uno = UnoCardMapper.toUno(played);
+    Card toDiscard = played;
+    if (isWildCard(played) && action.wildChosenColor().isPresent()) {
+      String color = action.wildChosenColor().get().toLowerCase(Locale.ROOT);
+      toDiscard = new Card(played.getId(), color, played.getRank(), played.getAttributes());
+    }
+    table.dealerHand().addCard(toDiscard);
+    var uno = UnoCardMapper.toUno(toDiscard);
     uno.effect()
         .ifPresent(
             effect ->
@@ -37,6 +43,15 @@ public enum CardPlayEffect implements UnoActionEffect {
                         Optional.of(action.playerId()),
                         uno.effectPayload())));
     table.turnManager().advanceClockwise(1);
+  }
+
+  private static boolean isWildCard(Card played) {
+    if (!played.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      return false;
+    }
+    String tid = String.valueOf(played.getAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID));
+    String t = tid.toLowerCase(Locale.ROOT);
+    return t.startsWith("wild_") || t.equals("wild");
   }
 
   private static Optional<Card> findCardById(Hand hand, String cardId) {

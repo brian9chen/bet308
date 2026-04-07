@@ -201,8 +201,9 @@ public class SceneManager {
             uiText,
             rules,
             playerName,
-            cardId ->
-                gameController.handleAction(GameAction.playCard(playerName, cardId)));
+            (cardId, wildColor) ->
+                gameController.handleAction(
+                    GameAction.playCard(playerName, cardId, wildColor)));
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forUno(uiText), uiText);

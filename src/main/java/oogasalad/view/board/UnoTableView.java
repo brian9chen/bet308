@@ -11,7 +11,7 @@ import java.util.MissingResourceException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -19,6 +19,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -73,7 +74,7 @@ public class UnoTableView extends StackPane implements CardGameTableView {
   private final ResourceBundle uiText;
   private final GameRules rules;
   private final String interactivePlayerId;
-  private final Consumer<String> onPlayCard;
+  private final BiConsumer<String, Optional<String>> onPlayCard;
   private final HandView discardView;
   private final CardView drawPileCardView;
   private final Label drawPileLabel;
@@ -82,9 +83,11 @@ public class UnoTableView extends StackPane implements CardGameTableView {
   private final Map<String, Label> playerInfoLabels;
   private final VBox wildColorToast;
   private final Label wildColorToastMessage;
+  private final StackPane wildColorModal;
 
   private UnoSnapshot lastSnapshot;
   private boolean animating;
+  private String pendingWildCardId;
 
   /**
    * @param table               initial snapshot (seat order drives rows)
@@ -92,8 +95,9 @@ public class UnoTableView extends StackPane implements CardGameTableView {
    * @param uiText              localized labels
    * @param rules                 rules used to decide when {@code PLAY_CARD} is legal for the human
    * @param interactivePlayerId seat id that may click cards (e.g. localized "You")
-   * @param onPlayCard          invoked with {@link oogasalad.model.data.Card#getId()} when a hand
-   *                            card is clicked while {@code PLAY_CARD} is available
+   * @param onPlayCard          invoked with card id and optional wild color key ({@code red}, etc.)
+   *                            when {@code PLAY_CARD} is available; wild cards open a color picker
+   *                            first
    */
   public UnoTableView(
       GameTable table,
@@ -101,7 +105,7 @@ public class UnoTableView extends StackPane implements CardGameTableView {
       ResourceBundle uiText,
       GameRules rules,
       String interactivePlayerId,
-      Consumer<String> onPlayCard) {
+      BiConsumer<String, Optional<String>> onPlayCard) {
     Objects.requireNonNull(table, "table");
     this.cardFitWidth = cardFitWidth;
     this.uiText = Objects.requireNonNull(uiText, "uiText");
@@ -173,9 +177,79 @@ public class UnoTableView extends StackPane implements CardGameTableView {
     wildColorToast.setVisible(false);
     wildColorToast.setManaged(false);
 
-    getChildren().addAll(contentRoot, flyLayer, wildColorToast);
+    wildColorModal = buildWildColorModal();
+
+    getChildren().addAll(contentRoot, flyLayer, wildColorToast, wildColorModal);
     StackPane.setAlignment(wildColorToast, Pos.TOP_RIGHT);
     StackPane.setMargin(wildColorToast, new Insets(10));
+    wildColorModal.prefWidthProperty().bind(widthProperty());
+    wildColorModal.prefHeightProperty().bind(heightProperty());
+    wildColorModal.maxWidthProperty().bind(widthProperty());
+    wildColorModal.maxHeightProperty().bind(heightProperty());
+  }
+
+  private StackPane buildWildColorModal() {
+    StackPane modal = new StackPane();
+    Region dim = new Region();
+    dim.getStyleClass().add("uno-wild-color-modal-dim");
+    dim.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    dim.setOnMouseClicked(e -> hideWildColorModal());
+
+    Label pickTitle = new Label(uiText.getString("uno.wildColor.pickTitle"));
+    pickTitle.getStyleClass().add("uno-wild-color-modal-title");
+
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(10);
+    String[] keys = {"red", "blue", "green", "yellow"};
+    for (int i = 0; i < keys.length; i++) {
+      String key = keys[i];
+      Button b = new Button(uiText.getString("uno.color." + key));
+      b.getStyleClass().add("uno-wild-color-choice-btn");
+      b.setOnAction(
+          e -> {
+            hideWildColorModal();
+            if (pendingWildCardId != null) {
+              onPlayCard.accept(pendingWildCardId, Optional.of(key));
+            }
+          });
+      grid.add(b, i % 2, i / 2);
+    }
+
+    Button cancel = new Button(uiText.getString("uno.wildColor.cancel"));
+    cancel.getStyleClass().add("uno-wild-color-cancel-btn");
+    cancel.setOnAction(e -> hideWildColorModal());
+
+    VBox panel = new VBox(14, pickTitle, grid, cancel);
+    panel.getStyleClass().add("uno-wild-color-modal-panel");
+    panel.setOnMouseClicked(e -> e.consume());
+
+    modal.getChildren().addAll(dim, panel);
+    StackPane.setAlignment(panel, Pos.CENTER);
+    modal.setVisible(false);
+    modal.setManaged(false);
+    return modal;
+  }
+
+  private void hideWildColorModal() {
+    pendingWildCardId = null;
+    wildColorModal.setVisible(false);
+    wildColorModal.setManaged(false);
+  }
+
+  private void openWildColorPicker(String cardId) {
+    pendingWildCardId = cardId;
+    wildColorModal.setVisible(true);
+    wildColorModal.setManaged(true);
+  }
+
+  private static boolean isWildCardModel(Card card) {
+    if (!card.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      return false;
+    }
+    String tid = String.valueOf(card.getAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID));
+    String t = tid.toLowerCase(Locale.ROOT);
+    return t.startsWith("wild_") || t.equals("wild");
   }
 
   private HBox buildPlayerRow(String playerId) {
@@ -412,7 +486,12 @@ public class UnoTableView extends StackPane implements CardGameTableView {
       String cardId = cv.getCard().getId();
       cv.setOpacity(1);
       if (canPlay) {
-        cv.setOnMouseClicked(e -> onPlayCard.accept(cardId));
+        Card modelCard = cv.getCard();
+        if (isWildCardModel(modelCard)) {
+          cv.setOnMouseClicked(e -> openWildColorPicker(cardId));
+        } else {
+          cv.setOnMouseClicked(e -> onPlayCard.accept(cardId, Optional.empty()));
+        }
         cv.setCursor(Cursor.HAND);
         if (!cv.getStyleClass().contains(STYLE_PLAYABLE)) {
           cv.getStyleClass().add(STYLE_PLAYABLE);
