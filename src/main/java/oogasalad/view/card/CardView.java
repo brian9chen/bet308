@@ -7,10 +7,11 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import oogasalad.model.data.Card;
+import oogasalad.model.uno.UnoCardMapper;
 
 /**
- * JavaFX node that shows a playing card using bundled standard-52 PNGs, or the shared face-down back
- * image.
+ * JavaFX node that shows a playing card using bundled standard-52 PNGs, or UNO art from
+ * {@link UnoCardImagePaths} when the card carries {@link UnoCardMapper#ATTR_UNO_TYPE_ID}.
  *
  * @author Brian Chen
  */
@@ -34,8 +35,8 @@ public class CardView extends StackPane {
     this.card = Objects.requireNonNull(card, "card");
     getStyleClass().add("card-view");
 
-    backImage = loadRequired(Standard52CardImagePaths.faceDownImagePath());
-    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+    backImage = loadBackImage(card);
+    faceImage = loadFaceImage(card);
 
     imageView = new ImageView(faceImage);
     imageView.setPreserveRatio(true);
@@ -59,6 +60,26 @@ public class CardView extends StackPane {
     this(card, DEFAULT_FIT_WIDTH);
   }
 
+  private static Image loadFaceImage(Card card) {
+    if (card.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      Image uno = loadRequired(UnoCardImagePaths.faceImagePathFor(card));
+      if (uno != null) {
+        return uno;
+      }
+    }
+    return loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+  }
+
+  private static Image loadBackImage(Card card) {
+    if (card.hasAttribute(UnoCardMapper.ATTR_UNO_TYPE_ID)) {
+      Image unoBack = loadRequired(UnoCardImagePaths.faceDownImagePath());
+      if (unoBack != null) {
+        return unoBack;
+      }
+    }
+    return loadRequired(Standard52CardImagePaths.faceDownImagePath());
+  }
+
   private static Image loadRequired(String classpathPath) {
     var url = CardView.class.getResource(classpathPath);
     if (url == null) {
@@ -79,7 +100,7 @@ public class CardView extends StackPane {
    */
   public void setCard(Card newCard) {
     this.card = Objects.requireNonNull(newCard, "newCard");
-    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(newCard));
+    faceImage = loadFaceImage(newCard);
     if (faceUp.get()) {
       imageView.setImage(faceImage);
     }
