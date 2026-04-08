@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -24,7 +23,7 @@ import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
-import oogasalad.model.rules.blackjack.BlackjackRules;
+import oogasalad.model.rules.composable.ComposableGameRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.model.table.UnoRulesTableState;
 import oogasalad.util.RulesTextLoader;
@@ -115,16 +114,18 @@ public class SceneManager {
   private void launchBlackjack() {
     String playerName = uiText.getString("player.you");
     int startingBalance = BankrollTracker.getInstance().getBankroll();
-    GameEngine gameEngine = new GameEngine(List.of(playerName), startingBalance, new Random());
+    GameFactory factory = new GameFactory();
+    GameEngine gameEngine =
+        factory.createEngine("data/games/blackjack.json", List.of(playerName), startingBalance);
     GameController gameController = new GameController(gameEngine, gameEngine);
-    GameRules rules = gameEngine.rules();
+    ComposableGameRules rules = requireComposableRules(gameEngine.rules(), "blackjack");
 
     RulesTableState table = requireRulesTableState(gameController.latestState());
     ActionPanelConfig blackjackPanelConfig =
         withStartingStackBetScale(ActionPanelConfigs.forBlackjack(uiText), table.balance(playerName));
     BlackJackTableView tableView =
         new BlackJackTableView(
-            table, CARD_WIDTH, uiText, (BlackjackRules) rules, blackjackPanelConfig.chipDenominations());
+            table, CARD_WIDTH, uiText, null, blackjackPanelConfig.chipDenominations());
     tableView.refresh(table);
 
     ActionPanel panel = new ActionPanel(blackjackPanelConfig, uiText);
@@ -221,6 +222,15 @@ public class SceneManager {
       return rulesTableState;
     }
     throw new IllegalStateException("Expected RulesTableState from engine state");
+  }
+
+  private static ComposableGameRules requireComposableRules(GameRules rules, String gameType) {
+    if (rules instanceof ComposableGameRules composableRules) {
+      return composableRules;
+    }
+    throw new IllegalStateException(
+        "Expected ComposableGameRules for %s, but got %s"
+            .formatted(gameType, rules.getClass().getSimpleName()));
   }
 
   private static UnoRulesTableState requireUnoRulesTableState(GameTable state) {

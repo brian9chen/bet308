@@ -5,6 +5,14 @@
   "description": "The world's most popular poker variant. Bet, bluff, and win the pot.",
   "minPlayers": 2,
   "maxPlayers": 8,
+  "components": {
+    "bettingComponent": "standard-betting",
+    "winConditionComponent": "hand-ranking",
+    "flowComponent": "poker-street-flow",
+    "dealComponent": "poker-street-deal",
+    "actionComponent": "poker-street-action-flow",
+    "settlementComponent": "poker-pot-settlement"
+  },
   "poker": {
     "deckSource": "data/cards/standard52.json",
     "numberOfDecks": 1,

@@ -50,6 +50,14 @@ class GameFactoryTest {
         {
           "gameType": "blackjack",
           "gameId": "factory-test",
+          "components": {
+            "bettingComponent": "standard-betting",
+            "winConditionComponent": "dealer-total-comparison",
+            "flowComponent": "blackjack-turn-flow",
+            "dealComponent": "blackjack-deal",
+            "actionComponent": "blackjack-action-flow",
+            "settlementComponent": "blackjack-payout"
+          },
           "blackjack": {
             "deckSource": "%s",
             "numberOfDecks": 1,
@@ -125,6 +133,14 @@ class GameFactoryTest {
         {
           "gameType": "blackjack",
           "gameId": "x",
+          "components": {
+            "bettingComponent": "standard-betting",
+            "winConditionComponent": "dealer-total-comparison",
+            "flowComponent": "blackjack-turn-flow",
+            "dealComponent": "blackjack-deal",
+            "actionComponent": "blackjack-action-flow",
+            "settlementComponent": "blackjack-payout"
+          },
           "blackjack": {
             "deckSource": "%s",
             "numberOfDecks": 1,
@@ -177,6 +193,14 @@ class GameFactoryTest {
         {
           "gameType": "blackjack",
           "gameId": "multi",
+          "components": {
+            "bettingComponent": "standard-betting",
+            "winConditionComponent": "dealer-total-comparison",
+            "flowComponent": "blackjack-turn-flow",
+            "dealComponent": "blackjack-deal",
+            "actionComponent": "blackjack-action-flow",
+            "settlementComponent": "blackjack-payout"
+          },
           "blackjack": {
             "deckSource": "%s",
             "numberOfDecks": 4,
@@ -230,6 +254,14 @@ class GameFactoryTest {
         {
           "gameType": "blackjack",
           "gameId": "z",
+          "components": {
+            "bettingComponent": "standard-betting",
+            "winConditionComponent": "dealer-total-comparison",
+            "flowComponent": "blackjack-turn-flow",
+            "dealComponent": "blackjack-deal",
+            "actionComponent": "blackjack-action-flow",
+            "settlementComponent": "blackjack-payout"
+          },
           "blackjack": {
             "deckSource": "%s",
             "numberOfDecks": 1,
@@ -268,6 +300,14 @@ class GameFactoryTest {
         {
           "gameType": "uno",
           "gameId": "uno-test",
+          "components": {
+            "bettingComponent": "no-betting",
+            "winConditionComponent": "empty-hand",
+            "flowComponent": "uno-turn-flow",
+            "dealComponent": "uno-race-deal",
+            "actionComponent": "uno-race-action-flow",
+            "settlementComponent": "zero-sum-score"
+          },
           "uno": { "minPlayers": 2, "maxPlayers": 10 }
         }
         """,
@@ -293,6 +333,14 @@ class GameFactoryTest {
         {
           "gameType": "uno",
           "gameId": "uno-deck-test",
+          "components": {
+            "bettingComponent": "no-betting",
+            "winConditionComponent": "empty-hand",
+            "flowComponent": "uno-turn-flow",
+            "dealComponent": "uno-race-deal",
+            "actionComponent": "uno-race-action-flow",
+            "settlementComponent": "zero-sum-score"
+          },
           "uno": {
             "minPlayers": 2,
             "maxPlayers": 10,

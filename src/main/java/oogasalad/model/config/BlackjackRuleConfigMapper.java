@@ -88,7 +88,7 @@ public final class BlackjackRuleConfigMapper {
         String id =
             (def.id() != null && !def.id().isBlank())
                 ? def.id()
-                : (normalize(suit) + "_" + normalize(rank));
+                : (normalize(rank) + "_of_" + normalize(suit));
         Map<String, Object> attrs = def.attributes();
         oneDeck.add(new Card(id, suit, rank, attrs));
       }
