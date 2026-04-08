@@ -372,4 +372,27 @@ class GameFactoryTest {
     assertEquals("red_0", rules.config().deck().get(0).type().typeId());
     assertEquals(GamePhase.PLAYING, engine.getState().phase());
   }
+
+  @Test
+  void sad_createEngine_unknownGameType_throwsIllegalArgumentException(@TempDir Path dir)
+      throws Exception {
+    Path gamePath = dir.resolve("unknown.json");
+    Files.writeString(
+        gamePath,
+        """
+        {
+          "gameType": "custom-not-supported-yet",
+          "gameId": "x"
+        }
+        """,
+        StandardCharsets.UTF_8);
+
+    GameFactory factory = new GameFactory(new JSONLoader());
+
+    IllegalArgumentException ex =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> factory.createEngine(gamePath.toString(), List.of("P1"), 100));
+    assertTrue(ex.getMessage().contains("Unsupported game type"));
+  }
 }
