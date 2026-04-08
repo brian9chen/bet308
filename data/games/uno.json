@@ -5,6 +5,14 @@
   "description": "Classic color-matching card game for the whole table.",
   "minPlayers": 2,
   "maxPlayers": 10,
+  "components": {
+    "bettingComponent": "no-betting",
+    "winConditionComponent": "empty-hand",
+    "flowComponent": "uno-turn-flow",
+    "dealComponent": "uno-race-deal",
+    "actionComponent": "uno-race-action-flow",
+    "settlementComponent": "zero-sum-score"
+  },
   "uno": {
     "minPlayers": 1,
     "maxPlayers": 10,

@@ -11,11 +11,16 @@ import oogasalad.model.uno.config.CardDef;
  * @author Ashley Ruan
  */
 public record GameConfig(
-    String gameType, String gameId, Blackjack blackjack, Poker poker, Uno uno) {
+    String gameType, String gameId, Blackjack blackjack, Poker poker, Uno uno, Components components) {
 
   /** Convenience constructor for configs that only have a blackjack section. */
   public GameConfig(String gameType, String gameId, Blackjack blackjack) {
-    this(gameType, gameId, blackjack, null, null);
+    this(gameType, gameId, blackjack, null, null, null);
+  }
+
+  /** Convenience constructor for configs without explicit component declarations. */
+  public GameConfig(String gameType, String gameId, Blackjack blackjack, Poker poker, Uno uno) {
+    this(gameType, gameId, blackjack, poker, uno, null);
   }
 
   /** UNO-specific section in game JSON. */
@@ -54,6 +59,14 @@ public record GameConfig(
   public record PayoutRatios(Ratio win, Ratio blackjack) {}
 
   public record Ratio(int numerator, int denominator) {}
+
+  public record Components(
+      String bettingComponent,
+      String winConditionComponent,
+      String flowComponent,
+      String dealComponent,
+      String actionComponent,
+      String settlementComponent) {}
 
   /**
    * Converts a payout ratio to a multiplier (e.g. 3/2 → 1.5). Used by blackjack settlement.

@@ -5,18 +5,23 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+import oogasalad.model.config.ActionComponents;
+import oogasalad.model.config.AssembledGameRules;
+import oogasalad.model.config.BettingComponents;
+import oogasalad.model.config.DealComponents;
+import oogasalad.model.config.GameAssemblyDescriptor;
 import oogasalad.model.config.GameConfig;
+import oogasalad.model.config.GameRulesAssembler;
+import oogasalad.model.config.SettlementComponents;
+import oogasalad.model.config.WinConditionComponents;
 import oogasalad.model.rules.GameAction;
 import oogasalad.model.rules.GamePhase;
 import oogasalad.model.rules.GameRules;
 import oogasalad.model.rules.GameTable;
-import oogasalad.model.config.UnoConfigMapper;
 import oogasalad.model.rules.ValidationResult;
-import oogasalad.model.rules.blackjack.BlackjackRuleFactory;
-import oogasalad.model.rules.poker.PokerRules;
-import oogasalad.model.uno.UnoRules;
 import oogasalad.model.table.RulesTableState;
 import oogasalad.util.ConfigLoader;
+import oogasalad.util.JSONLoader;
 
 /**
  * State machine driver.
@@ -27,7 +32,7 @@ import oogasalad.util.ConfigLoader;
 public class GameEngine implements StatePublisher, EventPublisher {
 
   private static final ConfigLoader DEFAULT_CONFIG_LOADER =
-      () -> new GameConfig("blackjack", "blackjack", null);
+      () -> new JSONLoader().load("data/games/blackjack.json", GameConfig.class);
 
   private static final int DEFAULT_STARTING_BALANCE = 1000;
 
@@ -37,6 +42,7 @@ public class GameEngine implements StatePublisher, EventPublisher {
   private final GameRules rules;
   private final Random random;
   private final GameConfig gameConfig;
+  private final GameAssemblyDescriptor assemblyDescriptor;
 
   /**
    * Wires pre-built rules and table (e.g. from {@link oogasalad.model.config.GameFactory}). Uses a
@@ -44,13 +50,34 @@ public class GameEngine implements StatePublisher, EventPublisher {
    * re-derived from config.
    */
   public GameEngine(GameRules rules, GameTable table, Random random) {
+    this(
+        rules,
+        table,
+        random,
+        new GameAssemblyDescriptor(
+            rules.gameId(),
+            "external-rules",
+            BettingComponents.NO_BETTING,
+            WinConditionComponents.EMPTY_HAND,
+            DealComponents.UNO_RACE_DEAL,
+            ActionComponents.UNO_RACE_ACTION_FLOW,
+            SettlementComponents.ZERO_SUM_SCORE));
+  }
+
+  /**
+   * Wires pre-built rules/table with explicit component descriptor metadata.
+   */
+  public GameEngine(
+      GameRules rules, GameTable table, Random random, GameAssemblyDescriptor assemblyDescriptor) {
     Objects.requireNonNull(rules, "rules");
     Objects.requireNonNull(table, "table");
     Objects.requireNonNull(random, "random");
+    Objects.requireNonNull(assemblyDescriptor, "assemblyDescriptor");
     this.random = random;
     this.table = table;
     this.rules = rules;
     this.gameConfig = DEFAULT_CONFIG_LOADER.load();
+    this.assemblyDescriptor = assemblyDescriptor;
     this.eventPublisher = new GameEventPublisher();
   }
 
@@ -101,7 +128,9 @@ public class GameEngine implements StatePublisher, EventPublisher {
         Objects.requireNonNull(
             Objects.requireNonNull(configLoader, "configLoader").load(), "loaded gameConfig");
     this.table = new RulesTableState(seatOrder, startingBalance);
-    this.rules = createRulesForConfig(gameConfig);
+    AssembledGameRules assembled = createRulesForConfig(gameConfig);
+    this.rules = assembled.rules();
+    this.assemblyDescriptor = assembled.descriptor();
     this.eventPublisher = new GameEventPublisher();
     initializeTable();
   }
@@ -112,6 +141,10 @@ public class GameEngine implements StatePublisher, EventPublisher {
 
   public Random random() {
     return random;
+  }
+
+  public GameAssemblyDescriptor assemblyDescriptor() {
+    return assemblyDescriptor;
   }
 
   /**
@@ -259,20 +292,8 @@ public class GameEngine implements StatePublisher, EventPublisher {
    * Dispatches to the correct rule factory based on {@code config.gameType()}. Currently only
    * blackjack is supported; future game types will be added here or replaced with a registry.
    */
-  private static GameRules createRulesForConfig(GameConfig config) {
+  private static AssembledGameRules createRulesForConfig(GameConfig config) {
     Objects.requireNonNull(config, "config");
-    return switch (config.gameType()) {
-      case "blackjack" -> BlackjackRuleFactory.createDefault();
-      case "poker" -> new PokerRules("poker", 10, 20, 2, 5);
-      case "uno" -> {
-        String gid =
-            config.gameId() != null && !config.gameId().isBlank()
-                ? config.gameId()
-                : "uno";
-        yield new UnoRules(gid, UnoConfigMapper.fromGameConfig(config));
-      }
-      default -> throw new IllegalArgumentException(
-          "Unsupported game type: " + config.gameType());
-    };
+    return GameRulesAssembler.assembleGame(config, new JSONLoader());
   }
 }

@@ -3,7 +3,6 @@ package oogasalad.app.poker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.function.Supplier;
 import javafx.animation.PauseTransition;
@@ -20,6 +19,7 @@ import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.config.ActionPanelConfigs;
+import oogasalad.model.config.GameFactory;
 import oogasalad.model.engine.GameEvent;
 import oogasalad.model.engine.GameEngine;
 import oogasalad.model.player.BankrollTracker;
@@ -111,11 +111,11 @@ public class PokerGameLauncher {
       seatOrder.add("AI " + i);
     }
 
-    PokerRules pokerRules = new PokerRules(
-        "texas_holdem", config.smallBlind(), config.bigBlind(), 2, 5);
-    RulesTableState table = new RulesTableState(seatOrder, config.startingStack());
-    GameEngine gameEngine = new GameEngine(pokerRules, table, new Random());
-    gameEngine.setupTable();
+    GameFactory factory = new GameFactory();
+    GameEngine gameEngine =
+        factory.createEngine("data/games/poker.json", seatOrder, config.startingStack());
+    PokerRules pokerRules = requirePokerRules(gameEngine.rules());
+    RulesTableState table = requireRulesTableState(gameEngine.getState());
     GameController gameController = new GameController(gameEngine, gameEngine);
     GameRules rules = gameEngine.rules();
 
@@ -236,4 +236,21 @@ public class PokerGameLauncher {
     tableView.refresh(table);
     previousPhaseHolder[0] = phase;
   }
+
+  private static PokerRules requirePokerRules(GameRules rules) {
+    if (rules instanceof PokerRules pokerRules) {
+      return pokerRules;
+    }
+    throw new IllegalStateException(
+        "Expected PokerRules for poker, found " + rules.getClass().getSimpleName());
+  }
+
+  private static RulesTableState requireRulesTableState(GameTable table) {
+    if (table instanceof RulesTableState rulesTable) {
+      return rulesTable;
+    }
+    throw new IllegalStateException(
+        "Expected RulesTableState for poker, found " + table.getClass().getSimpleName());
+  }
+
 }

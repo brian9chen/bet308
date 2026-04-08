@@ -5,6 +5,14 @@
   "description": "Beat the dealer by getting as close to 21 as possible without going over.",
   "minPlayers": 1,
   "maxPlayers": 7,
+  "components": {
+    "bettingComponent": "standard-betting",
+    "winConditionComponent": "dealer-total-comparison",
+    "flowComponent": "blackjack-turn-flow",
+    "dealComponent": "blackjack-deal",
+    "actionComponent": "blackjack-action-flow",
+    "settlementComponent": "blackjack-payout"
+  },
   "blackjack": {
     "deckSource": "data/cards/standard52.json",
     "numberOfDecks": 6,
