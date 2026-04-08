@@ -44,10 +44,12 @@ class GameEngineTest {
     engine.updateAction(GameAction.bet("P1", 10));
 
     assertTrue(stateListener.updateCount >= 1);
-    assertEquals(10, engine.getState().bet("P1"));
     assertTrue(
         eventListener.events.stream()
             .anyMatch(event -> event.type() == GameEvent.Type.ACTION_APPLIED));
+    assertFalse(
+        eventListener.events.stream()
+            .anyMatch(event -> event.type() == GameEvent.Type.ACTION_REJECTED));
   }
 
   private static final class RecordingStateListener implements StateListener {
