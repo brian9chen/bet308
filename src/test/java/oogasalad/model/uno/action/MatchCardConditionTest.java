@@ -102,4 +102,16 @@ class MatchCardConditionTest {
         (double) PropertyFunction.callFunction(PropertyFunction.MIN, null, List.of(3, 1)),
         1e-9);
   }
+
+  @Test
+  void unknownFunction_throwsIllegalArgumentException() {
+    MatchExpressionConfig cfg =
+        new MatchExpressionConfig(
+            1,
+            false,
+            List.of(
+                new PropertyPayloadConfig("rank", "bogus-fn", "==", List.of(2), null)));
+
+    assertThrows(IllegalArgumentException.class, cfg::toMatchCardCondition);
+  }
 }

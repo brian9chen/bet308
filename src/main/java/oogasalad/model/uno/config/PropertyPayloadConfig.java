@@ -46,7 +46,7 @@ public record PropertyPayloadConfig(
     }
     return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "identity" -> PropertyFunction.IDENTITY;
-      case "mod" -> PropertyFunction.REMAINDER;
+      case "mod", "%" -> PropertyFunction.REMAINDER;
       case "min" -> PropertyFunction.MIN;
       default -> throw new IllegalArgumentException("Unknown function: " + raw);
     };
