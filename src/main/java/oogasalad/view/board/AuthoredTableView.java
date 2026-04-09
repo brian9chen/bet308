@@ -7,6 +7,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -21,6 +22,8 @@ import oogasalad.model.runtime.ZoneState;
 /**
  * Generic table view that renders any authored game's zones without assuming a specific game layout.
  * Shared zones appear at the top; per-player zones are grouped by player at the bottom.
+ * Supports poker-style features: pool display, active player highlighting, turn indicator,
+ * dealer button, and fold indication.
  */
 public class AuthoredTableView extends VBox {
 
@@ -28,6 +31,7 @@ public class AuthoredTableView extends VBox {
   private static final double PADDING = 20;
   private static final double PLAYER_ROW_SPACING = 12;
   private static final double ZONE_SPACING = 8;
+  private static final int DEALER_BUTTON_SIZE = 24;
 
   private final double cardFitWidth;
   private final String viewerPlayerId;
@@ -35,9 +39,15 @@ public class AuthoredTableView extends VBox {
   private final Map<String, HandView> zoneHandViews = new LinkedHashMap<>();
   private final Map<String, Label> playerInfoLabels = new LinkedHashMap<>();
   private final Map<String, Label> playerResultLabels = new LinkedHashMap<>();
+  private final Map<String, Label> playerBetLabels = new LinkedHashMap<>();
+  private final Map<String, Label> dealerButtons = new LinkedHashMap<>();
+  private final Map<String, Pane> playerRowContainers = new LinkedHashMap<>();
   private final VBox sharedArea = new VBox(ZONE_SPACING);
   private final VBox playerArea = new VBox(PLAYER_ROW_SPACING);
+  private final HBox poolBar = new HBox(16);
+  private final Map<String, Label> poolLabels = new LinkedHashMap<>();
   private Label drawPileLabel;
+  private Label turnIndicatorLabel;
 
   /**
    * @param gameState   current game state
@@ -90,10 +100,23 @@ public class AuthoredTableView extends VBox {
       }
     }
 
+    // Update pool labels
+    for (Map.Entry<String, Label> entry : poolLabels.entrySet()) {
+      String poolId = entry.getKey();
+      if (gameState.hasPool(poolId)) {
+        entry.getValue().setText(formatPoolLabel(poolId, gameState.poolValue(poolId)));
+      }
+    }
+
     if (drawPileLabel != null && gameState.hasZone("drawPile")) {
       int remaining = gameState.zone("drawPile").size();
       drawPileLabel.setText("Draw Pile: " + remaining + " cards");
     }
+
+    // Update player info, bets, results, active highlights, dealer button
+    String activePlayer = gameState.activePlayerId();
+    Object dealerIdx = gameState.getVariable("dealerButtonIndex");
+    int dealerButtonIndex = dealerIdx instanceof Number n ? n.intValue() : -1;
 
     for (Map.Entry<String, Label> entry : playerInfoLabels.entrySet()) {
       String playerId = entry.getKey();
@@ -101,6 +124,52 @@ public class AuthoredTableView extends VBox {
       entry.getValue().setText(formatPlayerInfo(ps));
     }
 
+    // Update bet labels
+    for (Map.Entry<String, Label> entry : playerBetLabels.entrySet()) {
+      String playerId = entry.getKey();
+      PlayerState ps = gameState.player(playerId);
+      int bet = ps.currentBet();
+      entry.getValue().setText(bet > 0 ? "Bet: $" + bet : "");
+    }
+
+    // Update dealer buttons
+    for (Map.Entry<String, Label> entry : dealerButtons.entrySet()) {
+      String playerId = entry.getKey();
+      int seatIdx = gameState.turnOrder().indexOf(playerId);
+      boolean isDealer = dealerButtonIndex >= 0
+          && seatIdx == (dealerButtonIndex % gameState.turnOrder().size());
+      entry.getValue().setVisible(isDealer);
+      entry.getValue().setManaged(isDealer);
+    }
+
+    // Update active player highlighting
+    for (Map.Entry<String, Pane> entry : playerRowContainers.entrySet()) {
+      String playerId = entry.getKey();
+      Pane row = entry.getValue();
+      boolean isActive = playerId.equals(activePlayer);
+      if (isActive) {
+        if (!row.getStyleClass().contains("active-player-row")) {
+          row.getStyleClass().add("active-player-row");
+        }
+      } else {
+        row.getStyleClass().remove("active-player-row");
+      }
+    }
+
+    // Update turn indicator
+    if (turnIndicatorLabel != null) {
+      if (activePlayer != null && !activePlayer.isEmpty()) {
+        boolean isYou = activePlayer.equals(viewerPlayerId);
+        turnIndicatorLabel.setText(isYou ? "Your turn" : activePlayer + "'s turn...");
+        turnIndicatorLabel.setVisible(true);
+        turnIndicatorLabel.setManaged(true);
+      } else {
+        turnIndicatorLabel.setVisible(false);
+        turnIndicatorLabel.setManaged(false);
+      }
+    }
+
+    // Update round results
     Map<String, String> results = gameState.roundResults();
     for (Map.Entry<String, Label> entry : playerResultLabels.entrySet()) {
       String playerId = entry.getKey();
@@ -122,6 +191,26 @@ public class AuthoredTableView extends VBox {
   }
 
   private void buildLayout(GameState gameState) {
+    // Turn indicator at top
+    turnIndicatorLabel = new Label();
+    turnIndicatorLabel.getStyleClass().add("turn-indicator");
+    turnIndicatorLabel.setVisible(false);
+    turnIndicatorLabel.setManaged(false);
+    sharedArea.getChildren().add(turnIndicatorLabel);
+
+    // Pool display
+    if (!gameState.pools().isEmpty()) {
+      poolBar.setAlignment(Pos.TOP_CENTER);
+      poolBar.getStyleClass().add("pool-bar");
+      for (Map.Entry<String, Integer> entry : gameState.pools().entrySet()) {
+        Label lbl = new Label(formatPoolLabel(entry.getKey(), entry.getValue()));
+        lbl.getStyleClass().add("pool-label");
+        poolLabels.put(entry.getKey(), lbl);
+        poolBar.getChildren().add(lbl);
+      }
+      sharedArea.getChildren().add(poolBar);
+    }
+
     if (gameState.hasZone("drawPile")) {
       drawPileLabel = new Label("Draw Pile: " + gameState.zone("drawPile").size() + " cards");
       drawPileLabel.getStyleClass().add("dealer-title");
@@ -152,9 +241,24 @@ public class AuthoredTableView extends VBox {
   private HBox buildPlayerRow(
       String playerId, GameState gameState, Map<String, ZoneDefinition> zoneDefs) {
     PlayerState ps = gameState.player(playerId);
+
+    // Dealer button
+    Label dealerBtn = new Label("D");
+    dealerBtn.getStyleClass().add("dealer-button");
+    dealerBtn.setMinSize(DEALER_BUTTON_SIZE, DEALER_BUTTON_SIZE);
+    dealerBtn.setMaxSize(DEALER_BUTTON_SIZE, DEALER_BUTTON_SIZE);
+    dealerBtn.setAlignment(Pos.CENTER);
+    dealerBtn.setVisible(false);
+    dealerBtn.setManaged(false);
+    dealerButtons.put(playerId, dealerBtn);
+
     Label info = new Label(formatPlayerInfo(ps));
     info.getStyleClass().add("player-table-info");
     playerInfoLabels.put(playerId, info);
+
+    Label betLabel = new Label();
+    betLabel.getStyleClass().add("bet-display");
+    playerBetLabels.put(playerId, betLabel);
 
     Label resultLabel = new Label();
     resultLabel.getStyleClass().add("round-result-label");
@@ -162,7 +266,7 @@ public class AuthoredTableView extends VBox {
     resultLabel.setManaged(false);
     playerResultLabels.put(playerId, resultLabel);
 
-    HBox row = new HBox(ZONE_SPACING, info);
+    HBox row = new HBox(ZONE_SPACING, dealerBtn, info);
     row.setAlignment(Pos.CENTER_LEFT);
     row.getStyleClass().add("player-table-row");
 
@@ -183,20 +287,26 @@ public class AuthoredTableView extends VBox {
       }
     }
 
-    row.getChildren().add(resultLabel);
+    row.getChildren().addAll(betLabel, resultLabel);
+    playerRowContainers.put(playerId, row);
     return row;
+  }
+
+  private String formatPoolLabel(String poolId, int value) {
+    String display = poolId.substring(0, 1).toUpperCase() + poolId.substring(1);
+    return display + ": $" + value;
   }
 
   private String formatPlayerInfo(PlayerState ps) {
     StringBuilder sb = new StringBuilder(ps.playerId());
+    if (!ps.isActive()) {
+      sb.append(" [Fold]");
+    }
     if (ps.score() > 0) {
       sb.append("  Score: ").append(ps.score());
     }
     if (ps.balance() > 0) {
-      sb.append("  Chips: ").append(ps.balance());
-    }
-    if (ps.currentBet() > 0) {
-      sb.append("  Bet: ").append(ps.currentBet());
+      sb.append("  Chips: $").append(ps.balance());
     }
     return sb.toString();
   }

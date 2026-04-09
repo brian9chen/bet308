@@ -55,6 +55,19 @@ public class SplashScreen {
       double width,
       double height
   ) {
+    return buildScene(onGameSelected, onLanguageChanged, null, width, height);
+  }
+
+  /**
+   * Builds the splash scene with a game file picker and optional authoring button.
+   */
+  public Scene buildScene(
+      Consumer<String> onGameSelected,
+      Consumer<String> onLanguageChanged,
+      Consumer<String> onAuthorGame,
+      double width,
+      double height
+  ) {
     Objects.requireNonNull(onGameSelected, "onGameSelected");
     Objects.requireNonNull(onLanguageChanged, "onLanguageChanged");
 
@@ -91,10 +104,25 @@ public class SplashScreen {
       }
     });
 
+    Button authorButton = new Button(
+        uiText.containsKey("splash.authorButton")
+            ? uiText.getString("splash.authorButton") : "Author a Game");
+    authorButton.getStyleClass().addAll("action-btn", "btn-active");
+    if (onAuthorGame != null) {
+      authorButton.setOnAction(event -> {
+        String selected = gameList.getSelectionModel().getSelectedItem();
+        String path = selected != null ? GAMES_DIR.resolve(selected).toString() : null;
+        onAuthorGame.accept(path);
+      });
+    } else {
+      authorButton.setVisible(false);
+      authorButton.setManaged(false);
+    }
+
     VBox root = new VBox(16,
         title, subtitle,
         languageLabel, languageSelector,
-        pickLabel, gameList, startButton);
+        pickLabel, gameList, startButton, authorButton);
 
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();

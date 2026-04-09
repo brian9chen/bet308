@@ -126,6 +126,78 @@
 }
 
 /* ===================================================================
+   Pool / Pot Display
+   =================================================================== */
+
+.pool-bar {
+  -fx-padding: 8 20;
+  -fx-alignment: center;
+}
+
+.pool-label {
+  -fx-font-size: 22px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 6 20;
+  -fx-background-color: rgba(0,0,0,0.35);
+  -fx-background-radius: 12;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.3), 8, 0.2, 0, 2);
+}
+
+/* ===================================================================
+   Turn Indicator
+   =================================================================== */
+
+.turn-indicator {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #e0e0e0;
+  -fx-padding: 6 16;
+  -fx-background-color: rgba(0,0,0,0.3);
+  -fx-background-radius: 10;
+}
+
+/* ===================================================================
+   Dealer Button
+   =================================================================== */
+
+.dealer-button {
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #1a1a2e;
+  -fx-background-color: #d4af37;
+  -fx-background-radius: 12;
+  -fx-min-width: 24;
+  -fx-min-height: 24;
+  -fx-max-width: 24;
+  -fx-max-height: 24;
+  -fx-alignment: center;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.5), 4, 0.3, 0, 1);
+}
+
+/* ===================================================================
+   Active Player Highlight
+   =================================================================== */
+
+.active-player-row {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+  -fx-border-radius: 10;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 10, 0.3, 0, 0);
+}
+
+/* ===================================================================
+   Bet Display
+   =================================================================== */
+
+.bet-display {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffa726;
+  -fx-padding: 2 8;
+}
+
+/* ===================================================================
    Cards
    =================================================================== */
 
@@ -146,10 +218,19 @@
    Action Panel
    =================================================================== */
 
-.action-panel {
+.action-scroll {
+  -fx-background: #16213e;
   -fx-background-color: #16213e;
   -fx-border-color: #263238;
   -fx-border-width: 1 0 0 0;
+}
+
+.action-scroll .viewport {
+  -fx-background-color: #16213e;
+}
+
+.action-panel {
+  -fx-background-color: #16213e;
   -fx-padding: 14 20;
 }
 
@@ -294,6 +375,51 @@
 }
 
 /* ===================================================================
+   Chip-Based Betting
+   =================================================================== */
+
+.chip-tray {
+  -fx-padding: 4 0 2 0;
+}
+
+.chip-btn {
+  -fx-min-width: 50;
+  -fx-min-height: 50;
+  -fx-max-width: 50;
+  -fx-max-height: 50;
+  -fx-font-size: 12px;
+  -fx-cursor: hand;
+}
+
+.chip-btn:hover {
+  -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.35), 8, 0.2, 0, 1);
+}
+
+.placed-chip-area {
+  -fx-padding: 2 0 0 0;
+}
+
+.placed-chip {
+  -fx-min-width: 36;
+  -fx-min-height: 36;
+  -fx-alignment: center;
+  -fx-font-size: 11px;
+}
+
+.chip-count-label {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
+}
+
+.btn-undo-chip,
+.btn-clear-bet,
+.btn-exchange-chips {
+  -fx-min-width: 100;
+  -fx-font-size: 12px;
+  -fx-padding: 8 16;
+}
+
+/* ===================================================================
    Scrollbar & General Overrides
    =================================================================== */
 
@@ -322,4 +448,431 @@
   -fx-background-radius: 6;
   -fx-padding: 6 10;
   -fx-font-size: 13px;
+}
+
+/* ===================================================================
+   Authoring Environment
+   =================================================================== */
+
+.authoring-root {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-toolbar {
+  -fx-background-color: #0f0c29;
+  -fx-border-color: #263238;
+  -fx-border-width: 0 0 1 0;
+}
+
+.authoring-toolbar-btn {
+  -fx-min-width: 60;
+  -fx-font-size: 13px;
+}
+
+.game-switcher {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 12;
+  -fx-font-size: 13px;
+}
+
+.game-switcher:hover {
+  -fx-border-color: #d4af37;
+}
+
+.game-switcher .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+  -fx-padding: 4 8;
+}
+
+.game-switcher .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-tabs .tab-header-background {
+  -fx-background-color: #16213e;
+}
+
+.authoring-tabs .tab {
+  -fx-background-color: #1f3050;
+  -fx-padding: 8 16;
+}
+
+.authoring-tabs .tab:selected {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-tabs .tab-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-weight: bold;
+}
+
+.authoring-tabs .tab:selected .tab-label {
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-panel .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .list-view .list-cell {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-padding: 6 10;
+}
+
+.authoring-panel .list-view .list-cell:odd {
+  -fx-background-color: #1a2a42;
+}
+
+.authoring-panel .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .list-view .list-cell:selected:focused {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .list-view .list-cell:empty {
+  -fx-background-color: #1f3050;
+}
+
+.authoring-heading {
+  -fx-font-size: 18px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-hint {
+  -fx-font-size: 12px;
+  -fx-text-fill: #78909c;
+  -fx-padding: 0 0 4 0;
+}
+
+.authoring-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 13px;
+  -fx-min-width: 100;
+}
+
+.authoring-panel .text-field,
+.authoring-panel .text-area {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-padding: 6 8;
+}
+
+.authoring-panel .text-field:focused,
+.authoring-panel .text-area:focused {
+  -fx-border-color: #d4af37;
+}
+
+.authoring-panel .combo-box {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .combo-box .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: transparent;
+}
+
+.authoring-panel .combo-box .arrow-button {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 0 4 4 0;
+}
+
+.authoring-panel .combo-box .arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.authoring-panel .combo-box-popup .list-view {
+  -fx-background-color: #1f3050;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+  -fx-padding: 6 10;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell:selected {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .spinner {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .spinner .text-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: transparent;
+  -fx-border-width: 0;
+}
+
+.authoring-panel .spinner .increment-arrow-button,
+.authoring-panel .spinner .decrement-arrow-button {
+  -fx-background-color: #37474f;
+}
+
+.authoring-panel .spinner .increment-arrow-button:hover,
+.authoring-panel .spinner .decrement-arrow-button:hover {
+  -fx-background-color: #455a64;
+}
+
+.authoring-panel .spinner .increment-arrow-button .increment-arrow,
+.authoring-panel .spinner .decrement-arrow-button .decrement-arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.authoring-panel .check-box {
+  -fx-text-fill: #b0bec5;
+}
+
+.authoring-panel .check-box .box {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 3;
+  -fx-background-radius: 3;
+}
+
+.authoring-panel .check-box:selected .box {
+  -fx-background-color: #d4af37;
+  -fx-border-color: #d4af37;
+}
+
+.authoring-panel .check-box:selected .mark {
+  -fx-background-color: #1a1a2e;
+}
+
+/* --- Step Editor --- */
+
+.step-editor {
+  -fx-background-color: #1a1a2e;
+}
+
+.step-editor-scroll {
+  -fx-background: #1a1a2e;
+  -fx-background-color: #1a1a2e;
+}
+
+.step-editor-scroll .viewport {
+  -fx-background-color: #1a1a2e;
+}
+
+.step-block {
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-border-width: 2;
+  -fx-padding: 6 10;
+}
+
+.step-action {
+  -fx-background-color: #1b3a26;
+  -fx-border-color: #2e7d32;
+}
+
+.step-if {
+  -fx-background-color: #2a1f3d;
+  -fx-border-color: #7b1fa2;
+}
+
+.step-foreach {
+  -fx-background-color: #1a2a42;
+  -fx-border-color: #1565c0;
+}
+
+.step-while {
+  -fx-background-color: #3e2723;
+  -fx-border-color: #e65100;
+}
+
+.step-call {
+  -fx-background-color: #1a3636;
+  -fx-border-color: #00838f;
+}
+
+.step-block-title {
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.step-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 3;
+  -fx-background-radius: 3;
+  -fx-padding: 4 6;
+  -fx-font-size: 12px;
+}
+
+.step-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.step-expression-field {
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-text-fill: #80cbc4;
+}
+
+.step-param-key {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 12px;
+}
+
+.step-small-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 11px;
+  -fx-padding: 2 8;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.step-small-btn:hover {
+  -fx-background-color: #455a64;
+}
+
+.step-delete-btn {
+  -fx-text-fill: #ef5350;
+}
+
+.step-delete-btn:hover {
+  -fx-background-color: #4e342e;
+}
+
+.step-branch-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+}
+
+.step-branch-pane {
+  -fx-text-fill: #b0bec5;
+}
+
+.step-branch-pane > .title {
+  -fx-background-color: rgba(255,255,255,0.05);
+}
+
+.step-nested {
+  -fx-border-color: rgba(255,255,255,0.1);
+  -fx-border-width: 0 0 0 2;
+}
+
+.step-type-selector {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+/* --- Condition Builder --- */
+
+.condition-builder {
+  -fx-padding: 4 0;
+}
+
+.condition-builder .step-field {
+  -fx-font-size: 11px;
+}
+
+/* --- Expression Builder --- */
+
+.expression-builder {
+  -fx-background-color: #1a1a2e;
+}
+
+.expression-input {
+  -fx-background-color: #263238;
+  -fx-text-fill: #80cbc4;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-font-size: 14px;
+  -fx-padding: 8 10;
+}
+
+.expression-input:focused {
+  -fx-border-color: #d4af37;
+}
+
+.expression-preview {
+  -fx-text-fill: #78909c;
+  -fx-font-size: 11px;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+}
+
+.expression-operator-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #ffa726;
+  -fx-font-weight: bold;
+  -fx-font-size: 13px;
+  -fx-padding: 4 10;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.expression-operator-btn:hover {
+  -fx-background-color: #455a64;
+}
+
+.expression-quick-btn {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #80cbc4;
+  -fx-font-size: 11px;
+  -fx-padding: 4 8;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.expression-quick-btn:hover {
+  -fx-background-color: #263d5c;
+}
+
+.function-reference {
+  -fx-padding: 4 0;
+}
+
+.function-sig {
+  -fx-text-fill: #80cbc4;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-font-size: 12px;
+}
+
+.function-desc {
+  -fx-text-fill: #78909c;
+  -fx-font-size: 11px;
 }

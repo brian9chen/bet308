@@ -3,6 +3,7 @@ package oogasalad.view.board;
 import java.util.Objects;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 
 /**
@@ -13,6 +14,7 @@ import javafx.scene.layout.BorderPane;
 public class GameView extends BorderPane {
 
   private static final double EDGE_PADDING = 12;
+  private static final double ACTION_PANEL_MAX_HEIGHT = 300;
   private static final String STYLE_CLASS_GAME_VIEW = "game-view";
 
   private final Node tableView;
@@ -26,8 +28,15 @@ public class GameView extends BorderPane {
     this.tableView = Objects.requireNonNull(tableView, "tableView");
     this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");
 
+    ScrollPane actionScroll = new ScrollPane(this.actionPanel);
+    actionScroll.setFitToWidth(true);
+    actionScroll.setMaxHeight(ACTION_PANEL_MAX_HEIGHT);
+    actionScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    actionScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    actionScroll.getStyleClass().add("action-scroll");
+
     setCenter(this.tableView);
-    setBottom(this.actionPanel);
+    setBottom(actionScroll);
     setPadding(new Insets(EDGE_PADDING));
     getStyleClass().add(STYLE_CLASS_GAME_VIEW);
   }
