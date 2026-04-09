@@ -56,6 +56,10 @@ public class ActionExecutor {
       case "addBalance" -> executeAddBalance(raw);
       case "setActive" -> executeSetActive(raw);
       case "clearResults" -> state.clearRoundResults();
+      case "depositToPool" -> executeDepositToPool(raw);
+      case "awardPool" -> executeAwardPool(raw);
+      case "resetPool" -> executeResetPool(raw);
+      case "collectBetsToPool" -> executeCollectBetsToPool(raw);
       default -> throw new RuntimeException("Unknown action: " + action);
     }
   }
@@ -322,6 +326,89 @@ public class ActionExecutor {
     for (PlayerState ps : state.players().values()) {
       ps.setCurrentBet(0);
     }
+  }
+
+  // ── Pool actions ─────────────────────────────────────────────────────────
+
+  private void executeDepositToPool(Map<String, Object> p) {
+    String poolId = resolveString(p.get("pool"));
+    String playerId = resolveString(p.get("player"));
+    int amount = resolveInt(p.get("amount"), 0);
+    if (amount <= 0) {
+      return;
+    }
+    PlayerState ps = state.player(playerId);
+    int actual = Math.min(amount, ps.balance());
+    ps.addBalance(-actual);
+    ps.setCurrentBet(ps.currentBet() + actual);
+    state.addToPool(poolId, actual);
+  }
+
+  private void executeAwardPool(Map<String, Object> p) {
+    String poolId = resolveString(p.get("pool"));
+    String playerId = resolveString(p.get("player"));
+    // Collect any lingering bets into the pool first
+    for (PlayerState ps : state.players().values()) {
+      if (ps.currentBet() > 0) {
+        state.addToPool(poolId, ps.currentBet());
+        ps.setCurrentBet(0);
+      }
+    }
+    int poolTotal = state.poolValue(poolId);
+    state.player(playerId).addBalance(poolTotal);
+    state.setPoolValue(poolId, 0);
+  }
+
+  private void executeResetPool(Map<String, Object> p) {
+    String poolId = resolveString(p.get("pool"));
+    state.resetPools();
+    // Also reset all player bets
+    for (PlayerState ps : state.players().values()) {
+      ps.setCurrentBet(0);
+    }
+  }
+
+  private void executeCollectBetsToPool(Map<String, Object> p) {
+    String poolId = resolveString(p.get("pool"));
+    for (PlayerState ps : state.players().values()) {
+      if (ps.currentBet() > 0) {
+        state.addToPool(poolId, ps.currentBet());
+        ps.setCurrentBet(0);
+      }
+    }
+  }
+
+  /**
+   * Executes a draw action from a TurnStructure draw spec into a target zone.
+   */
+  public void executeTurnDraw(
+      oogasalad.model.authoring.TurnStructure.DrawSpec drawSpec, String toZone) {
+    String from = drawSpec.from();
+    String amountStr = drawSpec.amount();
+    int amount;
+    try {
+      amount = Integer.parseInt(amountStr);
+    } catch (NumberFormatException e) {
+      Object val = evaluator.evaluate(amountStr);
+      amount = val instanceof Number n ? n.intValue() : 1;
+    }
+    boolean faceUp = "up".equals(drawSpec.face());
+    ZoneState source = state.zone(from);
+    ZoneState target = state.zone(toZone);
+    for (int i = 0; i < amount && !source.isEmpty(); i++) {
+      CardInstance card = source.drawFromTop();
+      card.setFaceUp(faceUp);
+      target.addToTop(card);
+    }
+  }
+
+  /**
+   * Resolves card effects for the top card of a zone. Currently a no-op placeholder for
+   * future card-effect-driven logic.
+   */
+  public void resolveCardEffects(String zoneId) {
+    // Card effects are resolved through the CardEffect definitions in GameDefinition.
+    // This is a hook for TurnStructureExecutor; specific effect logic would be added here.
   }
 
   private String resolveString(Object value) {

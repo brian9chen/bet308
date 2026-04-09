@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import oogasalad.model.authoring.Phase;
+import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -183,6 +184,7 @@ public class GameflowInterpreter {
       case Step.ForEach f -> executeForEach(f, frame);
       case Step.If i -> executeIf(i, frame);
       case Step.While w -> executeWhile(w, frame);
+      case Step.Call c -> executeCall(c, frame);
     }
   }
 
@@ -286,6 +288,33 @@ public class GameflowInterpreter {
             frame.advance();
           }
         };
+  }
+
+  private void executeCall(Step.Call call, Frame frame) {
+    Procedure proc = state.definition().procedures().get(call.procedure());
+    if (proc == null) {
+      throw new RuntimeException("Unknown procedure: " + call.procedure());
+    }
+    if (call.args() != null) {
+      for (Map.Entry<String, Object> entry : call.args().entrySet()) {
+        Object val = entry.getValue();
+        if (val instanceof String s) {
+          state.setVariable(entry.getKey(), evaluator.interpolate(s));
+        } else {
+          state.setVariable(entry.getKey(), val);
+        }
+      }
+    }
+    frame.advance();
+    stack.push(new Frame(proc.steps()));
+  }
+
+  public ActionExecutor executor() {
+    return executor;
+  }
+
+  public ExpressionEvaluator expressionEvaluator() {
+    return evaluator;
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

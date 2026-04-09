@@ -458,6 +458,12 @@ public class ExpressionEvaluator {
       case "playerCount" -> playerCount();
       case "playerAt" -> playerAt(toInt(args.getFirst()));
       case "pokerHand" -> evaluatePokerHand(resolveZoneName(args.getFirst()));
+      case "bestPokerHand" -> bestPokerHand(
+          resolveZoneName(args.get(0)), resolveZoneName(args.get(1)));
+      case "activePlayers" -> countActivePlayers();
+      case "activePlayerList" -> getActivePlayerList();
+      case "pool" -> state.poolValue(toString(args.getFirst()));
+      case "concat" -> toString(args.get(0)) + toString(args.get(1));
       case "findMatch" -> findMatch(
           resolveZoneName(args.get(0)), toString(args.get(1)), toString(args.get(2)));
       case "mostCommonSuit" -> mostCommonSuit(resolveZoneName(args.getFirst()));
@@ -667,6 +673,135 @@ public class ExpressionEvaluator {
       mult /= 100;
     }
     return score;
+  }
+
+  /**
+   * Evaluates the best 5-card poker hand from hole cards + community cards combined.
+   * Uses C(n,5) combination search. Returns 200,000,000 when fewer than 5 total cards
+   * (pre-flop), signaling "don't fold yet" to AI.
+   */
+  private int bestPokerHand(String holeZoneId, String communityZoneId) {
+    ZoneState holeZone = state.zone(holeZoneId);
+    ZoneState communityZone = state.zone(communityZoneId);
+    List<CardInstance> allCards = new java.util.ArrayList<>();
+    allCards.addAll(holeZone.cards());
+    allCards.addAll(communityZone.cards());
+
+    if (allCards.size() < 5) {
+      return 200_000_000;
+    }
+
+    int best = 0;
+    List<int[]> combos = combinations(allCards.size(), 5);
+    for (int[] combo : combos) {
+      int score = scoreHand(allCards, combo);
+      if (score > best) {
+        best = score;
+      }
+    }
+    return best;
+  }
+
+  private int scoreHand(List<CardInstance> allCards, int[] indices) {
+    int[] vals = new int[5];
+    String[] suits = new String[5];
+    for (int i = 0; i < 5; i++) {
+      CardTemplate t = state.getCardTemplate(allCards.get(indices[i]).cardTypeId());
+      vals[i] = t != null && t.values() != null && !t.values().isEmpty()
+          ? t.values().getFirst() : 0;
+      suits[i] = t != null ? t.suit() : "";
+    }
+    java.util.Arrays.sort(vals);
+    int[] desc = new int[5];
+    for (int i = 0; i < 5; i++) {
+      desc[i] = vals[4 - i];
+    }
+
+    boolean flush = suits[0].equals(suits[1]) && suits[1].equals(suits[2])
+        && suits[2].equals(suits[3]) && suits[3].equals(suits[4]);
+    boolean straight = desc[0] - desc[1] == 1 && desc[1] - desc[2] == 1
+        && desc[2] - desc[3] == 1 && desc[3] - desc[4] == 1;
+    boolean aceLow = desc[0] == 14 && desc[1] == 5 && desc[2] == 4
+        && desc[3] == 3 && desc[4] == 2;
+    if (aceLow) {
+      straight = true;
+    }
+
+    Map<Integer, Integer> counts = new java.util.LinkedHashMap<>();
+    for (int v : desc) {
+      counts.merge(v, 1, Integer::sum);
+    }
+    List<Map.Entry<Integer, Integer>> groups = new java.util.ArrayList<>(counts.entrySet());
+    groups.sort((a, b) -> a.getValue() != b.getValue()
+        ? b.getValue() - a.getValue() : b.getKey() - a.getKey());
+
+    int handRank;
+    if (straight && flush) {
+      handRank = desc[0] == 14 && !aceLow ? 9 : 8;
+    } else if (groups.getFirst().getValue() == 4) {
+      handRank = 7;
+    } else if (groups.getFirst().getValue() == 3 && groups.size() >= 2
+        && groups.get(1).getValue() >= 2) {
+      handRank = 6;
+    } else if (flush) {
+      handRank = 5;
+    } else if (straight) {
+      handRank = 4;
+    } else if (groups.getFirst().getValue() == 3) {
+      handRank = 3;
+    } else if (groups.getFirst().getValue() == 2 && groups.size() >= 2
+        && groups.get(1).getValue() == 2) {
+      handRank = 2;
+    } else if (groups.getFirst().getValue() == 2) {
+      handRank = 1;
+    } else {
+      handRank = 0;
+    }
+
+    int score = handRank * 100_000_000;
+    int mult = 1_000_000;
+    for (Map.Entry<Integer, Integer> g : groups) {
+      score += g.getKey() * mult;
+      mult /= 100;
+    }
+    return score;
+  }
+
+  private List<int[]> combinations(int n, int k) {
+    List<int[]> result = new java.util.ArrayList<>();
+    combHelper(result, new int[k], 0, 0, n, k);
+    return result;
+  }
+
+  private void combHelper(List<int[]> result, int[] current, int start, int idx, int n, int k) {
+    if (idx == k) {
+      result.add(current.clone());
+      return;
+    }
+    for (int i = start; i < n; i++) {
+      current[idx] = i;
+      combHelper(result, current, i + 1, idx + 1, n, k);
+    }
+  }
+
+  private int countActivePlayers() {
+    int count = 0;
+    for (PlayerState ps : state.players().values()) {
+      if (ps.isActive() && !"Dealer".equals(ps.role())) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private List<String> getActivePlayerList() {
+    List<String> result = new java.util.ArrayList<>();
+    for (PlayerState ps : state.players().values()) {
+      if (ps.isActive() && !"Dealer".equals(ps.role())) {
+        result.add(ps.playerId());
+      }
+    }
+    return result;
   }
 
   /**

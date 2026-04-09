@@ -11,6 +11,7 @@ import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.authoring.PoolDefinition;
 import oogasalad.model.authoring.ZoneDefinition;
 
 /**
@@ -26,6 +27,7 @@ public class GameState {
   private final Map<String, Object> params = new LinkedHashMap<>();
   private final Map<String, Object> variables = new LinkedHashMap<>();
   private final Map<String, String> roundResults = new LinkedHashMap<>();
+  private final Map<String, Integer> pools = new LinkedHashMap<>();
   private final Random random;
   private String currentPhase;
   private String activePlayerId;
@@ -44,6 +46,7 @@ public class GameState {
     initializeParams();
     initializePlayers(dynamicPlayerNames);
     initializeZones();
+    initializePools();
   }
 
   private void initializeParams() {
@@ -92,6 +95,15 @@ public class GameState {
       } else {
         zones.put(zd.id(), new ZoneState(zd.id()));
       }
+    }
+  }
+
+  private void initializePools() {
+    if (definition.pools() == null) {
+      return;
+    }
+    for (Map.Entry<String, PoolDefinition> entry : definition.pools().entrySet()) {
+      pools.put(entry.getKey(), entry.getValue().initialValue());
     }
   }
 
@@ -201,5 +213,44 @@ public class GameState {
 
   public Map<String, Object> variables() {
     return Collections.unmodifiableMap(variables);
+  }
+
+  // ── Pool accessors ──────────────────────────────────────────────────────────
+
+  public int poolValue(String poolId) {
+    Integer val = pools.get(poolId);
+    if (val == null) {
+      throw new IllegalArgumentException("Unknown pool: " + poolId);
+    }
+    return val;
+  }
+
+  public void setPoolValue(String poolId, int value) {
+    if (!pools.containsKey(poolId)) {
+      throw new IllegalArgumentException("Unknown pool: " + poolId);
+    }
+    pools.put(poolId, value);
+  }
+
+  public void addToPool(String poolId, int amount) {
+    setPoolValue(poolId, poolValue(poolId) + amount);
+  }
+
+  public boolean hasPool(String poolId) {
+    return pools.containsKey(poolId);
+  }
+
+  public Map<String, Integer> pools() {
+    return Collections.unmodifiableMap(pools);
+  }
+
+  /** Resets all pools to their initial values. */
+  public void resetPools() {
+    if (definition.pools() == null) {
+      return;
+    }
+    for (Map.Entry<String, PoolDefinition> entry : definition.pools().entrySet()) {
+      pools.put(entry.getKey(), entry.getValue().initialValue());
+    }
   }
 }
