@@ -1,0 +1,229 @@
+{
+  "handTotal": {
+    "description": "Compute the best hand total for cards in a zone (Blackjack-style, optimizes multi-value cards like Aces)",
+    "aliases": ["evaluate"],
+    "category": "scoring",
+    "returnType": "number",
+    "params": [
+      {"name": "zone", "type": "zone", "description": "Zone containing the cards"}
+    ]
+  },
+  "count": {
+    "description": "Count the number of cards in a zone",
+    "category": "cards",
+    "returnType": "number",
+    "params": [
+      {"name": "zone", "type": "zone", "description": "Zone to count cards in"}
+    ]
+  },
+  "range": {
+    "description": "Generate a list of integers from 0 to n-1",
+    "category": "utility",
+    "returnType": "list",
+    "params": [
+      {"name": "n", "type": "number", "description": "Upper bound (exclusive)"}
+    ]
+  },
+  "hasMatch": {
+    "description": "Check if any card in a zone matches a given property value",
+    "category": "cards",
+    "returnType": "boolean",
+    "params": [
+      {"name": "zone",     "type": "zone",     "description": "Zone to search"},
+      {"name": "property", "type": "cardProp", "description": "Card property to check (rank, suit, color, id, name)"},
+      {"name": "value",    "type": "string",   "description": "Value to match against"}
+    ]
+  },
+  "countMatch": {
+    "description": "Count how many cards in a zone match a given property value",
+    "category": "cards",
+    "returnType": "number",
+    "params": [
+      {"name": "zone",     "type": "zone",     "description": "Zone to search"},
+      {"name": "property", "type": "cardProp", "description": "Card property to check"},
+      {"name": "value",    "type": "string",   "description": "Value to match against"}
+    ]
+  },
+  "findMatch": {
+    "description": "Find the instance ID of the first card in a zone matching a property value, or empty string if none",
+    "category": "cards",
+    "returnType": "string",
+    "params": [
+      {"name": "zone",     "type": "zone",     "description": "Zone to search"},
+      {"name": "property", "type": "cardProp", "description": "Card property to check"},
+      {"name": "value",    "type": "string",   "description": "Value to match against"}
+    ]
+  },
+  "topCardProp": {
+    "description": "Get a property value from the top card of a zone",
+    "category": "cards",
+    "returnType": "string",
+    "params": [
+      {"name": "zone",     "type": "zone",     "description": "Zone to peek at"},
+      {"name": "property", "type": "cardProp", "description": "Card property to retrieve (rank, suit, color, id, name)"}
+    ]
+  },
+  "hasGroup": {
+    "description": "Check if any rank in a zone has at least groupSize cards",
+    "category": "cards",
+    "returnType": "boolean",
+    "params": [
+      {"name": "zone",      "type": "zone",   "description": "Zone to check"},
+      {"name": "groupSize", "type": "number", "description": "Minimum group size"}
+    ]
+  },
+  "findGroupRank": {
+    "description": "Find the rank of the first group with at least groupSize same-rank cards, or null",
+    "category": "cards",
+    "returnType": "string",
+    "params": [
+      {"name": "zone",      "type": "zone",   "description": "Zone to check"},
+      {"name": "groupSize", "type": "number", "description": "Minimum group size"}
+    ]
+  },
+  "mostCommonSuit": {
+    "description": "Find the most common suit in a zone, excluding 'Wild' cards",
+    "category": "cards",
+    "returnType": "string",
+    "params": [
+      {"name": "zone", "type": "zone", "description": "Zone to analyze"}
+    ]
+  },
+  "min": {
+    "description": "Return the smaller of two numbers",
+    "category": "math",
+    "returnType": "number",
+    "params": [
+      {"name": "a", "type": "number", "description": "First number"},
+      {"name": "b", "type": "number", "description": "Second number"}
+    ]
+  },
+  "max": {
+    "description": "Return the larger of two numbers",
+    "category": "math",
+    "returnType": "number",
+    "params": [
+      {"name": "a", "type": "number", "description": "First number"},
+      {"name": "b", "type": "number", "description": "Second number"}
+    ]
+  },
+  "playerCount": {
+    "description": "Count the number of non-Dealer players",
+    "category": "players",
+    "returnType": "number",
+    "params": []
+  },
+  "playerAt": {
+    "description": "Get the player ID at a turn-order index (wraps around)",
+    "category": "players",
+    "returnType": "string",
+    "params": [
+      {"name": "index", "type": "number", "description": "Turn order index (0-based, wraps)"}
+    ]
+  },
+  "playerProp": {
+    "description": "Get a property of a player by ID (id, role, type, balance, currentBet, score, active)",
+    "category": "players",
+    "returnType": "any",
+    "params": [
+      {"name": "playerId", "type": "string",     "description": "Player ID"},
+      {"name": "property", "type": "playerProp", "description": "Property name"}
+    ]
+  },
+  "activePlayers": {
+    "description": "Count the number of active non-Dealer players",
+    "category": "players",
+    "returnType": "number",
+    "params": []
+  },
+  "activePlayerList": {
+    "description": "Get a list of IDs of all active non-Dealer players",
+    "category": "players",
+    "returnType": "list",
+    "params": []
+  },
+  "pokerHand": {
+    "description": "Evaluate a 5-card poker hand and return a numeric score (higher is better)",
+    "category": "scoring",
+    "returnType": "number",
+    "params": [
+      {"name": "zone", "type": "zone", "description": "Zone containing exactly 5 cards"}
+    ]
+  },
+  "bestPokerHand": {
+    "description": "Find the best 5-card poker hand from hole cards + community cards combined",
+    "category": "scoring",
+    "returnType": "number",
+    "params": [
+      {"name": "holeZone",      "type": "zone", "description": "Zone with hole cards"},
+      {"name": "communityZone", "type": "zone", "description": "Zone with community cards"}
+    ]
+  },
+  "pool": {
+    "description": "Get the current value of a named pool",
+    "category": "pools",
+    "returnType": "number",
+    "params": [
+      {"name": "poolId", "type": "pool", "description": "Pool identifier"}
+    ]
+  },
+  "concat": {
+    "description": "Concatenate two values as strings",
+    "category": "utility",
+    "returnType": "string",
+    "params": [
+      {"name": "a", "type": "any", "description": "First value"},
+      {"name": "b", "type": "any", "description": "Second value"}
+    ]
+  },
+
+  "_operators": {
+    "description": "Operators supported in expressions",
+    "items": [
+      {"symbol": "||",  "description": "Logical OR",               "operands": "boolean, boolean", "returnType": "boolean"},
+      {"symbol": "&&",  "description": "Logical AND",              "operands": "boolean, boolean", "returnType": "boolean"},
+      {"symbol": "!",   "description": "Logical NOT (unary)",      "operands": "boolean",          "returnType": "boolean"},
+      {"symbol": "==",  "description": "Equality comparison",      "operands": "any, any",         "returnType": "boolean"},
+      {"symbol": "!=",  "description": "Inequality comparison",    "operands": "any, any",         "returnType": "boolean"},
+      {"symbol": ">",   "description": "Greater than",             "operands": "number, number",   "returnType": "boolean"},
+      {"symbol": "<",   "description": "Less than",                "operands": "number, number",   "returnType": "boolean"},
+      {"symbol": ">=",  "description": "Greater than or equal",    "operands": "number, number",   "returnType": "boolean"},
+      {"symbol": "<=",  "description": "Less than or equal",       "operands": "number, number",   "returnType": "boolean"},
+      {"symbol": "+",   "description": "Addition",                 "operands": "number, number",   "returnType": "number"},
+      {"symbol": "-",   "description": "Subtraction / negation",   "operands": "number, number",   "returnType": "number"}
+    ]
+  },
+
+  "_propertyAccess": {
+    "description": "Property access patterns supported in expressions",
+    "items": [
+      {"pattern": "$params.<name>",     "description": "Access a game parameter value"},
+      {"pattern": "$variable",          "description": "Access a game variable"},
+      {"pattern": "player.<prop>",      "description": "Access player properties: id, role, type, balance, currentBet, score, active"},
+      {"pattern": "<zoneName>.size",    "description": "Number of cards in a zone"},
+      {"pattern": "<zoneName>.empty",   "description": "Whether a zone has no cards"}
+    ]
+  },
+
+  "_paramTypes": {
+    "description": "Reference for parameter type names used in action and function schemas",
+    "items": [
+      {"type": "zone",       "description": "Zone identifier (supports $player.id interpolation for per-player zones)"},
+      {"type": "player",     "description": "Player identifier (supports $variable interpolation)"},
+      {"type": "deck",       "description": "Deck definition identifier"},
+      {"type": "pool",       "description": "Pool identifier"},
+      {"type": "phase",      "description": "Phase name from phaseOrder"},
+      {"type": "variable",   "description": "Game variable name"},
+      {"type": "expression", "description": "Expression string evaluated by ExpressionEvaluator"},
+      {"type": "cardProp",   "description": "Card property name: rank, suit, color, id, name"},
+      {"type": "playerProp", "description": "Player property name: id, role, type, balance, currentBet, score, active"},
+      {"type": "number",     "description": "Numeric value (integer or decimal)"},
+      {"type": "string",     "description": "String value"},
+      {"type": "boolean",    "description": "Boolean value (true/false)"},
+      {"type": "enum",       "description": "One of a fixed set of string values"},
+      {"type": "stringList", "description": "Array of strings"},
+      {"type": "object",     "description": "Arbitrary JSON object"},
+      {"type": "any",        "description": "Any value type"}
+    ]
+  }
+}

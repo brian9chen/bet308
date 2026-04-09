@@ -1,0 +1,267 @@
+{
+  "deal": {
+    "description": "Deal cards from one zone to another",
+    "category": "cards",
+    "params": [
+      {"name": "from",   "type": "zone",   "required": true,  "description": "Source zone to draw from"},
+      {"name": "to",     "type": "zone",   "required": true,  "description": "Destination zone to place cards"},
+      {"name": "amount", "type": "number", "required": false, "default": 1, "description": "Number of cards to deal"},
+      {"name": "face",   "type": "enum",   "required": false, "default": "down", "values": ["up", "down"], "description": "Whether cards are dealt face up or down"}
+    ],
+    "visual": true
+  },
+  "move": {
+    "description": "Move a specific card from one zone to another",
+    "category": "cards",
+    "params": [
+      {"name": "from",   "type": "zone",   "required": true,  "description": "Source zone"},
+      {"name": "to",     "type": "zone",   "required": true,  "description": "Destination zone"},
+      {"name": "cardId", "type": "string", "required": true,  "description": "Instance ID or card type ID of the card to move"}
+    ],
+    "visual": true
+  },
+  "moveMatching": {
+    "description": "Move all cards matching a property/value from one zone to another",
+    "category": "cards",
+    "params": [
+      {"name": "from",     "type": "zone",     "required": true,  "description": "Source zone"},
+      {"name": "to",       "type": "zone",     "required": true,  "description": "Destination zone"},
+      {"name": "property", "type": "cardProp", "required": true,  "description": "Card property to match (rank, suit, color)"},
+      {"name": "value",    "type": "string",   "required": true,  "description": "Value to match against"},
+      {"name": "face",     "type": "enum",     "required": false, "default": "up", "values": ["up", "down"], "description": "Face orientation for moved cards"},
+      {"name": "countVar", "type": "variable", "required": false, "description": "Variable to store the count of moved cards"}
+    ],
+    "visual": true
+  },
+  "drawRandom": {
+    "description": "Draw a random card from one zone to another",
+    "category": "cards",
+    "params": [
+      {"name": "from", "type": "zone", "required": true,  "description": "Source zone"},
+      {"name": "to",   "type": "zone", "required": true,  "description": "Destination zone"},
+      {"name": "face", "type": "enum", "required": false, "default": "down", "values": ["up", "down"], "description": "Face orientation"}
+    ],
+    "visual": true
+  },
+  "flip": {
+    "description": "Flip a card in a zone (toggle face up/down)",
+    "category": "cards",
+    "params": [
+      {"name": "zone",  "type": "zone",   "required": true,  "description": "Zone containing the card"},
+      {"name": "index", "type": "number", "required": false, "default": -1, "description": "Index of the card to flip (-1 for top card)"}
+    ],
+    "visual": true
+  },
+  "flipAll": {
+    "description": "Flip all cards in a zone face up",
+    "category": "cards",
+    "params": [
+      {"name": "zone", "type": "zone", "required": true, "description": "Zone whose cards to flip face up"}
+    ],
+    "visual": true
+  },
+  "buildDeck": {
+    "description": "Build a deck by creating card instances and placing them in a zone",
+    "category": "setup",
+    "params": [
+      {"name": "deck", "type": "deck", "required": true, "description": "Deck definition ID to build from"},
+      {"name": "zone", "type": "zone", "required": true, "description": "Zone to place the built deck into"}
+    ],
+    "visual": false
+  },
+  "shuffle": {
+    "description": "Randomly shuffle all cards in a zone",
+    "category": "setup",
+    "params": [
+      {"name": "zone", "type": "zone", "required": true, "description": "Zone to shuffle"}
+    ],
+    "visual": false
+  },
+  "removeGroup": {
+    "description": "Remove a group of cards with the same rank from a zone",
+    "category": "cards",
+    "params": [
+      {"name": "zone",      "type": "zone",     "required": true,  "description": "Zone to remove cards from"},
+      {"name": "groupSize", "type": "number",   "required": false, "default": 4, "description": "Minimum number of same-rank cards to form a group"},
+      {"name": "rankVar",   "type": "variable", "required": false, "description": "Variable to store the rank of the removed group"},
+      {"name": "resultVar", "type": "variable", "required": false, "description": "Variable set to true/false indicating whether a group was found"},
+      {"name": "to",        "type": "zone",     "required": false, "description": "Optional zone to move removed cards to (discarded if omitted)"}
+    ],
+    "visual": true
+  },
+  "bet": {
+    "description": "Set a player's bet and deduct from balance",
+    "category": "money",
+    "params": [
+      {"name": "player", "type": "player", "required": true,  "description": "Player placing the bet"},
+      {"name": "amount", "type": "number", "required": true,  "description": "Bet amount"}
+    ],
+    "visual": false
+  },
+  "doubleBet": {
+    "description": "Double a player's current bet, deducting the additional amount from balance",
+    "category": "money",
+    "params": [
+      {"name": "player", "type": "player", "required": true, "description": "Player whose bet to double"}
+    ],
+    "visual": false
+  },
+  "raiseTo": {
+    "description": "Raise a player's total bet to a specified amount",
+    "category": "money",
+    "params": [
+      {"name": "player", "type": "player", "required": true, "description": "Player raising"},
+      {"name": "amount", "type": "number", "required": true, "description": "New total bet amount"}
+    ],
+    "visual": false
+  },
+  "addBalance": {
+    "description": "Add (or subtract) chips to a player's balance",
+    "category": "money",
+    "params": [
+      {"name": "player", "type": "player", "required": true, "description": "Player to modify"},
+      {"name": "amount", "type": "number", "required": true, "description": "Amount to add (negative to subtract)"}
+    ],
+    "visual": false
+  },
+  "payout": {
+    "description": "Pay out a player based on their current bet times a multiplier",
+    "category": "money",
+    "params": [
+      {"name": "player",     "type": "player", "required": true, "description": "Player to pay"},
+      {"name": "multiplier", "type": "number", "required": true, "description": "Payout multiplier (0 = lose, 1 = push, 2 = win)"}
+    ],
+    "visual": false
+  },
+  "depositToPool": {
+    "description": "Move money from a player's balance into a named pool",
+    "category": "pools",
+    "params": [
+      {"name": "pool",   "type": "pool",   "required": true, "description": "Pool to deposit into"},
+      {"name": "player", "type": "player", "required": true, "description": "Player making the deposit"},
+      {"name": "amount", "type": "number", "required": true, "description": "Amount to deposit (capped by balance)"}
+    ],
+    "visual": false
+  },
+  "awardPool": {
+    "description": "Award the entire pool to a player, collecting any lingering bets first",
+    "category": "pools",
+    "params": [
+      {"name": "pool",   "type": "pool",   "required": true, "description": "Pool to award"},
+      {"name": "player", "type": "player", "required": true, "description": "Player who receives the pool"}
+    ],
+    "visual": false
+  },
+  "resetPool": {
+    "description": "Reset a pool to zero and clear all player bets",
+    "category": "pools",
+    "params": [
+      {"name": "pool", "type": "pool", "required": true, "description": "Pool to reset"}
+    ],
+    "visual": false
+  },
+  "collectBetsToPool": {
+    "description": "Sweep all players' current bets into a pool",
+    "category": "pools",
+    "params": [
+      {"name": "pool", "type": "pool", "required": true, "description": "Pool to collect bets into"}
+    ],
+    "visual": false
+  },
+  "evaluateHand": {
+    "description": "Compute the hand total for cards in a zone and store in a variable",
+    "category": "scoring",
+    "params": [
+      {"name": "zone",     "type": "zone",     "required": true, "description": "Zone containing the cards to evaluate"},
+      {"name": "variable", "type": "variable", "required": true, "description": "Variable to store the computed hand total"}
+    ],
+    "visual": false
+  },
+  "setResult": {
+    "description": "Set a player's round result string (WIN, LOSE, BUST, FOLD, PUSH)",
+    "category": "scoring",
+    "params": [
+      {"name": "player", "type": "player", "required": true, "description": "Player to set result for"},
+      {"name": "result", "type": "enum",   "required": true, "values": ["WIN", "LOSE", "BUST", "FOLD", "PUSH"], "description": "Round result"}
+    ],
+    "visual": false
+  },
+  "addScore": {
+    "description": "Add points to a player's cumulative score",
+    "category": "scoring",
+    "params": [
+      {"name": "player", "type": "player", "required": true,  "description": "Player to add score to"},
+      {"name": "amount", "type": "number", "required": false, "default": 1, "description": "Points to add"}
+    ],
+    "visual": false
+  },
+  "setVar": {
+    "description": "Set a game variable to a value",
+    "category": "variables",
+    "params": [
+      {"name": "variable", "type": "variable", "required": true, "description": "Variable name to set"},
+      {"name": "value",    "type": "any",      "required": true, "description": "Value to assign"}
+    ],
+    "visual": false
+  },
+  "setParam": {
+    "description": "Change a game parameter at runtime",
+    "category": "variables",
+    "params": [
+      {"name": "name",  "type": "string", "required": true, "description": "Parameter name"},
+      {"name": "value", "type": "any",    "required": true, "description": "New parameter value"}
+    ],
+    "visual": false
+  },
+  "compute": {
+    "description": "Evaluate an expression and store the result in a variable",
+    "category": "variables",
+    "params": [
+      {"name": "variable",   "type": "variable",   "required": true, "description": "Variable to store the result"},
+      {"name": "expression", "type": "expression", "required": true, "description": "Expression to evaluate"}
+    ],
+    "visual": false
+  },
+  "setActive": {
+    "description": "Set whether a player is active in the current round",
+    "category": "players",
+    "params": [
+      {"name": "player", "type": "player",  "required": true,  "description": "Player to modify"},
+      {"name": "active", "type": "boolean", "required": false, "default": true, "description": "Active status"}
+    ],
+    "visual": false
+  },
+  "clearAllZones": {
+    "description": "Remove all cards from every zone and reset all player bets to zero",
+    "category": "setup",
+    "params": [],
+    "visual": false
+  },
+  "clearResults": {
+    "description": "Clear all round result strings",
+    "category": "setup",
+    "params": [],
+    "visual": false
+  },
+  "askAction": {
+    "description": "Prompt a player (human or AI) to choose an action",
+    "category": "flow",
+    "interpreterOnly": true,
+    "params": [
+      {"name": "player",       "type": "player",     "required": true,  "description": "Player to prompt"},
+      {"name": "actions",      "type": "stringList", "required": true,  "description": "List of allowed action names"},
+      {"name": "variable",     "type": "variable",   "required": false, "default": "response", "description": "Variable to store the chosen action"},
+      {"name": "actionInputs", "type": "object",     "required": false, "description": "Per-action input metadata (e.g. numeric sliders, card selectors)"}
+    ],
+    "visual": false
+  },
+  "gotoPhase": {
+    "description": "Jump execution to a named phase (skipping remaining steps and phases)",
+    "category": "flow",
+    "interpreterOnly": true,
+    "params": [
+      {"name": "phase", "type": "phase", "required": true, "description": "Target phase name to jump to"}
+    ],
+    "visual": false
+  }
+}

@@ -8,22 +8,31 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.authoring.AiStrategy;
+import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.authoring.PoolDefinition;
+import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
 import oogasalad.model.authoring.StepDeserializer;
+import oogasalad.model.authoring.TurnStructure;
 import oogasalad.model.authoring.ZoneDefinition;
 
 /**
@@ -32,6 +41,7 @@ import oogasalad.model.authoring.ZoneDefinition;
  */
 public class GameDefinitionLoader {
 
+  private static final String BUILTINS_RESOURCE = "/procedures/builtins.json";
   private static final Gson GSON =
       new GsonBuilder().registerTypeAdapter(Step.class, new StepDeserializer()).create();
 
@@ -69,9 +79,20 @@ public class GameDefinitionLoader {
     Map<String, GameParameter> params = parseParams(root);
     List<String> phaseOrder = parsePhaseOrder(root);
     Map<String, Phase> phases = parsePhases(root);
+    Map<String, CardEffect> cardEffects = parseCardEffects(root);
+    TurnStructure turnStructure = parseTurnStructure(root);
+    AiStrategy aiStrategy = parseAiStrategy(root);
+    Map<String, Procedure> procedures = loadBuiltinProcedures();
+    procedures.putAll(parseProcedures(root));
+    GameMeta meta = parseMeta(root);
+    Map<String, PoolDefinition> pools = parsePools(root);
+
+    String deckSource = root.has("deckSource") ? root.get("deckSource").getAsString() : null;
+    Map<String, List<Integer>> rankValues = parseRankValues(root);
 
     return new GameDefinition(
-        cardTypes, decks, zones, players, playerTemplate, params, phaseOrder, phases);
+        cardTypes, decks, zones, players, playerTemplate, params, phaseOrder, phases,
+        cardEffects, turnStructure, aiStrategy, procedures, meta, pools, deckSource, rankValues);
   }
 
   private Map<String, CardTemplate> parseCardTypes(JsonObject root, Path baseDir) {
@@ -290,5 +311,237 @@ public class GameDefinitionLoader {
       }
     }
     return result;
+  }
+
+  // ── New declarative section parsers ─────────────────────────────────────────
+
+  private Map<String, CardEffect> parseCardEffects(JsonObject root) {
+    Map<String, CardEffect> result = new LinkedHashMap<>();
+    if (!root.has("cardEffects") || !root.get("cardEffects").isJsonObject()) {
+      return result;
+    }
+    JsonObject obj = root.getAsJsonObject("cardEffects");
+    for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+      JsonObject effectObj = entry.getValue().getAsJsonObject();
+      String trigger = effectObj.has("trigger") ? effectObj.get("trigger").getAsString() : "onPlay";
+      List<CardEffect.EffectDescriptor> effects = new ArrayList<>();
+      if (effectObj.has("effects") && effectObj.get("effects").isJsonArray()) {
+        for (JsonElement e : effectObj.getAsJsonArray("effects")) {
+          JsonObject eo = e.getAsJsonObject();
+          String type = eo.get("type").getAsString();
+          Map<String, Object> params = new LinkedHashMap<>();
+          for (Map.Entry<String, JsonElement> pe : eo.entrySet()) {
+            if (!"type".equals(pe.getKey())) {
+              params.put(pe.getKey(), toJavaObject(pe.getValue()));
+            }
+          }
+          effects.add(new CardEffect.EffectDescriptor(type, params));
+        }
+      }
+      result.put(entry.getKey(), new CardEffect(trigger, effects));
+    }
+    return result;
+  }
+
+  private TurnStructure parseTurnStructure(JsonObject root) {
+    if (!root.has("turnStructure") || !root.get("turnStructure").isJsonObject()) {
+      return null;
+    }
+    JsonObject ts = root.getAsJsonObject("turnStructure");
+    String order = getStringOr(ts, "order", "roundRobin");
+    String directionVariable = getStringOr(ts, "directionVariable", null);
+    String skipVariable = getStringOr(ts, "skipVariable", null);
+    String drawPenaltyVariable = getStringOr(ts, "drawPenaltyVariable", null);
+
+    Map<String, TurnStructure.TurnAction> turnActions = new LinkedHashMap<>();
+    if (ts.has("turnActions") && ts.get("turnActions").isJsonObject()) {
+      for (Map.Entry<String, JsonElement> entry : ts.getAsJsonObject("turnActions").entrySet()) {
+        turnActions.put(entry.getKey(), parseTurnAction(entry.getValue().getAsJsonObject()));
+      }
+    }
+
+    TurnStructure.WinCondition winCondition = null;
+    if (ts.has("winCondition") && ts.get("winCondition").isJsonObject()) {
+      JsonObject wc = ts.getAsJsonObject("winCondition");
+      String type = wc.get("type").getAsString();
+      Map<String, Object> wcParams = new LinkedHashMap<>();
+      for (Map.Entry<String, JsonElement> e : wc.entrySet()) {
+        if (!"type".equals(e.getKey())) {
+          wcParams.put(e.getKey(), toJavaObject(e.getValue()));
+        }
+      }
+      winCondition = new TurnStructure.WinCondition(type, wcParams);
+    }
+
+    TurnStructure.BustCondition bustCondition = null;
+    if (ts.has("bustCondition") && ts.get("bustCondition").isJsonObject()) {
+      JsonObject bc = ts.getAsJsonObject("bustCondition");
+      String expression = bc.get("expression").getAsString();
+      String result = getStringOr(bc, "result", "BUST");
+      bustCondition = new TurnStructure.BustCondition(expression, result);
+    }
+
+    TurnStructure.DealerPhase dealerPhase = null;
+    if (ts.has("dealerPhase") && ts.get("dealerPhase").isJsonObject()) {
+      JsonObject dp = ts.getAsJsonObject("dealerPhase");
+      boolean revealAll = dp.has("revealAll") && dp.get("revealAll").getAsBoolean();
+      String hitUntil = getStringOr(dp, "hitUntil", null);
+      String drawFrom = getStringOr(dp, "drawFrom", "drawPile");
+      String hand = getStringOr(dp, "hand", "dealerHand");
+      dealerPhase = new TurnStructure.DealerPhase(revealAll, hitUntil, drawFrom, hand);
+    }
+
+    return new TurnStructure(order, directionVariable, skipVariable, drawPenaltyVariable,
+        turnActions, winCondition, bustCondition, dealerPhase);
+  }
+
+  private TurnStructure.TurnAction parseTurnAction(JsonObject obj) {
+    TurnStructure.DrawSpec draw = null;
+    if (obj.has("draw") && obj.get("draw").isJsonObject()) {
+      JsonObject d = obj.getAsJsonObject("draw");
+      String from = getStringOr(d, "from", "drawPile");
+      String amount = getStringOr(d, "amount", "1");
+      String face = getStringOr(d, "face", "up");
+      draw = new TurnStructure.DrawSpec(from, amount, face);
+    }
+    String moveTo = getStringOr(obj, "moveTo", null);
+    String matchCondition = getStringOr(obj, "matchCondition", null);
+    boolean triggerCardEffects = obj.has("triggerCardEffects")
+        && obj.get("triggerCardEffects").getAsBoolean();
+    boolean doubleBet = obj.has("doubleBet") && obj.get("doubleBet").getAsBoolean();
+    boolean endsTurn = obj.has("endsTurn") && obj.get("endsTurn").getAsBoolean();
+    return new TurnStructure.TurnAction(draw, moveTo, matchCondition, triggerCardEffects,
+        doubleBet, endsTurn);
+  }
+
+  private AiStrategy parseAiStrategy(JsonObject root) {
+    if (!root.has("aiStrategy") || !root.get("aiStrategy").isJsonObject()) {
+      return null;
+    }
+    JsonObject ai = root.getAsJsonObject("aiStrategy");
+    String type = ai.get("type").getAsString();
+    Map<String, Object> params = new LinkedHashMap<>();
+    for (Map.Entry<String, JsonElement> e : ai.entrySet()) {
+      if (!"type".equals(e.getKey())) {
+        params.put(e.getKey(), toJavaObject(e.getValue()));
+      }
+    }
+    return new AiStrategy(type, params);
+  }
+
+  private Map<String, Procedure> loadBuiltinProcedures() {
+    Map<String, Procedure> result = new LinkedHashMap<>();
+    InputStream is = getClass().getResourceAsStream(BUILTINS_RESOURCE);
+    if (is == null) {
+      return result;
+    }
+    try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
+      JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+      Type stepListType = new TypeToken<List<Step>>() {}.getType();
+      for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+        JsonObject procObj = entry.getValue().getAsJsonObject();
+        List<String> params = new ArrayList<>();
+        if (procObj.has("params") && procObj.get("params").isJsonArray()) {
+          for (JsonElement e : procObj.getAsJsonArray("params")) {
+            params.add(e.getAsString());
+          }
+        }
+        List<Step> steps = GSON.fromJson(procObj.getAsJsonArray("steps"), stepListType);
+        result.put(entry.getKey(), new Procedure(params, steps != null ? steps : List.of()));
+      }
+    } catch (IOException e) {
+      // Built-in procedures are optional; continue without them
+    }
+    return result;
+  }
+
+  private Map<String, Procedure> parseProcedures(JsonObject root) {
+    Map<String, Procedure> result = new LinkedHashMap<>();
+    if (!root.has("procedures") || !root.get("procedures").isJsonObject()) {
+      return result;
+    }
+    Type stepListType = new TypeToken<List<Step>>() {}.getType();
+    JsonObject obj = root.getAsJsonObject("procedures");
+    for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+      JsonObject procObj = entry.getValue().getAsJsonObject();
+      List<String> params = new ArrayList<>();
+      if (procObj.has("params") && procObj.get("params").isJsonArray()) {
+        for (JsonElement e : procObj.getAsJsonArray("params")) {
+          params.add(e.getAsString());
+        }
+      }
+      List<Step> steps = GSON.fromJson(procObj.getAsJsonArray("steps"), stepListType);
+      result.put(entry.getKey(), new Procedure(params, steps != null ? steps : List.of()));
+    }
+    return result;
+  }
+
+  private GameMeta parseMeta(JsonObject root) {
+    if (!root.has("meta") || !root.get("meta").isJsonObject()) {
+      return null;
+    }
+    JsonObject m = root.getAsJsonObject("meta");
+    String name = getStringOr(m, "name", "Untitled");
+    String description = getStringOr(m, "description", "");
+    int minPlayers = m.has("minPlayers") ? m.get("minPlayers").getAsInt() : 1;
+    int maxPlayers = m.has("maxPlayers") ? m.get("maxPlayers").getAsInt() : 8;
+    String category = getStringOr(m, "category", "general");
+    String icon = getStringOr(m, "icon", null);
+    return new GameMeta(name, description, minPlayers, maxPlayers, category, icon);
+  }
+
+  private Map<String, PoolDefinition> parsePools(JsonObject root) {
+    Map<String, PoolDefinition> result = new LinkedHashMap<>();
+    if (!root.has("pools") || !root.get("pools").isJsonObject()) {
+      return result;
+    }
+    JsonObject obj = root.getAsJsonObject("pools");
+    for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+      JsonObject poolObj = entry.getValue().getAsJsonObject();
+      String id = entry.getKey();
+      int initialValue = poolObj.has("initialValue") ? poolObj.get("initialValue").getAsInt() : 0;
+      result.put(id, new PoolDefinition(id, initialValue));
+    }
+    return result;
+  }
+
+  // ── Utility ─────────────────────────────────────────────────────────────────
+
+  private static String getStringOr(JsonObject obj, String key, String fallback) {
+    if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
+      return obj.get(key).getAsString();
+    }
+    return fallback;
+  }
+
+  private static Object toJavaObject(JsonElement element) {
+    if (element == null || element.isJsonNull()) {
+      return null;
+    }
+    if (element.isJsonPrimitive()) {
+      var p = element.getAsJsonPrimitive();
+      if (p.isNumber()) {
+        return p.getAsNumber();
+      }
+      if (p.isBoolean()) {
+        return p.getAsBoolean();
+      }
+      return p.getAsString();
+    }
+    if (element.isJsonArray()) {
+      List<Object> list = new ArrayList<>();
+      for (JsonElement e : element.getAsJsonArray()) {
+        list.add(toJavaObject(e));
+      }
+      return list;
+    }
+    if (element.isJsonObject()) {
+      Map<String, Object> map = new LinkedHashMap<>();
+      for (Map.Entry<String, JsonElement> e : element.getAsJsonObject().entrySet()) {
+        map.put(e.getKey(), toJavaObject(e.getValue()));
+      }
+      return map;
+    }
+    return null;
   }
 }

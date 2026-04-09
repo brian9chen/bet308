@@ -1,0 +1,25 @@
+{
+  "standardCleanup": {
+    "params": [],
+    "steps": [
+      { "type": "action", "action": "clearAllZones" },
+      { "type": "action", "action": "clearResults" },
+      {
+        "type": "forEach",
+        "target": "players",
+        "where": "player.type == 'human'",
+        "variable": "player",
+        "steps": [
+          { "type": "action", "action": "askAction", "player": "$player.id", "actions": ["playAgain", "exit"], "variable": "endChoice" }
+        ]
+      },
+      {
+        "type": "if",
+        "condition": "endChoice == 'playAgain'",
+        "then": [
+          { "type": "action", "action": "gotoPhase", "phase": "setup" }
+        ]
+      }
+    ]
+  }
+}
