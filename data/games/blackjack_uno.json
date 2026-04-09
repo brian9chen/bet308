@@ -7,58 +7,311 @@
     "category": "casino",
     "icon": "blackjack.png"
   },
-
   "deckSource": "data/cards/uno_cards.json",
   "rankValues": {
-    "0": [0],
-    "1": [1],
-    "2": [2],
-    "3": [3],
-    "4": [4],
-    "5": [5],
-    "6": [6],
-    "7": [7],
-    "8": [8],
-    "9": [9],
-    "Skip": [10],
-    "Reverse": [10],
-    "DrawTwo": [12],
-    "Wild": [0, 15]
+    "0": [
+      0
+    ],
+    "1": [
+      1
+    ],
+    "2": [
+      2
+    ],
+    "3": [
+      3
+    ],
+    "4": [
+      4
+    ],
+    "5": [
+      5
+    ],
+    "6": [
+      6
+    ],
+    "7": [
+      7
+    ],
+    "8": [
+      8
+    ],
+    "9": [
+      9
+    ],
+    "Skip": [
+      10
+    ],
+    "Reverse": [
+      10
+    ],
+    "DrawTwo": [
+      12
+    ],
+    "Wild": [
+      0,
+      15
+    ]
   },
-
   "decks": {
     "uno": {
       "id": "uno",
-      "shuffle": { "strategy": "random" },
-      "draw": { "from": "top" },
-      "reshuffle": { "whenEmpty": false }
+      "cards": [
+        {
+          "cardTypeId": "0_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "skip_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "reverse_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "drawtwo_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "0_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "skip_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "reverse_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "drawtwo_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "0_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "skip_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "reverse_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "drawtwo_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "0_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "skip_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "reverse_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "drawtwo_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "wild_of_wild",
+          "count": 1
+        },
+        {
+          "cardTypeId": "wilddrawfour_of_wild",
+          "count": 1
+        }
+      ],
+      "shuffle": {
+        "strategy": "random"
+      },
+      "draw": {
+        "from": "top"
+      },
+      "reshuffle": {
+        "whenEmpty": false
+      }
     }
   },
-
   "zones": {
     "drawPile": {
       "id": "drawPile",
-      "owner": null,
-      "visibility": { "default": "faceDown" },
+      "visibility": {
+        "default": "faceDown"
+      },
       "ordering": "stack",
       "perPlayer": false
     },
     "hand": {
       "id": "hand",
-      "owner": null,
-      "visibility": { "default": "faceUp" },
+      "visibility": {
+        "default": "faceUp"
+      },
       "ordering": "list",
       "perPlayer": true
     },
     "dealerHand": {
       "id": "dealerHand",
       "owner": "dealer",
-      "visibility": { "default": "faceUp" },
+      "visibility": {
+        "default": "faceUp"
+      },
       "ordering": "list",
       "perPlayer": false
     }
   },
-
   "players": {
     "dealer": {
       "id": "dealer",
@@ -80,49 +333,126 @@
     }
   },
   "playerTemplate": {
-    "id": null,
     "role": "Player",
     "type": "human",
     "balance": 1000
   },
-
   "params": {
-    "bustThreshold": { "type": "number", "default": 25 },
-    "minBet": { "type": "number", "default": 10 },
-    "maxBet": { "type": "number", "default": 500 },
-    "dealerStandThreshold": { "type": "number", "default": 19 }
+    "bustThreshold": {
+      "type": "number",
+      "default": 25
+    },
+    "minBet": {
+      "type": "number",
+      "default": 10
+    },
+    "maxBet": {
+      "type": "number",
+      "default": 500
+    },
+    "dealerStandThreshold": {
+      "type": "number",
+      "default": 19
+    }
   },
-
-  "phaseOrder": ["setup", "betting", "initialDeal", "playerTurn", "dealerTurn", "resolution", "cleanup"],
-
+  "procedures": {
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "clearAllZones"
+        },
+        {
+          "type": "action",
+          "action": "clearResults"
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type \u003d\u003d \u0027human\u0027",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "playAgain",
+                "exit"
+              ],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "setup"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "phaseOrder": [
+    "setup",
+    "betting",
+    "initialDeal",
+    "playerTurn",
+    "dealerTurn",
+    "resolution",
+    "cleanup"
+  ],
   "phases": {
     "setup": {
       "steps": [
-        { "type": "action", "action": "buildDeck", "deck": "uno", "zone": "drawPile" },
-        { "type": "action", "action": "shuffle", "zone": "drawPile" }
+        {
+          "type": "action",
+          "action": "buildDeck",
+          "deck": "uno",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "shuffle",
+          "zone": "drawPile"
+        }
       ]
     },
-
     "betting": {
       "steps": [
         {
           "type": "forEach",
           "target": "players",
-          "where": "player.role != 'Dealer'",
           "variable": "player",
+          "where": "player.role !\u003d \u0027Dealer\u0027",
           "steps": [
             {
               "type": "if",
-              "condition": "player.type == 'human'",
+              "condition": "player.type \u003d\u003d \u0027human\u0027",
               "then": [
                 {
                   "type": "action",
                   "action": "askAction",
                   "player": "$player.id",
-                  "actions": ["bet"],
+                  "actions": [
+                    "bet"
+                  ],
                   "actionInputs": {
                     "bet": [
-                      {"name": "amount", "type": "number", "label": "Your bet:", "min": 10, "max": 500, "default": 50}
+                      {
+                        "name": "amount",
+                        "type": "number",
+                        "label": "Your bet:",
+                        "min": 10,
+                        "max": 500,
+                        "default": 50
+                      }
                     ]
                   },
                   "variable": "betResponse"
@@ -147,7 +477,6 @@
         }
       ]
     },
-
     "initialDeal": {
       "steps": [
         {
@@ -158,8 +487,8 @@
             {
               "type": "forEach",
               "target": "players",
-              "where": "player.role != 'Dealer'",
               "variable": "player",
+              "where": "player.role !\u003d \u0027Dealer\u0027",
               "steps": [
                 {
                   "type": "action",
@@ -173,7 +502,7 @@
             },
             {
               "type": "if",
-              "condition": "dealRound == 0",
+              "condition": "dealRound \u003d\u003d 0",
               "then": [
                 {
                   "type": "action",
@@ -199,18 +528,17 @@
         }
       ]
     },
-
     "playerTurn": {
       "steps": [
         {
           "type": "forEach",
           "target": "players",
-          "where": "player.role != 'Dealer'",
           "variable": "player",
+          "where": "player.role !\u003d \u0027Dealer\u0027",
           "steps": [
             {
               "type": "if",
-              "condition": "player.type == 'human'",
+              "condition": "player.type \u003d\u003d \u0027human\u0027",
               "then": [
                 {
                   "type": "action",
@@ -220,18 +548,22 @@
                 },
                 {
                   "type": "while",
-                  "condition": "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false",
+                  "condition": "handTotal(\u0027hand_$player.id\u0027) \u003c $params.bustThreshold \u0026\u0026 playerDone \u003d\u003d false",
                   "steps": [
                     {
                       "type": "action",
                       "action": "askAction",
                       "player": "$player.id",
-                      "actions": ["hit", "stand", "doubleDown"],
+                      "actions": [
+                        "hit",
+                        "stand",
+                        "doubleDown"
+                      ],
                       "variable": "playerAction"
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction == 'hit'",
+                      "condition": "playerAction \u003d\u003d \u0027hit\u0027",
                       "then": [
                         {
                           "type": "action",
@@ -245,7 +577,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction == 'stand'",
+                      "condition": "playerAction \u003d\u003d \u0027stand\u0027",
                       "then": [
                         {
                           "type": "action",
@@ -257,7 +589,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction == 'doubleDown'",
+                      "condition": "playerAction \u003d\u003d \u0027doubleDown\u0027",
                       "then": [
                         {
                           "type": "action",
@@ -286,7 +618,7 @@
               "else": [
                 {
                   "type": "while",
-                  "condition": "handTotal('hand_$player.id') < $params.dealerStandThreshold",
+                  "condition": "handTotal(\u0027hand_$player.id\u0027) \u003c $params.dealerStandThreshold",
                   "steps": [
                     {
                       "type": "action",
@@ -304,7 +636,6 @@
         }
       ]
     },
-
     "dealerTurn": {
       "steps": [
         {
@@ -314,7 +645,7 @@
         },
         {
           "type": "while",
-          "condition": "handTotal('dealerHand') < $params.dealerStandThreshold",
+          "condition": "handTotal(\u0027dealerHand\u0027) \u003c $params.dealerStandThreshold",
           "steps": [
             {
               "type": "action",
@@ -328,14 +659,13 @@
         }
       ]
     },
-
     "resolution": {
       "steps": [
         {
           "type": "forEach",
           "target": "players",
-          "where": "player.role != 'Dealer'",
           "variable": "player",
+          "where": "player.role !\u003d \u0027Dealer\u0027",
           "steps": [
             {
               "type": "action",
@@ -351,30 +681,70 @@
             },
             {
               "type": "if",
-              "condition": "playerTotal > $params.bustThreshold",
+              "condition": "playerTotal \u003e $params.bustThreshold",
               "then": [
-                { "type": "action", "action": "setResult", "player": "$player.id", "result": "BUST" },
-                { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 0 }
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "BUST"
+                },
+                {
+                  "type": "action",
+                  "action": "payout",
+                  "player": "$player.id",
+                  "multiplier": 0
+                }
               ],
               "else": [
                 {
                   "type": "if",
-                  "condition": "dealerTotal > $params.bustThreshold || playerTotal > dealerTotal",
+                  "condition": "dealerTotal \u003e $params.bustThreshold || playerTotal \u003e dealerTotal",
                   "then": [
-                    { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" },
-                    { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 2 }
+                    {
+                      "type": "action",
+                      "action": "setResult",
+                      "player": "$player.id",
+                      "result": "WIN"
+                    },
+                    {
+                      "type": "action",
+                      "action": "payout",
+                      "player": "$player.id",
+                      "multiplier": 2
+                    }
                   ],
                   "else": [
                     {
                       "type": "if",
-                      "condition": "playerTotal == dealerTotal",
+                      "condition": "playerTotal \u003d\u003d dealerTotal",
                       "then": [
-                        { "type": "action", "action": "setResult", "player": "$player.id", "result": "PUSH" },
-                        { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 1 }
+                        {
+                          "type": "action",
+                          "action": "setResult",
+                          "player": "$player.id",
+                          "result": "PUSH"
+                        },
+                        {
+                          "type": "action",
+                          "action": "payout",
+                          "player": "$player.id",
+                          "multiplier": 1
+                        }
                       ],
                       "else": [
-                        { "type": "action", "action": "setResult", "player": "$player.id", "result": "LOSE" },
-                        { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 0 }
+                        {
+                          "type": "action",
+                          "action": "setResult",
+                          "player": "$player.id",
+                          "result": "LOSE"
+                        },
+                        {
+                          "type": "action",
+                          "action": "payout",
+                          "player": "$player.id",
+                          "multiplier": 0
+                        }
                       ]
                     }
                   ]
@@ -385,10 +755,12 @@
         }
       ]
     },
-
     "cleanup": {
       "steps": [
-        { "type": "call", "procedure": "standardCleanup" }
+        {
+          "type": "call",
+          "procedure": "standardCleanup"
+        }
       ]
     }
   }

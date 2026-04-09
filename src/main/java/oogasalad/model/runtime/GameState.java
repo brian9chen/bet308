@@ -59,12 +59,25 @@ public class GameState {
   }
 
   private void initializePlayers(List<String> dynamicPlayerNames) {
+    List<PlayerState> dealerPlayers = new ArrayList<>();
+    List<PlayerState> nonDealerStatic = new ArrayList<>();
+
     if (definition.players() != null) {
       for (Map.Entry<String, PlayerDefinition> entry : definition.players().entrySet()) {
         PlayerDefinition pd = entry.getValue();
-        players.put(pd.id(), new PlayerState(pd.id(), pd.role(), pd.type(), pd.balance()));
+        PlayerState ps = new PlayerState(pd.id(), pd.role(), pd.type(), pd.balance());
+        if ("Dealer".equals(pd.role())) {
+          dealerPlayers.add(ps);
+        } else {
+          nonDealerStatic.add(ps);
+        }
       }
     }
+
+    for (PlayerState ps : dealerPlayers) {
+      players.put(ps.playerId(), ps);
+    }
+
     PlayerDefinition template = definition.playerTemplate();
     if (template != null && dynamicPlayerNames != null) {
       for (String name : dynamicPlayerNames) {
@@ -74,6 +87,13 @@ public class GameState {
         }
       }
     }
+
+    for (PlayerState ps : nonDealerStatic) {
+      if (!players.containsKey(ps.playerId())) {
+        players.put(ps.playerId(), ps);
+      }
+    }
+
     for (PlayerState ps : players.values()) {
       if (!"Dealer".equals(ps.role())) {
         turnOrder.add(ps.playerId());
