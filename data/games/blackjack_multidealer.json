@@ -1,0 +1,495 @@
+{
+  "meta": {
+    "name": "Multi-Dealer Blackjack",
+    "description": "Face two dealers at once! Beat one for even money, beat both for a bonus payout.",
+    "minPlayers": 1,
+    "maxPlayers": 4,
+    "category": "casino",
+    "icon": "blackjack.png"
+  },
+
+  "deckSource": "data/cards/standard52.json",
+  "rankValues": {
+    "Ace": [1, 11],
+    "2": [2],
+    "3": [3],
+    "4": [4],
+    "5": [5],
+    "6": [6],
+    "7": [7],
+    "8": [8],
+    "9": [9],
+    "10": [10],
+    "Jack": [10],
+    "Queen": [10],
+    "King": [10]
+  },
+
+  "decks": {
+    "standard52": {
+      "id": "standard52",
+      "shuffle": { "strategy": "random" },
+      "draw": { "from": "top" },
+      "reshuffle": { "whenEmpty": false }
+    }
+  },
+
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "owner": null,
+      "visibility": { "default": "faceDown" },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "hand": {
+      "id": "hand",
+      "owner": null,
+      "visibility": { "default": "faceUp" },
+      "ordering": "list",
+      "perPlayer": true
+    },
+    "dealerLowHand": {
+      "id": "dealerLowHand",
+      "owner": "dealer_low",
+      "visibility": { "default": "faceUp" },
+      "ordering": "list",
+      "perPlayer": false
+    },
+    "dealerHighHand": {
+      "id": "dealerHighHand",
+      "owner": "dealer_high",
+      "visibility": { "default": "faceUp" },
+      "ordering": "list",
+      "perPlayer": false
+    }
+  },
+
+  "players": {
+    "dealer_low": {
+      "id": "dealer_low",
+      "role": "Dealer",
+      "type": "ai",
+      "balance": 0
+    },
+    "dealer_high": {
+      "id": "dealer_high",
+      "role": "Dealer",
+      "type": "ai",
+      "balance": 0
+    },
+    "AI_1": {
+      "id": "AI_1",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    },
+    "AI_2": {
+      "id": "AI_2",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    }
+  },
+  "playerTemplate": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  },
+
+  "params": {
+    "bustThreshold": { "type": "number", "default": 21 },
+    "minBet": { "type": "number", "default": 10 },
+    "maxBet": { "type": "number", "default": 500 },
+    "dealerLowStand": { "type": "number", "default": 14 },
+    "dealerHighStand": { "type": "number", "default": 18 }
+  },
+
+  "phaseOrder": ["setup", "betting", "initialDeal", "playerTurn", "dealerTurn", "resolution", "cleanup"],
+
+  "phases": {
+    "setup": {
+      "steps": [
+        { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
+        { "type": "action", "action": "shuffle", "zone": "drawPile" }
+      ]
+    },
+
+    "betting": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "where": "player.role != 'Dealer'",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "player.type == 'human'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "askAction",
+                  "player": "$player.id",
+                  "actions": ["bet"],
+                  "actionInputs": {
+                    "bet": [
+                      {"name": "amount", "type": "number", "label": "Your bet:", "min": 10, "max": 500, "default": 50}
+                    ]
+                  },
+                  "variable": "betResponse"
+                },
+                {
+                  "type": "action",
+                  "action": "bet",
+                  "player": "$player.id",
+                  "amount": "$amount"
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "bet",
+                  "player": "$player.id",
+                  "amount": 50
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "initialDeal": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range(2)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "where": "player.role != 'Dealer'",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": "dealRound == 0",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "dealerLowHand",
+                  "amount": 1,
+                  "face": "down"
+                },
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "dealerHighHand",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "dealerLowHand",
+                  "amount": 1,
+                  "face": "up"
+                },
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "dealerHighHand",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "playerTurn": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "where": "player.role != 'Dealer'",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "player.type == 'human'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "playerDone",
+                  "value": false
+                },
+                {
+                  "type": "while",
+                  "condition": "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false",
+                  "steps": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["hit", "stand", "doubleDown"],
+                      "variable": "playerAction"
+                    },
+                    {
+                      "type": "if",
+                      "condition": "playerAction == 'hit'",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "deal",
+                          "from": "drawPile",
+                          "to": "hand_$player.id",
+                          "amount": 1,
+                          "face": "up"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "if",
+                      "condition": "playerAction == 'stand'",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "setVar",
+                          "variable": "playerDone",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "type": "if",
+                      "condition": "playerAction == 'doubleDown'",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "doubleBet",
+                          "player": "$player.id"
+                        },
+                        {
+                          "type": "action",
+                          "action": "deal",
+                          "from": "drawPile",
+                          "to": "hand_$player.id",
+                          "amount": 1,
+                          "face": "up"
+                        },
+                        {
+                          "type": "action",
+                          "action": "setVar",
+                          "variable": "playerDone",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "while",
+                  "condition": "handTotal('hand_$player.id') < $params.dealerHighStand",
+                  "steps": [
+                    {
+                      "type": "action",
+                      "action": "deal",
+                      "from": "drawPile",
+                      "to": "hand_$player.id",
+                      "amount": 1,
+                      "face": "up"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "dealerTurn": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "flipAll",
+          "zone": "dealerLowHand"
+        },
+        {
+          "type": "action",
+          "action": "flipAll",
+          "zone": "dealerHighHand"
+        },
+        {
+          "type": "while",
+          "condition": "handTotal('dealerLowHand') < $params.dealerLowStand",
+          "steps": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "dealerLowHand",
+              "amount": 1,
+              "face": "up"
+            }
+          ]
+        },
+        {
+          "type": "while",
+          "condition": "handTotal('dealerHighHand') < $params.dealerHighStand",
+          "steps": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "dealerHighHand",
+              "amount": 1,
+              "face": "up"
+            }
+          ]
+        }
+      ]
+    },
+
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "where": "player.role != 'Dealer'",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action",
+              "action": "evaluateHand",
+              "zone": "hand_$player.id",
+              "variable": "playerTotal"
+            },
+            {
+              "type": "action",
+              "action": "evaluateHand",
+              "zone": "dealerLowHand",
+              "variable": "dealerLowTotal"
+            },
+            {
+              "type": "action",
+              "action": "evaluateHand",
+              "zone": "dealerHighHand",
+              "variable": "dealerHighTotal"
+            },
+            {
+              "type": "if",
+              "condition": "playerTotal > $params.bustThreshold",
+              "then": [
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "BUST" },
+                { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 0 }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "beatLow",
+                  "value": false
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "beatHigh",
+                  "value": false
+                },
+                {
+                  "type": "if",
+                  "condition": "dealerLowTotal > $params.bustThreshold || playerTotal > dealerLowTotal",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "beatLow",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "dealerHighTotal > $params.bustThreshold || playerTotal > dealerHighTotal",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "beatHigh",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "beatLow == true && beatHigh == true",
+                  "then": [
+                    { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" },
+                    { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 3 }
+                  ],
+                  "else": [
+                    {
+                      "type": "if",
+                      "condition": "beatLow == true || beatHigh == true",
+                      "then": [
+                        { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" },
+                        { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 2 }
+                      ],
+                      "else": [
+                        {
+                          "type": "if",
+                          "condition": "playerTotal == dealerLowTotal || playerTotal == dealerHighTotal",
+                          "then": [
+                            { "type": "action", "action": "setResult", "player": "$player.id", "result": "PUSH" },
+                            { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 1 }
+                          ],
+                          "else": [
+                            { "type": "action", "action": "setResult", "player": "$player.id", "result": "LOSE" },
+                            { "type": "action", "action": "payout", "player": "$player.id", "multiplier": 0 }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "cleanup": {
+      "steps": [
+        { "type": "call", "procedure": "standardCleanup" }
+      ]
+    }
+  }
+}
