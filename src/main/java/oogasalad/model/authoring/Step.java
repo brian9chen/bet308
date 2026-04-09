@@ -43,4 +43,12 @@ public sealed interface Step {
    * @param params action-specific parameters extracted from the JSON object
    */
   record Action(String action, Map<String, Object> params) implements Step {}
+
+  /**
+   * Invokes a named procedure with arguments.
+   *
+   * @param procedure procedure name
+   * @param args argument map passed to the procedure
+   */
+  record Call(String procedure, Map<String, Object> args) implements Step {}
 }

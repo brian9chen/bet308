@@ -29,6 +29,7 @@ public class StepDeserializer implements JsonDeserializer<Step> {
       case "if" -> deserializeIf(obj, context);
       case "while" -> deserializeWhile(obj, context);
       case "action" -> deserializeAction(obj);
+      case "call" -> deserializeCall(obj);
       default -> throw new JsonParseException("Unknown step type: " + type);
     };
   }
@@ -65,6 +66,19 @@ public class StepDeserializer implements JsonDeserializer<Step> {
       }
     }
     return new Step.Action(action, params);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Step.Call deserializeCall(JsonObject obj) {
+    String procedure = obj.get("procedure").getAsString();
+    Map<String, Object> args = new LinkedHashMap<>();
+    if (obj.has("args") && obj.get("args").isJsonObject()) {
+      Map<String, Object> raw = (Map<String, Object>) toJavaObject(obj.get("args"));
+      if (raw != null) {
+        args.putAll(raw);
+      }
+    }
+    return new Step.Call(procedure, args);
   }
 
   private List<Step> deserializeSteps(JsonArray array, JsonDeserializationContext ctx) {
