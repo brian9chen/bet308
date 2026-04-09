@@ -1,4 +1,13 @@
 {
+  "meta": {
+    "name": "UNO",
+    "description": "Match cards by color or number — first player to empty their hand wins",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "category": "shedding",
+    "icon": "uno.png"
+  },
+
   "deckSource": "data/cards/uno_cards.json",
   "rankValues": {
     "0": [0], "1": [1], "2": [2], "3": [3], "4": [4],
@@ -89,6 +98,32 @@
     "role": "Player",
     "type": "human",
     "balance": 0
+  },
+
+  "cardEffects": {
+    "Skip": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "skipNext" }]
+    },
+    "Reverse": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "reverseDirection" }]
+    },
+    "DrawTwo": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "penaltyDraw", "amount": 2 }]
+    },
+    "Wild": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "chooseColor" }]
+    },
+    "WildDrawFour": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" },
+        { "type": "penaltyDraw", "amount": 4 }
+      ]
+    }
   },
 
   "params": {
@@ -427,30 +462,7 @@
 
     "cleanup": {
       "steps": [
-        { "type": "action", "action": "clearAllZones" },
-        { "type": "action", "action": "clearResults" },
-        {
-          "type": "forEach",
-          "target": "players",
-          "where": "player.type == 'human'",
-          "variable": "player",
-          "steps": [
-            {
-              "type": "action",
-              "action": "askAction",
-              "player": "$player.id",
-              "actions": ["playAgain", "exit"],
-              "variable": "endChoice"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "endChoice == 'playAgain'",
-          "then": [
-            { "type": "action", "action": "gotoPhase", "phase": "setup" }
-          ]
-        }
+        { "type": "call", "procedure": "standardCleanup" }
       ]
     }
   }

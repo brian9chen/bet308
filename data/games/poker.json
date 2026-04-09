@@ -1,4 +1,13 @@
 {
+  "meta": {
+    "name": "Five-Card Draw Poker",
+    "description": "Classic poker — each player gets 5 cards, one betting round, best hand wins the pot",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "category": "casino",
+    "icon": "poker.png"
+  },
+
   "deckSource": "data/cards/standard52.json",
   "rankValues": {
     "2": [2], "3": [3], "4": [4], "5": [5], "6": [6], "7": [7], "8": [8],
@@ -57,6 +66,104 @@
     "maxRaise": { "type": "number", "default": 200 }
   },
 
+  "pools": {
+    "pot": { "initialValue": 0 }
+  },
+
+  "aiStrategy": {
+    "type": "handScoreThreshold",
+    "foldBelow": 100000000
+  },
+
+  "procedures": {
+    "bettingRound": {
+      "params": [],
+      "steps": [
+        { "type": "action", "action": "setVar", "variable": "someoneRaised", "value": false },
+        {
+          "type": "forEach",
+          "target": "players",
+          "where": "player.active == true",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action", "action": "askAction",
+              "player": "$player.id",
+              "actions": ["call", "raise", "fold"],
+              "actionInputs": {
+                "raise": [
+                  {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 200, "default": 40}
+                ]
+              },
+              "variable": "pokerAction"
+            },
+            {
+              "type": "if", "condition": "pokerAction == 'fold'",
+              "then": [
+                { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
+              ]
+            },
+            {
+              "type": "if", "condition": "pokerAction == 'call'",
+              "then": [
+                { "type": "action", "action": "compute", "variable": "callCost", "expression": "tableBet - player.currentBet" },
+                { "type": "action", "action": "depositToPool", "pool": "pot", "player": "$player.id", "amount": "$callCost" }
+              ]
+            },
+            {
+              "type": "if", "condition": "pokerAction == 'raise'",
+              "then": [
+                { "type": "action", "action": "compute", "variable": "raiseCost", "expression": "raiseAmount - player.currentBet" },
+                { "type": "action", "action": "depositToPool", "pool": "pot", "player": "$player.id", "amount": "$raiseCost" },
+                { "type": "action", "action": "setVar", "variable": "tableBet", "value": "$raiseAmount" },
+                { "type": "action", "action": "setVar", "variable": "someoneRaised", "value": true }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "someoneRaised == true",
+          "then": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "where": "player.active == true",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "player.currentBet < tableBet",
+                  "then": [
+                    {
+                      "type": "action", "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["call", "fold"],
+                      "variable": "respondAction"
+                    },
+                    {
+                      "type": "if", "condition": "respondAction == 'fold'",
+                      "then": [
+                        { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
+                      ]
+                    },
+                    {
+                      "type": "if", "condition": "respondAction == 'call'",
+                      "then": [
+                        { "type": "action", "action": "compute", "variable": "matchCost", "expression": "tableBet - player.currentBet" },
+                        { "type": "action", "action": "depositToPool", "pool": "pot", "player": "$player.id", "amount": "$matchCost" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+
   "phaseOrder": ["setup", "ante", "deal", "betting", "showdown", "cleanup"],
 
   "phases": {
@@ -64,7 +171,8 @@
       "steps": [
         { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
         { "type": "action", "action": "shuffle", "zone": "drawPile" },
-        { "type": "action", "action": "setVar", "variable": "pot", "value": 0 },
+        { "type": "action", "action": "resetPool", "pool": "pot" },
+        { "type": "action", "action": "setVar", "variable": "tableBet", "value": 0 },
         {
           "type": "forEach",
           "target": "players",
@@ -86,15 +194,10 @@
           "steps": [
             {
               "type": "action",
-              "action": "bet",
+              "action": "depositToPool",
+              "pool": "pot",
               "player": "$player.id",
               "amount": "$params.ante"
-            },
-            {
-              "type": "action",
-              "action": "compute",
-              "variable": "pot",
-              "expression": "pot + $params.ante"
             }
           ]
         }
@@ -130,175 +233,7 @@
 
     "betting": {
       "steps": [
-        { "type": "action", "action": "setVar", "variable": "someoneRaised", "value": false },
-        {
-          "type": "forEach",
-          "target": "players",
-          "where": "player.active == true",
-          "variable": "player",
-          "steps": [
-            {
-              "type": "if",
-              "condition": "player.type == 'human'",
-              "then": [
-                {
-                  "type": "action",
-                  "action": "askAction",
-                  "player": "$player.id",
-                  "actions": ["call", "raise", "fold"],
-                  "actionInputs": {
-                    "raise": [
-                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 200, "default": 40}
-                    ]
-                  },
-                  "variable": "pokerAction"
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction == 'fold'",
-                  "then": [
-                    { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
-                  ]
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction == 'call'",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "callCost",
-                      "expression": "tableBet - player.currentBet"
-                    },
-                    { "type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet" },
-                    { "type": "action", "action": "compute", "variable": "pot", "expression": "pot + callCost" }
-                  ]
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction == 'raise'",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "raiseCost",
-                      "expression": "raiseAmount - player.currentBet"
-                    },
-                    { "type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$raiseAmount" },
-                    { "type": "action", "action": "compute", "variable": "pot", "expression": "pot + raiseCost" },
-                    { "type": "action", "action": "setVar", "variable": "tableBet", "value": "$raiseAmount" },
-                    { "type": "action", "action": "setVar", "variable": "someoneRaised", "value": true }
-                  ]
-                }
-              ],
-              "else": [
-                {
-                  "type": "action",
-                  "action": "compute",
-                  "variable": "aiHandScore",
-                  "expression": "pokerHand('hand_$player.id')"
-                },
-                {
-                  "type": "if",
-                  "condition": "aiHandScore < 100000000",
-                  "then": [
-                    { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
-                  ],
-                  "else": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "aiCallCost",
-                      "expression": "tableBet - player.currentBet"
-                    },
-                    { "type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet" },
-                    { "type": "action", "action": "compute", "variable": "pot", "expression": "pot + aiCallCost" }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-
-        {
-          "type": "if",
-          "condition": "someoneRaised == true",
-          "then": [
-            {
-              "type": "forEach",
-              "target": "players",
-              "where": "player.active == true",
-              "variable": "player",
-              "steps": [
-                {
-                  "type": "if",
-                  "condition": "player.currentBet < tableBet",
-                  "then": [
-                    {
-                      "type": "if",
-                      "condition": "player.type == 'human'",
-                      "then": [
-                        {
-                          "type": "action",
-                          "action": "askAction",
-                          "player": "$player.id",
-                          "actions": ["call", "fold"],
-                          "variable": "respondAction"
-                        },
-                        {
-                          "type": "if",
-                          "condition": "respondAction == 'fold'",
-                          "then": [
-                            { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
-                          ]
-                        },
-                        {
-                          "type": "if",
-                          "condition": "respondAction == 'call'",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "matchCost",
-                              "expression": "tableBet - player.currentBet"
-                            },
-                            { "type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet" },
-                            { "type": "action", "action": "compute", "variable": "pot", "expression": "pot + matchCost" }
-                          ]
-                        }
-                      ],
-                      "else": [
-                        {
-                          "type": "action",
-                          "action": "compute",
-                          "variable": "aiScore2",
-                          "expression": "pokerHand('hand_$player.id')"
-                        },
-                        {
-                          "type": "if",
-                          "condition": "aiScore2 < 100000000",
-                          "then": [
-                            { "type": "action", "action": "setActive", "player": "$player.id", "active": false }
-                          ],
-                          "else": [
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "aiMatchCost",
-                              "expression": "tableBet - player.currentBet"
-                            },
-                            { "type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet" },
-                            { "type": "action", "action": "compute", "variable": "pot", "expression": "pot + aiMatchCost" }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
+        { "type": "call", "procedure": "bettingRound" }
       ]
     },
 
@@ -337,6 +272,7 @@
             }
           ]
         },
+        { "type": "action", "action": "awardPool", "pool": "pot", "player": "$winnerPlayer" },
         {
           "type": "forEach",
           "target": "players",
@@ -346,8 +282,7 @@
               "type": "if",
               "condition": "$player.id == winnerPlayer",
               "then": [
-                { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" },
-                { "type": "action", "action": "addBalance", "player": "$player.id", "amount": "$pot" }
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" }
               ],
               "else": [
                 {
@@ -369,30 +304,7 @@
 
     "cleanup": {
       "steps": [
-        { "type": "action", "action": "clearAllZones" },
-        { "type": "action", "action": "clearResults" },
-        {
-          "type": "forEach",
-          "target": "players",
-          "where": "player.type == 'human'",
-          "variable": "player",
-          "steps": [
-            {
-              "type": "action",
-              "action": "askAction",
-              "player": "$player.id",
-              "actions": ["playAgain", "exit"],
-              "variable": "endChoice"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "endChoice == 'playAgain'",
-          "then": [
-            { "type": "action", "action": "gotoPhase", "phase": "setup" }
-          ]
-        }
+        { "type": "call", "procedure": "standardCleanup" }
       ]
     }
   }

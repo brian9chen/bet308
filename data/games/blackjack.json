@@ -1,4 +1,13 @@
 {
+  "meta": {
+    "name": "Blackjack",
+    "description": "Classic casino card game — get as close to 21 as possible without going over",
+    "minPlayers": 1,
+    "maxPlayers": 4,
+    "category": "casino",
+    "icon": "blackjack.png"
+  },
+
   "deckSource": "data/cards/standard52.json",
   "rankValues": {
     "Ace": [1, 11],
@@ -378,30 +387,7 @@
 
     "cleanup": {
       "steps": [
-        { "type": "action", "action": "clearAllZones" },
-        { "type": "action", "action": "clearResults" },
-        {
-          "type": "forEach",
-          "target": "players",
-          "where": "player.type == 'human'",
-          "variable": "player",
-          "steps": [
-            {
-              "type": "action",
-              "action": "askAction",
-              "player": "$player.id",
-              "actions": ["playAgain", "exit"],
-              "variable": "endChoice"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "endChoice == 'playAgain'",
-          "then": [
-            { "type": "action", "action": "gotoPhase", "phase": "setup" }
-          ]
-        }
+        { "type": "call", "procedure": "standardCleanup" }
       ]
     }
   }
