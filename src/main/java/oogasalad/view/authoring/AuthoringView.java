@@ -1,0 +1,380 @@
+package oogasalad.view.authoring;
+
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.CardEffect;
+import oogasalad.model.authoring.DeckDefinition;
+import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.Phase;
+import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.authoring.PoolDefinition;
+import oogasalad.model.authoring.Procedure;
+import oogasalad.model.authoring.ZoneDefinition;
+import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.model.config.GameDefinitionWriter;
+import oogasalad.model.config.GameValidator;
+
+/**
+ * Main authoring environment view. Contains tabbed panels for each section of a game definition and
+ * a toolbar for save/validate/preview actions.
+ */
+public class AuthoringView extends VBox {
+
+  private static final Path GAMES_DIR = Path.of("data/games");
+  private static final String NEW_GAME_LABEL = "[ + New Game ]";
+
+  private final MetaPanel metaPanel;
+  private final DeckPanel deckPanel;
+  private final ZonePanel zonePanel;
+  private final PlayerPanel playerPanel;
+  private final ParamPanel paramPanel;
+  private final PoolPanel poolPanel;
+  private final CardEffectsPanel cardEffectsPanel;
+  private final PhaseFlowPanel phaseFlowPanel;
+  private final Consumer<String> onPlayGame;
+  private final ComboBox<String> gameSwitcher = new ComboBox<>();
+  private Path currentFile;
+  private boolean suppressSwitcherEvent;
+
+  public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
+    this.onPlayGame = onPlayGame;
+    this.metaPanel = new MetaPanel();
+    this.deckPanel = new DeckPanel();
+    this.zonePanel = new ZonePanel();
+    this.playerPanel = new PlayerPanel();
+    this.paramPanel = new ParamPanel();
+    this.poolPanel = new PoolPanel();
+    this.cardEffectsPanel = new CardEffectsPanel();
+    this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
+    this.phaseFlowPanel = new PhaseFlowPanel();
+    this.phaseFlowPanel.setBaseContextSupplier(this::buildEditorContext);
+
+    getStyleClass().add("authoring-root");
+    setSpacing(0);
+
+    HBox toolbar = buildToolbar(onBack);
+    TabPane tabs = buildTabs();
+    VBox.setVgrow(tabs, Priority.ALWAYS);
+
+    getChildren().addAll(toolbar, tabs);
+  }
+
+  /**
+   * Loads an existing game definition for editing.
+   */
+  public void loadDefinition(GameDefinition def, Path file) {
+    this.currentFile = file;
+    metaPanel.load(def.meta());
+    deckPanel.load(def.decks(), def.deckSource(), def.rankValues());
+    zonePanel.load(def.zones());
+    playerPanel.load(def.players(), def.playerTemplate());
+    paramPanel.load(def.params());
+    poolPanel.load(def.pools());
+    cardEffectsPanel.load(def.cardEffects());
+    phaseFlowPanel.load(def.phaseOrder(), def.phases(), def.procedures());
+
+    syncSwitcherSelection();
+  }
+
+  private void loadGameFile(Path file) {
+    try {
+      GameDefinitionLoader loader = new GameDefinitionLoader();
+      GameDefinition def = loader.load(file);
+      loadDefinition(def, file);
+    } catch (IOException ex) {
+      showAlert(Alert.AlertType.ERROR, "Load Failed",
+          "Could not load " + file.getFileName() + ":\n" + ex.getMessage());
+    }
+  }
+
+  private void loadBlankGame() {
+    currentFile = null;
+    metaPanel.load(new GameMeta("New Game", "", 2, 8, "general", null));
+    deckPanel.load(Map.of(), null, Map.of());
+    zonePanel.load(Map.of());
+    playerPanel.load(Map.of(), new oogasalad.model.authoring.PlayerDefinition(
+        null, "Player", "human", 1000));
+    paramPanel.load(Map.of());
+    poolPanel.load(Map.of());
+    cardEffectsPanel.load(Map.of());
+    phaseFlowPanel.load(List.of(), Map.of(), Map.of());
+
+    syncSwitcherSelection();
+  }
+
+  private void syncSwitcherSelection() {
+    suppressSwitcherEvent = true;
+    try {
+      if (currentFile != null) {
+        String filename = currentFile.getFileName().toString();
+        if (gameSwitcher.getItems().contains(filename)) {
+          gameSwitcher.setValue(filename);
+        }
+      } else {
+        gameSwitcher.setValue(NEW_GAME_LABEL);
+      }
+    } finally {
+      suppressSwitcherEvent = false;
+    }
+  }
+
+  /**
+   * Assembles the current panel state into a {@link GameDefinition}.
+   */
+  public GameDefinition buildDefinition() {
+    GameMeta meta = metaPanel.build();
+    Map<String, DeckDefinition> decks = deckPanel.buildDecks();
+    String deckSource = deckPanel.buildDeckSource();
+    Map<String, List<Integer>> rankValues = deckPanel.buildRankValues();
+    Map<String, ZoneDefinition> zones = zonePanel.build();
+    Map<String, PlayerDefinition> players = playerPanel.buildPlayers();
+    PlayerDefinition template = playerPanel.buildTemplate();
+    Map<String, GameParameter> params = paramPanel.build();
+    Map<String, PoolDefinition> pools = poolPanel.build();
+    Map<String, CardEffect> cardEffects = cardEffectsPanel.build();
+    List<String> phaseOrder = phaseFlowPanel.buildPhaseOrder();
+    Map<String, Phase> phases = phaseFlowPanel.buildPhases();
+    Map<String, Procedure> procedures = phaseFlowPanel.buildProcedures();
+
+    return new GameDefinition(
+        Map.of(), decks, zones, players, template, params, phaseOrder, phases,
+        cardEffects, null, null, procedures, meta, pools, deckSource, rankValues);
+  }
+
+  private HBox buildToolbar(Runnable onBack) {
+    Button backBtn = new Button("\u2190 Back");
+    backBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+    backBtn.setOnAction(e -> onBack.run());
+
+    populateGameSwitcher();
+    gameSwitcher.getStyleClass().add("game-switcher");
+    gameSwitcher.setPrefWidth(220);
+    gameSwitcher.setCellFactory(_ -> new ListCell<>() {
+      @Override
+      protected void updateItem(String item, boolean empty) {
+        super.updateItem(item, empty);
+        if (empty || item == null) {
+          setText(null);
+        } else if (NEW_GAME_LABEL.equals(item)) {
+          setText(item);
+          setStyle("-fx-font-style: italic;");
+        } else {
+          setText(item);
+          setStyle("");
+        }
+      }
+    });
+    gameSwitcher.setOnAction(e -> onSwitcherChanged());
+
+    Button refreshBtn = new Button("\u21BB");
+    refreshBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+    refreshBtn.setOnAction(e -> populateGameSwitcher());
+
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+
+    Button validateBtn = new Button("Validate");
+    validateBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+    validateBtn.setOnAction(e -> runValidation());
+
+    Button saveBtn = new Button("Save");
+    saveBtn.getStyleClass().addAll("action-btn", "btn-place-bet", "authoring-toolbar-btn");
+    saveBtn.setOnAction(e -> saveGame());
+
+    Button playBtn = new Button("\u25B6 Play");
+    playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
+    playBtn.setOnAction(e -> {
+      if (currentFile != null) {
+        saveGame();
+        onPlayGame.accept(currentFile.toString());
+      }
+    });
+
+    HBox toolbar = new HBox(10,
+        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, saveBtn, playBtn);
+    toolbar.setAlignment(Pos.CENTER_LEFT);
+    toolbar.setPadding(new Insets(10, 16, 10, 16));
+    toolbar.getStyleClass().add("authoring-toolbar");
+    return toolbar;
+  }
+
+  private void populateGameSwitcher() {
+    String previousSelection = gameSwitcher.getValue();
+    suppressSwitcherEvent = true;
+    try {
+      gameSwitcher.getItems().clear();
+      gameSwitcher.getItems().add(NEW_GAME_LABEL);
+      gameSwitcher.getItems().addAll(discoverGameFiles());
+      if (previousSelection != null && gameSwitcher.getItems().contains(previousSelection)) {
+        gameSwitcher.setValue(previousSelection);
+      } else if (currentFile != null) {
+        String filename = currentFile.getFileName().toString();
+        if (gameSwitcher.getItems().contains(filename)) {
+          gameSwitcher.setValue(filename);
+        }
+      }
+    } finally {
+      suppressSwitcherEvent = false;
+    }
+  }
+
+  private void onSwitcherChanged() {
+    if (suppressSwitcherEvent) {
+      return;
+    }
+    String selected = gameSwitcher.getValue();
+    if (selected == null) {
+      return;
+    }
+
+    if (!promptSaveIfNeeded()) {
+      syncSwitcherSelection();
+      return;
+    }
+
+    if (NEW_GAME_LABEL.equals(selected)) {
+      loadBlankGame();
+    } else {
+      Path file = GAMES_DIR.resolve(selected);
+      if (Files.exists(file)) {
+        loadGameFile(file);
+      }
+    }
+  }
+
+  private boolean promptSaveIfNeeded() {
+    if (currentFile == null && metaPanel.build().name().isBlank()) {
+      return true;
+    }
+    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+    confirm.setTitle("Switch Game");
+    confirm.setHeaderText("Save changes before switching?");
+    confirm.setContentText(
+        currentFile != null ? "Current file: " + currentFile.getFileName() : "Unsaved new game");
+    confirm.getButtonTypes().setAll(
+        new ButtonType("Save & Switch"),
+        new ButtonType("Switch Without Saving"),
+        ButtonType.CANCEL);
+    var result = confirm.showAndWait();
+    if (result.isEmpty() || result.get() == ButtonType.CANCEL) {
+      return false;
+    }
+    if ("Save & Switch".equals(result.get().getText())) {
+      saveGame();
+    }
+    return true;
+  }
+
+  private List<String> discoverGameFiles() {
+    if (!Files.isDirectory(GAMES_DIR)) {
+      return List.of();
+    }
+    List<String> names = new ArrayList<>();
+    try (DirectoryStream<Path> stream = Files.newDirectoryStream(GAMES_DIR, "*.json")) {
+      for (Path entry : stream) {
+        names.add(entry.getFileName().toString());
+      }
+    } catch (IOException e) {
+      return List.of();
+    }
+    Collections.sort(names);
+    return names;
+  }
+
+  private TabPane buildTabs() {
+    TabPane tabs = new TabPane();
+    tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+    tabs.getStyleClass().add("authoring-tabs");
+
+    tabs.getTabs().addAll(
+        makeTab("Game Info", metaPanel),
+        makeTab("Decks", deckPanel),
+        makeTab("Zones", zonePanel),
+        makeTab("Players", playerPanel),
+        makeTab("Parameters", paramPanel),
+        makeTab("Pools", poolPanel),
+        makeTab("Card Effects", cardEffectsPanel),
+        makeTab("Phases & Procedures", phaseFlowPanel));
+
+    return tabs;
+  }
+
+  private Tab makeTab(String title, javafx.scene.Node content) {
+    Tab tab = new Tab(title);
+    tab.setContent(content);
+    return tab;
+  }
+
+  private void runValidation() {
+    GameDefinition def = buildDefinition();
+    GameValidator validator = new GameValidator();
+    List<String> issues = validator.validate(def);
+    if (issues.isEmpty()) {
+      showAlert(Alert.AlertType.INFORMATION, "Validation Passed",
+          "No issues found in the game definition.");
+    } else {
+      showAlert(Alert.AlertType.WARNING, "Validation Results",
+          String.join("\n", issues));
+    }
+  }
+
+  private void saveGame() {
+    if (currentFile == null) {
+      currentFile = Path.of("data/games/new_game.json");
+    }
+    try {
+      GameDefinition def = buildDefinition();
+      new GameDefinitionWriter().write(def, currentFile);
+      showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+    } catch (IOException ex) {
+      showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());
+    }
+  }
+
+  private StepEditorContext buildEditorContext() {
+    Map<String, ZoneDefinition> zones = zonePanel.build();
+    List<String> allZoneIds = new ArrayList<>(zones.keySet());
+    List<String> perPlayerZoneIds = zones.values().stream()
+        .filter(ZoneDefinition::perPlayer)
+        .map(ZoneDefinition::id)
+        .toList();
+    return new StepEditorContext(
+        allZoneIds,
+        perPlayerZoneIds,
+        new ArrayList<>(deckPanel.buildDecks().keySet()),
+        new ArrayList<>(poolPanel.build().keySet()),
+        new ArrayList<>(playerPanel.buildPlayers().keySet()),
+        List.of(),
+        List.of());
+  }
+
+  private void showAlert(Alert.AlertType type, String title, String content) {
+    Alert alert = new Alert(type);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(content);
+    alert.showAndWait();
+  }
+}

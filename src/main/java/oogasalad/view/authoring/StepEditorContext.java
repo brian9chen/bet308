@@ -1,0 +1,23 @@
+package oogasalad.view.authoring;
+
+import java.util.List;
+
+/**
+ * Immutable snapshot of available game-object names, used by {@link StepEditorPanel} to populate
+ * dropdown selectors for zones, decks, pools, players, phases, and procedures.
+ */
+public record StepEditorContext(
+    List<String> zoneIds,
+    List<String> perPlayerZoneIds,
+    List<String> deckIds,
+    List<String> poolIds,
+    List<String> playerIds,
+    List<String> phaseNames,
+    List<String> procedureNames
+) {
+
+  public static StepEditorContext empty() {
+    return new StepEditorContext(
+        List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+  }
+}
