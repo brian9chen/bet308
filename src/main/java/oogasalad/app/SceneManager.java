@@ -2,38 +2,24 @@ package oogasalad.app;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
-import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
-import javafx.animation.ScaleTransition;
-import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
-import javafx.scene.layout.GridPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.Slider;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.SpinnerValueFactory;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.model.authoring.GameDefinition;
@@ -56,19 +42,11 @@ public class SceneManager {
   private static final double SCENE_HEIGHT = 960;
   private static final double CARD_WIDTH = 72;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
-  private static final List<Integer> DEFAULT_CHIP_DENOMINATIONS = List.of(100, 50, 10, 1);
-  private static final int MAX_VISIBLE_CHIPS = 18;
 
   private final Stage primaryStage;
   private ResourceBundle uiText;
 
-  // Chip betting state — persists across panel rebuilds within a single game
-  private final List<Integer> selectedChipHistory = new ArrayList<>();
-  private final Map<Integer, Integer> pendingChipCounts = new LinkedHashMap<>();
-  private final Map<Integer, Integer> availableChipCounts = new LinkedHashMap<>();
-  private final Map<Integer, Integer> feltChipCounts = new LinkedHashMap<>();
-  private int chipCurrentBet;
-  private boolean chipInventoryInitialized;
+  private final ChipBettingModel chipBetting = new ChipBettingModel();
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -145,18 +123,7 @@ public class SceneManager {
    */
   public void showAuthoredGame(String definitionPath) {
     try {
-      // Reset chip state for new game
-      selectedChipHistory.clear();
-      pendingChipCounts.clear();
-      availableChipCounts.clear();
-      feltChipCounts.clear();
-      chipCurrentBet = 0;
-      chipInventoryInitialized = false;
-      for (int d : DEFAULT_CHIP_DENOMINATIONS) {
-        pendingChipCounts.put(d, 0);
-        availableChipCounts.put(d, 0);
-        feltChipCounts.put(d, 0);
-      }
+      chipBetting.reset();
 
       GameDefinitionLoader loader = new GameDefinitionLoader();
       GameDefinition definition = loader.load(Path.of(definitionPath));
@@ -292,20 +259,20 @@ public class SceneManager {
     if (playerId != null) {
       int balance = engine.gameState().player(playerId).balance();
       int committed = engine.gameState().player(playerId).currentBet();
-      updateChipState(balance, committed);
+      chipBetting.updateChipState(balance, committed);
     }
 
     // Bet amount label
-    Label betAmountLabel = new Label(String.valueOf(chipCurrentBet));
+    Label betAmountLabel = new Label(String.valueOf(chipBetting.getChipCurrentBet()));
     betAmountLabel.getStyleClass().add("bet-label");
     betAmountLabel.setId("bet-amount-label");
 
     // Chip breakdown label
-    Label chipBreakdownLabel = new Label(formatChipBreakdown());
+    Label chipBreakdownLabel = new Label(chipBetting.formatChipBreakdown(uiText));
     chipBreakdownLabel.getStyleClass().add("chip-count-label");
 
     // Inventory label
-    Label inventoryLabel = new Label(formatInventoryLabel());
+    Label inventoryLabel = new Label(chipBetting.formatInventoryLabel(uiText));
     inventoryLabel.getStyleClass().add("chip-count-label");
 
     // Placed chips pane
@@ -313,13 +280,13 @@ public class SceneManager {
     pendingChipsPane.getStyleClass().add("placed-chip-area");
     pendingChipsPane.setAlignment(Pos.CENTER_LEFT);
     pendingChipsPane.setPrefWrapLength(450);
-    renderPendingChips(pendingChipsPane, false);
+    renderPendingChips(pendingChipsPane);
 
     // Felt display
     Label feltLabel = new Label(uiText.getString("action.onFelt"));
     feltLabel.getStyleClass().add("bet-label");
-    Label feltAmountLabel = new Label(String.valueOf(feltChipCounts.values().stream()
-        .mapToInt(Integer::intValue).sum() > 0 ? formatFeltAmount() : "0"));
+    Label feltAmountLabel = new Label(
+        String.valueOf(chipBetting.hasNonZeroFeltTotal() ? chipBetting.formatFeltAmount() : "0"));
     feltAmountLabel.getStyleClass().add("bet-label");
     FlowPane feltChipsPane = new FlowPane(10, 6);
     feltChipsPane.getStyleClass().add("placed-chip-area");
@@ -328,10 +295,10 @@ public class SceneManager {
     renderFeltChips(feltChipsPane);
 
     Runnable refreshAll = () -> {
-      betAmountLabel.setText(String.valueOf(chipCurrentBet));
-      chipBreakdownLabel.setText(formatChipBreakdown());
-      inventoryLabel.setText(formatInventoryLabel());
-      renderPendingChips(pendingChipsPane, false);
+      betAmountLabel.setText(String.valueOf(chipBetting.getChipCurrentBet()));
+      chipBreakdownLabel.setText(chipBetting.formatChipBreakdown(uiText));
+      inventoryLabel.setText(chipBetting.formatInventoryLabel(uiText));
+      renderPendingChips(pendingChipsPane);
     };
 
     // Chip tray buttons
@@ -339,30 +306,26 @@ public class SceneManager {
     chipTray.setAlignment(Pos.CENTER_LEFT);
     chipTray.getStyleClass().add("chip-tray");
 
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      int remaining = availableChipCounts.getOrDefault(denomination, 0)
-          - pendingChipCounts.getOrDefault(denomination, 0);
+    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
+      int remaining = chipBetting.remainingInTray(denomination);
       Button chipBtn = new Button(denomination + "\nx" + remaining);
       chipBtn.getStyleClass().add("chip-btn");
-      chipBtn.setStyle(chipStyleForValue(denomination));
-      chipBtn.setDisable(remaining <= 0 || chipCurrentBet + denomination > maxVal);
+      chipBtn.setStyle(ChipBettingModel.chipStyleForValue(denomination));
+      chipBtn.setDisable(remaining <= 0 || chipBetting.getChipCurrentBet() + denomination > maxVal);
       chipBtn.setOnAction(e -> {
-        if (chipCurrentBet + denomination > maxVal || !hasAvailableChip(denomination)) {
+        if (chipBetting.getChipCurrentBet() + denomination > maxVal
+            || !chipBetting.hasAvailableChip(denomination)) {
           return;
         }
-        selectedChipHistory.add(denomination);
-        pendingChipCounts.merge(denomination, 1, Integer::sum);
-        chipCurrentBet += denomination;
+        chipBetting.addPendingChip(denomination);
         refreshAll.run();
-        // Animate latest chip
         if (!pendingChipsPane.getChildren().isEmpty()) {
-          animatePlacedChip(
+          ChipBetAnimations.animatePlacedChip(
               (Label) pendingChipsPane.getChildren().get(
                   pendingChipsPane.getChildren().size() - 1));
-          animateBetAmountPulse(betAmountLabel);
+          ChipBetAnimations.animateBetAmountPulse(betAmountLabel);
         }
-        // Refresh chip button states
-        updateChipTrayButtons(chipTray, maxVal, refreshAll, pendingChipsPane, betAmountLabel);
+        updateChipTrayButtons(chipTray, maxVal);
       });
       chipTray.getChildren().add(chipBtn);
     }
@@ -370,26 +333,24 @@ public class SceneManager {
     // Undo button
     Button undoBtn = new Button(uiText.getString("action.undoChip"));
     undoBtn.getStyleClass().addAll("action-btn", "btn-undo-chip");
-    undoBtn.setDisable(selectedChipHistory.isEmpty());
+    undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
     undoBtn.setOnAction(e -> {
-      if (!selectedChipHistory.isEmpty()) {
-        int removed = selectedChipHistory.remove(selectedChipHistory.size() - 1);
-        pendingChipCounts.computeIfPresent(removed, (k, v) -> Math.max(v - 1, 0));
-        chipCurrentBet -= removed;
+      if (!chipBetting.isPendingSelectionEmpty()) {
+        chipBetting.undoLastPending();
         refreshAll.run();
-        updateChipTrayButtons(chipTray, maxVal, refreshAll, pendingChipsPane, betAmountLabel);
-        undoBtn.setDisable(selectedChipHistory.isEmpty());
+        updateChipTrayButtons(chipTray, maxVal);
+        undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
       }
     });
 
     // Clear button
     Button clearBtn = new Button(uiText.getString("action.clearBet"));
     clearBtn.getStyleClass().addAll("action-btn", "btn-clear-bet");
-    clearBtn.setDisable(selectedChipHistory.isEmpty());
+    clearBtn.setDisable(chipBetting.isPendingSelectionEmpty());
     clearBtn.setOnAction(e -> {
-      clearPendingChipSelection();
+      chipBetting.clearPendingChipSelection();
       refreshAll.run();
-      updateChipTrayButtons(chipTray, maxVal, refreshAll, pendingChipsPane, betAmountLabel);
+      updateChipTrayButtons(chipTray, maxVal);
       undoBtn.setDisable(true);
       clearBtn.setDisable(true);
     });
@@ -397,27 +358,22 @@ public class SceneManager {
     // Exchange button
     Button exchangeBtn = new Button(uiText.getString("action.exchangeChips"));
     exchangeBtn.getStyleClass().addAll("action-btn", "btn-exchange-chips");
-    exchangeBtn.setDisable(!selectedChipHistory.isEmpty());
+    exchangeBtn.setDisable(!chipBetting.isPendingSelectionEmpty());
     exchangeBtn.setOnAction(e -> {
-      openExchangeDialog();
+      ChipExchangeDialog.show(primaryStage, chipBetting, uiText);
       refreshAll.run();
-      updateChipTrayButtons(chipTray, maxVal, refreshAll, pendingChipsPane, betAmountLabel);
+      updateChipTrayButtons(chipTray, maxVal);
     });
 
     // Place Bet button
     Button submitBtn = new Button(formatActionLabel(actionName));
     submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
     submitBtn.setOnAction(e -> {
-      if (chipCurrentBet < minVal || chipCurrentBet > maxVal) {
-        triggerBetErrorAnimation(betAmountLabel);
+      if (chipBetting.getChipCurrentBet() < minVal || chipBetting.getChipCurrentBet() > maxVal) {
+        ChipBetAnimations.triggerBetErrorAnimation(betAmountLabel);
         return;
       }
-      // Move pending to felt
-      for (int denom : DEFAULT_CHIP_DENOMINATIONS) {
-        feltChipCounts.put(denom, pendingChipCounts.getOrDefault(denom, 0));
-      }
-      int betAmount = chipCurrentBet;
-      clearPendingChipSelection();
+      int betAmount = chipBetting.commitPendingToFeltAndClear();
       engine.handleAction(actionName, Map.of(inputName, betAmount));
     });
 
@@ -437,71 +393,26 @@ public class SceneManager {
     return container;
   }
 
-  private void updateChipTrayButtons(HBox chipTray, int maxVal, Runnable refreshAll,
-      FlowPane pendingChipsPane, Label betAmountLabel) {
+  private void updateChipTrayButtons(HBox chipTray, int maxVal) {
     int idx = 0;
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
+    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
       if (idx >= chipTray.getChildren().size()) {
         break;
       }
       Button btn = (Button) chipTray.getChildren().get(idx);
-      int remaining = availableChipCounts.getOrDefault(denomination, 0)
-          - pendingChipCounts.getOrDefault(denomination, 0);
+      int remaining = chipBetting.remainingInTray(denomination);
       btn.setText(denomination + "\nx" + remaining);
-      btn.setDisable(remaining <= 0 || chipCurrentBet + denomination > maxVal);
+      btn.setDisable(remaining <= 0 || chipBetting.getChipCurrentBet() + denomination > maxVal);
       idx++;
     }
   }
 
-  private void updateChipState(int playerBalance, int committedBet) {
-    int normalizedBalance = Math.max(playerBalance, 0);
-    boolean balanceChanged = !chipInventoryInitialized || normalizedBalance != currentChipBalance();
-
-    if (balanceChanged) {
-      Map<Integer, Integer> nextAvailable = decomposeStackAmount(normalizedBalance);
-      for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-        availableChipCounts.put(denomination, nextAvailable.getOrDefault(denomination, 0));
-      }
-      if (chipInventoryInitialized && !selectionFitsInventory()) {
-        clearPendingChipSelection();
-      }
-    }
-    chipInventoryInitialized = true;
-  }
-
-  private int currentChipBalance() {
-    return availableChipCounts.values().stream()
-        .mapToInt(Integer::intValue).sum()
-        * DEFAULT_CHIP_DENOMINATIONS.stream().mapToInt(Integer::intValue).sum();
-  }
-
-  private boolean selectionFitsInventory() {
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      if (pendingChipCounts.getOrDefault(denomination, 0)
-          > availableChipCounts.getOrDefault(denomination, 0)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private void clearPendingChipSelection() {
-    selectedChipHistory.clear();
-    pendingChipCounts.replaceAll((k, v) -> 0);
-    chipCurrentBet = 0;
-  }
-
-  private boolean hasAvailableChip(int denomination) {
-    int available = availableChipCounts.getOrDefault(denomination, 0);
-    int selected = pendingChipCounts.getOrDefault(denomination, 0);
-    return available > selected;
-  }
-
-  private void renderPendingChips(FlowPane pane, boolean animate) {
+  private void renderPendingChips(FlowPane pane) {
     pane.getChildren().clear();
-    int startIndex = Math.max(0, selectedChipHistory.size() - MAX_VISIBLE_CHIPS);
-    for (int i = startIndex; i < selectedChipHistory.size(); i++) {
-      Label chip = createPlacedChip(selectedChipHistory.get(i));
+    List<Integer> history = chipBetting.selectedChipHistory();
+    int startIndex = Math.max(0, history.size() - ChipBettingModel.MAX_VISIBLE_CHIPS);
+    for (int i = startIndex; i < history.size(); i++) {
+      Label chip = createPlacedChip(history.get(i));
       pane.getChildren().add(chip);
     }
   }
@@ -509,9 +420,9 @@ public class SceneManager {
   private void renderFeltChips(FlowPane pane) {
     pane.getChildren().clear();
     int rendered = 0;
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      int count = feltChipCounts.getOrDefault(denomination, 0);
-      for (int i = 0; i < count && rendered < MAX_VISIBLE_CHIPS; i++) {
+    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
+      int count = chipBetting.getFeltCount(denomination);
+      for (int i = 0; i < count && rendered < ChipBettingModel.MAX_VISIBLE_CHIPS; i++) {
         pane.getChildren().add(createPlacedChip(denomination));
         rendered++;
       }
@@ -521,259 +432,8 @@ public class SceneManager {
   private Label createPlacedChip(int denomination) {
     Label chip = new Label(String.valueOf(denomination));
     chip.getStyleClass().add("placed-chip");
-    chip.setStyle(chipStyleForValue(denomination));
+    chip.setStyle(ChipBettingModel.chipStyleForValue(denomination));
     return chip;
-  }
-
-  private void animatePlacedChip(Label chip) {
-    chip.setOpacity(0.0);
-    chip.setTranslateY(-14);
-    chip.setScaleX(0.82);
-    chip.setScaleY(0.82);
-
-    FadeTransition fade = new FadeTransition(Duration.millis(170), chip);
-    fade.setFromValue(0.0);
-    fade.setToValue(1.0);
-
-    TranslateTransition drop = new TranslateTransition(Duration.millis(170), chip);
-    drop.setFromY(-14);
-    drop.setToY(0);
-
-    ScaleTransition pop = new ScaleTransition(Duration.millis(170), chip);
-    pop.setFromX(0.82);
-    pop.setFromY(0.82);
-    pop.setToX(1.0);
-    pop.setToY(1.0);
-
-    new ParallelTransition(fade, drop, pop).play();
-  }
-
-  private void animateBetAmountPulse(Label label) {
-    ScaleTransition pulse = new ScaleTransition(Duration.millis(120), label);
-    pulse.setFromX(1.0);
-    pulse.setFromY(1.0);
-    pulse.setToX(1.08);
-    pulse.setToY(1.08);
-    pulse.setCycleCount(2);
-    pulse.setAutoReverse(true);
-    pulse.play();
-  }
-
-  private void triggerBetErrorAnimation(Label betAmountLabel) {
-    if (!betAmountLabel.getStyleClass().contains("field-error")) {
-      betAmountLabel.getStyleClass().add("field-error");
-    }
-    TranslateTransition shake = new TranslateTransition(Duration.millis(70), betAmountLabel);
-    shake.setFromX(-4);
-    shake.setToX(4);
-    shake.setCycleCount(4);
-    shake.setAutoReverse(true);
-    shake.play();
-  }
-
-  private String formatChipBreakdown() {
-    if (selectedChipHistory.isEmpty()) {
-      return uiText.getString("action.chipBreakdownPrefix") + " -";
-    }
-    List<String> parts = new ArrayList<>();
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      int count = pendingChipCounts.getOrDefault(denomination, 0);
-      if (count > 0) {
-        parts.add(denomination + "x" + count);
-      }
-    }
-    return uiText.getString("action.chipBreakdownPrefix") + " " + String.join("  ", parts);
-  }
-
-  private String formatInventoryLabel() {
-    List<String> parts = new ArrayList<>();
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      int count = availableChipCounts.getOrDefault(denomination, 0);
-      parts.add(denomination + "x" + count);
-    }
-    return uiText.getString("action.chipsAvailablePrefix") + " " + String.join("  ", parts);
-  }
-
-  private String formatFeltAmount() {
-    int total = 0;
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      total += denomination * feltChipCounts.getOrDefault(denomination, 0);
-    }
-    return String.valueOf(total);
-  }
-
-  private Map<Integer, Integer> decomposeStackAmount(int amount) {
-    Map<Integer, Integer> counts = new LinkedHashMap<>();
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      counts.put(denomination, 0);
-    }
-    int remaining = Math.max(amount, 0);
-    if (remaining == 0) {
-      return counts;
-    }
-
-    // Ensure at least one chip of each denomination if affordable
-    int minimumOneEachCost = DEFAULT_CHIP_DENOMINATIONS.stream().mapToInt(Integer::intValue).sum();
-    if (remaining >= minimumOneEachCost) {
-      for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-        counts.put(denomination, 1);
-        remaining -= denomination;
-      }
-    }
-
-    // Fill remaining greedily from largest to smallest
-    for (int denomination : DEFAULT_CHIP_DENOMINATIONS) {
-      int extra = remaining / denomination;
-      counts.put(denomination, counts.get(denomination) + extra);
-      remaining -= extra * denomination;
-    }
-    return counts;
-  }
-
-  private void openExchangeDialog() {
-    if (!selectedChipHistory.isEmpty()) {
-      return;
-    }
-
-    List<Integer> exchangeableSources = DEFAULT_CHIP_DENOMINATIONS.stream()
-        .filter(d -> availableChipCounts.getOrDefault(d, 0) > 0)
-        .filter(d -> DEFAULT_CHIP_DENOMINATIONS.stream().anyMatch(other -> other < d))
-        .toList();
-    if (exchangeableSources.isEmpty()) {
-      return;
-    }
-
-    Stage dialog = new Stage();
-    dialog.initModality(Modality.APPLICATION_MODAL);
-    dialog.setTitle(uiText.getString("action.exchangeWindowTitle"));
-
-    VBox root = new VBox(8);
-    root.setPadding(new Insets(12));
-    root.getStyleClass().add("action-panel");
-
-    ComboBox<Integer> sourceSelector = new ComboBox<>();
-    sourceSelector.getItems().addAll(exchangeableSources);
-    sourceSelector.getSelectionModel().selectFirst();
-
-    Spinner<Integer> quantitySpinner = new Spinner<>();
-    quantitySpinner.setEditable(true);
-
-    GridPane targetGrid = new GridPane();
-    targetGrid.setHgap(10);
-    targetGrid.setVgap(6);
-
-    Label valueLabel = new Label();
-    valueLabel.getStyleClass().add("chip-count-label");
-
-    Button applyButton = new Button(uiText.getString("action.exchangeApply"));
-    Button cancelButton = new Button(uiText.getString("action.exchangeCancel"));
-    applyButton.getStyleClass().addAll("action-btn", "btn-exchange-chips");
-    cancelButton.getStyleClass().add("action-btn");
-
-    HBox actionButtons = new HBox(10, applyButton, cancelButton);
-    actionButtons.setAlignment(Pos.CENTER_RIGHT);
-
-    Map<Integer, Spinner<Integer>> targetSpinners = new LinkedHashMap<>();
-    Runnable rebuildTargets = () -> rebuildExchangeTargets(
-        sourceSelector.getValue(), quantitySpinner, targetGrid, targetSpinners,
-        valueLabel, applyButton);
-    sourceSelector.valueProperty().addListener((obs, o, n) -> rebuildTargets.run());
-    quantitySpinner.valueProperty().addListener((obs, o, n) ->
-        updateExchangeValueAndApply(
-            sourceSelector.getValue(), quantitySpinner.getValue(),
-            targetSpinners, valueLabel, applyButton));
-
-    cancelButton.setOnAction(e -> dialog.close());
-    applyButton.setOnAction(e -> {
-      applyExchange(sourceSelector.getValue(), quantitySpinner.getValue(), targetSpinners);
-      dialog.close();
-    });
-
-    root.getChildren().addAll(
-        new Label(uiText.getString("action.exchangeFrom")), sourceSelector,
-        new Label(uiText.getString("action.exchangeQuantity")), quantitySpinner,
-        new Label(uiText.getString("action.exchangeTargets")), targetGrid,
-        valueLabel, actionButtons);
-
-    rebuildTargets.run();
-    Scene scene = new Scene(root, 420, 360);
-    dialog.setScene(scene);
-    dialog.showAndWait();
-  }
-
-  private void rebuildExchangeTargets(int sourceDenom, Spinner<Integer> quantitySpinner,
-      GridPane targetGrid, Map<Integer, Spinner<Integer>> targetSpinners,
-      Label valueLabel, Button applyButton) {
-    int maxQty = availableChipCounts.getOrDefault(sourceDenom, 0);
-    quantitySpinner.setValueFactory(
-        new SpinnerValueFactory.IntegerSpinnerValueFactory(1, maxQty, 1));
-    targetGrid.getChildren().clear();
-    targetSpinners.clear();
-
-    int row = 0;
-    for (int denom : DEFAULT_CHIP_DENOMINATIONS) {
-      if (denom >= sourceDenom) {
-        continue;
-      }
-      Label label = new Label(String.valueOf(denom));
-      Spinner<Integer> spinner = new Spinner<>(0, Math.max(sourceDenom * maxQty, 1), 0);
-      spinner.setEditable(true);
-      spinner.valueProperty().addListener((obs, o, n) ->
-          updateExchangeValueAndApply(sourceDenom, quantitySpinner.getValue(),
-              targetSpinners, valueLabel, applyButton));
-      targetSpinners.put(denom, spinner);
-      targetGrid.addRow(row++, label, spinner);
-    }
-    updateExchangeValueAndApply(sourceDenom, quantitySpinner.getValue(),
-        targetSpinners, valueLabel, applyButton);
-  }
-
-  private void updateExchangeValueAndApply(int sourceDenom, int sourceQty,
-      Map<Integer, Spinner<Integer>> targetSpinners, Label valueLabel, Button applyButton) {
-    int required = sourceDenom * sourceQty;
-    int targetValue = targetSpinners.entrySet().stream()
-        .mapToInt(e -> e.getKey() * e.getValue().getValue())
-        .sum();
-    valueLabel.setText(uiText.getString("action.exchangeValue") + " " + targetValue + " / " + required);
-    applyButton.setDisable(required <= 0 || targetValue != required || targetSpinners.isEmpty());
-  }
-
-  private void applyExchange(int sourceDenom, int sourceQty,
-      Map<Integer, Spinner<Integer>> targetSpinners) {
-    availableChipCounts.merge(sourceDenom, -sourceQty, Integer::sum);
-    for (Map.Entry<Integer, Spinner<Integer>> entry : targetSpinners.entrySet()) {
-      int qty = entry.getValue().getValue();
-      if (qty > 0) {
-        availableChipCounts.merge(entry.getKey(), qty, Integer::sum);
-      }
-    }
-  }
-
-  private String chipStyleForValue(int value) {
-    String color = chipColorForValue(value);
-    return "-fx-background-color: " + color + "; "
-        + "-fx-text-fill: white; "
-        + "-fx-font-weight: bold; "
-        + "-fx-border-color: rgba(255,255,255,0.45); "
-        + "-fx-border-width: 2px; "
-        + "-fx-border-radius: 999; "
-        + "-fx-background-radius: 999;";
-  }
-
-  private String chipColorForValue(int value) {
-    if (value < 5) {
-      return "#5c6bc0";
-    }
-    if (value < 20) {
-      return "#26a69a";
-    }
-    if (value < 100) {
-      return "#fb8c00";
-    }
-    if (value < 500) {
-      return "#8e24aa";
-    }
-    return "#c62828";
   }
 
   @SuppressWarnings("unchecked")
