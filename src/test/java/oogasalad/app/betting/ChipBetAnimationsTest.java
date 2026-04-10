@@ -1,0 +1,43 @@
+package oogasalad.app.betting;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import javafx.application.Platform;
+import javafx.scene.control.Label;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.testfx.util.WaitForAsyncUtils;
+
+class ChipBetAnimationsTest {
+
+  @BeforeAll
+  static void initJavaFX() {
+    try {
+      Platform.startup(() -> {});
+    } catch (IllegalStateException ignored) {
+    }
+  }
+
+  @Test
+  void animatePlacedChip_runsWithoutThrowing() {
+    Label chip = new Label("10");
+    assertDoesNotThrow(() -> ChipBetAnimations.animatePlacedChip(chip));
+    WaitForAsyncUtils.waitForFxEvents();
+  }
+
+  @Test
+  void animateBetAmountPulse_runsWithoutThrowing() {
+    Label label = new Label("0");
+    assertDoesNotThrow(() -> ChipBetAnimations.animateBetAmountPulse(label));
+    WaitForAsyncUtils.waitForFxEvents();
+  }
+
+  @Test
+  void triggerBetErrorAnimation_addsErrorStyleClass() {
+    Label bet = new Label("0");
+    ChipBetAnimations.triggerBetErrorAnimation(bet);
+    WaitForAsyncUtils.waitForFxEvents();
+    assertTrue(bet.getStyleClass().contains("field-error"));
+  }
+}
