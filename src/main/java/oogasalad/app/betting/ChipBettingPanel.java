@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.app.betting;
 
 import java.util.List;
 import java.util.Map;
@@ -18,7 +18,7 @@ import oogasalad.model.engine.AuthoredGameEngine;
  * JavaFX UI for authored-game actions that use a {@code number} input: chip tray, pending/felt
  * display, and submit to the engine.
  *
- * @author andrewli 
+ * @author andrewli
  */
 public final class ChipBettingPanel {
 

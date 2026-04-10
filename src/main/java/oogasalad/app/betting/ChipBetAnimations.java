@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.app.betting;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;

@@ -28,6 +28,8 @@ import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.view.authoring.AuthoringView;
+import oogasalad.app.betting.ChipBettingModel;
+import oogasalad.app.betting.ChipBettingPanel;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
 

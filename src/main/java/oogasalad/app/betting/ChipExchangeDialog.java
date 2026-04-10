@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.app.betting;
 
 import java.util.LinkedHashMap;
 import java.util.List;
