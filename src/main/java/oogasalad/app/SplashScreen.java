@@ -21,7 +21,7 @@ import javafx.scene.layout.VBox;
 /**
  * Startup screen that lets the user pick an authored game definition to play.
  *
- * @author Allen Yao
+ * @author Allen Yao, Andrew Li
  */
 public class SplashScreen {
 

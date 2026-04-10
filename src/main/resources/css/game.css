@@ -52,6 +52,24 @@
   -fx-pref-width: 200;
 }
 
+/* Game picker: dark theme + -fx-base makes default list text low-contrast on the gradient */
+.splash-screen .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+}
+
+.splash-screen .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+}
+
+.splash-screen .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
+}
+
 /* ===================================================================
    Game View (root layout)
    =================================================================== */
