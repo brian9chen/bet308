@@ -139,6 +139,8 @@ public class SceneManager {
       actionPanel.getStyleClass().add("action-panel");
 
       engine.addStateListener(gs -> {
+        var playerState = gs.player(playerName);
+        chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
         tableView.refresh(gs);
         updateDynamicPanel(engine, actionPanel, playerName);
       });
@@ -254,15 +256,7 @@ public class SceneManager {
     int minVal = toInt(numberInput.get("min"), 1);
     int maxVal = toInt(numberInput.get("max"), 1000);
 
-    // Sync chip inventory with player balance
-    String playerId = engine.pendingPlayerId();
-    if (playerId != null) {
-      int balance = engine.gameState().player(playerId).balance();
-      int committed = engine.gameState().player(playerId).currentBet();
-      chipBetting.updateChipState(balance, committed);
-    }
-
-    // Bet amount label
+    // Bet amount label (chip tray + engine bet already synced in state listener)
     Label betAmountLabel = new Label(String.valueOf(chipBetting.getChipCurrentBet()));
     betAmountLabel.getStyleClass().add("bet-label");
     betAmountLabel.setId("bet-amount-label");

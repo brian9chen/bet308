@@ -49,7 +49,9 @@ public class ChipBettingModel {
   /**
    * Syncs available chips from the player's cash balance, and clears on-felt chips when the engine
    * reports that a wager just left the table (committed bet drops from positive to zero), e.g.
-   * after a win/lose/push resolution.
+   * after cleanup clears the bet. Intended to be called on every game state update (not only when
+   * the betting panel is visible) so {@code lastEngineCommittedBet} tracks the engine through the
+   * whole round.
    */
   public void updateChipState(int playerBalance, int engineCommittedBet) {
     if (engineCommittedBet == 0 && lastEngineCommittedBet > 0) {
