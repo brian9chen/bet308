@@ -2,7 +2,9 @@ package oogasalad.app;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,6 +44,10 @@ public class SceneManager {
   private static final double SCENE_HEIGHT = 960;
   private static final double CARD_WIDTH = 72;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
+
+  private static final double CHIP_FLOW_HGAP = 10;
+  private static final double CHIP_FLOW_VGAP = 6;
+  private static final double CHIP_FLOW_WRAP = 450;
 
   private final Stage primaryStage;
   private ResourceBundle uiText;
@@ -102,8 +108,7 @@ public class SceneManager {
 
     if (definitionPath != null) {
       try {
-        GameDefinitionLoader loader = new GameDefinitionLoader();
-        GameDefinition definition = loader.load(Path.of(definitionPath));
+        GameDefinition definition = getDefinitionFromPath(definitionPath);
         authoringView.loadDefinition(definition, Path.of(definitionPath));
       } catch (IOException e) {
         throw new RuntimeException("Failed to load game for editing: " + definitionPath, e);
@@ -124,50 +129,22 @@ public class SceneManager {
   public void showAuthoredGame(String definitionPath) {
     try {
       chipBetting.reset();
-
-      GameDefinitionLoader loader = new GameDefinitionLoader();
-      GameDefinition definition = loader.load(Path.of(definitionPath));
+      GameDefinition definition = getDefinitionFromPath(definitionPath);
       String playerName = uiText.getString("player.you");
       AuthoredGameEngine engine =
           new AuthoredGameEngine(definition, List.of(playerName), new Random());
 
       AuthoredTableView tableView = new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+      VBox actionPanel = createActionPanel();
 
-      VBox actionPanel = new VBox(12);
-      actionPanel.setAlignment(Pos.CENTER);
-      actionPanel.setPadding(new Insets(14, 20, 14, 20));
-      actionPanel.getStyleClass().add("action-panel");
-
-      engine.addStateListener(gs -> {
-        var playerState = gs.player(playerName);
-        chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
-        tableView.refresh(gs);
-        updateDynamicPanel(engine, actionPanel, playerName);
-      });
-
-      engine.setPhaseTransitionScheduler((phaseName, startPhase) -> {
-        long delay = "resolution".equals(phaseName) ? 1200L
-            : "cleanup".equals(phaseName) ? 2500L : 0L;
-        if (delay > 0) {
-          PauseTransition pause = new PauseTransition(Duration.millis(delay));
-          pause.setOnFinished(e -> startPhase.run());
-          pause.play();
-        } else {
-          startPhase.run();
-        }
-      });
-
-      engine.setActionDelayScheduler(continuation -> {
-        PauseTransition pause = new PauseTransition(Duration.millis(400));
-        pause.setOnFinished(e -> continuation.run());
-        pause.play();
-      });
+      attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
+      configureEngineDelays(engine);
 
       GameView root = new GameView(tableView, actionPanel);
       Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
       applySharedStyling(gameScene);
 
-      primaryStage.setTitle(Path.of(definitionPath).getFileName().toString());
+      primaryStage.setTitle(fileNameFromPath(definitionPath));
       primaryStage.setScene(gameScene);
 
       engine.start();
@@ -175,6 +152,56 @@ public class SceneManager {
     } catch (IOException e) {
       throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
     }
+  }
+
+  private static VBox createActionPanel() {
+    VBox actionPanel = new VBox(12);
+    actionPanel.setAlignment(Pos.CENTER);
+    actionPanel.setPadding(new Insets(14, 20, 14, 20));
+    actionPanel.getStyleClass().add("action-panel");
+    return actionPanel;
+  }
+
+  private void attachAuthoredGameStateHandling(
+      AuthoredGameEngine engine,
+      AuthoredTableView tableView,
+      VBox actionPanel,
+      String playerName) {
+    engine.addStateListener(gs -> {
+      var playerState = gs.player(playerName);
+      chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
+      tableView.refresh(gs);
+      updateDynamicPanel(engine, actionPanel, playerName);
+    });
+  }
+
+  private void configureEngineDelays(AuthoredGameEngine engine) {
+    engine.setPhaseTransitionScheduler((phaseName, startPhase) -> {
+      long delay = "resolution".equals(phaseName) ? 1200L
+          : "cleanup".equals(phaseName) ? 2500L : 0L;
+      if (delay > 0) {
+        PauseTransition pause = new PauseTransition(Duration.millis(delay));
+        pause.setOnFinished(e -> startPhase.run());
+        pause.play();
+      } else {
+        startPhase.run();
+      }
+    });
+
+    engine.setActionDelayScheduler(continuation -> {
+      PauseTransition pause = new PauseTransition(Duration.millis(400));
+      pause.setOnFinished(e -> continuation.run());
+      pause.play();
+    });
+  }
+
+  private GameDefinition getDefinitionFromPath(String definitionPath) throws IOException {
+    GameDefinitionLoader loader = new GameDefinitionLoader();
+    return loader.load(Path.of(definitionPath));
+  }
+
+  private static String fileNameFromPath(String definitionPath) {
+    return Path.of(definitionPath).getFileName().toString();
   }
 
   @SuppressWarnings("unchecked")
@@ -202,7 +229,7 @@ public class SceneManager {
         inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
       }
 
-      if (inputs != null && hasNumberInput(inputs)) {
+      if (inputs != null && findFirstNumberInput(inputs) != null) {
         actionPanel.getChildren().add(
             buildInlineNumberControls(engine, actionName, inputs));
       } else {
@@ -232,60 +259,43 @@ public class SceneManager {
     }
   }
 
-  private boolean hasNumberInput(List<Map<String, Object>> inputs) {
+  private Map<String, Object> findFirstNumberInput(List<Map<String, Object>> inputs) {
     for (Map<String, Object> input : inputs) {
       if ("number".equals(String.valueOf(input.get("type")))) {
-        return true;
+        return input;
       }
     }
-    return false;
+    return null;
   }
 
   private VBox buildInlineNumberControls(
       AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
 
-    Map<String, Object> numberInput = null;
-    for (Map<String, Object> input : inputs) {
-      if ("number".equals(String.valueOf(input.get("type")))) {
-        numberInput = input;
-        break;
-      }
-    }
+    Map<String, Object> numberInput = Objects.requireNonNull(findFirstNumberInput(inputs));
 
     String inputName = String.valueOf(numberInput.get("name"));
     int minVal = toInt(numberInput.get("min"), 1);
     int maxVal = toInt(numberInput.get("max"), 1000);
 
-    // Bet amount label (chip tray + engine bet already synced in state listener)
     Label betAmountLabel = new Label(String.valueOf(chipBetting.getChipCurrentBet()));
     betAmountLabel.getStyleClass().add("bet-label");
     betAmountLabel.setId("bet-amount-label");
 
-    // Chip breakdown label
     Label chipBreakdownLabel = new Label(chipBetting.formatChipBreakdown(uiText));
     chipBreakdownLabel.getStyleClass().add("chip-count-label");
 
-    // Inventory label
     Label inventoryLabel = new Label(chipBetting.formatInventoryLabel(uiText));
     inventoryLabel.getStyleClass().add("chip-count-label");
 
-    // Placed chips pane
-    FlowPane pendingChipsPane = new FlowPane(10, 6);
-    pendingChipsPane.getStyleClass().add("placed-chip-area");
-    pendingChipsPane.setAlignment(Pos.CENTER_LEFT);
-    pendingChipsPane.setPrefWrapLength(450);
+    FlowPane pendingChipsPane = createChipFlowPane();
     renderPendingChips(pendingChipsPane);
 
-    // Felt display
     Label feltLabel = new Label(uiText.getString("action.onFelt"));
     feltLabel.getStyleClass().add("bet-label");
     Label feltAmountLabel = new Label(
         String.valueOf(chipBetting.hasNonZeroFeltTotal() ? chipBetting.formatFeltAmount() : "0"));
     feltAmountLabel.getStyleClass().add("bet-label");
-    FlowPane feltChipsPane = new FlowPane(10, 6);
-    feltChipsPane.getStyleClass().add("placed-chip-area");
-    feltChipsPane.setAlignment(Pos.CENTER_LEFT);
-    feltChipsPane.setPrefWrapLength(450);
+    FlowPane feltChipsPane = createChipFlowPane();
     renderFeltChips(feltChipsPane);
 
     Runnable refreshAll = () -> {
@@ -295,7 +305,6 @@ public class SceneManager {
       renderPendingChips(pendingChipsPane);
     };
 
-    // Chip tray buttons
     HBox chipTray = new HBox(10);
     chipTray.setAlignment(Pos.CENTER_LEFT);
     chipTray.getStyleClass().add("chip-tray");
@@ -324,7 +333,6 @@ public class SceneManager {
       chipTray.getChildren().add(chipBtn);
     }
 
-    // Undo button
     Button undoBtn = new Button(uiText.getString("action.undoChip"));
     undoBtn.getStyleClass().addAll("action-btn", "btn-undo-chip");
     undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
@@ -337,7 +345,6 @@ public class SceneManager {
       }
     });
 
-    // Clear button
     Button clearBtn = new Button(uiText.getString("action.clearBet"));
     clearBtn.getStyleClass().addAll("action-btn", "btn-clear-bet");
     clearBtn.setDisable(chipBetting.isPendingSelectionEmpty());
@@ -349,7 +356,6 @@ public class SceneManager {
       clearBtn.setDisable(true);
     });
 
-    // Exchange button
     Button exchangeBtn = new Button(uiText.getString("action.exchangeChips"));
     exchangeBtn.getStyleClass().addAll("action-btn", "btn-exchange-chips");
     exchangeBtn.setDisable(!chipBetting.isPendingSelectionEmpty());
@@ -359,7 +365,6 @@ public class SceneManager {
       updateChipTrayButtons(chipTray, maxVal);
     });
 
-    // Place Bet button
     Button submitBtn = new Button(formatActionLabel(actionName));
     submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
     submitBtn.setOnAction(e -> {
@@ -371,7 +376,6 @@ public class SceneManager {
       engine.handleAction(actionName, Map.of(inputName, betAmount));
     });
 
-    // Layout
     Label yourBetLabel = new Label(uiText.getString("action.yourBet"));
     yourBetLabel.getStyleClass().add("bet-label");
     HBox headerRow = new HBox(10, yourBetLabel, betAmountLabel, undoBtn, clearBtn,
@@ -385,6 +389,14 @@ public class SceneManager {
         pendingChipsPane, feltHeaderRow, feltChipsPane);
     container.setAlignment(Pos.CENTER_LEFT);
     return container;
+  }
+
+  private FlowPane createChipFlowPane() {
+    FlowPane pane = new FlowPane(CHIP_FLOW_HGAP, CHIP_FLOW_VGAP);
+    pane.getStyleClass().add("placed-chip-area");
+    pane.setAlignment(Pos.CENTER_LEFT);
+    pane.setPrefWrapLength(CHIP_FLOW_WRAP);
+    return pane;
   }
 
   private void updateChipTrayButtons(HBox chipTray, int maxVal) {
@@ -434,6 +446,7 @@ public class SceneManager {
   private void handleActionWithDialogs(
       AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
     Map<String, Object> data = new HashMap<>();
+    String title = formatActionLabel(actionName);
 
     for (Map<String, Object> inputDef : inputs) {
       String name = String.valueOf(inputDef.get("name"));
@@ -448,14 +461,8 @@ public class SceneManager {
         if (cardChoices.isEmpty()) {
           continue;
         }
-        List<String> displayNames = new java.util.ArrayList<>(cardChoices.keySet());
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(displayNames.getFirst(), displayNames);
-        dialog.setTitle(formatActionLabel(actionName));
-        dialog.setHeaderText(label);
-        dialog.setContentText("Choose:");
-        styleDialog(dialog);
-
-        Optional<String> result = dialog.showAndWait();
+        List<String> displayNames = new ArrayList<>(cardChoices.keySet());
+        Optional<String> result = promptStringChoice(title, label, displayNames);
         if (result.isEmpty()) {
           return;
         }
@@ -465,14 +472,7 @@ public class SceneManager {
         if (choices.isEmpty()) {
           continue;
         }
-
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
-        dialog.setTitle(formatActionLabel(actionName));
-        dialog.setHeaderText(label);
-        dialog.setContentText("Choose:");
-        styleDialog(dialog);
-
-        Optional<String> result = dialog.showAndWait();
+        Optional<String> result = promptStringChoice(title, label, choices);
         if (result.isEmpty()) {
           return;
         }
@@ -481,6 +481,15 @@ public class SceneManager {
     }
 
     engine.handleAction(actionName, data);
+  }
+
+  private Optional<String> promptStringChoice(String title, String header, List<String> choices) {
+    ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
+    dialog.setTitle(title);
+    dialog.setHeaderText(header);
+    dialog.setContentText("Choose:");
+    styleDialog(dialog);
+    return dialog.showAndWait();
   }
 
   private String resolveZone(AuthoredGameEngine engine, Map<String, Object> inputDef) {
@@ -493,7 +502,7 @@ public class SceneManager {
 
   private Map<String, String> buildCardChoices(
       AuthoredGameEngine engine, String zoneId, String filter) {
-    Map<String, String> choices = new java.util.LinkedHashMap<>();
+    Map<String, String> choices = new LinkedHashMap<>();
     if (!engine.gameState().hasZone(zoneId)) {
       return choices;
     }
