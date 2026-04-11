@@ -1,7 +1,8 @@
-package oogasalad.app;
+package oogasalad;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
+import oogasalad.app.SceneManager;
 
 /**
  * JavaFX entry point. Running this class opens a window with sample blackjack layout so you can
