@@ -1,9 +1,7 @@
 package oogasalad.view.authoring;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
@@ -71,18 +69,22 @@ public class StepCardView extends VBox {
 
     Button addBtn = new Button("+ Add Step");
     addBtn.getStyleClass().addAll("action-btn", "btn-active");
-    addBtn.setOnAction(e -> {
-      phase.getSteps().add(defaultNewStep());
-      onChanged.run();
-      refresh();
-    });
+    addBtn.setOnAction(
+        e ->
+            StepPaletteDialog.show(getScene() != null ? getScene().getWindow() : null)
+                .ifPresent(
+                    step -> {
+                      phase.getSteps().add(step);
+                      onChanged.run();
+                      refresh();
+                    }));
     HBox toolbar = new HBox(addBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(toolbar);
 
     List<Step> steps = phase.getSteps();
     if (steps.isEmpty()) {
-      Label empty = new Label("No steps yet. Use + Add Step to begin.");
+      Label empty = new Label("No steps yet. Click + Add Step to open the palette.");
       empty.setStyle("-fx-text-fill: #888888;");
       empty.setWrapText(true);
       StackPane center = new StackPane(empty);
@@ -166,10 +168,5 @@ public class StepCardView extends VBox {
               onChanged.run();
               refresh();
             });
-  }
-
-  private static Step defaultNewStep() {
-    return new Step.Action(
-        "setVar", new LinkedHashMap<>(Map.of("variable", "myVar", "value", "")));
   }
 }
