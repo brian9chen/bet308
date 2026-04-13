@@ -413,6 +413,8 @@ public class AuthoringView extends VBox {
       GameDefinition def = buildDefinition();
       new GameDefinitionWriter().write(def, currentFile);
       definitionDirty = false;
+      populateGameSwitcher();
+      syncSwitcherSelection();
       refreshValidationStrip();
       if (showSuccessDialog) {
         showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
