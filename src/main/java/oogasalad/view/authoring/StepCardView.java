@@ -1,20 +1,14 @@
 package oogasalad.view.authoring;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -24,14 +18,11 @@ import oogasalad.model.authoring.Step;
 import oogasalad.model.sentence.StepSentenceFormatter;
 
 /**
- * Shows each top-level step in a phase as a plain-English sentence card. Steps can be reordered
- * with move up and down on each card. Nested steps inside If, ForEach, or While are still reordered
- * only through the full step editor dialog until a future inline editor exists.
+ * Shows each top-level step in a phase as sentence cards, including nested bodies for control-flow
+ * steps. Top-level steps can be reordered with move buttons. Nested order is changed only through
+ * Edit.
  */
 public class StepCardView extends VBox {
-
-  private static final String CARD_BORDER =
-      "-fx-border-color: #cccccc; -fx-border-radius: 4; -fx-background-radius: 4; -fx-padding: 8;";
 
   private final Phase phase;
   private final Runnable onChanged;
@@ -97,37 +88,23 @@ public class StepCardView extends VBox {
       return;
     }
 
+    StepCardFactory freshFactory =
+        new StepCardFactory(
+            sentenceFormatter,
+            () -> contextSupplier.get(),
+            () -> getScene() != null ? getScene().getWindow() : null);
+
     for (int i = 0; i < steps.size(); i++) {
-      final int index = i;
+      final int topIndex = i;
       Step step = steps.get(i);
-      HBox card = new HBox(8);
-      card.setAlignment(Pos.CENTER_LEFT);
-      card.setStyle(CARD_BORDER);
-
-      Label sentence = new Label(sentenceFormatter.formatStepSummary(step));
-      sentence.setWrapText(true);
-      HBox.setHgrow(sentence, Priority.ALWAYS);
-
-      Button moveUpBtn = new Button("\u25B2");
-      moveUpBtn.getStyleClass().add("action-btn");
-      moveUpBtn.setTooltip(new Tooltip("Move up"));
-      moveUpBtn.setDisable(index == 0);
-      moveUpBtn.setOnAction(e -> moveStep(index, -1));
-
-      Button moveDownBtn = new Button("\u25BC");
-      moveDownBtn.getStyleClass().add("action-btn");
-      moveDownBtn.setTooltip(new Tooltip("Move down"));
-      moveDownBtn.setDisable(index >= steps.size() - 1);
-      moveDownBtn.setOnAction(e -> moveStep(index, 1));
-
-      Button editBtn = new Button("Edit");
-      editBtn.setOnAction(e -> openEditDialog(index));
-
-      Button deleteBtn = new Button("Delete");
-      deleteBtn.setOnAction(e -> confirmDelete(index, sentenceFormatter.formatStepSummary(step)));
-
-      card.getChildren()
-          .addAll(sentence, moveUpBtn, moveDownBtn, editBtn, deleteBtn);
+      StepCardFactory.TopLevelReorder reorder =
+          new StepCardFactory.TopLevelReorder(
+              topIndex,
+              steps.size(),
+              () -> moveStep(topIndex, -1),
+              () -> moveStep(topIndex, 1));
+      Node card =
+          freshFactory.buildCard(step, 0, steps, topIndex, this::refresh, reorder);
       getChildren().add(card);
     }
   }
@@ -141,59 +118,5 @@ public class StepCardView extends VBox {
     Collections.swap(list, index, neighbor);
     onChanged.run();
     refresh();
-  }
-
-  private void openEditDialog(int index) {
-    Step step = phase.getSteps().get(index);
-
-    Dialog<ButtonType> dialog = new Dialog<>();
-    dialog.setTitle("Edit Step");
-    dialog.setHeaderText(null);
-    dialog.setResizable(false);
-
-    ButtonType okType = new ButtonType("OK", ButtonBar.ButtonData.OK_DONE);
-    ButtonType cancelType = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-    dialog.getDialogPane().getButtonTypes().setAll(okType, cancelType);
-
-    StepEditorPanel editor = new StepEditorPanel();
-    editor.setContextSupplier(contextSupplier);
-
-    List<Step> latest = new ArrayList<>();
-    latest.add(step);
-    editor.loadSteps(latest, list -> {
-      latest.clear();
-      latest.addAll(list);
-    });
-
-    DialogPane pane = dialog.getDialogPane();
-    pane.setContent(editor);
-    pane.setPrefWidth(600);
-
-    dialog.showAndWait()
-        .filter(r -> r == okType)
-        .ifPresent(
-            r -> {
-              if (!latest.isEmpty()) {
-                phase.setStep(index, latest.get(0));
-                onChanged.run();
-                refresh();
-              }
-            });
-  }
-
-  private void confirmDelete(int index, String fullSentence) {
-    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-    alert.setHeaderText("Delete step?");
-    String excerpt = fullSentence.length() > 80 ? fullSentence.substring(0, 80) + "…" : fullSentence;
-    alert.setContentText(excerpt);
-
-    alert.showAndWait()
-        .filter(r -> r == ButtonType.OK)
-        .ifPresent(
-            r -> {
-              phase.removeStep(index);
-              onChanged.run();
-              refresh();
-            });
   }
 }

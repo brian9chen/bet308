@@ -172,6 +172,38 @@ class StepSentenceFormatterTest {
   }
 
   @Test
+  void formatHeaderIfUsesRawCondition() {
+    Step.If s = new Step.If("hand.total > 21", List.of(), List.of());
+    assertEquals("If hand.total > 21", formatter.formatHeader(s));
+  }
+
+  @Test
+  void formatHeaderWhileUsesRawCondition() {
+    Step.While w = new Step.While("count < 5", List.of());
+    assertEquals("While count < 5", formatter.formatHeader(w));
+  }
+
+  @Test
+  void formatHeaderForEachUsesVariableAndTarget() {
+    Step.ForEach f = new Step.ForEach("players", "p", "p.active", List.of());
+    String h = formatter.formatHeader(f);
+    assertTrue(h.contains("For each p in players"), h);
+    assertTrue(h.contains("where p.active"), h);
+  }
+
+  @Test
+  void formatHeaderActionDelegatesToFormatStepSummary() {
+    Step.Action a = new Step.Action("shuffle", Map.of("zone", "drawPile"));
+    assertEquals(formatter.formatStepSummary(a), formatter.formatHeader(a));
+  }
+
+  @Test
+  void formatHeaderCallDelegatesToFormatStepSummary() {
+    Step.Call c = new Step.Call("foo", Map.of());
+    assertEquals(formatter.formatStepSummary(c), formatter.formatHeader(c));
+  }
+
+  @Test
   void customSchemaEntryUsedWhenInjected() {
     var custom =
         new LinkedHashMap<String, StepSentenceFormatter.ActionSchemaEntry>();

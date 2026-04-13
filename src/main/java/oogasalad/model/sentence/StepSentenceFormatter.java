@@ -88,6 +88,23 @@ public final class StepSentenceFormatter {
   }
 
   /**
+   * Short header line for control-flow steps, or the same full sentence as formatStepSummary for
+   * actions and calls. Does not recurse into nested steps.
+   *
+   * @param step any step type
+   * @return header text suitable for a sentence card title
+   */
+  public String formatHeader(Step step) {
+    return switch (step) {
+      case Step.If i -> "If " + i.condition();
+      case Step.While w -> "While " + w.condition();
+      case Step.ForEach f -> formatForEachHeader(f);
+      case Step.Action a -> formatStepSummary(a);
+      case Step.Call c -> formatStepSummary(c);
+    };
+  }
+
+  /**
    * A single primary sentence for a step <em>without</em> expanding nested steps (control-flow steps
    * still describe their branch structure in one line where possible).
    */
