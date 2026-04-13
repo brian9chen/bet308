@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
+import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,6 +25,7 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
@@ -39,6 +41,8 @@ import oogasalad.view.board.GameView;
  * @author Allen Yao
  */
 public class SceneManager {
+
+  private static final Logger LOG = Logger.getLogger(SceneManager.class.getName());
 
   private static final double SCENE_WIDTH = 1280;
   private static final double SCENE_HEIGHT = 960;
@@ -193,7 +197,10 @@ public class SceneManager {
 
   private GameDefinition getDefinitionFromPath(String definitionPath) throws IOException {
     GameDefinitionLoader loader = new GameDefinitionLoader();
-    return loader.load(Path.of(definitionPath));
+    Path path = Path.of(definitionPath);
+    GameDefinition def = loader.load(path);
+    new GameValidator().validateAndLog(LOG, definitionPath, def);
+    return def;
   }
 
   private static String fileNameFromPath(String definitionPath) {

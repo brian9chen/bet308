@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -41,6 +42,8 @@ import oogasalad.model.config.GameValidator;
  * a toolbar for save/validate/preview actions.
  */
 public class AuthoringView extends VBox {
+
+  private static final Logger LOG = Logger.getLogger(AuthoringView.class.getName());
 
   private static final Path GAMES_DIR = Path.of("data/games");
   private static final String NEW_GAME_LABEL = "[ + New Game ]";
@@ -102,6 +105,7 @@ public class AuthoringView extends VBox {
     try {
       GameDefinitionLoader loader = new GameDefinitionLoader();
       GameDefinition def = loader.load(file);
+      new GameValidator().validateAndLog(LOG, file.toString(), def);
       loadDefinition(def, file);
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Load Failed",
