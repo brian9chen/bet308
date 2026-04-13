@@ -5,12 +5,16 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -42,6 +46,7 @@ public class PhaseTimelinePanel extends BorderPane {
   private final ScrollPane chipScroll = new ScrollPane(chipRow);
   private final Button moveLeftBtn = new Button("\u25C0 Move Left");
   private final Button moveRightBtn = new Button("Move Right \u25B6");
+  private final Button deletePhaseBtn = new Button("Delete phase");
   private final VBox centerPane = new VBox(8);
   private final Label phaseHeading = new Label();
 
@@ -69,7 +74,14 @@ public class PhaseTimelinePanel extends BorderPane {
     moveRightBtn.setOnAction(e -> moveSelectedPhase(1));
     updateMoveButtons();
 
-    HBox reorderBar = new HBox(8, moveLeftBtn, moveRightBtn);
+    Button addPhaseBtn = new Button("+ Add phase");
+    addPhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+    addPhaseBtn.setOnAction(e -> promptAndAddPhase());
+
+    deletePhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+    deletePhaseBtn.setOnAction(e -> promptAndDeletePhase());
+
+    HBox reorderBar = new HBox(8, addPhaseBtn, deletePhaseBtn, moveLeftBtn, moveRightBtn);
     reorderBar.setAlignment(Pos.CENTER_LEFT);
     reorderBar.setPadding(new Insets(4, 0, 0, 0));
 
@@ -262,6 +274,79 @@ public class PhaseTimelinePanel extends BorderPane {
     }
   }
 
+  private void promptAndAddPhase() {
+    TextInputDialog dialog = new TextInputDialog(suggestNextPhaseName());
+    dialog.setTitle("Add phase");
+    dialog.setHeaderText("Enter a unique name for the new phase.");
+    dialog.setContentText("Phase name:");
+    Optional<String> result = dialog.showAndWait();
+    if (result.isEmpty()) {
+      return;
+    }
+    String name = result.get().trim();
+    if (name.isEmpty()) {
+      return;
+    }
+    if (phaseOrder.contains(name)) {
+      Alert alert = new Alert(Alert.AlertType.WARNING);
+      alert.setTitle("Duplicate phase");
+      alert.setHeaderText(null);
+      alert.setContentText("A phase named \"" + name + "\" already exists.");
+      alert.showAndWait();
+      return;
+    }
+    phaseOrder.add(name);
+    phaseModels.put(name, new Phase(List.of()));
+    rebuildChipRow();
+    selectPhase(name);
+    onPhaseOrderMutated.run();
+    updateMoveButtons();
+  }
+
+  private void promptAndDeletePhase() {
+    if (selectedPhaseName == null || phaseOrder.isEmpty()) {
+      return;
+    }
+    String toRemove = selectedPhaseName;
+    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+    confirm.setTitle("Delete phase");
+    confirm.setHeaderText(null);
+    confirm.setContentText(
+        "Remove phase \""
+            + toRemove
+            + "\" and all of its steps? This cannot be undone.");
+    Optional<ButtonType> choice = confirm.showAndWait();
+    if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+      return;
+    }
+    int idx = phaseOrder.indexOf(toRemove);
+    if (idx < 0) {
+      return;
+    }
+    phaseOrder.remove(idx);
+    phaseModels.remove(toRemove);
+    rebuildChipRow();
+    if (phaseOrder.isEmpty()) {
+      selectedPhaseName = null;
+      showEmptyCenter("No phases loaded. Load a game or add phases to the definition.");
+    } else {
+      int selectIdx = Math.min(idx, phaseOrder.size() - 1);
+      selectPhase(phaseOrder.get(selectIdx));
+    }
+    onPhaseOrderMutated.run();
+    updateMoveButtons();
+  }
+
+  private String suggestNextPhaseName() {
+    for (int n = 1; n < 10_000; n++) {
+      String candidate = "phase_" + n;
+      if (!phaseOrder.contains(candidate) && !phaseModels.containsKey(candidate)) {
+        return candidate;
+      }
+    }
+    return "phase";
+  }
+
   private void moveSelectedPhase(int delta) {
     if (selectedPhaseName == null) {
       return;
@@ -284,6 +369,7 @@ public class PhaseTimelinePanel extends BorderPane {
   private void updateMoveButtons() {
     boolean none = selectedPhaseName == null || phaseOrder.isEmpty();
     int idx = none ? -1 : phaseOrder.indexOf(selectedPhaseName);
+    deletePhaseBtn.setDisable(none);
     moveLeftBtn.setDisable(none || idx <= 0);
     moveRightBtn.setDisable(none || idx < 0 || idx >= phaseOrder.size() - 1);
   }
