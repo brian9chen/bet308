@@ -1,6 +1,7 @@
 package oogasalad.view.authoring;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -13,6 +14,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -22,8 +24,9 @@ import oogasalad.model.authoring.Step;
 import oogasalad.model.sentence.StepSentenceFormatter;
 
 /**
- * Shows each top-level step in a phase as a plain-English sentence card. Edit opens a dialog with
- * the full step editor; delete asks for confirmation.
+ * Shows each top-level step in a phase as a plain-English sentence card. Steps can be reordered
+ * with move up and down on each card. Nested steps inside If, ForEach, or While are still reordered
+ * only through the full step editor dialog until a future inline editor exists.
  */
 public class StepCardView extends VBox {
 
@@ -105,15 +108,39 @@ public class StepCardView extends VBox {
       sentence.setWrapText(true);
       HBox.setHgrow(sentence, Priority.ALWAYS);
 
+      Button moveUpBtn = new Button("\u25B2");
+      moveUpBtn.getStyleClass().add("action-btn");
+      moveUpBtn.setTooltip(new Tooltip("Move up"));
+      moveUpBtn.setDisable(index == 0);
+      moveUpBtn.setOnAction(e -> moveStep(index, -1));
+
+      Button moveDownBtn = new Button("\u25BC");
+      moveDownBtn.getStyleClass().add("action-btn");
+      moveDownBtn.setTooltip(new Tooltip("Move down"));
+      moveDownBtn.setDisable(index >= steps.size() - 1);
+      moveDownBtn.setOnAction(e -> moveStep(index, 1));
+
       Button editBtn = new Button("Edit");
       editBtn.setOnAction(e -> openEditDialog(index));
 
       Button deleteBtn = new Button("Delete");
       deleteBtn.setOnAction(e -> confirmDelete(index, sentenceFormatter.formatStepSummary(step)));
 
-      card.getChildren().addAll(sentence, editBtn, deleteBtn);
+      card.getChildren()
+          .addAll(sentence, moveUpBtn, moveDownBtn, editBtn, deleteBtn);
       getChildren().add(card);
     }
+  }
+
+  private void moveStep(int index, int delta) {
+    List<Step> list = phase.getSteps();
+    int neighbor = index + delta;
+    if (neighbor < 0 || neighbor >= list.size()) {
+      return;
+    }
+    Collections.swap(list, index, neighbor);
+    onChanged.run();
+    refresh();
   }
 
   private void openEditDialog(int index) {
