@@ -55,7 +55,7 @@ public class AuthoringView extends VBox {
   private final ParamPanel paramPanel;
   private final PoolPanel poolPanel;
   private final CardEffectsPanel cardEffectsPanel;
-  private final PhaseFlowPanel phaseFlowPanel;
+  private final PhaseTimelinePanel phaseTimelinePanel;
   private final Consumer<String> onPlayGame;
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
   private Path currentFile;
@@ -71,8 +71,10 @@ public class AuthoringView extends VBox {
     this.poolPanel = new PoolPanel();
     this.cardEffectsPanel = new CardEffectsPanel();
     this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
-    this.phaseFlowPanel = new PhaseFlowPanel();
-    this.phaseFlowPanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel = new PhaseTimelinePanel();
+    this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel.setOnPhaseOrderMutated(
+        () -> { /* Phase order changed; treat as unsaved until the user saves. */ });
 
     getStyleClass().add("authoring-root");
     setSpacing(0);
@@ -96,7 +98,7 @@ public class AuthoringView extends VBox {
     paramPanel.load(def.params());
     poolPanel.load(def.pools());
     cardEffectsPanel.load(def.cardEffects());
-    phaseFlowPanel.load(def.phaseOrder(), def.phases(), def.procedures());
+    phaseTimelinePanel.load(def.phaseOrder(), def.phases(), def.procedures());
 
     syncSwitcherSelection();
   }
@@ -123,7 +125,7 @@ public class AuthoringView extends VBox {
     paramPanel.load(Map.of());
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
-    phaseFlowPanel.load(List.of(), Map.of(), Map.of());
+    phaseTimelinePanel.load(List.of(), Map.of(), Map.of());
 
     syncSwitcherSelection();
   }
@@ -158,9 +160,9 @@ public class AuthoringView extends VBox {
     Map<String, GameParameter> params = paramPanel.build();
     Map<String, PoolDefinition> pools = poolPanel.build();
     Map<String, CardEffect> cardEffects = cardEffectsPanel.build();
-    List<String> phaseOrder = phaseFlowPanel.buildPhaseOrder();
-    Map<String, Phase> phases = phaseFlowPanel.buildPhases();
-    Map<String, Procedure> procedures = phaseFlowPanel.buildProcedures();
+    List<String> phaseOrder = phaseTimelinePanel.buildPhaseOrder();
+    Map<String, Phase> phases = phaseTimelinePanel.buildPhases();
+    Map<String, Procedure> procedures = phaseTimelinePanel.buildProcedures();
 
     return new GameDefinition(
         Map.of(), decks, zones, players, template, params, phaseOrder, phases,
@@ -320,7 +322,7 @@ public class AuthoringView extends VBox {
         makeTab("Parameters", paramPanel),
         makeTab("Pools", poolPanel),
         makeTab("Card Effects", cardEffectsPanel),
-        makeTab("Phases & Procedures", phaseFlowPanel));
+        makeTab("Phases & Procedures", phaseTimelinePanel));
 
     return tabs;
   }

@@ -1,0 +1,276 @@
+package oogasalad.view.authoring;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.Phase;
+import oogasalad.model.authoring.Procedure;
+import oogasalad.model.authoring.Step;
+
+/**
+ * Phases tab layout: a horizontal scrollable timeline of phase chips, reorder controls, and a
+ * detail area that embeds a fresh step editor for the selected phase. Procedure definitions are
+ * kept in memory for save and load but are not edited here.
+ */
+public class PhaseTimelinePanel extends BorderPane {
+
+  private static final String CHIP_STYLE_NORMAL =
+      "-fx-background-color: #d9e8f5; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"
+          + "-fx-min-width: 90; -fx-pref-height: 40; -fx-min-height: 40;";
+  private static final String CHIP_STYLE_SELECTED =
+      "-fx-background-color: #6ba3db; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"
+          + "-fx-min-width: 90; -fx-pref-height: 40; -fx-min-height: 40;";
+
+  private final List<String> phaseOrder = new ArrayList<>();
+  private final Map<String, List<Step>> phaseSteps = new LinkedHashMap<>();
+  private final Map<String, Procedure> procedures = new LinkedHashMap<>();
+
+  private final HBox chipRow = new HBox(0);
+  private final ScrollPane chipScroll = new ScrollPane(chipRow);
+  private final Button moveLeftBtn = new Button("\u25C0 Move Left");
+  private final Button moveRightBtn = new Button("Move Right \u25B6");
+  private final VBox centerPane = new VBox(8);
+  private final Label phaseHeading = new Label();
+
+  private Supplier<StepEditorContext> baseContextSupplier = StepEditorContext::empty;
+  private Runnable onPhaseOrderMutated = () -> {};
+
+  private String selectedPhaseName;
+
+  /**
+   * Creates the panel with an empty timeline, disabled move buttons, and an empty center message.
+   */
+  public PhaseTimelinePanel() {
+    getStyleClass().add("authoring-panel");
+    chipScroll.setFitToHeight(true);
+    chipScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    chipScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    chipScroll.setPannable(true);
+    chipScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+    chipScroll.setPadding(Insets.EMPTY);
+    chipRow.setAlignment(Pos.CENTER_LEFT);
+    chipRow.setPadding(new Insets(4, 0, 4, 0));
+
+    moveLeftBtn.setOnAction(e -> moveSelectedPhase(-1));
+    moveRightBtn.setOnAction(e -> moveSelectedPhase(1));
+    updateMoveButtons();
+
+    HBox reorderBar = new HBox(8, moveLeftBtn, moveRightBtn);
+    reorderBar.setAlignment(Pos.CENTER_LEFT);
+    reorderBar.setPadding(new Insets(4, 0, 0, 0));
+
+    VBox topRegion = new VBox(6, chipScroll, reorderBar);
+    VBox.setVgrow(chipScroll, Priority.NEVER);
+    setTop(topRegion);
+    BorderPane.setMargin(topRegion, new Insets(10, 10, 8, 10));
+
+    phaseHeading.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
+    centerPane.setPadding(new Insets(0, 10, 10, 10));
+    BorderPane.setMargin(centerPane, new Insets(0, 0, 0, 0));
+    setCenter(centerPane);
+    showEmptyCenter("No phases loaded. Load a game or add phases to the definition.");
+  }
+
+  /**
+   * Supplies zone, deck, pool, and player ids from the rest of the authoring UI. The timeline
+   * merges current phase order and procedure names into the context for the embedded step editor.
+   *
+   * @param baseSupplier callback that returns a base context from other tabs
+   */
+  public void setBaseContextSupplier(Supplier<StepEditorContext> baseSupplier) {
+    this.baseContextSupplier = baseSupplier != null ? baseSupplier : StepEditorContext::empty;
+  }
+
+  /**
+   * Called after the user reorders phases with Move Left or Move Right. Use this to mark the
+   * document as unsaved. Does not run when steps are edited inside the step editor.
+   *
+   * @param callback action to run after each successful reorder, or null to clear
+   */
+  public void setOnPhaseOrderMutated(Runnable callback) {
+    this.onPhaseOrderMutated = callback != null ? callback : () -> {};
+  }
+
+  /**
+   * Replaces all phase and procedure state from the given definition fragments, rebuilds the
+   * timeline, and selects the first phase when the order is non-empty.
+   *
+   * @param order ordered phase names, may be empty
+   * @param phases map of phase name to phase steps
+   * @param procs procedure map preserved for saving; not shown in this panel
+   */
+  public void load(
+      List<String> order, Map<String, Phase> phases, Map<String, Procedure> procs) {
+    phaseOrder.clear();
+    phaseSteps.clear();
+    procedures.clear();
+    selectedPhaseName = null;
+
+    if (order != null) {
+      phaseOrder.addAll(order);
+    }
+    if (phases != null) {
+      for (Map.Entry<String, Phase> entry : phases.entrySet()) {
+        phaseSteps.put(entry.getKey(), new ArrayList<>(entry.getValue().steps()));
+        if (!phaseOrder.contains(entry.getKey())) {
+          phaseOrder.add(entry.getKey());
+        }
+      }
+    }
+    if (procs != null) {
+      procedures.putAll(procs);
+    }
+
+    rebuildChipRow();
+    if (phaseOrder.isEmpty()) {
+      showEmptyCenter("No phases loaded. Load a game or add phases to the definition.");
+    } else {
+      selectPhase(phaseOrder.get(0));
+    }
+    updateMoveButtons();
+  }
+
+  /**
+   * Returns the current ordered phase names, matching the timeline left-to-right order.
+   *
+   * @return a new list copy
+   */
+  public List<String> buildPhaseOrder() {
+    return new ArrayList<>(phaseOrder);
+  }
+
+  /**
+   * Builds a map of phase name to phase object from the edited step lists.
+   *
+   * @return phases keyed in phase order
+   */
+  public Map<String, Phase> buildPhases() {
+    Map<String, Phase> result = new LinkedHashMap<>();
+    for (String name : phaseOrder) {
+      List<Step> steps = phaseSteps.get(name);
+      result.put(name, new Phase(steps != null ? steps : List.of()));
+    }
+    return result;
+  }
+
+  /**
+   * Returns procedures loaded from the file, unchanged unless a future editor mutates them.
+   *
+   * @return a copy of the procedure map
+   */
+  public Map<String, Procedure> buildProcedures() {
+    return new LinkedHashMap<>(procedures);
+  }
+
+  private void showEmptyCenter(String message) {
+    centerPane.getChildren().clear();
+    Label msg = new Label(message);
+    msg.setWrapText(true);
+    centerPane.getChildren().add(msg);
+  }
+
+  private void selectPhase(String phaseName) {
+    if (phaseName == null || !phaseOrder.contains(phaseName)) {
+      return;
+    }
+    selectedPhaseName = phaseName;
+    rebuildChipRow();
+    showPhaseEditor(phaseName);
+    updateMoveButtons();
+  }
+
+  private void showPhaseEditor(String phaseName) {
+    centerPane.getChildren().clear();
+    phaseHeading.setText("Phase: " + phaseName);
+    StepEditorPanel editor = new StepEditorPanel();
+    wireEditor(editor);
+    List<Step> steps = phaseSteps.computeIfAbsent(phaseName, k -> new ArrayList<>());
+    editor.loadSteps(
+        steps,
+        updated -> phaseSteps.put(phaseName, new ArrayList<>(updated)));
+    centerPane.getChildren().addAll(phaseHeading, editor);
+    VBox.setVgrow(editor, Priority.ALWAYS);
+  }
+
+  private void wireEditor(StepEditorPanel editor) {
+    editor.setContextSupplier(
+        () -> {
+          StepEditorContext base = baseContextSupplier.get();
+          return new StepEditorContext(
+              base.zoneIds(),
+              base.perPlayerZoneIds(),
+              base.deckIds(),
+              base.poolIds(),
+              base.playerIds(),
+              new ArrayList<>(phaseOrder),
+              new ArrayList<>(procedures.keySet()));
+        });
+  }
+
+  private void rebuildChipRow() {
+    chipRow.getChildren().clear();
+    for (int i = 0; i < phaseOrder.size(); i++) {
+      String name = phaseOrder.get(i);
+      StackPane chip = new StackPane();
+      chip.setMinHeight(40);
+      chip.setPrefHeight(40);
+      chip.setMinWidth(90);
+      Label label = new Label(name);
+      label.setMaxWidth(Double.MAX_VALUE);
+      label.setAlignment(Pos.CENTER);
+      StackPane.setAlignment(label, Pos.CENTER);
+      chip.getChildren().add(label);
+      boolean selected = name.equals(selectedPhaseName);
+      chip.getStyleClass().setAll(selected ? "phase-chip-selected" : "phase-chip");
+      chip.setStyle(selected ? CHIP_STYLE_SELECTED : CHIP_STYLE_NORMAL);
+      chip.setOnMouseClicked(e -> selectPhase(name));
+      chipRow.getChildren().add(chip);
+
+      if (i < phaseOrder.size() - 1) {
+        Label arrow = new Label("\u2192");
+        arrow.setPadding(new Insets(0, 4, 0, 4));
+        arrow.setAlignment(Pos.CENTER);
+        chipRow.getChildren().add(arrow);
+      }
+    }
+  }
+
+  private void moveSelectedPhase(int delta) {
+    if (selectedPhaseName == null) {
+      return;
+    }
+    int idx = phaseOrder.indexOf(selectedPhaseName);
+    if (idx < 0) {
+      return;
+    }
+    int next = idx + delta;
+    if (next < 0 || next >= phaseOrder.size()) {
+      return;
+    }
+    Collections.swap(phaseOrder, idx, next);
+    rebuildChipRow();
+    showPhaseEditor(selectedPhaseName);
+    onPhaseOrderMutated.run();
+    updateMoveButtons();
+  }
+
+  private void updateMoveButtons() {
+    boolean none = selectedPhaseName == null || phaseOrder.isEmpty();
+    int idx = none ? -1 : phaseOrder.indexOf(selectedPhaseName);
+    moveLeftBtn.setDisable(none || idx <= 0);
+    moveRightBtn.setDisable(none || idx < 0 || idx >= phaseOrder.size() - 1);
+  }
+}
