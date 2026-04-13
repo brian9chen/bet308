@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -16,8 +17,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -42,6 +48,8 @@ import oogasalad.model.config.GameValidator;
  */
 public class AuthoringView extends VBox {
 
+  private static final Logger LOG = Logger.getLogger(AuthoringView.class.getName());
+
   private static final Path GAMES_DIR = Path.of("data/games");
   private static final String NEW_GAME_LABEL = "[ + New Game ]";
 
@@ -52,11 +60,15 @@ public class AuthoringView extends VBox {
   private final ParamPanel paramPanel;
   private final PoolPanel poolPanel;
   private final CardEffectsPanel cardEffectsPanel;
-  private final PhaseFlowPanel phaseFlowPanel;
+  private final PhaseTimelinePanel phaseTimelinePanel;
   private final Consumer<String> onPlayGame;
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
   private Path currentFile;
   private boolean suppressSwitcherEvent;
+  /** True after phase reorder or step edits until the next successful save or full reload. */
+  private boolean definitionDirty;
+
+  private final Label validationStrip = new Label();
 
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
     this.onPlayGame = onPlayGame;
@@ -68,8 +80,10 @@ public class AuthoringView extends VBox {
     this.poolPanel = new PoolPanel();
     this.cardEffectsPanel = new CardEffectsPanel();
     this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
-    this.phaseFlowPanel = new PhaseFlowPanel();
-    this.phaseFlowPanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel = new PhaseTimelinePanel();
+    this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
+    this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
     getStyleClass().add("authoring-root");
     setSpacing(0);
@@ -79,6 +93,21 @@ public class AuthoringView extends VBox {
     VBox.setVgrow(tabs, Priority.ALWAYS);
 
     getChildren().addAll(toolbar, tabs);
+
+    validationStrip.setMaxWidth(440);
+    validationStrip.setWrapText(true);
+    sceneProperty()
+        .addListener(
+            (obs, oldScene, newScene) -> {
+              if (newScene != null) {
+                newScene
+                    .getAccelerators()
+                    .put(
+                        new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN),
+                        () -> performSave(false));
+              }
+            });
+    refreshValidationStrip();
   }
 
   /**
@@ -93,15 +122,18 @@ public class AuthoringView extends VBox {
     paramPanel.load(def.params());
     poolPanel.load(def.pools());
     cardEffectsPanel.load(def.cardEffects());
-    phaseFlowPanel.load(def.phaseOrder(), def.phases(), def.procedures());
+    phaseTimelinePanel.load(def.phaseOrder(), def.phases(), def.procedures());
+    definitionDirty = false;
 
     syncSwitcherSelection();
+    refreshValidationStrip();
   }
 
   private void loadGameFile(Path file) {
     try {
       GameDefinitionLoader loader = new GameDefinitionLoader();
       GameDefinition def = loader.load(file);
+      new GameValidator().validateAndLog(LOG, file.toString(), def);
       loadDefinition(def, file);
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Load Failed",
@@ -119,9 +151,11 @@ public class AuthoringView extends VBox {
     paramPanel.load(Map.of());
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
-    phaseFlowPanel.load(List.of(), Map.of(), Map.of());
+    phaseTimelinePanel.load(List.of(), Map.of(), Map.of());
+    definitionDirty = false;
 
     syncSwitcherSelection();
+    refreshValidationStrip();
   }
 
   private void syncSwitcherSelection() {
@@ -154,9 +188,9 @@ public class AuthoringView extends VBox {
     Map<String, GameParameter> params = paramPanel.build();
     Map<String, PoolDefinition> pools = poolPanel.build();
     Map<String, CardEffect> cardEffects = cardEffectsPanel.build();
-    List<String> phaseOrder = phaseFlowPanel.buildPhaseOrder();
-    Map<String, Phase> phases = phaseFlowPanel.buildPhases();
-    Map<String, Procedure> procedures = phaseFlowPanel.buildProcedures();
+    List<String> phaseOrder = phaseTimelinePanel.buildPhaseOrder();
+    Map<String, Phase> phases = phaseTimelinePanel.buildPhases();
+    Map<String, Procedure> procedures = phaseTimelinePanel.buildProcedures();
 
     return new GameDefinition(
         Map.of(), decks, zones, players, template, params, phaseOrder, phases,
@@ -199,9 +233,13 @@ public class AuthoringView extends VBox {
     validateBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     validateBtn.setOnAction(e -> runValidation());
 
+    validationStrip.getStyleClass().add("authoring-validation-strip");
+
     Button saveBtn = new Button("Save");
     saveBtn.getStyleClass().addAll("action-btn", "btn-place-bet", "authoring-toolbar-btn");
     saveBtn.setOnAction(e -> saveGame());
+    Tooltip.install(
+        saveBtn, new Tooltip("Save to the current file (Ctrl+S on Windows/Linux, ⌘+S on macOS)"));
 
     Button playBtn = new Button("\u25B6 Play");
     playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
@@ -213,7 +251,7 @@ public class AuthoringView extends VBox {
     });
 
     HBox toolbar = new HBox(10,
-        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, saveBtn, playBtn);
+        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, validationStrip, saveBtn, playBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     toolbar.setPadding(new Insets(10, 16, 10, 16));
     toolbar.getStyleClass().add("authoring-toolbar");
@@ -316,7 +354,7 @@ public class AuthoringView extends VBox {
         makeTab("Parameters", paramPanel),
         makeTab("Pools", poolPanel),
         makeTab("Card Effects", cardEffectsPanel),
-        makeTab("Phases & Procedures", phaseFlowPanel));
+        makeTab("Phases & Procedures", phaseTimelinePanel));
 
     return tabs;
   }
@@ -328,6 +366,7 @@ public class AuthoringView extends VBox {
   }
 
   private void runValidation() {
+    refreshValidationStrip();
     GameDefinition def = buildDefinition();
     GameValidator validator = new GameValidator();
     List<String> issues = validator.validate(def);
@@ -340,14 +379,46 @@ public class AuthoringView extends VBox {
     }
   }
 
+  /**
+   * Updates the toolbar strip next to Save with error/warning counts from {@link GameValidator}.
+   */
+  private void refreshValidationStrip() {
+    List<String> issues = new GameValidator().validate(buildDefinition());
+    long errors = issues.stream().filter(i -> i.startsWith("[ERROR]")).count();
+    long warns = issues.stream().filter(i -> i.startsWith("[WARN]")).count();
+    if (issues.isEmpty()) {
+      validationStrip.setText("Validation: OK");
+      validationStrip.setStyle("-fx-text-fill: #1b5e20;");
+    } else {
+      validationStrip.setText(
+          String.format("Validation: %d error(s), %d warning(s)", errors, warns));
+      validationStrip.setStyle(
+          errors > 0 ? "-fx-text-fill: #b71c1c;" : "-fx-text-fill: #e65100;");
+    }
+  }
+
   private void saveGame() {
+    performSave(true);
+  }
+
+  /**
+   * Writes the current authoring state to disk. When {@code showSuccessDialog} is false (e.g. keyboard
+   * save), errors are still shown; success is silent aside from {@link #refreshValidationStrip()}.
+   */
+  private void performSave(boolean showSuccessDialog) {
     if (currentFile == null) {
       currentFile = Path.of("data/games/new_game.json");
     }
     try {
       GameDefinition def = buildDefinition();
       new GameDefinitionWriter().write(def, currentFile);
-      showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+      definitionDirty = false;
+      populateGameSwitcher();
+      syncSwitcherSelection();
+      refreshValidationStrip();
+      if (showSuccessDialog) {
+        showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+      }
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());
     }

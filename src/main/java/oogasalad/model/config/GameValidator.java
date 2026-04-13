@@ -11,6 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import oogasalad.model.authoring.GameDefinition;
@@ -28,6 +30,8 @@ public class GameValidator {
   private static final Pattern ZONE_REF_PATTERN =
       Pattern.compile("^([a-zA-Z_][a-zA-Z0-9_]*)(?:_\\$.*)?$");
 
+  private static final String ERROR_PREFIX = "[ERROR]";
+
   private final Set<String> knownActions;
   private final Set<String> knownFunctions;
 
@@ -35,6 +39,24 @@ public class GameValidator {
     this.knownActions = loadSchemaKeys("/schemas/action_schema.json");
     this.knownFunctions = loadSchemaKeys("/schemas/function_catalog.json");
     knownFunctions.removeIf(k -> k.startsWith("_"));
+  }
+
+  /** True if any issue string is an error (starts with {@code [ERROR]}). */
+  public static boolean hasErrors(List<String> issues) {
+    return issues.stream().anyMatch(i -> i.startsWith(ERROR_PREFIX));
+  }
+
+  /**
+   * Logs validation messages: {@link Level#SEVERE} for errors, {@link Level#WARNING} for warnings.
+   *
+   * @param log logger to write to (e.g. {@code Logger.getLogger(MyClass.class.getName())})
+   * @param resourceLabel file path or label shown in log lines
+   */
+  public void validateAndLog(Logger log, String resourceLabel, GameDefinition definition) {
+    for (String issue : validate(definition)) {
+      Level level = issue.startsWith(ERROR_PREFIX) ? Level.SEVERE : Level.WARNING;
+      log.log(level, "{0}: {1}", new Object[] {resourceLabel, issue});
+    }
   }
 
   /**
