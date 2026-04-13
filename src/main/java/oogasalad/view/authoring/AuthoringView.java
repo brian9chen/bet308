@@ -60,6 +60,8 @@ public class AuthoringView extends VBox {
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
   private Path currentFile;
   private boolean suppressSwitcherEvent;
+  /** True after phase reorder or step edits until the next successful save or full reload. */
+  private boolean definitionDirty;
 
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
     this.onPlayGame = onPlayGame;
@@ -73,8 +75,8 @@ public class AuthoringView extends VBox {
     this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
     this.phaseTimelinePanel = new PhaseTimelinePanel();
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
-    this.phaseTimelinePanel.setOnPhaseOrderMutated(
-        () -> { /* Phase order changed; treat as unsaved until the user saves. */ });
+    this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
+    this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
     getStyleClass().add("authoring-root");
     setSpacing(0);
@@ -99,6 +101,7 @@ public class AuthoringView extends VBox {
     poolPanel.load(def.pools());
     cardEffectsPanel.load(def.cardEffects());
     phaseTimelinePanel.load(def.phaseOrder(), def.phases(), def.procedures());
+    definitionDirty = false;
 
     syncSwitcherSelection();
   }
@@ -126,6 +129,7 @@ public class AuthoringView extends VBox {
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
     phaseTimelinePanel.load(List.of(), Map.of(), Map.of());
+    definitionDirty = false;
 
     syncSwitcherSelection();
   }
@@ -353,6 +357,7 @@ public class AuthoringView extends VBox {
     try {
       GameDefinition def = buildDefinition();
       new GameDefinitionWriter().write(def, currentFile);
+      definitionDirty = false;
       showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());

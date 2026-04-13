@@ -22,8 +22,8 @@ import oogasalad.model.authoring.Step;
 
 /**
  * Phases tab layout: a horizontal scrollable timeline of phase chips, reorder controls, and a
- * detail area that embeds a fresh step editor for the selected phase. Procedure definitions are
- * kept in memory for save and load but are not edited here.
+ * detail area that lists sentence cards for the selected phase. Procedure definitions are kept in
+ * memory for save and load but are not edited here.
  */
 public class PhaseTimelinePanel extends BorderPane {
 
@@ -35,7 +35,7 @@ public class PhaseTimelinePanel extends BorderPane {
           + "-fx-min-width: 90; -fx-pref-height: 40; -fx-min-height: 40;";
 
   private final List<String> phaseOrder = new ArrayList<>();
-  private final Map<String, List<Step>> phaseSteps = new LinkedHashMap<>();
+  private final Map<String, Phase> phaseModels = new LinkedHashMap<>();
   private final Map<String, Procedure> procedures = new LinkedHashMap<>();
 
   private final HBox chipRow = new HBox(0);
@@ -47,6 +47,7 @@ public class PhaseTimelinePanel extends BorderPane {
 
   private Supplier<StepEditorContext> baseContextSupplier = StepEditorContext::empty;
   private Runnable onPhaseOrderMutated = () -> {};
+  private Runnable onStepsMutated = () -> {};
 
   private String selectedPhaseName;
 
@@ -86,7 +87,7 @@ public class PhaseTimelinePanel extends BorderPane {
 
   /**
    * Supplies zone, deck, pool, and player ids from the rest of the authoring UI. The timeline
-   * merges current phase order and procedure names into the context for the embedded step editor.
+   * merges current phase order and procedure names into the context for the step editor dialog.
    *
    * @param baseSupplier callback that returns a base context from other tabs
    */
@@ -95,13 +96,21 @@ public class PhaseTimelinePanel extends BorderPane {
   }
 
   /**
-   * Called after the user reorders phases with Move Left or Move Right. Use this to mark the
-   * document as unsaved. Does not run when steps are edited inside the step editor.
+   * Called after the user reorders phases with Move Left or Move Right.
    *
    * @param callback action to run after each successful reorder, or null to clear
    */
   public void setOnPhaseOrderMutated(Runnable callback) {
     this.onPhaseOrderMutated = callback != null ? callback : () -> {};
+  }
+
+  /**
+   * Called after the user confirms an edit or delete on a step, or adds a step from the card view.
+   *
+   * @param callback action to mark the document unsaved, or null to clear
+   */
+  public void setOnStepsMutated(Runnable callback) {
+    this.onStepsMutated = callback != null ? callback : () -> {};
   }
 
   /**
@@ -115,7 +124,7 @@ public class PhaseTimelinePanel extends BorderPane {
   public void load(
       List<String> order, Map<String, Phase> phases, Map<String, Procedure> procs) {
     phaseOrder.clear();
-    phaseSteps.clear();
+    phaseModels.clear();
     procedures.clear();
     selectedPhaseName = null;
 
@@ -124,7 +133,7 @@ public class PhaseTimelinePanel extends BorderPane {
     }
     if (phases != null) {
       for (Map.Entry<String, Phase> entry : phases.entrySet()) {
-        phaseSteps.put(entry.getKey(), new ArrayList<>(entry.getValue().steps()));
+        phaseModels.put(entry.getKey(), new Phase(entry.getValue().steps()));
         if (!phaseOrder.contains(entry.getKey())) {
           phaseOrder.add(entry.getKey());
         }
@@ -153,15 +162,19 @@ public class PhaseTimelinePanel extends BorderPane {
   }
 
   /**
-   * Builds a map of phase name to phase object from the edited step lists.
+   * Builds a map of phase name to phase object from the edited models.
    *
    * @return phases keyed in phase order
    */
   public Map<String, Phase> buildPhases() {
     Map<String, Phase> result = new LinkedHashMap<>();
     for (String name : phaseOrder) {
-      List<Step> steps = phaseSteps.get(name);
-      result.put(name, new Phase(steps != null ? steps : List.of()));
+      Phase p = phaseModels.get(name);
+      if (p != null) {
+        result.put(name, p);
+      } else {
+        result.put(name, new Phase(List.of()));
+      }
     }
     return result;
   }
@@ -188,25 +201,21 @@ public class PhaseTimelinePanel extends BorderPane {
     }
     selectedPhaseName = phaseName;
     rebuildChipRow();
-    showPhaseEditor(phaseName);
+    showPhaseStepCards(phaseName);
     updateMoveButtons();
   }
 
-  private void showPhaseEditor(String phaseName) {
+  private void showPhaseStepCards(String phaseName) {
     centerPane.getChildren().clear();
     phaseHeading.setText("Phase: " + phaseName);
-    StepEditorPanel editor = new StepEditorPanel();
-    wireEditor(editor);
-    List<Step> steps = phaseSteps.computeIfAbsent(phaseName, k -> new ArrayList<>());
-    editor.loadSteps(
-        steps,
-        updated -> phaseSteps.put(phaseName, new ArrayList<>(updated)));
-    centerPane.getChildren().addAll(phaseHeading, editor);
-    VBox.setVgrow(editor, Priority.ALWAYS);
-  }
-
-  private void wireEditor(StepEditorPanel editor) {
-    editor.setContextSupplier(
+    Phase phase = phaseModels.computeIfAbsent(phaseName, k -> new Phase(List.of()));
+    StepCardView cards =
+        new StepCardView(
+            phase,
+            () -> {
+              onStepsMutated.run();
+            });
+    cards.setContextSupplier(
         () -> {
           StepEditorContext base = baseContextSupplier.get();
           return new StepEditorContext(
@@ -218,6 +227,11 @@ public class PhaseTimelinePanel extends BorderPane {
               new ArrayList<>(phaseOrder),
               new ArrayList<>(procedures.keySet()));
         });
+    ScrollPane cardScroll = new ScrollPane(cards);
+    cardScroll.setFitToWidth(true);
+    cardScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+    centerPane.getChildren().addAll(phaseHeading, cardScroll);
+    VBox.setVgrow(cardScroll, Priority.ALWAYS);
   }
 
   private void rebuildChipRow() {
@@ -262,7 +276,7 @@ public class PhaseTimelinePanel extends BorderPane {
     }
     Collections.swap(phaseOrder, idx, next);
     rebuildChipRow();
-    showPhaseEditor(selectedPhaseName);
+    showPhaseStepCards(selectedPhaseName);
     onPhaseOrderMutated.run();
     updateMoveButtons();
   }
