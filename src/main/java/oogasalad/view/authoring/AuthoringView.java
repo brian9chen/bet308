@@ -17,8 +17,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -63,6 +68,8 @@ public class AuthoringView extends VBox {
   /** True after phase reorder or step edits until the next successful save or full reload. */
   private boolean definitionDirty;
 
+  private final Label validationStrip = new Label();
+
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
     this.onPlayGame = onPlayGame;
     this.metaPanel = new MetaPanel();
@@ -86,6 +93,21 @@ public class AuthoringView extends VBox {
     VBox.setVgrow(tabs, Priority.ALWAYS);
 
     getChildren().addAll(toolbar, tabs);
+
+    validationStrip.setMaxWidth(440);
+    validationStrip.setWrapText(true);
+    sceneProperty()
+        .addListener(
+            (obs, oldScene, newScene) -> {
+              if (newScene != null) {
+                newScene
+                    .getAccelerators()
+                    .put(
+                        new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN),
+                        () -> performSave(false));
+              }
+            });
+    refreshValidationStrip();
   }
 
   /**
@@ -104,6 +126,7 @@ public class AuthoringView extends VBox {
     definitionDirty = false;
 
     syncSwitcherSelection();
+    refreshValidationStrip();
   }
 
   private void loadGameFile(Path file) {
@@ -132,6 +155,7 @@ public class AuthoringView extends VBox {
     definitionDirty = false;
 
     syncSwitcherSelection();
+    refreshValidationStrip();
   }
 
   private void syncSwitcherSelection() {
@@ -209,9 +233,13 @@ public class AuthoringView extends VBox {
     validateBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     validateBtn.setOnAction(e -> runValidation());
 
+    validationStrip.getStyleClass().add("authoring-validation-strip");
+
     Button saveBtn = new Button("Save");
     saveBtn.getStyleClass().addAll("action-btn", "btn-place-bet", "authoring-toolbar-btn");
     saveBtn.setOnAction(e -> saveGame());
+    Tooltip.install(
+        saveBtn, new Tooltip("Save to the current file (Ctrl+S on Windows/Linux, ⌘+S on macOS)"));
 
     Button playBtn = new Button("\u25B6 Play");
     playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
@@ -223,7 +251,7 @@ public class AuthoringView extends VBox {
     });
 
     HBox toolbar = new HBox(10,
-        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, saveBtn, playBtn);
+        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, validationStrip, saveBtn, playBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     toolbar.setPadding(new Insets(10, 16, 10, 16));
     toolbar.getStyleClass().add("authoring-toolbar");
@@ -338,6 +366,7 @@ public class AuthoringView extends VBox {
   }
 
   private void runValidation() {
+    refreshValidationStrip();
     GameDefinition def = buildDefinition();
     GameValidator validator = new GameValidator();
     List<String> issues = validator.validate(def);
@@ -350,7 +379,33 @@ public class AuthoringView extends VBox {
     }
   }
 
+  /**
+   * Updates the toolbar strip next to Save with error/warning counts from {@link GameValidator}.
+   */
+  private void refreshValidationStrip() {
+    List<String> issues = new GameValidator().validate(buildDefinition());
+    long errors = issues.stream().filter(i -> i.startsWith("[ERROR]")).count();
+    long warns = issues.stream().filter(i -> i.startsWith("[WARN]")).count();
+    if (issues.isEmpty()) {
+      validationStrip.setText("Validation: OK");
+      validationStrip.setStyle("-fx-text-fill: #1b5e20;");
+    } else {
+      validationStrip.setText(
+          String.format("Validation: %d error(s), %d warning(s)", errors, warns));
+      validationStrip.setStyle(
+          errors > 0 ? "-fx-text-fill: #b71c1c;" : "-fx-text-fill: #e65100;");
+    }
+  }
+
   private void saveGame() {
+    performSave(true);
+  }
+
+  /**
+   * Writes the current authoring state to disk. When {@code showSuccessDialog} is false (e.g. keyboard
+   * save), errors are still shown; success is silent aside from {@link #refreshValidationStrip()}.
+   */
+  private void performSave(boolean showSuccessDialog) {
     if (currentFile == null) {
       currentFile = Path.of("data/games/new_game.json");
     }
@@ -358,7 +413,10 @@ public class AuthoringView extends VBox {
       GameDefinition def = buildDefinition();
       new GameDefinitionWriter().write(def, currentFile);
       definitionDirty = false;
-      showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+      refreshValidationStrip();
+      if (showSuccessDialog) {
+        showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+      }
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());
     }
