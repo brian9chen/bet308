@@ -89,10 +89,33 @@ public class GameDefinitionLoader {
 
     String deckSource = root.has("deckSource") ? root.get("deckSource").getAsString() : null;
     Map<String, List<Integer>> rankValues = parseRankValues(root);
+    Map<String, List<Double>> authoringZoneLayout = parseAuthoringZoneLayout(root);
 
     return new GameDefinition(
         cardTypes, decks, zones, players, playerTemplate, params, phaseOrder, phases,
-        cardEffects, turnStructure, aiStrategy, procedures, meta, pools, deckSource, rankValues);
+        cardEffects, turnStructure, aiStrategy, procedures, meta, pools, deckSource, rankValues,
+        authoringZoneLayout);
+  }
+
+  private Map<String, List<Double>> parseAuthoringZoneLayout(JsonObject root) {
+    Map<String, List<Double>> result = new LinkedHashMap<>();
+    if (!root.has("authoringZoneLayout") || !root.get("authoringZoneLayout").isJsonObject()) {
+      return result;
+    }
+    JsonObject obj = root.getAsJsonObject("authoringZoneLayout");
+    for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+      if (!entry.getValue().isJsonArray()) {
+        continue;
+      }
+      JsonArray arr = entry.getValue().getAsJsonArray();
+      if (arr.size() < 2) {
+        continue;
+      }
+      result.put(
+          entry.getKey(),
+          List.of(arr.get(0).getAsDouble(), arr.get(1).getAsDouble()));
+    }
+    return result;
   }
 
   private Map<String, CardTemplate> parseCardTypes(JsonObject root, Path baseDir) {

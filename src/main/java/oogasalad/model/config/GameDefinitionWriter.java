@@ -56,6 +56,7 @@ public class GameDefinitionWriter {
     writeMeta(root, definition.meta());
     writeDeckSource(root, definition.deckSource());
     writeRankValues(root, definition.rankValues());
+    writeAuthoringZoneLayout(root, definition.authoringZoneLayout());
     writeDecks(root, definition.decks());
     writeZones(root, definition.zones());
     writePlayers(root, definition.players(), definition.playerTemplate());
@@ -105,6 +106,21 @@ public class GameDefinitionWriter {
       obj.add(entry.getKey(), arr);
     }
     root.add("rankValues", obj);
+  }
+
+  private void writeAuthoringZoneLayout(JsonObject root, Map<String, List<Double>> layout) {
+    if (layout == null || layout.isEmpty()) {
+      return;
+    }
+    JsonObject obj = new JsonObject();
+    for (Map.Entry<String, List<Double>> entry : layout.entrySet()) {
+      JsonArray arr = new JsonArray();
+      for (Double v : entry.getValue()) {
+        arr.add(v);
+      }
+      obj.add(entry.getKey(), arr);
+    }
+    root.add("authoringZoneLayout", obj);
   }
 
   private void writeDecks(JsonObject root, Map<String, DeckDefinition> decks) {

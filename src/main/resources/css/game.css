@@ -537,6 +537,63 @@
   -fx-background-color: #1a1a2e;
 }
 
+.authoring-table-canvas {
+  -fx-background-color: linear-gradient(to bottom, #1e2a38, #162030);
+  -fx-background-radius: 10;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 10;
+  -fx-border-width: 1;
+}
+
+.authoring-palette-chip {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #eceff1;
+  -fx-background-radius: 6;
+  -fx-cursor: hand;
+}
+
+.authoring-palette-chip:hover {
+  -fx-background-color: #2e4a6e;
+}
+
+.authoring-zone-node {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 8, 0, 2, 2);
+}
+
+.authoring-zone-node-selected {
+  -fx-effect: dropshadow(gaussian, #d4af37aa, 12, 0, 0, 0);
+}
+
+.authoring-zone-title {
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 11px;
+}
+
+.authoring-rank-chip {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 10;
+  -fx-padding: 2 6 2 4;
+  -fx-alignment: center-left;
+}
+
+.authoring-rank-chip-label {
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 11px;
+}
+
+.authoring-rank-chip-remove {
+  -fx-background-color: transparent;
+  -fx-text-fill: #b0bec5;
+  -fx-padding: 0 2 0 2;
+  -fx-min-width: 18;
+  -fx-cursor: hand;
+}
+
+.authoring-rank-chip-remove:hover {
+  -fx-text-fill: #ff8a80;
+}
+
 .authoring-panel .list-view {
   -fx-background-color: #1f3050;
   -fx-border-color: #37474f;
