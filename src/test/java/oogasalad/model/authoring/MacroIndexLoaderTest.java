@@ -10,7 +10,7 @@ class MacroIndexLoaderTest {
 
   @Test
   void decksIndexListsBlackjackAndUnoDeckMacros() {
-    List<MacroIndexEntry> entries = MacroIndexLoader.load(MacroScopes.DECKS);
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.DECKS);
     assertEquals(2, entries.size());
     assertTrue(
         entries.stream().anyMatch(e -> "standard_blackjack_deck.json".equals(e.file())));
@@ -25,9 +25,15 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void phasesIndexListsSetupMacro() {
-    List<MacroIndexEntry> entries = MacroIndexLoader.load(MacroScopes.PHASES);
+  void phasesIndexListsParameterizedSetupMacro() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     assertEquals(1, entries.size());
-    assertEquals("blackjack_setup_drawpile.json", entries.get(0).file());
+    MacroIndexItem item = entries.get(0);
+    assertEquals("blackjack_setup_drawpile.json", item.file());
+    assertEquals(2, item.parameters().size());
+    assertEquals("deck", item.parameters().get(0).key());
+    assertEquals(MacroParameterType.DECK_ID, item.parameters().get(0).type());
+    assertEquals("zone", item.parameters().get(1).key());
+    assertEquals(MacroParameterType.ZONE_ID, item.parameters().get(1).type());
   }
 }
