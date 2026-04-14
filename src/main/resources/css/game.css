@@ -691,6 +691,165 @@
   -fx-background-color: #1a1a2e;
 }
 
+/* --- Authoring: player table & seats --- */
+
+.authoring-player-table-root {
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-player-table {
+  -fx-background-color: linear-gradient(to bottom, #1b5e20, #0d3d12);
+  -fx-background-radius: 160;
+  -fx-border-color: #5d4037;
+  -fx-border-width: 6;
+  -fx-border-radius: 160;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 12, 0.2, 0, 4);
+}
+
+.authoring-seat-card {
+  -fx-background-color: #263238;
+  -fx-background-radius: 8;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+  -fx-padding: 4;
+  -fx-cursor: hand;
+}
+
+.authoring-seat-card:hover {
+  -fx-border-color: #78909c;
+}
+
+.authoring-seat-selected {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.35), 8, 0.2, 0, 0);
+}
+
+.authoring-seat-role {
+  -fx-text-fill: #eceff1;
+  -fx-font-weight: bold;
+  -fx-font-size: 11px;
+}
+
+.authoring-seat-type {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 10px;
+}
+
+.authoring-seat-id {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 9px;
+}
+
+.authoring-seat-balance-readout {
+  -fx-text-fill: #d4af37;
+  -fx-font-weight: bold;
+  -fx-font-size: 13px;
+}
+
+.authoring-chip-decorative {
+  -fx-stroke: #1a1a2e;
+  -fx-stroke-width: 1;
+}
+
+.authoring-chip-red {
+  -fx-fill: #c62828;
+}
+
+.authoring-chip-green {
+  -fx-fill: #2e7d32;
+}
+
+.authoring-chip-blue {
+  -fx-fill: #1565c0;
+}
+
+.authoring-chip-gold {
+  -fx-fill: #f9a825;
+}
+
+/* --- Authoring: rule cards & param scroll --- */
+
+.authoring-param-scroll {
+  -fx-background: #1a1a2e;
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-param-scroll .viewport {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-rule-card {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 8;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+}
+
+.authoring-rule-card-known {
+  -fx-border-color: #455a64;
+}
+
+.authoring-rule-card-title {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.authoring-rule-value-caption {
+  -fx-text-fill: #d4af37;
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+}
+
+/* --- Authoring: pool tiles & chip stack --- */
+
+.authoring-pool-tile {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 10;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 10;
+  -fx-border-width: 1;
+  -fx-cursor: hand;
+  -fx-min-width: 100;
+}
+
+.authoring-pool-tile:hover {
+  -fx-border-color: #78909c;
+}
+
+.authoring-pool-tile-selected {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+}
+
+.authoring-pool-tile-id {
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 13px;
+}
+
+.authoring-pool-tile-value {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 12px;
+}
+
+.authoring-chip-stack {
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-pool-chip {
+  -fx-fill: #c62828;
+  -fx-stroke: #3e2723;
+  -fx-stroke-width: 1;
+}
+
+.authoring-chip-stack-layer {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 2, 0.2, 0, 1);
+}
+
 /* --- Step Editor --- */
 
 .step-editor {
