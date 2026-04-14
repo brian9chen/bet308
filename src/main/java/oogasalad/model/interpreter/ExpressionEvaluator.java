@@ -383,6 +383,13 @@ public class ExpressionEvaluator {
       return null;
     }
     String root = parts[0];
+    // Game parameters live in state.params(), not variables — interpolate() uses this path.
+    if ("params".equals(root)) {
+      if (parts.length >= 2) {
+        return state.getParam(parts[1]);
+      }
+      return state.params();
+    }
     Object current = state.getVariable(root);
     if (current == null && state.players().containsKey(root)) {
       current = playerAsMap(state.player(root));
