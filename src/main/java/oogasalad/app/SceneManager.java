@@ -15,6 +15,7 @@ import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
@@ -269,6 +270,7 @@ public class SceneManager {
 
     HBox buttonRow = new HBox(10);
     buttonRow.setAlignment(Pos.CENTER);
+    List<Node> chipPanels = new ArrayList<>();
 
     for (String actionName : actions) {
       List<Map<String, Object>> inputs = null;
@@ -277,7 +279,7 @@ public class SceneManager {
       }
 
       if (inputs != null && ChipBettingPanel.hasNumberInput(inputs)) {
-        actionPanel.getChildren().add(
+        chipPanels.add(
             ChipBettingPanel.build(
                 engine, chipBetting, uiText, primaryStage, actionName, inputs,
                 this::formatActionLabel));
@@ -306,6 +308,7 @@ public class SceneManager {
     if (!buttonRow.getChildren().isEmpty()) {
       actionPanel.getChildren().add(buttonRow);
     }
+    actionPanel.getChildren().addAll(chipPanels);
   }
 
   @SuppressWarnings("unchecked")
