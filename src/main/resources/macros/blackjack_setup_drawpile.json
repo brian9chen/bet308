@@ -1,0 +1,4 @@
+[
+  { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
+  { "type": "action", "action": "shuffle", "zone": "drawPile" }
+]
