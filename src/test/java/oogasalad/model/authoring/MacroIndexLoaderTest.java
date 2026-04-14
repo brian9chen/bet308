@@ -22,8 +22,12 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void zonesIndexIsEmpty() {
-    assertTrue(MacroIndexLoader.load(MacroScopes.ZONES).isEmpty());
+  void zonesIndexListsBlackjackUnoAndHoldemMacros() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.ZONES);
+    assertEquals(3, entries.size());
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_zones.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_zones.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "texas_holdem_zones.json".equals(e.file())));
   }
 
   @Test
