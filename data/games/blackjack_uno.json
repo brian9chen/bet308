@@ -355,50 +355,6 @@
       "default": 19
     }
   },
-  "procedures": {
-    "standardCleanup": {
-      "params": [],
-      "steps": [
-        {
-          "type": "action",
-          "action": "clearAllZones"
-        },
-        {
-          "type": "action",
-          "action": "clearResults"
-        },
-        {
-          "type": "forEach",
-          "target": "players",
-          "variable": "player",
-          "where": "player.type \u003d\u003d \u0027human\u0027",
-          "steps": [
-            {
-              "type": "action",
-              "action": "askAction",
-              "player": "$player.id",
-              "actions": [
-                "playAgain",
-                "exit"
-              ],
-              "variable": "endChoice"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
-          "then": [
-            {
-              "type": "action",
-              "action": "gotoPhase",
-              "phase": "setup"
-            }
-          ]
-        }
-      ]
-    }
-  },
   "phaseOrder": [
     "setup",
     "betting",
@@ -430,11 +386,11 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.role !\u003d \u0027Dealer\u0027",
+          "where": "player.role != 'Dealer'",
           "steps": [
             {
               "type": "if",
-              "condition": "player.type \u003d\u003d \u0027human\u0027",
+              "condition": "player.type == 'human'",
               "then": [
                 {
                   "type": "action",
@@ -488,7 +444,7 @@
               "type": "forEach",
               "target": "players",
               "variable": "player",
-              "where": "player.role !\u003d \u0027Dealer\u0027",
+              "where": "player.role != 'Dealer'",
               "steps": [
                 {
                   "type": "action",
@@ -502,7 +458,7 @@
             },
             {
               "type": "if",
-              "condition": "dealRound \u003d\u003d 0",
+              "condition": "dealRound == 0",
               "then": [
                 {
                   "type": "action",
@@ -534,11 +490,11 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.role !\u003d \u0027Dealer\u0027",
+          "where": "player.role != 'Dealer'",
           "steps": [
             {
               "type": "if",
-              "condition": "player.type \u003d\u003d \u0027human\u0027",
+              "condition": "player.type == 'human'",
               "then": [
                 {
                   "type": "action",
@@ -548,7 +504,7 @@
                 },
                 {
                   "type": "while",
-                  "condition": "handTotal(\u0027hand_$player.id\u0027) \u003c $params.bustThreshold \u0026\u0026 playerDone \u003d\u003d false",
+                  "condition": "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false",
                   "steps": [
                     {
                       "type": "action",
@@ -563,7 +519,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction \u003d\u003d \u0027hit\u0027",
+                      "condition": "playerAction == 'hit'",
                       "then": [
                         {
                           "type": "action",
@@ -577,7 +533,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction \u003d\u003d \u0027stand\u0027",
+                      "condition": "playerAction == 'stand'",
                       "then": [
                         {
                           "type": "action",
@@ -589,7 +545,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "playerAction \u003d\u003d \u0027doubleDown\u0027",
+                      "condition": "playerAction == 'doubleDown'",
                       "then": [
                         {
                           "type": "action",
@@ -618,7 +574,7 @@
               "else": [
                 {
                   "type": "while",
-                  "condition": "handTotal(\u0027hand_$player.id\u0027) \u003c $params.dealerStandThreshold",
+                  "condition": "handTotal('hand_$player.id') < $params.dealerStandThreshold",
                   "steps": [
                     {
                       "type": "action",
@@ -645,7 +601,7 @@
         },
         {
           "type": "while",
-          "condition": "handTotal(\u0027dealerHand\u0027) \u003c $params.dealerStandThreshold",
+          "condition": "handTotal('dealerHand') < $params.dealerStandThreshold",
           "steps": [
             {
               "type": "action",
@@ -665,7 +621,7 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.role !\u003d \u0027Dealer\u0027",
+          "where": "player.role != 'Dealer'",
           "steps": [
             {
               "type": "action",
@@ -681,7 +637,7 @@
             },
             {
               "type": "if",
-              "condition": "playerTotal \u003e $params.bustThreshold",
+              "condition": "playerTotal > $params.bustThreshold",
               "then": [
                 {
                   "type": "action",
@@ -699,7 +655,7 @@
               "else": [
                 {
                   "type": "if",
-                  "condition": "dealerTotal \u003e $params.bustThreshold || playerTotal \u003e dealerTotal",
+                  "condition": "dealerTotal > $params.bustThreshold || playerTotal > dealerTotal",
                   "then": [
                     {
                       "type": "action",
@@ -717,7 +673,7 @@
                   "else": [
                     {
                       "type": "if",
-                      "condition": "playerTotal \u003d\u003d dealerTotal",
+                      "condition": "playerTotal == dealerTotal",
                       "then": [
                         {
                           "type": "action",

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "name": "Texas Hold\u0027em",
-    "description": "The world\u0027s most popular poker variant — make the best 5-card hand from 2 hole cards and 5 community cards",
+    "name": "Texas Hold'em",
+    "description": "The world's most popular poker variant \u2014 make the best 5-card hand from 2 hole cards and 5 community cards",
     "minPlayers": 2,
     "maxPlayers": 8,
     "category": "casino",
@@ -345,384 +345,6 @@
       "initialValue": 0
     }
   },
-  "procedures": {
-    "standardCleanup": {
-      "params": [],
-      "steps": [
-        {
-          "type": "action",
-          "action": "clearAllZones"
-        },
-        {
-          "type": "action",
-          "action": "clearResults"
-        },
-        {
-          "type": "forEach",
-          "target": "players",
-          "variable": "player",
-          "where": "player.type \u003d\u003d \u0027human\u0027",
-          "steps": [
-            {
-              "type": "action",
-              "action": "askAction",
-              "player": "$player.id",
-              "actions": [
-                "playAgain",
-                "exit"
-              ],
-              "variable": "endChoice"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
-          "then": [
-            {
-              "type": "action",
-              "action": "gotoPhase",
-              "phase": "setup"
-            }
-          ]
-        }
-      ]
-    },
-    "bettingRound": {
-      "params": [],
-      "steps": [
-        {
-          "type": "action",
-          "action": "setVar",
-          "variable": "someoneRaised",
-          "value": false
-        },
-        {
-          "type": "forEach",
-          "target": "players",
-          "variable": "player",
-          "where": "player.active \u003d\u003d true",
-          "steps": [
-            {
-              "type": "if",
-              "condition": "player.type \u003d\u003d \u0027human\u0027",
-              "then": [
-                {
-                  "type": "action",
-                  "action": "askAction",
-                  "player": "$player.id",
-                  "actions": [
-                    "fold",
-                    "call",
-                    "raise",
-                    "check"
-                  ],
-                  "actionInputs": {
-                    "raise": [
-                      {
-                        "name": "raiseAmount",
-                        "type": "number",
-                        "label": "Raise to:",
-                        "min": 40,
-                        "max": 1000,
-                        "default": 40
-                      }
-                    ]
-                  },
-                  "variable": "pokerAction"
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction \u003d\u003d \u0027fold\u0027",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "setActive",
-                      "player": "$player.id",
-                      "active": false
-                    }
-                  ]
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction \u003d\u003d \u0027check\u0027",
-                  "then": []
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction \u003d\u003d \u0027call\u0027",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "callCost",
-                      "expression": "currentBet - player.currentBet"
-                    },
-                    {
-                      "type": "action",
-                      "action": "depositToPool",
-                      "pool": "pot",
-                      "player": "$player.id",
-                      "amount": "$callCost"
-                    }
-                  ]
-                },
-                {
-                  "type": "if",
-                  "condition": "pokerAction \u003d\u003d \u0027raise\u0027",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "raiseCost",
-                      "expression": "raiseAmount - player.currentBet"
-                    },
-                    {
-                      "type": "action",
-                      "action": "depositToPool",
-                      "pool": "pot",
-                      "player": "$player.id",
-                      "amount": "$raiseCost"
-                    },
-                    {
-                      "type": "action",
-                      "action": "setVar",
-                      "variable": "currentBet",
-                      "value": "$raiseAmount"
-                    },
-                    {
-                      "type": "action",
-                      "action": "setVar",
-                      "variable": "someoneRaised",
-                      "value": true
-                    }
-                  ]
-                }
-              ],
-              "else": [
-                {
-                  "type": "action",
-                  "action": "compute",
-                  "variable": "aiHandScore",
-                  "expression": "bestPokerHand(\u0027hand_$player.id\u0027, \u0027communityCards\u0027)"
-                },
-                {
-                  "type": "if",
-                  "condition": "aiHandScore \u003c 100000000",
-                  "then": [
-                    {
-                      "type": "action",
-                      "action": "setActive",
-                      "player": "$player.id",
-                      "active": false
-                    }
-                  ],
-                  "else": [
-                    {
-                      "type": "action",
-                      "action": "compute",
-                      "variable": "aiCallCost",
-                      "expression": "currentBet - player.currentBet"
-                    },
-                    {
-                      "type": "if",
-                      "condition": "aiCallCost \u003e 0",
-                      "then": [
-                        {
-                          "type": "action",
-                          "action": "depositToPool",
-                          "pool": "pot",
-                          "player": "$player.id",
-                          "amount": "$aiCallCost"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "condition": "someoneRaised \u003d\u003d true",
-          "then": [
-            {
-              "type": "forEach",
-              "target": "players",
-              "variable": "player",
-              "where": "player.active \u003d\u003d true",
-              "steps": [
-                {
-                  "type": "if",
-                  "condition": "player.currentBet \u003c currentBet",
-                  "then": [
-                    {
-                      "type": "if",
-                      "condition": "player.type \u003d\u003d \u0027human\u0027",
-                      "then": [
-                        {
-                          "type": "action",
-                          "action": "askAction",
-                          "player": "$player.id",
-                          "actions": [
-                            "fold",
-                            "call"
-                          ],
-                          "variable": "respondAction"
-                        },
-                        {
-                          "type": "if",
-                          "condition": "respondAction \u003d\u003d \u0027fold\u0027",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "setActive",
-                              "player": "$player.id",
-                              "active": false
-                            }
-                          ]
-                        },
-                        {
-                          "type": "if",
-                          "condition": "respondAction \u003d\u003d \u0027call\u0027",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "matchCost",
-                              "expression": "currentBet - player.currentBet"
-                            },
-                            {
-                              "type": "action",
-                              "action": "depositToPool",
-                              "pool": "pot",
-                              "player": "$player.id",
-                              "amount": "$matchCost"
-                            }
-                          ]
-                        }
-                      ],
-                      "else": [
-                        {
-                          "type": "action",
-                          "action": "compute",
-                          "variable": "aiScore2",
-                          "expression": "bestPokerHand(\u0027hand_$player.id\u0027, \u0027communityCards\u0027)"
-                        },
-                        {
-                          "type": "if",
-                          "condition": "aiScore2 \u003c 100000000",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "setActive",
-                              "player": "$player.id",
-                              "active": false
-                            }
-                          ],
-                          "else": [
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "aiMatchCost",
-                              "expression": "currentBet - player.currentBet"
-                            },
-                            {
-                              "type": "action",
-                              "action": "depositToPool",
-                              "pool": "pot",
-                              "player": "$player.id",
-                              "amount": "$aiMatchCost"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "checkSoleWinner": {
-      "params": [],
-      "steps": [
-        {
-          "type": "if",
-          "condition": "activePlayers() \u003d\u003d 1",
-          "then": [
-            {
-              "type": "action",
-              "action": "setVar",
-              "variable": "earlyWin",
-              "value": true
-            },
-            {
-              "type": "forEach",
-              "target": "players",
-              "variable": "player",
-              "where": "player.active \u003d\u003d true",
-              "steps": [
-                {
-                  "type": "action",
-                  "action": "setVar",
-                  "variable": "winnerPlayer",
-                  "value": "$player.id"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "newStreet": {
-      "params": [],
-      "steps": [
-        {
-          "type": "action",
-          "action": "setVar",
-          "variable": "currentBet",
-          "value": 0
-        }
-      ]
-    },
-    "runStreet": {
-      "params": [
-        "cardsToDeal"
-      ],
-      "steps": [
-        {
-          "type": "if",
-          "condition": "cardsToDeal \u003e 0",
-          "then": [
-            {
-              "type": "action",
-              "action": "deal",
-              "from": "drawPile",
-              "to": "communityCards",
-              "amount": "$cardsToDeal",
-              "face": "up"
-            },
-            {
-              "type": "call",
-              "procedure": "newStreet"
-            },
-            {
-              "type": "call",
-              "procedure": "bettingRound"
-            },
-            {
-              "type": "call",
-              "procedure": "checkSoleWinner"
-            }
-          ]
-        }
-      ]
-    }
-  },
   "phaseOrder": [
     "setup",
     "postBlinds",
@@ -866,7 +488,7 @@
         },
         {
           "type": "if",
-          "condition": "earlyWin \u003d\u003d true",
+          "condition": "earlyWin == true",
           "then": [
             {
               "type": "action",
@@ -888,7 +510,7 @@
         },
         {
           "type": "if",
-          "condition": "earlyWin \u003d\u003d true",
+          "condition": "earlyWin == true",
           "then": [
             {
               "type": "action",
@@ -910,7 +532,7 @@
         },
         {
           "type": "if",
-          "condition": "earlyWin \u003d\u003d true",
+          "condition": "earlyWin == true",
           "then": [
             {
               "type": "action",
@@ -936,7 +558,7 @@
       "steps": [
         {
           "type": "if",
-          "condition": "earlyWin \u003d\u003d true",
+          "condition": "earlyWin == true",
           "then": [
             {
               "type": "action",
@@ -951,7 +573,7 @@
               "steps": [
                 {
                   "type": "if",
-                  "condition": "$player.id \u003d\u003d winnerPlayer",
+                  "condition": "$player.id == winnerPlayer",
                   "then": [
                     {
                       "type": "action",
@@ -963,7 +585,7 @@
                   "else": [
                     {
                       "type": "if",
-                      "condition": "player.active \u003d\u003d true",
+                      "condition": "player.active == true",
                       "then": [
                         {
                           "type": "action",
@@ -991,7 +613,7 @@
               "type": "forEach",
               "target": "players",
               "variable": "player",
-              "where": "player.active \u003d\u003d true",
+              "where": "player.active == true",
               "steps": [
                 {
                   "type": "action",
@@ -1016,17 +638,17 @@
               "type": "forEach",
               "target": "players",
               "variable": "player",
-              "where": "player.active \u003d\u003d true",
+              "where": "player.active == true",
               "steps": [
                 {
                   "type": "action",
                   "action": "compute",
                   "variable": "handScore",
-                  "expression": "bestPokerHand(\u0027hand_$player.id\u0027, \u0027communityCards\u0027)"
+                  "expression": "bestPokerHand('hand_$player.id', 'communityCards')"
                 },
                 {
                   "type": "if",
-                  "condition": "handScore \u003e bestScore",
+                  "condition": "handScore > bestScore",
                   "then": [
                     {
                       "type": "action",
@@ -1057,7 +679,7 @@
               "steps": [
                 {
                   "type": "if",
-                  "condition": "$player.id \u003d\u003d winnerPlayer",
+                  "condition": "$player.id == winnerPlayer",
                   "then": [
                     {
                       "type": "action",
@@ -1069,7 +691,7 @@
                   "else": [
                     {
                       "type": "if",
-                      "condition": "player.active \u003d\u003d true",
+                      "condition": "player.active == true",
                       "then": [
                         {
                           "type": "action",
