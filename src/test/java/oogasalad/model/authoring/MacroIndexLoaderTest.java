@@ -1,6 +1,7 @@
 package oogasalad.model.authoring;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -63,15 +64,38 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void phasesIndexListsParameterizedSetupMacro() {
+  void phasesIndexListsBlackjackMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
-    assertEquals(1, entries.size());
-    MacroIndexItem item = entries.get(0);
-    assertEquals("blackjack_setup_drawpile.json", item.file());
-    assertEquals(2, item.parameters().size());
-    assertEquals("deck", item.parameters().get(0).key());
-    assertEquals(MacroParameterType.DECK_ID, item.parameters().get(0).type());
-    assertEquals("zone", item.parameters().get(1).key());
-    assertEquals(MacroParameterType.ZONE_ID, item.parameters().get(1).type());
+    assertEquals(8, entries.size());
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_setup_drawpile.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_pvp_betting.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_deal_players.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_deal_dealer.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_player_turn.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_dealer_turn.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_resolution.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_run_standard_cleanup.json".equals(e.file())));
+
+    MacroIndexItem setup =
+        entries.stream()
+            .filter(e -> "blackjack_setup_drawpile.json".equals(e.file()))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(2, setup.parameters().size());
+    assertEquals("deck", setup.parameters().get(0).key());
+    assertEquals(MacroParameterType.DECK_ID, setup.parameters().get(0).type());
+    assertEquals("zone", setup.parameters().get(1).key());
+    assertEquals(MacroParameterType.ZONE_ID, setup.parameters().get(1).type());
+
+    for (String file : List.of("blackjack_deal_players.json", "blackjack_deal_dealer.json")) {
+      MacroIndexItem deal =
+          entries.stream().filter(e -> file.equals(e.file())).findFirst().orElseThrow();
+      assertEquals(2, deal.parameters().size());
+      assertEquals("numCards", deal.parameters().get(0).key());
+      assertEquals(MacroParameterType.INTEGER, deal.parameters().get(0).type());
+      assertEquals("face", deal.parameters().get(1).key());
+      assertEquals(MacroParameterType.CHOICE, deal.parameters().get(1).type());
+      assertIterableEquals(List.of("up", "down"), deal.parameters().get(1).options());
+    }
   }
 }

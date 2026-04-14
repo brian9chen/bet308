@@ -25,4 +25,24 @@ class MacroStepLoaderTest {
     assertEquals("shuffle", shuffle.action());
     assertEquals("drawPile", shuffle.params().get("zone"));
   }
+
+  @Test
+  void blackjackDealPlayersMacroSubstitutesAndParses() throws Exception {
+    String raw = MacroStepLoader.readClasspathText("/macros/phases/blackjack_deal_players.json");
+    String json =
+        MacroTemplateSubstitutor.substitute(raw, Map.of("face", "up", "numCards", "2"));
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
+    assertEquals(1, steps.size());
+    assertInstanceOf(Step.ForEach.class, steps.get(0));
+  }
+
+  @Test
+  void blackjackDealDealerMacroSubstitutesAndParses() throws Exception {
+    String raw = MacroStepLoader.readClasspathText("/macros/phases/blackjack_deal_dealer.json");
+    String json =
+        MacroTemplateSubstitutor.substitute(raw, Map.of("face", "down", "numCards", "1"));
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
+    assertEquals(1, steps.size());
+    assertInstanceOf(Step.ForEach.class, steps.get(0));
+  }
 }
