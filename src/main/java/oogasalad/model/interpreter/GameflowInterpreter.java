@@ -346,7 +346,9 @@ public class GameflowInterpreter {
    * Clockwise from a phase-dependent seat, aligned with {@link GameState#turnOrder()} and
    * {@code playerAt(...)} blind posting:
    * <ul>
-   *   <li><b>Heads-up ({@code n == 2})</b>: button / SB leads every street ({@code dealerButtonIndex}).
+   *   <li><b>Heads-up ({@code n == 2})</b>: preflop starts at the small blind / dealer button
+   *       ({@code dealerButtonIndex}); post-flop starts at the big blind ({@code dealerButtonIndex + 1}),
+   *       matching standard HU. {@code postBlinds} must assign SB to {@code playerAt(dealerButtonIndex)}.
    *   <li><b>Preflop, 3+</b>: UTG first ({@code dealerButtonIndex + 3}; for {@code n == 3} this is the button).
    *   <li><b>Post-flop, 3+</b>: small blind first ({@code dealerButtonIndex + 1}).
    * </ul>
@@ -379,7 +381,7 @@ public class GameflowInterpreter {
   private static int bettingRoundStartIndex(int dealerButtonIndex, int n, boolean preflop) {
     int d = dealerButtonIndex;
     if (n == 2) {
-      return floorMod(d, n);
+      return preflop ? floorMod(d, n) : floorMod(d + 1, n);
     }
     if (preflop) {
       return floorMod(d + 3, n);

@@ -324,16 +324,16 @@
     "postBlinds": {
       "steps": [
         {
-          "type": "action",
-          "action": "compute",
-          "variable": "sbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 1)"
-        },
-        {
-          "type": "action",
-          "action": "compute",
-          "variable": "bbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 2)"
+          "type": "if",
+          "condition": "playerCount() == 2",
+          "then": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"}
+          ],
+          "else": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 2)"}
+          ]
         },
         {
           "type": "action",
