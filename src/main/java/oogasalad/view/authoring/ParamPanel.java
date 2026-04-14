@@ -1,10 +1,15 @@
 package oogasalad.view.authoring;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -15,6 +20,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 
 /**
  * Authoring panel for game parameters (typed constants with defaults).
@@ -27,6 +33,8 @@ public class ParamPanel extends VBox {
   private final ComboBox<String> typeBox = new ComboBox<>();
   private final TextField defaultField = new TextField();
   private boolean suppressWriteBack;
+
+  private Runnable onMacroApplied = () -> {};
 
   public ParamPanel() {
     getStyleClass().add("authoring-panel");
@@ -115,9 +123,41 @@ public class ParamPanel extends VBox {
 
   /** Tab-scoped macros from {@code macros/params/}. */
   public void installMacros(Runnable markDirty) {
-    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.PARAMS, p -> {}));
+    this.onMacroApplied = markDirty != null ? markDirty : () -> {};
+    HBox bar =
+        new HBox(8, AuthoringMacroMenu.create(MacroScopes.PARAMS, this::applyParameterMacro));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
+  }
+
+  private void applyParameterMacro(MacroSelection selection) {
+    if (hasParameterAuthoringContent()) {
+      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+      confirm.setTitle("Apply parameter macro");
+      confirm.setHeaderText(null);
+      confirm.setContentText("Replace all game parameters with this macro?");
+      Optional<ButtonType> choice = confirm.showAndWait();
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try (InputStream in = getClass().getResourceAsStream(selection.fullClasspath())) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + selection.fullClasspath());
+      }
+      ParamMacroApplier.apply(in, this);
+      onMacroApplied.run();
+    } catch (IOException ex) {
+      Alert alert = new Alert(Alert.AlertType.ERROR);
+      alert.setTitle("Macro failed");
+      alert.setHeaderText(null);
+      alert.setContentText(ex.getMessage());
+      alert.showAndWait();
+    }
+  }
+
+  private boolean hasParameterAuthoringContent() {
+    return !params.isEmpty();
   }
 
   public void load(Map<String, GameParameter> defs) {
