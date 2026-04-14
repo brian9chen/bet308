@@ -73,7 +73,32 @@ public final class MacroIndexLoader {
       MacroParameterType type = MacroParameterType.fromWire(p.get("type").getAsString());
       String label = p.get("label").getAsString();
       String def = p.has("default") ? p.get("default").getAsString() : null;
-      out.add(new MacroParameterSpec(key, type, label, def));
+      List<String> options = parseOptions(p, type);
+      if (type == MacroParameterType.CHOICE && options.isEmpty()) {
+        continue;
+      }
+      out.add(new MacroParameterSpec(key, type, label, def, options));
+    }
+    return List.copyOf(out);
+  }
+
+  /** For {@link MacroParameterType#CHOICE}, reads {@code options}; otherwise returns an empty list. */
+  private static List<String> parseOptions(JsonObject p, MacroParameterType type) {
+    if (type != MacroParameterType.CHOICE) {
+      return List.of();
+    }
+    if (!p.has("options") || !p.get("options").isJsonArray()) {
+      return List.of();
+    }
+    JsonArray arr = p.getAsJsonArray("options");
+    List<String> out = new ArrayList<>();
+    for (JsonElement el : arr) {
+      if (el != null && el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
+        String s = el.getAsString().trim();
+        if (!s.isEmpty()) {
+          out.add(s);
+        }
+      }
     }
     return List.copyOf(out);
   }

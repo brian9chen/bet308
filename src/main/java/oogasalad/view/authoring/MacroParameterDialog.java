@@ -65,6 +65,14 @@ public final class MacroParameterDialog {
           textByKey.put(spec.key(), tf);
           grid.add(tf, 1, row);
         }
+        case CHOICE -> {
+          ComboBox<String> combo = new ComboBox<>();
+          combo.setEditable(false);
+          combo.getItems().addAll(spec.options());
+          applyDefaultCombo(combo, spec.defaultValue());
+          comboByKey.put(spec.key(), combo);
+          grid.add(combo, 1, row);
+        }
         default -> {
           ComboBox<String> combo = new ComboBox<>();
           combo.setEditable(true);
@@ -123,6 +131,9 @@ public final class MacroParameterDialog {
         } catch (NumberFormatException e) {
           return Optional.of("Enter a whole number for: " + spec.label());
         }
+      }
+      if (spec.type() == MacroParameterType.CHOICE && !spec.options().contains(v)) {
+        return Optional.of("Pick a valid option for: " + spec.label());
       }
     }
     return Optional.empty();

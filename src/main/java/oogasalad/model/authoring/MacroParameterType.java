@@ -23,7 +23,12 @@ public enum MacroParameterType {
   /** Free-form string. */
   STRING,
   /** Whole number (parsed as {@link Integer}). */
-  INTEGER;
+  INTEGER,
+  /**
+   * Fixed set of string values from {@link MacroParameterSpec#options()} in {@code index.json}
+   * (non-editable combo in the dialog).
+   */
+  CHOICE;
 
   /**
    * Parses the {@code type} field from {@code macros/.../index.json} (e.g. {@code "deckId"}).
@@ -42,6 +47,7 @@ public enum MacroParameterType {
       case "procedureName" -> PROCEDURE_NAME;
       case "string" -> STRING;
       case "integer" -> INTEGER;
+      case "choice" -> CHOICE;
       default ->
           throw new IllegalArgumentException("Unknown macro parameter type: " + raw);
     };

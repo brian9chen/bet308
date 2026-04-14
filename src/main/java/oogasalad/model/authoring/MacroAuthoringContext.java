@@ -40,7 +40,7 @@ public record MacroAuthoringContext(
       case PLAYER_ID -> playerIds;
       case PHASE_NAME -> phaseNames;
       case PROCEDURE_NAME -> procedureNames;
-      case STRING, INTEGER -> List.of();
+      case STRING, INTEGER, CHOICE -> List.of();
     };
   }
 }
