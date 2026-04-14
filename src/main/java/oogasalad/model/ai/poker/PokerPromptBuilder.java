@@ -65,7 +65,7 @@ public class PokerPromptBuilder implements PromptBuilder {
 
     if (actionLog != null && !actionLog.isEmpty()) {
       prompt.append("=== HAND ACTION HISTORY ===\n");
-      appendActionHistory(prompt, actionLog);
+      appendActionHistory(prompt, context, actionLog);
       prompt.append("\n");
     }
 
@@ -82,14 +82,19 @@ public class PokerPromptBuilder implements PromptBuilder {
     return prompt.toString();
   }
 
-  private void appendActionHistory(StringBuilder sb, HandActionLog log) {
+  private void appendActionHistory(StringBuilder sb, GameContext context, HandActionLog log) {
     String currentPhase = null;
     for (ActionEntry entry : log.entries()) {
       if (!entry.phase().equals(currentPhase)) {
         currentPhase = entry.phase();
         sb.append("  --- ").append(formatPhase(currentPhase)).append(" ---\n");
       }
-      sb.append("  ").append(entry.toLogString()).append("\n");
+      String actor = context.actionHistoryActorLabel(entry.playerId());
+      sb.append("  ").append(actor).append(" ").append(entry.action());
+      if (entry.amount().isPresent()) {
+        sb.append(" ").append(entry.amount().getAsInt());
+      }
+      sb.append("\n");
     }
   }
 

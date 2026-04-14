@@ -43,4 +43,21 @@ public interface GameContext {
    * @return a structured text summary of the visible game state, suitable for embedding in a prompt
    */
   String toPromptFragment();
+
+  /**
+   * Label for a seat in hand-action history (and similar), so prompts do not use ambiguous ids like
+   * {@code "You"} for the human when the reader is the LLM seat.
+   *
+   * @param playerId runtime seat id from the action log
+   * @return display name for prompts
+   */
+  default String actionHistoryActorLabel(String playerId) {
+    if (playerId == null) {
+      return "Unknown";
+    }
+    if ("You".equalsIgnoreCase(playerId.trim())) {
+      return "Human player";
+    }
+    return playerId;
+  }
 }

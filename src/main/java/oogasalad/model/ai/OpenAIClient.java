@@ -26,7 +26,7 @@ public class OpenAIClient implements LLMClient {
   private static final String DEFAULT_ENDPOINT =
       "https://litellm.oit.duke.edu/v1/chat/completions";
   private static final String DEFAULT_MODEL = "gpt-5-mini";
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
+  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(60);
 
   private final String apiKey;
   private final String model;

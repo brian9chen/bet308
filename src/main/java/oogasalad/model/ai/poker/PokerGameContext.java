@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import oogasalad.model.ai.GameContext;
@@ -39,6 +40,8 @@ public class PokerGameContext implements GameContext {
   private final int smallBlind;
   private final int bigBlind;
   private final int dealerButtonIndex;
+  /** Seats that are not {@code ai}/{@code llm} — shown as {@code Human player} in prompts. */
+  private final Set<String> humanPlayerIds;
 
   private PokerGameContext(Builder builder) {
     this.activePlayerId = builder.activePlayerId;
@@ -54,6 +57,7 @@ public class PokerGameContext implements GameContext {
     this.smallBlind = builder.smallBlind;
     this.bigBlind = builder.bigBlind;
     this.dealerButtonIndex = builder.dealerButtonIndex;
+    this.humanPlayerIds = Set.copyOf(builder.humanPlayerIds);
   }
 
   /**
@@ -109,7 +113,17 @@ public class PokerGameContext implements GameContext {
       b.communityCards(cardsToStrings(gameState, gameState.zone("communityCards")));
     }
 
+    Set<String> humanIds = gameState.players().values().stream()
+        .filter(ps -> !isAutomatedSeatType(ps.type()))
+        .map(PlayerState::playerId)
+        .collect(Collectors.toCollection(HashSet::new));
+    b.humanPlayerIds(humanIds);
+
     return b.build();
+  }
+
+  private static boolean isAutomatedSeatType(String type) {
+    return "ai".equals(type) || "llm".equals(type);
   }
 
   private static List<String> cardsToStrings(GameState gameState, ZoneState zone) {
@@ -201,6 +215,17 @@ public class PokerGameContext implements GameContext {
   }
 
   @Override
+  public String actionHistoryActorLabel(String playerId) {
+    if (playerId == null) {
+      return "Unknown";
+    }
+    if (humanPlayerIds.contains(playerId) || "You".equalsIgnoreCase(playerId.trim())) {
+      return "Human player";
+    }
+    return playerId;
+  }
+
+  @Override
   public String toPromptFragment() {
     StringBuilder sb = new StringBuilder();
     sb.append("Game: Texas Hold'em Poker\n");
@@ -221,7 +246,7 @@ public class PokerGameContext implements GameContext {
     sb.append("Table:\n");
     for (int i = 0; i < allPlayerIds.size(); i++) {
       String pid = allPlayerIds.get(i);
-      sb.append("  Seat ").append(i).append(": ").append(pid);
+      sb.append("  Seat ").append(i).append(": ").append(actionHistoryActorLabel(pid));
       sb.append(" | Stack: ").append(balances.getOrDefault(pid, 0));
       sb.append(" | Bet: ").append(currentBets.getOrDefault(pid, 0));
       if (foldedPlayers.contains(pid)) {
@@ -250,6 +275,7 @@ public class PokerGameContext implements GameContext {
     private int smallBlind;
     private int bigBlind;
     private int dealerButtonIndex;
+    private Set<String> humanPlayerIds = Set.of();
 
     public Builder activePlayerId(String val) { activePlayerId = val; return this; }
     public Builder currentPhase(String val) { currentPhase = val; return this; }
@@ -264,6 +290,10 @@ public class PokerGameContext implements GameContext {
     public Builder smallBlind(int val) { smallBlind = val; return this; }
     public Builder bigBlind(int val) { bigBlind = val; return this; }
     public Builder dealerButtonIndex(int val) { dealerButtonIndex = val; return this; }
+    public Builder humanPlayerIds(Set<String> val) {
+      humanPlayerIds = val != null ? val : Set.of();
+      return this;
+    }
 
     public PokerGameContext build() {
       Objects.requireNonNull(activePlayerId, "activePlayerId");
