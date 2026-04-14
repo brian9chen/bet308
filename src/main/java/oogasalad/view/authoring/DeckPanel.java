@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,9 +14,12 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -27,6 +31,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.DeckDefinition;
+import oogasalad.model.authoring.MacroScopes;
 
 /**
  * Authoring panel for card sources, rank values, and deck configuration. Allows users to pick a
@@ -51,6 +56,8 @@ public class DeckPanel extends VBox {
   private final Map<String, List<Integer>> rankValueEditors = new LinkedHashMap<>();
   private List<String> discoveredRanks = new ArrayList<>();
   private boolean suppressWriteBack;
+
+  private Runnable onMacroApplied = () -> {};
 
   public DeckPanel() {
     getStyleClass().add("authoring-panel");
@@ -345,6 +352,49 @@ public class DeckPanel extends VBox {
 
   public Map<String, List<Integer>> buildRankValues() {
     return new LinkedHashMap<>(rankValues);
+  }
+
+  /**
+   * Adds a Macros menu above the deck UI. Invokes {@code markDirty} after a deck macro is applied.
+   */
+  public void installMacros(Runnable markDirty) {
+    this.onMacroApplied = markDirty != null ? markDirty : () -> {};
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.DECKS, this::applyDeckMacro));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
+  }
+
+  private void applyDeckMacro(String classpath) {
+    if (hasDeckAuthoringContent()) {
+      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+      confirm.setTitle("Apply deck macro");
+      confirm.setHeaderText(null);
+      confirm.setContentText(
+          "Replace card source, rank values, and deck definitions with this macro?");
+      Optional<ButtonType> choice = confirm.showAndWait();
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try (InputStream in = getClass().getResourceAsStream(classpath)) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + classpath);
+      }
+      DeckMacroApplier.apply(in, this);
+      onMacroApplied.run();
+    } catch (IOException ex) {
+      Alert alert = new Alert(Alert.AlertType.ERROR);
+      alert.setTitle("Macro failed");
+      alert.setHeaderText(null);
+      alert.setContentText(ex.getMessage());
+      alert.showAndWait();
+    }
+  }
+
+  private boolean hasDeckAuthoringContent() {
+    return (currentDeckSource != null && !currentDeckSource.isBlank())
+        || !decks.isEmpty()
+        || !rankValues.isEmpty();
   }
 
   public List<String> getDiscoveredRanks() {
