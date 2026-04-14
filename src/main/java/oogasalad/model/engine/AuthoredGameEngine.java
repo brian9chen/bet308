@@ -8,12 +8,17 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.interpreter.ActionExecutor;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.interpreter.GameflowInterpreter;
 import oogasalad.model.interpreter.InterpreterEvent;
 import oogasalad.model.runtime.GameState;
+import oogasalad.model.runtime.PlayerState;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Game engine for authored (JSON-defined) games. Wraps the gameflow interpreter and exposes a
@@ -24,14 +29,18 @@ import oogasalad.model.runtime.GameState;
  */
 public class AuthoredGameEngine implements EventPublisher {
 
+  private static final Logger LOG = LogManager.getLogger(AuthoredGameEngine.class);
+
   private final GameDefinition definition;
   private final GameState gameState;
   private final GameflowInterpreter interpreter;
   private final ExpressionEvaluator evaluator;
   private final GameEventPublisher eventPublisher = new GameEventPublisher();
   private final List<Consumer<GameState>> stateListeners = new ArrayList<>();
+  private final AIPlayerHandler aiHandler;
   private BiConsumer<String, Runnable> phaseTransitionScheduler = (phase, run) -> run.run();
   private Consumer<Runnable> actionDelayScheduler = Runnable::run;
+  private Consumer<Runnable> aiDelayScheduler = Runnable::run;
   private int currentPhaseIndex;
 
   /**
@@ -48,6 +57,7 @@ public class AuthoredGameEngine implements EventPublisher {
     this.evaluator = new ExpressionEvaluator(gameState);
     ActionExecutor actionExecutor = new ActionExecutor(gameState, evaluator);
     this.interpreter = new GameflowInterpreter(gameState, evaluator, actionExecutor);
+    this.aiHandler = hasAnyAIPlayers() ? new AIPlayerHandler() : null;
     this.currentPhaseIndex = 0;
 
     interpreter.addEventListener(this::onInterpreterEvent);
@@ -101,7 +111,6 @@ public class AuthoredGameEngine implements EventPublisher {
     return interpreter.allowedActions();
   }
 
-  @SuppressWarnings("unchecked")
   public Map<String, Object> pendingActionInputs() {
     return interpreter.pendingActionInputs();
   }
@@ -122,6 +131,15 @@ public class AuthoredGameEngine implements EventPublisher {
    */
   public void setActionDelayScheduler(Consumer<Runnable> scheduler) {
     this.actionDelayScheduler = Objects.requireNonNull(scheduler, "scheduler");
+  }
+
+  /**
+   * Sets a scheduler that introduces a short delay before AI actions are applied. This gives
+   * the UI time to display "AI is thinking" state before the action fires. The default
+   * scheduler runs immediately.
+   */
+  public void setAiDelayScheduler(Consumer<Runnable> scheduler) {
+    this.aiDelayScheduler = Objects.requireNonNull(scheduler, "scheduler");
   }
 
   /** Registers a listener for game state changes. */
@@ -155,9 +173,42 @@ public class AuthoredGameEngine implements EventPublisher {
   private void handlePostExecution() {
     if (interpreter.isYieldingForDisplay()) {
       actionDelayScheduler.accept(this::continueAfterYield);
+    } else if (interpreter.isAwaitingInput() && isCurrentPlayerAI()) {
+      aiDelayScheduler.accept(this::autoResolveAIAction);
     } else {
       advanceIfNeeded();
     }
+  }
+
+  private boolean isCurrentPlayerAI() {
+    if (aiHandler == null) {
+      return false;
+    }
+    String playerId = interpreter.pendingPlayerId();
+    if (playerId == null) {
+      return false;
+    }
+    PlayerState ps = gameState.players().get(playerId);
+    return ps != null && AIPlayerHandler.isAIPlayer(ps.type());
+  }
+
+  private void autoResolveAIAction() {
+    String playerId = interpreter.pendingPlayerId();
+    PlayerState ps = gameState.player(playerId);
+    List<String> legalActions = interpreter.allowedActions();
+
+    LOG.info("Auto-resolving AI action for '{}' (type={}) from {}", playerId, ps.type(),
+        legalActions);
+    AIDecisionResult result = aiHandler.decide(gameState, playerId, legalActions, ps.type());
+    handleAction(result.action(), result.actionData().isEmpty() ? null : result.actionData());
+  }
+
+  private boolean hasAnyAIPlayers() {
+    if (definition.players() == null) {
+      return false;
+    }
+    return definition.players().values().stream()
+        .anyMatch(pd -> AIPlayerHandler.isAIPlayer(pd.type()));
   }
 
   private void continueAfterYield() {
@@ -213,13 +264,17 @@ public class AuthoredGameEngine implements EventPublisher {
                   Optional.empty(),
                   Optional.empty(),
                   Optional.of(event.detail())));
-      case PHASE_STARTED ->
-          publish(
-              new GameEvent(
-                  GameEvent.Type.TABLE_SETUP_COMPLETED,
-                  Optional.empty(),
-                  Optional.empty(),
-                  Optional.of("Phase: " + event.detail())));
+      case PHASE_STARTED -> {
+        if ("setup".equals(event.detail()) && aiHandler != null) {
+          aiHandler.resetHandLog();
+        }
+        publish(
+            new GameEvent(
+                GameEvent.Type.TABLE_SETUP_COMPLETED,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of("Phase: " + event.detail())));
+      }
       case PHASE_COMPLETE, GAME_OVER, ACTION_EXECUTED -> {}
     }
   }
