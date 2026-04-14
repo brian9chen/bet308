@@ -1,0 +1,8 @@
+{
+  "items": [
+    {
+      "label": "Standard blackjack (standard52 + blackjack rankings)",
+      "file": "standard_blackjack_deck.json"
+    }
+  ]
+}

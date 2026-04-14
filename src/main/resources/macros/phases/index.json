@@ -1,0 +1,8 @@
+{
+  "items": [
+    {
+      "label": "Build deck & shuffle → draw pile (like blackjack setup)",
+      "file": "blackjack_setup_drawpile.json"
+    }
+  ]
+}
