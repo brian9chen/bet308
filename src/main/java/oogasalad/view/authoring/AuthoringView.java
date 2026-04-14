@@ -54,8 +54,7 @@ public class AuthoringView extends VBox {
   private static final String NEW_GAME_LABEL = "[ + New Game ]";
 
   private final MetaPanel metaPanel;
-  private final DeckPanel deckPanel;
-  private final ZonePanel zonePanel;
+  private final TableCanvasPanel tableCanvasPanel;
   private final PlayerPanel playerPanel;
   private final ParamPanel paramPanel;
   private final PoolPanel poolPanel;
@@ -73,13 +72,12 @@ public class AuthoringView extends VBox {
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
     this.onPlayGame = onPlayGame;
     this.metaPanel = new MetaPanel();
-    this.deckPanel = new DeckPanel();
-    this.zonePanel = new ZonePanel();
+    this.tableCanvasPanel = new TableCanvasPanel();
     this.playerPanel = new PlayerPanel();
     this.paramPanel = new ParamPanel();
     this.poolPanel = new PoolPanel();
     this.cardEffectsPanel = new CardEffectsPanel();
-    this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
+    this.cardEffectsPanel.setRankSupplier(tableCanvasPanel::getDiscoveredRanks);
     this.phaseTimelinePanel = new PhaseTimelinePanel();
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
     this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
@@ -134,8 +132,12 @@ public class AuthoringView extends VBox {
 
   private void populatePanels(GameDefinition def) {
     metaPanel.load(def.meta());
-    deckPanel.load(def.decks(), def.deckSource(), def.rankValues());
-    zonePanel.load(def.zones());
+    tableCanvasPanel.load(
+        def.zones(),
+        def.decks(),
+        def.deckSource(),
+        def.rankValues(),
+        def.authoringZoneLayout());
     playerPanel.load(def.players(), def.playerTemplate());
     paramPanel.load(def.params());
     poolPanel.load(def.pools());
@@ -159,8 +161,7 @@ public class AuthoringView extends VBox {
   private void loadBlankGame() {
     currentFile = null;
     metaPanel.load(new GameMeta("New Game", "", 2, 8, "general", null));
-    deckPanel.load(Map.of(), null, Map.of());
-    zonePanel.load(Map.of());
+    tableCanvasPanel.load(Map.of(), Map.of(), null, Map.of(), Map.of());
     playerPanel.load(Map.of(), new oogasalad.model.authoring.PlayerDefinition(
         null, "Player", "human", 1000));
     paramPanel.load(Map.of());
@@ -194,10 +195,10 @@ public class AuthoringView extends VBox {
    */
   public GameDefinition buildDefinition() {
     GameMeta meta = metaPanel.build();
-    Map<String, DeckDefinition> decks = deckPanel.buildDecks();
-    String deckSource = deckPanel.buildDeckSource();
-    Map<String, List<Integer>> rankValues = deckPanel.buildRankValues();
-    Map<String, ZoneDefinition> zones = zonePanel.build();
+    Map<String, DeckDefinition> decks = tableCanvasPanel.buildDecks();
+    String deckSource = tableCanvasPanel.buildDeckSource();
+    Map<String, List<Integer>> rankValues = tableCanvasPanel.buildRankValues();
+    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
     Map<String, PlayerDefinition> players = playerPanel.buildPlayers();
     PlayerDefinition template = playerPanel.buildTemplate();
     Map<String, GameParameter> params = paramPanel.build();
@@ -209,7 +210,8 @@ public class AuthoringView extends VBox {
 
     return new GameDefinition(
         Map.of(), decks, zones, players, template, params, phaseOrder, phases,
-        cardEffects, null, null, procedures, meta, pools, deckSource, rankValues);
+        cardEffects, null, null, procedures, meta, pools, deckSource, rankValues,
+        tableCanvasPanel.buildAuthoringZoneLayout());
   }
 
   private HBox buildToolbar(Runnable onBack) {
@@ -363,10 +365,9 @@ public class AuthoringView extends VBox {
 
     tabs.getTabs().addAll(
         makeTab("Game Info", metaPanel),
-        makeTab("Decks", deckPanel),
-        makeTab("Zones", zonePanel),
+        makeTab("Table", tableCanvasPanel),
         makeTab("Players", playerPanel),
-        makeTab("Parameters", paramPanel),
+        makeTab("Game Rules", paramPanel),
         makeTab("Pools", poolPanel),
         makeTab("Card Effects", cardEffectsPanel),
         makeTab("Phases & Procedures", phaseTimelinePanel));
@@ -440,7 +441,7 @@ public class AuthoringView extends VBox {
   }
 
   private StepEditorContext buildEditorContext() {
-    Map<String, ZoneDefinition> zones = zonePanel.build();
+    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
     List<String> allZoneIds = new ArrayList<>(zones.keySet());
     List<String> perPlayerZoneIds = zones.values().stream()
         .filter(ZoneDefinition::perPlayer)
@@ -449,7 +450,7 @@ public class AuthoringView extends VBox {
     return new StepEditorContext(
         allZoneIds,
         perPlayerZoneIds,
-        new ArrayList<>(deckPanel.buildDecks().keySet()),
+        new ArrayList<>(tableCanvasPanel.buildDecks().keySet()),
         new ArrayList<>(poolPanel.build().keySet()),
         new ArrayList<>(playerPanel.buildPlayers().keySet()),
         List.of(),
