@@ -1,0 +1,16 @@
+{
+  "strategy": "vsDealer",
+  "dealer": {
+    "id": "dealer",
+    "role": "Dealer",
+    "type": "ai",
+    "balance": 0
+  },
+  "aiBalance": 1000,
+  "template": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  }
+}

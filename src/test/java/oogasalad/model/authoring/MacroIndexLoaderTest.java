@@ -31,6 +31,18 @@ class MacroIndexLoaderTest {
   }
 
   @Test
+  void playersIndexListsPvpAndVsDealerMacrosWithParameters() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PLAYERS);
+    assertEquals(2, entries.size());
+    assertTrue(entries.stream().anyMatch(e -> "pvp_players.recipe.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "vs_dealer_players.recipe.json".equals(e.file())));
+    for (MacroIndexItem e : entries) {
+      assertEquals(1, e.parameters().size());
+      assertEquals("kAis", e.parameters().get(0).key());
+    }
+  }
+
+  @Test
   void phasesIndexListsParameterizedSetupMacro() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     assertEquals(1, entries.size());
