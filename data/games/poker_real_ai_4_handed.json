@@ -106,8 +106,8 @@
     "balance": 1000
   },
   "params": {
-    "smallBlind": {"type": "number", "default": 10},
-    "bigBlind": {"type": "number", "default": 20}
+    "smallBlind": {"type": "number", "default": 5},
+    "bigBlind": {"type": "number", "default": 10}
   },
   "pools": {
     "pot": {"initialValue": 0}
@@ -169,7 +169,7 @@
                   "actions": ["fold", "call", "raise"],
                   "actionInputs": {
                     "raise": [
-                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                     ]
                   },
                   "variable": "pokerAction"
@@ -183,7 +183,7 @@
                   "actions": ["fold", "check", "raise"],
                   "actionInputs": {
                     "raise": [
-                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                     ]
                   },
                   "variable": "pokerAction"

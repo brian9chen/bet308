@@ -167,7 +167,7 @@
                       "actions": ["fold", "call", "raise"],
                       "actionInputs": {
                         "raise": [
-                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                         ]
                       },
                       "variable": "pokerAction"
@@ -181,7 +181,7 @@
                       "actions": ["fold", "check", "raise"],
                       "actionInputs": {
                         "raise": [
-                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                         ]
                       },
                       "variable": "pokerAction"

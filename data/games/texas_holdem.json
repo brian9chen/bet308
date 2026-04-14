@@ -415,7 +415,7 @@
                         "name": "raiseAmount",
                         "type": "number",
                         "label": "Raise to:",
-                        "min": 40,
+                        "min": 1,
                         "max": 1000,
                         "default": 40
                       }
