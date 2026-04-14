@@ -10,7 +10,8 @@ class MacroStepLoaderTest {
 
   @Test
   void blackjackSetupMatchesBlackjackJsonSetupPhase() throws Exception {
-    List<Step> steps = MacroStepLoader.load(MacroStepLoader.BLACKJACK_SETUP_DRAWPILE);
+    List<Step> steps =
+        MacroStepLoader.load("/macros/phases/blackjack_setup_drawpile.json");
     assertEquals(2, steps.size());
     Step.Action build = assertInstanceOf(Step.Action.class, steps.get(0));
     Step.Action shuffle = assertInstanceOf(Step.Action.class, steps.get(1));

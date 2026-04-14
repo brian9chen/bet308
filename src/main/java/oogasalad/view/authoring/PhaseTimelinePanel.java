@@ -1,5 +1,6 @@
 package oogasalad.view.authoring;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
@@ -20,6 +22,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroStepLoader;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
@@ -81,7 +85,10 @@ public class PhaseTimelinePanel extends BorderPane {
     deletePhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     deletePhaseBtn.setOnAction(e -> promptAndDeletePhase());
 
-    HBox reorderBar = new HBox(8, addPhaseBtn, deletePhaseBtn, moveLeftBtn, moveRightBtn);
+    MenuButton phaseMacros = AuthoringMacroMenu.create(MacroScopes.PHASES, this::insertPhaseMacro);
+
+    HBox reorderBar =
+        new HBox(8, phaseMacros, addPhaseBtn, deletePhaseBtn, moveLeftBtn, moveRightBtn);
     reorderBar.setAlignment(Pos.CENTER_LEFT);
     reorderBar.setPadding(new Insets(4, 0, 0, 0));
 
@@ -335,6 +342,41 @@ public class PhaseTimelinePanel extends BorderPane {
     }
     onPhaseOrderMutated.run();
     updateMoveButtons();
+  }
+
+  private void insertPhaseMacro(String classpath) {
+    if (selectedPhaseName == null || !phaseModels.containsKey(selectedPhaseName)) {
+      Alert needPhase = new Alert(Alert.AlertType.INFORMATION);
+      needPhase.setTitle("Macros");
+      needPhase.setHeaderText(null);
+      needPhase.setContentText("Select a phase in the timeline first, then choose a macro.");
+      needPhase.showAndWait();
+      return;
+    }
+    Phase phase = phaseModels.get(selectedPhaseName);
+    if (!phase.getSteps().isEmpty()) {
+      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+      confirm.setTitle("Insert macro");
+      confirm.setHeaderText(null);
+      confirm.setContentText(
+          "This phase already has steps. Append the macro steps to the end?");
+      Optional<ButtonType> choice = confirm.showAndWait();
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try {
+      List<Step> steps = MacroStepLoader.load(classpath);
+      phase.getSteps().addAll(steps);
+      onStepsMutated.run();
+      showPhaseStepCards(selectedPhaseName);
+    } catch (IOException ex) {
+      Alert alert = new Alert(Alert.AlertType.ERROR);
+      alert.setTitle("Macro failed");
+      alert.setHeaderText(null);
+      alert.setContentText("Could not load macro: " + ex.getMessage());
+      alert.showAndWait();
+    }
   }
 
   private String suggestNextPhaseName() {

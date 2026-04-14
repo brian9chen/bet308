@@ -14,6 +14,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.MacroScopes;
 import oogasalad.model.authoring.ZoneDefinition;
 
 /**
@@ -126,6 +127,13 @@ public class ZonePanel extends VBox {
     VBox.setVgrow(split, Priority.ALWAYS);
 
     getChildren().addAll(heading, controls, split);
+  }
+
+  /** Tab-scoped macros from {@code macros/zones/}. */
+  public void installMacros(Runnable markDirty) {
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.ZONES, p -> {}));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
   }
 
   public void load(Map<String, ZoneDefinition> defs) {

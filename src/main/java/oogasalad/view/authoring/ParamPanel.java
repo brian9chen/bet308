@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.MacroScopes;
 
 /**
  * Authoring panel for game parameters (typed constants with defaults).
@@ -110,6 +111,13 @@ public class ParamPanel extends VBox {
     VBox.setVgrow(split, Priority.ALWAYS);
 
     getChildren().addAll(heading, hint, controls, split);
+  }
+
+  /** Tab-scoped macros from {@code macros/params/}. */
+  public void installMacros(Runnable markDirty) {
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.PARAMS, p -> {}));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
   }
 
   public void load(Map<String, GameParameter> defs) {

@@ -1,6 +1,7 @@
 package oogasalad.view.authoring;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -8,8 +9,10 @@ import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.MacroScopes;
 
 /**
  * Authoring panel for game metadata (name, description, player counts, category).
@@ -57,6 +60,13 @@ public class MetaPanel extends VBox {
     heading.getStyleClass().add("authoring-heading");
 
     getChildren().addAll(heading, grid);
+  }
+
+  /** Tab-scoped macros from {@code macros/meta/}; reserved for future meta presets. */
+  public void installMacros(Runnable markDirty) {
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.META, p -> {}));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
   }
 
   public void load(GameMeta meta) {

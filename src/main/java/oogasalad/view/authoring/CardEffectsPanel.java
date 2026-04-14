@@ -21,6 +21,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.CardEffect;
+import oogasalad.model.authoring.MacroScopes;
 import oogasalad.model.authoring.CardEffect.EffectDescriptor;
 
 /**
@@ -68,6 +69,13 @@ public class CardEffectsPanel extends VBox {
     VBox.setVgrow(mainArea, Priority.ALWAYS);
 
     getChildren().addAll(heading, hint, addRow, mainArea);
+  }
+
+  /** Tab-scoped macros from {@code macros/cardEffects/}. */
+  public void installMacros(Runnable markDirty) {
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.CARD_EFFECTS, p -> {}));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
   }
 
   public void setRankSupplier(Supplier<List<String>> supplier) {

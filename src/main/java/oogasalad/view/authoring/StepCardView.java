@@ -1,25 +1,18 @@
 package oogasalad.view.authoring;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.Objects;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import oogasalad.model.authoring.MacroStepLoader;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.Step;
 import oogasalad.model.sentence.StepSentenceFormatter;
@@ -80,21 +73,15 @@ public class StepCardView extends VBox {
                       refresh();
                     }));
 
-    MenuButton macrosMenu = new MenuButton("Macros");
-    macrosMenu.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
-    MenuItem blackjackSetup =
-        new MenuItem("Build deck & shuffle → draw pile (like blackjack setup)");
-    blackjackSetup.setOnAction(e -> insertBlackjackSetupMacro());
-    macrosMenu.getItems().add(blackjackSetup);
-
-    HBox toolbar = new HBox(8, macrosMenu, addBtn);
+    HBox toolbar = new HBox(addBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(toolbar);
 
     List<Step> steps = phase.getSteps();
     if (steps.isEmpty()) {
       Label empty =
-          new Label("No steps yet. Use Macros for shortcuts, or + Add Step to open the palette.");
+          new Label(
+              "No steps yet. Click + Add Step, or use Macros on the Phases tab toolbar (above).");
       empty.setStyle("-fx-text-fill: #888888;");
       empty.setWrapText(true);
       StackPane center = new StackPane(empty);
@@ -122,32 +109,6 @@ public class StepCardView extends VBox {
       Node card =
           freshFactory.buildCard(step, 0, steps, topIndex, this::refresh, reorder);
       getChildren().add(card);
-    }
-  }
-
-  private void insertBlackjackSetupMacro() {
-    if (!phase.getSteps().isEmpty()) {
-      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-      confirm.setTitle("Insert macro");
-      confirm.setHeaderText(null);
-      confirm.setContentText(
-          "This phase already has steps. Append the build-deck and shuffle steps to the end?");
-      Optional<ButtonType> choice = confirm.showAndWait();
-      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
-        return;
-      }
-    }
-    try {
-      List<Step> steps = MacroStepLoader.load(MacroStepLoader.BLACKJACK_SETUP_DRAWPILE);
-      phase.getSteps().addAll(steps);
-      onChanged.run();
-      refresh();
-    } catch (IOException ex) {
-      Alert alert = new Alert(Alert.AlertType.ERROR);
-      alert.setTitle("Macro failed");
-      alert.setHeaderText(null);
-      alert.setContentText("Could not load macro: " + ex.getMessage());
-      alert.showAndWait();
     }
   }
 

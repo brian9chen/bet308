@@ -18,9 +18,6 @@ import java.util.List;
  */
 public final class MacroStepLoader {
 
-  /** Steps from {@code data/games/blackjack.json} phase {@code setup} (buildDeck + shuffle). */
-  public static final String BLACKJACK_SETUP_DRAWPILE = "/macros/blackjack_setup_drawpile.json";
-
   private static final Gson GSON =
       new GsonBuilder().registerTypeAdapter(Step.class, new StepDeserializer()).create();
 
@@ -29,7 +26,7 @@ public final class MacroStepLoader {
   private MacroStepLoader() {}
 
   /**
-   * Loads steps from a resource path such as {@code "/macros/blackjack_setup_drawpile.json"}.
+   * Loads steps from a resource path such as {@code "/macros/phases/blackjack_setup_drawpile.json"}.
    *
    * @return a mutable list of new {@link Step} instances
    */

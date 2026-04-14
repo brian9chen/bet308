@@ -85,6 +85,15 @@ public class AuthoringView extends VBox {
     this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
     this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
+    Runnable markDirty = () -> definitionDirty = true;
+    metaPanel.installMacros(markDirty);
+    deckPanel.installMacros(markDirty);
+    zonePanel.installMacros(markDirty);
+    playerPanel.installMacros(markDirty);
+    paramPanel.installMacros(markDirty);
+    poolPanel.installMacros(markDirty);
+    cardEffectsPanel.installMacros(markDirty);
+
     getStyleClass().add("authoring-root");
     setSpacing(0);
 
