@@ -11,7 +11,6 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -51,8 +50,10 @@ public class PokerTableView extends VBox {
   private static final String STYLE_PLAYER_ROW = "player-table-row";
   private static final String STYLE_RESULT_LABEL = "round-result-label";
   private static final String STYLE_DEALER_BUTTON = "dealer-button";
-  private static final String STYLE_ACTIVE_ROW = "active-player-row";
+  private static final String STYLE_ACTIVE_HAND = "poker-hand-active";
   private static final String STYLE_OPPONENT_SEAT = "opponent-seat";
+  private static final String STYLE_POT_BLOCK = "poker-pot-block";
+  private static final String STYLE_POT_SUB = "poker-pot-sub";
 
   private final double humanCardWidth;
   private final String viewerPlayerId;
@@ -61,7 +62,8 @@ public class PokerTableView extends VBox {
   private final String communityZoneId;
 
   private HandView communityCardsView;
-  private Label potLabel;
+  private Label potCommittedLabel;
+  private Label potRoundLabel;
   private Label turnIndicatorLabel;
   private Label drawPileLabel;
 
@@ -70,7 +72,6 @@ public class PokerTableView extends VBox {
   private final Map<String, Label> playerResultLabels = new LinkedHashMap<>();
   private final Map<String, Label> dealerButtons = new LinkedHashMap<>();
   private final Map<String, Label> playerBetLabels = new LinkedHashMap<>();
-  private final Map<String, Pane> playerRowContainers = new LinkedHashMap<>();
 
   /**
    * @param gameState initial snapshot (for layout; call {@link #refresh(GameState)} on updates)
@@ -121,7 +122,10 @@ public class PokerTableView extends VBox {
     this(gameState, humanCardWidth, uiText, viewerPlayerId, "hand", "communityCards");
   }
 
-  /** Refreshes community cards, each seat, pot (pool + current street bets), and chrome. */
+  /**
+   * Refreshes community cards, each seat, pot (main pool vs this betting round), turn highlight on
+   * the acting hand, and chrome.
+   */
   public void refresh(GameState gameState) {
     Objects.requireNonNull(gameState, "gameState");
     Map<String, ZoneDefinition> zoneDefs = gameState.definition().zones();
@@ -132,13 +136,19 @@ public class PokerTableView extends VBox {
     for (String playerId : gameState.turnOrder()) {
       HandView hv = playerHandViews.get(playerId);
       if (hv != null) {
-        String zoneId = handZonePrefix + playerId;
-        double cw =
-            viewerPlayerId.equals(playerId) ? humanCardWidth : OPPONENT_CARD_FIT_WIDTH;
-        if (gameState.hasZone(zoneId)) {
-          refreshZoneHand(gameState, zoneId, hv, playerId, zoneDefs, cw);
-        } else {
+        PlayerState ps = gameState.player(playerId);
+        boolean foldedOpponent = !ps.isActive() && !viewerPlayerId.equals(playerId);
+        if (foldedOpponent) {
           hv.getChildren().clear();
+        } else {
+          String zoneId = handZonePrefix + playerId;
+          double cw =
+              viewerPlayerId.equals(playerId) ? humanCardWidth : OPPONENT_CARD_FIT_WIDTH;
+          if (gameState.hasZone(zoneId)) {
+            refreshZoneHand(gameState, zoneId, hv, playerId, zoneDefs, cw);
+          } else {
+            hv.getChildren().clear();
+          }
         }
       }
       refreshPlayerInfo(playerId, gameState);
@@ -156,7 +166,17 @@ public class PokerTableView extends VBox {
     for (PlayerState ps : gameState.players().values()) {
       streetBets += ps.currentBet();
     }
-    potLabel.setText(uiText.getString("table.pot") + ": $" + (poolTotal + streetBets));
+    potCommittedLabel.setText(
+        uiText.getString("table.potCommitted") + ": $" + poolTotal);
+    if (streetBets > 0) {
+      potRoundLabel.setText(
+          uiText.getString("table.potThisRound") + ": $" + streetBets);
+      potRoundLabel.setVisible(true);
+      potRoundLabel.setManaged(true);
+    } else {
+      potRoundLabel.setVisible(false);
+      potRoundLabel.setManaged(false);
+    }
 
     if (drawPileLabel != null) {
       if (gameState.hasZone("drawPile")) {
@@ -197,10 +217,17 @@ public class PokerTableView extends VBox {
     Label title = new Label(uiText.getString("table.community"));
     title.getStyleClass().add(STYLE_COMMUNITY_LABEL);
     communityCardsView = new HandView(humanCardWidth);
-    potLabel = new Label(uiText.getString("table.pot") + ": $0");
-    potLabel.getStyleClass().add(STYLE_POT_LABEL);
+    potCommittedLabel = new Label(uiText.getString("table.potCommitted") + ": $0");
+    potCommittedLabel.getStyleClass().add(STYLE_POT_LABEL);
+    potRoundLabel = new Label();
+    potRoundLabel.getStyleClass().add(STYLE_POT_SUB);
+    potRoundLabel.setVisible(false);
+    potRoundLabel.setManaged(false);
+    VBox potBlock = new VBox(2, potCommittedLabel, potRoundLabel);
+    potBlock.setAlignment(Pos.TOP_CENTER);
+    potBlock.getStyleClass().add(STYLE_POT_BLOCK);
 
-    col.getChildren().addAll(turnIndicatorLabel, title, communityCardsView, potLabel);
+    col.getChildren().addAll(turnIndicatorLabel, title, communityCardsView, potBlock);
     drawPileLabel = new Label();
     drawPileLabel.getStyleClass().add("dealer-title");
     col.getChildren().add(drawPileLabel);
@@ -233,7 +260,6 @@ public class PokerTableView extends VBox {
     seat.setAlignment(Pos.TOP_CENTER);
     seat.setPadding(new Insets(6));
     seat.getStyleClass().addAll(STYLE_PLAYER_ROW, STYLE_OPPONENT_SEAT);
-    playerRowContainers.put(playerId, seat);
     return seat;
   }
 
@@ -250,7 +276,6 @@ public class PokerTableView extends VBox {
     row.setAlignment(Pos.CENTER);
     row.setPadding(new Insets(8, 12, 8, 12));
     row.getStyleClass().add(STYLE_PLAYER_ROW);
-    playerRowContainers.put(playerId, row);
     return row;
   }
 
@@ -397,18 +422,15 @@ public class PokerTableView extends VBox {
   }
 
   private void refreshActiveHighlight(String playerId, GameState gameState) {
-    Pane row = playerRowContainers.get(playerId);
-    if (row == null) {
+    HandView hand = playerHandViews.get(playerId);
+    if (hand == null) {
       return;
     }
     String active = gameState.activePlayerId();
-    boolean isActive = playerId.equals(active);
-    if (isActive) {
-      if (!row.getStyleClass().contains(STYLE_ACTIVE_ROW)) {
-        row.getStyleClass().add(STYLE_ACTIVE_ROW);
-      }
-    } else {
-      row.getStyleClass().remove(STYLE_ACTIVE_ROW);
+    boolean isTurn = active != null && playerId.equals(active);
+    hand.getStyleClass().remove(STYLE_ACTIVE_HAND);
+    if (isTurn) {
+      hand.getStyleClass().add(STYLE_ACTIVE_HAND);
     }
   }
 

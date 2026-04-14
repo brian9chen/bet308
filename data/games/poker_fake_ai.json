@@ -148,7 +148,7 @@
         {"type": "action", "action": "setVar", "variable": "someoneRaised", "value": false},
         {
           "type": "forEach",
-          "target": "players",
+          "target": "playersBettingOrder",
           "variable": "player",
           "where": "player.active == true",
           "steps": [
@@ -167,7 +167,7 @@
                       "actions": ["fold", "call", "raise"],
                       "actionInputs": {
                         "raise": [
-                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                         ]
                       },
                       "variable": "pokerAction"
@@ -181,7 +181,7 @@
                       "actions": ["fold", "check", "raise"],
                       "actionInputs": {
                         "raise": [
-                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 40, "max": 1000, "default": 40}
+                          {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
                         ]
                       },
                       "variable": "pokerAction"
@@ -224,7 +224,7 @@
           "then": [
             {
               "type": "forEach",
-              "target": "players",
+              "target": "playersBettingOrder",
               "variable": "player",
               "where": "player.active == true",
               "steps": [
@@ -338,16 +338,16 @@
     "postBlinds": {
       "steps": [
         {
-          "type": "action",
-          "action": "compute",
-          "variable": "sbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 1)"
-        },
-        {
-          "type": "action",
-          "action": "compute",
-          "variable": "bbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 2)"
+          "type": "if",
+          "condition": "playerCount() == 2",
+          "then": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"}
+          ],
+          "else": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 2)"}
+          ]
         },
         {
           "type": "action",

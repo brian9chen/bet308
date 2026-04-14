@@ -224,6 +224,17 @@
   -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.3), 8, 0.2, 0, 2);
 }
 
+.poker-pot-block {
+  -fx-alignment: center;
+}
+
+.poker-pot-sub {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffcc80;
+  -fx-padding: 0 20 6 20;
+}
+
 /* ===================================================================
    Turn Indicator
    =================================================================== */
@@ -288,6 +299,15 @@
 
 .hand-view {
   -fx-padding: 4 0;
+}
+
+.poker-hand-active {
+  -fx-border-color: #e53935;
+  -fx-border-width: 3;
+  -fx-border-radius: 10;
+  -fx-background-color: rgba(229, 57, 53, 0.14);
+  -fx-background-radius: 10;
+  -fx-padding: 6 8;
 }
 
 .pile-view {

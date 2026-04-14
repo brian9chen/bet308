@@ -13,6 +13,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.runtime.GameState;
 
 /**
  * JavaFX UI for authored-game actions that use a {@code number} input: chip tray, pending/felt
@@ -50,8 +51,16 @@ public final class ChipBettingPanel {
     Map<String, Object> numberInput = Objects.requireNonNull(findFirstNumberInput(inputs));
 
     String inputName = String.valueOf(numberInput.get("name"));
-    int minVal = toInt(numberInput.get("min"), 1);
-    int maxVal = toInt(numberInput.get("max"), 1000);
+    int minResolved = resolveNumericMeta(engine, numberInput.get("min"), 1);
+    int maxResolved = resolveNumericMeta(engine, numberInput.get("max"), 1000);
+    if ("raise".equalsIgnoreCase(actionName)) {
+      minResolved = Math.max(minResolved, minimumRaiseToTotal(engine));
+    }
+    if (minResolved > maxResolved) {
+      maxResolved = minResolved;
+    }
+    final int minVal = minResolved;
+    final int maxVal = maxResolved;
 
     Label betAmountLabel = new Label(String.valueOf(chipBetting.getChipCurrentBet()));
     betAmountLabel.getStyleClass().add("bet-label");
@@ -228,15 +237,73 @@ public final class ChipBettingPanel {
     return chip;
   }
 
-  private static int toInt(Object value, int fallback) {
-    if (value instanceof Number n) {
-      return n.intValue();
+  /**
+   * Smallest legal "raise to" total: one big blind to open, or current table bet plus one big
+   * blind when facing a bet (standard NLHE: at least one BB increment; not full re-raise sizing).
+   */
+  private static int minimumRaiseToTotal(AuthoredGameEngine engine) {
+    int bb = paramAsPositiveInt(engine.gameState(), "bigBlind", 1);
+    int tableBet = variableAsNonNegativeInt(engine.gameState(), "tableBet");
+    if (tableBet <= 0) {
+      return bb;
     }
-    if (value instanceof String s) {
+    return tableBet + bb;
+  }
+
+  private static int paramAsPositiveInt(GameState state, String key, int fallback) {
+    Object raw = state.getParam(key);
+    if (raw instanceof Number n) {
+      return Math.max(1, n.intValue());
+    }
+    if (raw instanceof String s) {
       try {
-        return Integer.parseInt(s);
+        return Math.max(1, (int) Double.parseDouble(s.trim()));
       } catch (NumberFormatException e) {
         return fallback;
+      }
+    }
+    return fallback;
+  }
+
+  private static int variableAsNonNegativeInt(GameState state, String key) {
+    Object raw = state.getVariable(key);
+    if (raw instanceof Number n) {
+      return Math.max(0, n.intValue());
+    }
+    if (raw instanceof String s) {
+      try {
+        return Math.max(0, (int) Double.parseDouble(s.trim()));
+      } catch (NumberFormatException e) {
+        return 0;
+      }
+    }
+    return 0;
+  }
+
+  /** Resolves {@code min}/{@code max} from JSON: number, numeric string, or {@code $}-interpolated. */
+  private static int resolveNumericMeta(AuthoredGameEngine engine, Object raw, int fallback) {
+    if (raw == null) {
+      return fallback;
+    }
+    if (raw instanceof Number n) {
+      return n.intValue();
+    }
+    if (raw instanceof String s) {
+      String t = s.trim();
+      if (t.isEmpty()) {
+        return fallback;
+      }
+      if (t.contains("$")) {
+        t = engine.evaluator().interpolate(t).trim();
+      }
+      try {
+        return (int) Double.parseDouble(t);
+      } catch (NumberFormatException e) {
+        try {
+          return (int) engine.evaluator().evaluateNumber(s.trim());
+        } catch (RuntimeException e2) {
+          return fallback;
+        }
       }
     }
     return fallback;

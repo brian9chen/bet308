@@ -331,6 +331,90 @@ public class GameflowInterpreter {
     }
   }
 
+  /**
+   * Same iteration as legacy {@code players} target: {@link GameState#players()} map order.
+   */
+  private List<Object> resolvePlayersInMapOrder(String where) {
+    List<Object> result = new ArrayList<>();
+    for (PlayerState ps : state.players().values()) {
+      addPlayerLoopItem(ps, where, result);
+    }
+    return result;
+  }
+
+  /**
+   * Clockwise from a phase-dependent seat, aligned with {@link GameState#turnOrder()} and
+   * {@code playerAt(...)} blind posting:
+   * <ul>
+   *   <li><b>Heads-up ({@code n == 2})</b>: preflop starts at the small blind / dealer button
+   *       ({@code dealerButtonIndex}); post-flop starts at the big blind ({@code dealerButtonIndex + 1}),
+   *       matching standard HU. {@code postBlinds} must assign SB to {@code playerAt(dealerButtonIndex)}.
+   *   <li><b>Preflop, 3+</b>: UTG first ({@code dealerButtonIndex + 3}; for {@code n == 3} this is the button).
+   *   <li><b>Post-flop, 3+</b>: small blind first ({@code dealerButtonIndex + 1}).
+   * </ul>
+   */
+  private List<Object> resolvePlayersInBettingOrder(String where) {
+    List<String> order = state.turnOrder();
+    int n = order.size();
+    List<Object> result = new ArrayList<>();
+    if (n == 0) {
+      return result;
+    }
+    int d = 0;
+    Object dbObj = state.getVariable("dealerButtonIndex");
+    if (dbObj instanceof Number num) {
+      d = num.intValue();
+    }
+    String phase = state.currentPhase();
+    boolean preflop = phase != null && "preFlop".equals(phase);
+    int start = bettingRoundStartIndex(d, n, preflop);
+    for (int k = 0; k < n; k++) {
+      String pid = order.get(floorMod(start + k, n));
+      PlayerState ps = state.players().get(pid);
+      if (ps != null) {
+        addPlayerLoopItem(ps, where, result);
+      }
+    }
+    return result;
+  }
+
+  private static int bettingRoundStartIndex(int dealerButtonIndex, int n, boolean preflop) {
+    int d = dealerButtonIndex;
+    if (n == 2) {
+      return preflop ? floorMod(d, n) : floorMod(d + 1, n);
+    }
+    if (preflop) {
+      return floorMod(d + 3, n);
+    }
+    return floorMod(d + 1, n);
+  }
+
+  private void addPlayerLoopItem(PlayerState ps, String where, List<Object> result) {
+    Map<String, Object> map = new LinkedHashMap<>();
+    map.put("id", ps.playerId());
+    map.put("role", ps.role());
+    map.put("type", ps.type());
+    map.put("balance", ps.balance());
+    map.put("currentBet", ps.currentBet());
+    map.put("score", ps.score());
+    map.put("active", ps.isActive());
+
+    if (where != null) {
+      state.setVariable("player", map);
+      state.setVariable("player.id", ps.playerId());
+      state.setVariable("player.role", ps.role());
+      state.setVariable("player.type", ps.type());
+      if (!evaluator.evaluateBoolean(where)) {
+        return;
+      }
+    }
+    result.add(map);
+  }
+
+  private static int floorMod(int x, int n) {
+    return ((x % n) + n) % n;
+  }
+
   @SuppressWarnings("unchecked")
   private List<Object> resolveCollection(String target, String where) {
     if (target.startsWith("range(")) {
@@ -344,29 +428,11 @@ public class GameflowInterpreter {
     }
 
     if ("players".equals(target)) {
-      List<Object> result = new ArrayList<>();
-      for (PlayerState ps : state.players().values()) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", ps.playerId());
-        map.put("role", ps.role());
-        map.put("type", ps.type());
-        map.put("balance", ps.balance());
-        map.put("currentBet", ps.currentBet());
-        map.put("score", ps.score());
-        map.put("active", ps.isActive());
+      return resolvePlayersInMapOrder(where);
+    }
 
-        if (where != null) {
-          state.setVariable("player", map);
-          state.setVariable("player.id", ps.playerId());
-          state.setVariable("player.role", ps.role());
-          state.setVariable("player.type", ps.type());
-          if (!evaluator.evaluateBoolean(where)) {
-            continue;
-          }
-        }
-        result.add(map);
-      }
-      return result;
+    if ("playersBettingOrder".equals(target)) {
+      return resolvePlayersInBettingOrder(where);
     }
 
     Object resolved = evaluator.evaluate(target);

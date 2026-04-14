@@ -391,7 +391,7 @@
         },
         {
           "type": "forEach",
-          "target": "players",
+          "target": "playersBettingOrder",
           "variable": "player",
           "where": "player.active \u003d\u003d true",
           "steps": [
@@ -415,7 +415,7 @@
                         "name": "raiseAmount",
                         "type": "number",
                         "label": "Raise to:",
-                        "min": 40,
+                        "min": 1,
                         "max": 1000,
                         "default": 40
                       }
@@ -541,7 +541,7 @@
           "then": [
             {
               "type": "forEach",
-              "target": "players",
+              "target": "playersBettingOrder",
               "variable": "player",
               "where": "player.active \u003d\u003d true",
               "steps": [
@@ -754,16 +754,16 @@
     "postBlinds": {
       "steps": [
         {
-          "type": "action",
-          "action": "compute",
-          "variable": "sbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 1)"
-        },
-        {
-          "type": "action",
-          "action": "compute",
-          "variable": "bbPlayer",
-          "expression": "playerAt(dealerButtonIndex + 2)"
+          "type": "if",
+          "condition": "playerCount() == 2",
+          "then": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"}
+          ],
+          "else": [
+            {"type": "action", "action": "compute", "variable": "sbPlayer", "expression": "playerAt(dealerButtonIndex + 1)"},
+            {"type": "action", "action": "compute", "variable": "bbPlayer", "expression": "playerAt(dealerButtonIndex + 2)"}
+          ]
         },
         {
           "type": "action",

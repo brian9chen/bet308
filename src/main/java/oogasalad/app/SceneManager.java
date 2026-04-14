@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -220,9 +221,13 @@ public class SceneManager {
     return new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
   }
 
-  /** {@code data/games/poker.json} uses the oval-style {@link PokerTableView}. */
+  /**
+   * Any authored game whose file name starts with {@code poker} (e.g. {@code poker.json},
+   * {@code poker_real_ai_heads_up.json}) uses the oval-style {@link PokerTableView}.
+   */
   private static boolean isPokerAuthoredLayout(String definitionPath) {
-    return "poker.json".equalsIgnoreCase(Path.of(definitionPath).getFileName().toString());
+    String name = Path.of(definitionPath).getFileName().toString().toLowerCase(Locale.ROOT);
+    return name.endsWith(".json") && name.startsWith("poker");
   }
 
   private void attachAuthoredGameStateHandling(
