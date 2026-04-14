@@ -1,8 +1,22 @@
 {
   "items": [
     {
-      "label": "Build deck & shuffle → draw pile (like blackjack setup)",
-      "file": "blackjack_setup_drawpile.json"
+      "label": "Build deck & shuffle → zone (choose deck and zone)",
+      "file": "blackjack_setup_drawpile.json",
+      "parameters": [
+        {
+          "key": "deck",
+          "type": "deckId",
+          "label": "Deck to build",
+          "default": "standard52"
+        },
+        {
+          "key": "zone",
+          "type": "zoneId",
+          "label": "Zone (e.g. draw pile)",
+          "default": "drawPile"
+        }
+      ]
     }
   ]
 }

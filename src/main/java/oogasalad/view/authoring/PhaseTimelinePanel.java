@@ -1,6 +1,5 @@
 package oogasalad.view.authoring;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,8 +21,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.MacroAuthoringContext;
 import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroStepLoader;
+import oogasalad.model.authoring.MacroSelection;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
@@ -55,6 +55,7 @@ public class PhaseTimelinePanel extends BorderPane {
   private final Label phaseHeading = new Label();
 
   private Supplier<StepEditorContext> baseContextSupplier = StepEditorContext::empty;
+  private Supplier<MacroAuthoringContext> macroContextSupplier = MacroAuthoringContext::empty;
   private Runnable onPhaseOrderMutated = () -> {};
   private Runnable onStepsMutated = () -> {};
 
@@ -130,6 +131,14 @@ public class PhaseTimelinePanel extends BorderPane {
    */
   public void setOnStepsMutated(Runnable callback) {
     this.onStepsMutated = callback != null ? callback : () -> {};
+  }
+
+  /**
+   * Supplies deck/zone/player/etc. ids from the rest of the authoring UI for parameterized phase
+   * macros.
+   */
+  public void setMacroContextSupplier(Supplier<MacroAuthoringContext> supplier) {
+    this.macroContextSupplier = supplier != null ? supplier : MacroAuthoringContext::empty;
   }
 
   /**
@@ -344,7 +353,7 @@ public class PhaseTimelinePanel extends BorderPane {
     updateMoveButtons();
   }
 
-  private void insertPhaseMacro(String classpath) {
+  private void insertPhaseMacro(MacroSelection selection) {
     if (selectedPhaseName == null || !phaseModels.containsKey(selectedPhaseName)) {
       Alert needPhase = new Alert(Alert.AlertType.INFORMATION);
       needPhase.setTitle("Macros");
@@ -354,6 +363,15 @@ public class PhaseTimelinePanel extends BorderPane {
       return;
     }
     Phase phase = phaseModels.get(selectedPhaseName);
+    Optional<List<Step>> stepsOpt =
+        ParameterizedStepMacroRunner.load(
+            selection,
+            macroContextSupplier.get(),
+            getScene() != null ? getScene().getWindow() : null);
+    if (stepsOpt.isEmpty()) {
+      return;
+    }
+    List<Step> steps = stepsOpt.get();
     if (!phase.getSteps().isEmpty()) {
       Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
       confirm.setTitle("Insert macro");
@@ -365,18 +383,9 @@ public class PhaseTimelinePanel extends BorderPane {
         return;
       }
     }
-    try {
-      List<Step> steps = MacroStepLoader.load(classpath);
-      phase.getSteps().addAll(steps);
-      onStepsMutated.run();
-      showPhaseStepCards(selectedPhaseName);
-    } catch (IOException ex) {
-      Alert alert = new Alert(Alert.AlertType.ERROR);
-      alert.setTitle("Macro failed");
-      alert.setHeaderText(null);
-      alert.setContentText("Could not load macro: " + ex.getMessage());
-      alert.showAndWait();
-    }
+    phase.getSteps().addAll(steps);
+    onStepsMutated.run();
+    showPhaseStepCards(selectedPhaseName);
   }
 
   private String suggestNextPhaseName() {

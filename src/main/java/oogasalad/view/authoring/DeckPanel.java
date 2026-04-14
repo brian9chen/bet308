@@ -32,6 +32,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 
 /**
  * Authoring panel for card sources, rank values, and deck configuration. Allows users to pick a
@@ -364,7 +365,11 @@ public class DeckPanel extends VBox {
     getChildren().add(0, bar);
   }
 
-  private void applyDeckMacro(String classpath) {
+  private void applyDeckMacro(MacroSelection selection) {
+    applyDeckMacroFromClasspath(selection.fullClasspath());
+  }
+
+  private void applyDeckMacroFromClasspath(String classpath) {
     if (hasDeckAuthoringContent()) {
       Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
       confirm.setTitle("Apply deck macro");

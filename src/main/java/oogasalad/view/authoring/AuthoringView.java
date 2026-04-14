@@ -33,6 +33,7 @@ import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.MacroAuthoringContext;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
@@ -82,6 +83,7 @@ public class AuthoringView extends VBox {
     this.cardEffectsPanel.setRankSupplier(deckPanel::getDiscoveredRanks);
     this.phaseTimelinePanel = new PhaseTimelinePanel();
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
     this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
     this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
@@ -448,6 +450,25 @@ public class AuthoringView extends VBox {
         new ArrayList<>(playerPanel.buildPlayers().keySet()),
         List.of(),
         List.of());
+  }
+
+  /** Live snapshot for parameterized macros (deck/zone/phase ids from the current authoring UI). */
+  private MacroAuthoringContext buildMacroAuthoringContext() {
+    Map<String, ZoneDefinition> zones = zonePanel.build();
+    List<String> zoneIds = new ArrayList<>(zones.keySet());
+    List<String> perPlayerZoneIds =
+        zones.values().stream()
+            .filter(ZoneDefinition::perPlayer)
+            .map(ZoneDefinition::id)
+            .toList();
+    return new MacroAuthoringContext(
+        new ArrayList<>(deckPanel.buildDecks().keySet()),
+        zoneIds,
+        perPlayerZoneIds,
+        new ArrayList<>(poolPanel.build().keySet()),
+        new ArrayList<>(playerPanel.buildPlayers().keySet()),
+        new ArrayList<>(phaseTimelinePanel.buildPhaseOrder()),
+        new ArrayList<>(phaseTimelinePanel.buildProcedures().keySet()));
   }
 
   private void showAlert(Alert.AlertType type, String title, String content) {
