@@ -60,6 +60,7 @@ public class ActionExecutor {
       case "awardPool" -> executeAwardPool(raw);
       case "resetPool" -> executeResetPool(raw);
       case "collectBetsToPool" -> executeCollectBetsToPool(raw);
+      case "clearZone" -> executeClearZone(raw);
       default -> throw new RuntimeException("Unknown action: " + action);
     }
   }
@@ -366,6 +367,11 @@ public class ActionExecutor {
     for (PlayerState ps : state.players().values()) {
       ps.setCurrentBet(0);
     }
+  }
+
+  private void executeClearZone(Map<String, Object> p) {
+    String zoneId = resolveString(p.get("zone"));
+    state.zone(zoneId).clear();
   }
 
   private void executeCollectBetsToPool(Map<String, Object> p) {
