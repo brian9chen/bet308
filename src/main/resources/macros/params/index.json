@@ -1,1 +1,16 @@
-{ "items": [] }
+{
+  "items": [
+    {
+      "label": "Blackjack parameters (bust, min/max bet, dealer stand)",
+      "file": "blackjack_params.json"
+    },
+    {
+      "label": "UNO parameters (cards per player)",
+      "file": "uno_params.json"
+    },
+    {
+      "label": "Poker parameters (Texas Hold'em — same as data/games/texas_holdem.json)",
+      "file": "poker_params.json"
+    }
+  ]
+}

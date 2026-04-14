@@ -43,6 +43,18 @@ class MacroIndexLoaderTest {
   }
 
   @Test
+  void paramsIndexListsBlackjackUnoAndPokerMacros() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PARAMS);
+    assertEquals(3, entries.size());
+    assertTrue(entries.stream().anyMatch(e -> "blackjack_params.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_params.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "poker_params.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("blackjack")));
+    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("uno")));
+    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("poker")));
+  }
+
+  @Test
   void phasesIndexListsParameterizedSetupMacro() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     assertEquals(1, entries.size());

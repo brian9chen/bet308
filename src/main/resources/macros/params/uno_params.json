@@ -1,0 +1,5 @@
+{
+  "params": {
+    "cardsPerPlayer": { "type": "number", "default": 7 }
+  }
+}
