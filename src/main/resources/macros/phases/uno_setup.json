@@ -1,0 +1,49 @@
+[
+  {
+    "type": "action",
+    "action": "buildDeck",
+    "deck": "${deck}",
+    "zone": "${zone}"
+  },
+  {
+    "type": "action",
+    "action": "shuffle",
+    "zone": "${zone}"
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "gameOver",
+    "value": false
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "turnIndex",
+    "value": 0
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "direction",
+    "value": 1
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "skipNext",
+    "value": false
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "drawPenalty",
+    "value": 0
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "winnerPlayer",
+    "value": ""
+  }
+]

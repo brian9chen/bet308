@@ -121,6 +121,40 @@
     {
       "label": "Poker: cleanup (advance dealer button + call standardCleanup)",
       "file": "poker_cleanup.json"
+    },
+    {
+      "label": "UNO: setup (build deck & shuffle, init game state vars)",
+      "file": "uno_setup.json",
+      "parameters": [
+        {
+          "key": "deck",
+          "type": "deckId",
+          "label": "Deck to build",
+          "default": "unoDeck"
+        },
+        {
+          "key": "zone",
+          "type": "zoneId",
+          "label": "Draw pile zone",
+          "default": "drawPile"
+        }
+      ]
+    },
+    {
+      "label": "UNO: initial deal (hands + starter discard; uses $params.cardsPerPlayer)",
+      "file": "uno_initial_deal.json"
+    },
+    {
+      "label": "UNO: play round (while loop — human play/draw, AI match logic, wilds & penalties)",
+      "file": "uno_play_round.json"
+    },
+    {
+      "label": "UNO: resolution (winner + losers’ hand points)",
+      "file": "uno_resolution.json"
+    },
+    {
+      "label": "UNO: call standardCleanup procedure",
+      "file": "uno_run_standard_cleanup.json"
     }
   ]
 }
