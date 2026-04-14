@@ -64,9 +64,9 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void phasesIndexListsBlackjackAndPokerMacros() {
+  void phasesIndexListsBlackjackPokerAndUnoMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
-    assertEquals(14, entries.size());
+    assertEquals(19, entries.size());
 
     // Blackjack macros
     assertTrue(entries.stream().anyMatch(e -> "blackjack_setup_drawpile.json".equals(e.file())));
@@ -85,6 +85,13 @@ class MacroIndexLoaderTest {
     assertTrue(entries.stream().anyMatch(e -> "poker_street.json".equals(e.file())));
     assertTrue(entries.stream().anyMatch(e -> "poker_showdown.json".equals(e.file())));
     assertTrue(entries.stream().anyMatch(e -> "poker_cleanup.json".equals(e.file())));
+
+    // UNO macros
+    assertTrue(entries.stream().anyMatch(e -> "uno_setup.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_initial_deal.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_play_round.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_resolution.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "uno_run_standard_cleanup.json".equals(e.file())));
 
     MacroIndexItem setup =
         entries.stream()
@@ -130,6 +137,25 @@ class MacroIndexLoaderTest {
     for (String noParamFile : List.of(
         "poker_setup.json", "poker_post_blinds.json",
         "poker_showdown.json", "poker_cleanup.json")) {
+      MacroIndexItem item =
+          entries.stream().filter(e -> noParamFile.equals(e.file())).findFirst().orElseThrow();
+      assertTrue(item.parameters().isEmpty(), noParamFile + " should have no parameters");
+    }
+
+    MacroIndexItem unoSetup =
+        entries.stream()
+            .filter(e -> "uno_setup.json".equals(e.file()))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(2, unoSetup.parameters().size());
+    assertEquals("deck", unoSetup.parameters().get(0).key());
+    assertEquals(MacroParameterType.DECK_ID, unoSetup.parameters().get(0).type());
+    assertEquals("zone", unoSetup.parameters().get(1).key());
+    assertEquals(MacroParameterType.ZONE_ID, unoSetup.parameters().get(1).type());
+
+    for (String noParamFile :
+        List.of("uno_initial_deal.json", "uno_play_round.json", "uno_resolution.json",
+            "uno_run_standard_cleanup.json")) {
       MacroIndexItem item =
           entries.stream().filter(e -> noParamFile.equals(e.file())).findFirst().orElseThrow();
       assertTrue(item.parameters().isEmpty(), noParamFile + " should have no parameters");
