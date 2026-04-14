@@ -1,0 +1,25 @@
+[
+  {
+    "type": "forEach",
+    "target": "range(${numCards})",
+    "variable": "card",
+    "steps": [
+      {
+        "type": "forEach",
+        "target": "players",
+        "where": "player.role == 'Dealer'",
+        "variable": "player",
+        "steps": [
+          {
+            "type": "action",
+            "action": "deal",
+            "from": "drawPile",
+            "to": "dealerHand",
+            "amount": 1,
+            "face": "${face}"
+          }
+        ]
+      }
+    ]
+  }
+]

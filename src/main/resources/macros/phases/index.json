@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "label": "Build deck & shuffle → zone (choose deck and zone)",
+      "label": "Blackjack: build deck & shuffle → zone (choose deck and zone)",
       "file": "blackjack_setup_drawpile.json",
       "parameters": [
         {
@@ -17,6 +17,64 @@
           "default": "drawPile"
         }
       ]
+    },
+    {
+      "label": "Blackjack: PvP betting (human ask bet, AI fixed bet)",
+      "file": "blackjack_pvp_betting.json"
+    },
+    {
+      "label": "Blackjack: deal to non-dealer hands (num cards per hand; face up/down)",
+      "file": "blackjack_deal_players.json",
+      "parameters": [
+        {
+          "key": "numCards",
+          "type": "integer",
+          "label": "How many cards each (outer loop count)",
+          "default": "1"
+        },
+        {
+          "key": "face",
+          "type": "choice",
+          "label": "Card face",
+          "default": "up",
+          "options": ["up", "down"]
+        }
+      ]
+    },
+    {
+      "label": "Blackjack: deal to dealer zone (num cards; face up/down)",
+      "file": "blackjack_deal_dealer.json",
+      "parameters": [
+        {
+          "key": "numCards",
+          "type": "integer",
+          "label": "How many cards each (outer loop count)",
+          "default": "1"
+        },
+        {
+          "key": "face",
+          "type": "choice",
+          "label": "Card face",
+          "default": "up",
+          "options": ["up", "down"]
+        }
+      ]
+    },
+    {
+      "label": "Blackjack: player turn (human hit/stand/double, AI auto-hits to stand threshold)",
+      "file": "blackjack_player_turn.json"
+    },
+    {
+      "label": "Blackjack: dealer turn (flip hole, hit to stand threshold)",
+      "file": "blackjack_dealer_turn.json"
+    },
+    {
+      "label": "Blackjack: resolution (compare to dealer, bust, payout)",
+      "file": "blackjack_resolution.json"
+    },
+    {
+      "label": "Blackjack: call standardCleanup procedure",
+      "file": "blackjack_run_standard_cleanup.json"
     }
   ]
 }

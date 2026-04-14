@@ -1,0 +1,49 @@
+[
+  {
+    "type": "forEach",
+    "target": "players",
+    "where": "player.role != 'Dealer'",
+    "variable": "player",
+    "steps": [
+      {
+        "type": "if",
+        "condition": "player.type == 'human'",
+        "then": [
+          {
+            "type": "action",
+            "action": "askAction",
+            "player": "$player.id",
+            "actions": ["bet"],
+            "actionInputs": {
+              "bet": [
+                {
+                  "name": "amount",
+                  "type": "number",
+                  "label": "Your bet:",
+                  "min": 10,
+                  "max": 500,
+                  "default": 50
+                }
+              ]
+            },
+            "variable": "betResponse"
+          },
+          {
+            "type": "action",
+            "action": "bet",
+            "player": "$player.id",
+            "amount": "$amount"
+          }
+        ],
+        "else": [
+          {
+            "type": "action",
+            "action": "bet",
+            "player": "$player.id",
+            "amount": 50
+          }
+        ]
+      }
+    ]
+  }
+]

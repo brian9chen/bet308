@@ -1,0 +1,102 @@
+[
+  {
+    "type": "forEach",
+    "target": "players",
+    "where": "player.role != 'Dealer'",
+    "variable": "player",
+    "steps": [
+      {
+        "type": "if",
+        "condition": "player.type == 'human'",
+        "then": [
+          {
+            "type": "action",
+            "action": "setVar",
+            "variable": "playerDone",
+            "value": false
+          },
+          {
+            "type": "while",
+            "condition": "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false",
+            "steps": [
+              {
+                "type": "action",
+                "action": "askAction",
+                "player": "$player.id",
+                "actions": ["hit", "stand", "doubleDown"],
+                "variable": "playerAction"
+              },
+              {
+                "type": "if",
+                "condition": "playerAction == 'hit'",
+                "then": [
+                  {
+                    "type": "action",
+                    "action": "deal",
+                    "from": "drawPile",
+                    "to": "hand_$player.id",
+                    "amount": 1,
+                    "face": "up"
+                  }
+                ]
+              },
+              {
+                "type": "if",
+                "condition": "playerAction == 'stand'",
+                "then": [
+                  {
+                    "type": "action",
+                    "action": "setVar",
+                    "variable": "playerDone",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "type": "if",
+                "condition": "playerAction == 'doubleDown'",
+                "then": [
+                  {
+                    "type": "action",
+                    "action": "doubleBet",
+                    "player": "$player.id"
+                  },
+                  {
+                    "type": "action",
+                    "action": "deal",
+                    "from": "drawPile",
+                    "to": "hand_$player.id",
+                    "amount": 1,
+                    "face": "up"
+                  },
+                  {
+                    "type": "action",
+                    "action": "setVar",
+                    "variable": "playerDone",
+                    "value": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "else": [
+          {
+            "type": "while",
+            "condition": "handTotal('hand_$player.id') < $params.dealerStandThreshold",
+            "steps": [
+              {
+                "type": "action",
+                "action": "deal",
+                "from": "drawPile",
+                "to": "hand_$player.id",
+                "amount": 1,
+                "face": "up"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,94 @@
+[
+  {
+    "type": "forEach",
+    "target": "players",
+    "where": "player.role != 'Dealer'",
+    "variable": "player",
+    "steps": [
+      {
+        "type": "action",
+        "action": "evaluateHand",
+        "zone": "hand_$player.id",
+        "variable": "playerTotal"
+      },
+      {
+        "type": "action",
+        "action": "evaluateHand",
+        "zone": "dealerHand",
+        "variable": "dealerTotal"
+      },
+      {
+        "type": "if",
+        "condition": "playerTotal > $params.bustThreshold",
+        "then": [
+          {
+            "type": "action",
+            "action": "setResult",
+            "player": "$player.id",
+            "result": "BUST"
+          },
+          {
+            "type": "action",
+            "action": "payout",
+            "player": "$player.id",
+            "multiplier": 0
+          }
+        ],
+        "else": [
+          {
+            "type": "if",
+            "condition": "dealerTotal > $params.bustThreshold || playerTotal > dealerTotal",
+            "then": [
+              {
+                "type": "action",
+                "action": "setResult",
+                "player": "$player.id",
+                "result": "WIN"
+              },
+              {
+                "type": "action",
+                "action": "payout",
+                "player": "$player.id",
+                "multiplier": 2
+              }
+            ],
+            "else": [
+              {
+                "type": "if",
+                "condition": "playerTotal == dealerTotal",
+                "then": [
+                  {
+                    "type": "action",
+                    "action": "setResult",
+                    "player": "$player.id",
+                    "result": "PUSH"
+                  },
+                  {
+                    "type": "action",
+                    "action": "payout",
+                    "player": "$player.id",
+                    "multiplier": 1
+                  }
+                ],
+                "else": [
+                  {
+                    "type": "action",
+                    "action": "setResult",
+                    "player": "$player.id",
+                    "result": "LOSE"
+                  },
+                  {
+                    "type": "action",
+                    "action": "payout",
+                    "player": "$player.id",
+                    "multiplier": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
