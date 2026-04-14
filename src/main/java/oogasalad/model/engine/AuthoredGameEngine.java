@@ -79,6 +79,13 @@ public class AuthoredGameEngine implements EventPublisher {
    * @param data additional response data (e.g. bet amount)
    */
   public void handleAction(String action, Map<String, Object> data) {
+    if (aiHandler != null && interpreter.isAwaitingInput()) {
+      String actorId = interpreter.pendingPlayerId();
+      PlayerState actor = actorId != null ? gameState.players().get(actorId) : null;
+      if (actor != null && !AIPlayerHandler.isAIPlayer(actor.type())) {
+        recordHumanActionForHandLog(action, data, actorId);
+      }
+    }
     interpreter.provideAction(action, data);
     handlePostExecution();
   }
@@ -209,6 +216,56 @@ public class AuthoredGameEngine implements EventPublisher {
     }
     return definition.players().values().stream()
         .anyMatch(pd -> AIPlayerHandler.isAIPlayer(pd.type()));
+  }
+
+  /**
+   * Mirrors AI-side logging so the hand history seen by LLM prompts includes every seat's actions,
+   * not only AI decisions. Called before {@code provideAction} so amounts match pre-resolution state.
+   */
+  private void recordHumanActionForHandLog(
+      String action, Map<String, Object> data, String playerId) {
+    String phase = gameState.currentPhase();
+    if (phase == null) {
+      phase = "unknown";
+    }
+    String normalized = action == null ? "" : action.toLowerCase();
+
+    if ("raise".equals(normalized)) {
+      Integer raiseTo = extractInt(data, "raiseAmount");
+      if (raiseTo != null) {
+        aiHandler.recordHumanAction(playerId, normalized, raiseTo, phase);
+        return;
+      }
+    }
+    if ("call".equals(normalized)) {
+      Integer tableBet = extractInt(gameState.getVariable("tableBet"), null);
+      if (tableBet != null) {
+        aiHandler.recordHumanAction(playerId, normalized, tableBet, phase);
+        return;
+      }
+    }
+    aiHandler.recordHumanAction(playerId, normalized, phase);
+  }
+
+  private static Integer extractInt(Map<String, Object> data, String key) {
+    if (data == null || key == null) {
+      return null;
+    }
+    return extractInt(data.get(key), null);
+  }
+
+  private static Integer extractInt(Object value, Integer fallback) {
+    if (value instanceof Number n) {
+      return n.intValue();
+    }
+    if (value instanceof String s) {
+      try {
+        return (int) Double.parseDouble(s);
+      } catch (NumberFormatException e) {
+        return fallback;
+      }
+    }
+    return fallback;
   }
 
   private void continueAfterYield() {
