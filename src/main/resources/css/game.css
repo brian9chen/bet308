@@ -71,6 +71,68 @@
 }
 
 /* ===================================================================
+   Template Picker Screen
+   =================================================================== */
+
+.template-picker-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 20 40 40 40;
+}
+
+.template-picker-title {
+  -fx-font-size: 36px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 12, 0.3, 0, 2);
+  -fx-padding: 10 0 0 0;
+}
+
+.template-picker-subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: #90a4ae;
+  -fx-padding: 0 0 10 0;
+}
+
+.template-card {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 14;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 14;
+  -fx-border-width: 2;
+  -fx-padding: 20 16;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 10, 0.15, 0, 3);
+}
+
+.template-card:hover {
+  -fx-background-color: #263d5c;
+  -fx-border-color: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.35), 16, 0.25, 0, 2);
+}
+
+.template-card-emoji {
+  -fx-font-size: 40px;
+  -fx-padding: 0 0 4 0;
+}
+
+.template-card-name {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.template-card-players {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+}
+
+.template-card-desc {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
+  -fx-text-alignment: center;
+}
+
+/* ===================================================================
    Game View (root layout)
    =================================================================== */
 

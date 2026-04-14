@@ -115,6 +115,24 @@ public class AuthoringView extends VBox {
    */
   public void loadDefinition(GameDefinition def, Path file) {
     this.currentFile = file;
+    populatePanels(def);
+    syncSwitcherSelection();
+    refreshValidationStrip();
+  }
+
+  /**
+   * Loads a game definition as a template for a new game. All panels are populated from the
+   * definition but {@code currentFile} remains null so saves create a new file instead of
+   * overwriting the original template.
+   */
+  public void loadAsTemplate(GameDefinition def) {
+    this.currentFile = null;
+    populatePanels(def);
+    syncSwitcherSelection();
+    refreshValidationStrip();
+  }
+
+  private void populatePanels(GameDefinition def) {
     metaPanel.load(def.meta());
     deckPanel.load(def.decks(), def.deckSource(), def.rankValues());
     zonePanel.load(def.zones());
@@ -124,9 +142,6 @@ public class AuthoringView extends VBox {
     cardEffectsPanel.load(def.cardEffects());
     phaseTimelinePanel.load(def.phaseOrder(), def.phases(), def.procedures());
     definitionDirty = false;
-
-    syncSwitcherSelection();
-    refreshValidationStrip();
   }
 
   private void loadGameFile(Path file) {

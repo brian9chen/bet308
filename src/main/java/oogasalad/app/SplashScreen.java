@@ -45,11 +45,12 @@ public class SplashScreen {
   }
 
   /**
-   * Builds the splash scene with a game file picker and authoring button.
+   * Builds the splash scene with a game file picker, authoring button, and new game button.
    *
    * @param onGameSelected callback receiving the path to the selected game definition JSON
    * @param onLanguageChanged callback for language changes
    * @param onAuthorGame callback for game authoring environment
+   * @param onNewGame callback to open the template picker for creating a new game
    * @param width scene width
    * @param height scene height
    * @return splash scene
@@ -58,12 +59,14 @@ public class SplashScreen {
       Consumer<String> onGameSelected,
       Consumer<String> onLanguageChanged,
       Consumer<String> onAuthorGame,
+      Runnable onNewGame,
       double width,
       double height
   ) {
     Objects.requireNonNull(onGameSelected, "onGameSelected");
     Objects.requireNonNull(onLanguageChanged, "onLanguageChanged");
     Objects.requireNonNull(onAuthorGame, "onAuthorGame");
+    Objects.requireNonNull(onNewGame, "onNewGame");
 
     Label title = createTitleLabel();
     Label subtitle = createSubtitleLabel();
@@ -73,15 +76,16 @@ public class SplashScreen {
     ListView<String> gameList = createGameList();
 
     Button startButton = createStartButton(gameList, onGameSelected);
+    Button newGameButton = createNewGameButton(onNewGame);
     Button authorButton = createAuthorButton(gameList, onAuthorGame);
 
     VBox root = buildRootLayout(
         title, subtitle, languageLabel, languageSelector,
-        pickLabel, gameList, startButton, authorButton);
+        pickLabel, gameList, startButton, newGameButton, authorButton);
 
     attachLanguageChangeHandler(
         languageSelector, title, subtitle, languageLabel, pickLabel,
-        startButton, authorButton, onLanguageChanged);
+        startButton, newGameButton, authorButton, onLanguageChanged);
 
     root.setAlignment(Pos.CENTER);
     root.getStyleClass().add("splash-screen");
@@ -144,10 +148,17 @@ public class SplashScreen {
     return startButton;
   }
 
+  private Button createNewGameButton(Runnable onNewGame) {
+    Button newGameButton = new Button(uiText.getString("splash.newGameButton"));
+    newGameButton.getStyleClass().addAll("action-btn", "btn-active");
+    newGameButton.setOnAction(event -> onNewGame.run());
+    return newGameButton;
+  }
+
   private Button createAuthorButton(
       ListView<String> gameList, Consumer<String> onAuthorGame) {
     Button authorButton = new Button(uiText.getString("splash.authorButton"));
-    authorButton.getStyleClass().addAll("action-btn", "btn-active");
+    authorButton.getStyleClass().addAll("action-btn", "btn-place-bet");
     authorButton.setOnAction(event -> {
       String selected = gameList.getSelectionModel().getSelectedItem();
       String path = selected != null ? GAMES_DIR.resolve(selected).toString() : null;
@@ -164,12 +175,13 @@ public class SplashScreen {
       Label pickLabel,
       ListView<String> gameList,
       Button startButton,
+      Button newGameButton,
       Button authorButton) {
     return new VBox(
         ROOT_SPACING,
         title, subtitle,
         languageLabel, languageSelector,
-        pickLabel, gameList, startButton, authorButton);
+        pickLabel, gameList, startButton, newGameButton, authorButton);
   }
 
   private void attachLanguageChangeHandler(
@@ -179,6 +191,7 @@ public class SplashScreen {
       Label languageLabel,
       Label pickLabel,
       Button startButton,
+      Button newGameButton,
       Button authorButton,
       Consumer<String> onLanguageChanged) {
     languageSelector.setOnAction(event -> {
@@ -191,6 +204,7 @@ public class SplashScreen {
       subtitle.setText(selectedBundle.getString("splash.subtitle"));
       languageLabel.setText(selectedBundle.getString("splash.languageLabel"));
       startButton.setText(selectedBundle.getString("splash.startButton"));
+      newGameButton.setText(selectedBundle.getString("splash.newGameButton"));
       authorButton.setText(selectedBundle.getString("splash.authorButton"));
       pickLabel.setText(selectedBundle.getString("splash.pickGameLabel"));
       refreshLanguageOptions(languageSelector, selectedBundle);

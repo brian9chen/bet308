@@ -73,6 +73,7 @@ public class SceneManager {
         this::showAuthoredGame,
         this::setLanguageBundle,
         this::showAuthoring,
+        this::showTemplatePicker,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -82,6 +83,49 @@ public class SceneManager {
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
     primaryStage.setScene(splashScene);
     primaryStage.show();
+  }
+
+  /**
+   * Shows the template picker screen for creating a new game from a template.
+   */
+  public void showTemplatePicker() {
+    TemplatePickerScreen picker = new TemplatePickerScreen(uiText);
+    Scene pickerScene = picker.buildScene(
+        this::showAuthoringFromTemplate,
+        this::showSplash,
+        SCENE_WIDTH,
+        SCENE_HEIGHT
+    );
+    applySharedStyling(pickerScene);
+    primaryStage.setTitle(uiText.getString("templatePicker.windowTitle"));
+    primaryStage.setScene(pickerScene);
+  }
+
+  /**
+   * Opens the authoring environment pre-populated from a template definition. The loaded definition
+   * is treated as a new (unsaved) game so the original template file is not overwritten.
+   *
+   * @param templatePath path to the template JSON, or null for a blank custom game
+   */
+  public void showAuthoringFromTemplate(String templatePath) {
+    AuthoringView authoringView = new AuthoringView(
+        this::showAuthoredGame,
+        this::showSplash);
+
+    if (templatePath != null) {
+      try {
+        GameDefinition definition = getDefinitionFromPath(templatePath);
+        authoringView.loadAsTemplate(definition);
+      } catch (IOException e) {
+        LOG.warning("Failed to load template: " + templatePath + " — opening blank game");
+        // Fall through to blank authoring
+      }
+    }
+
+    Scene authoringScene = new Scene(authoringView, SCENE_WIDTH, SCENE_HEIGHT);
+    applySharedStyling(authoringScene);
+    primaryStage.setTitle(uiText.getString("authoring.windowTitle"));
+    primaryStage.setScene(authoringScene);
   }
 
   private void setLanguageBundle(String bundleName) {
