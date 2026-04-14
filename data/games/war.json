@@ -1,0 +1,247 @@
+{
+    "meta": {
+      "name": "War",
+      "description": "Flip and compare — highest card wins the round",
+      "minPlayers": 2,
+      "maxPlayers": 2,
+      "category": "comparison",
+      "icon": "war.png"
+    },
+  
+    "deckSource": "data/cards/standard52.json",
+    "rankValues": {
+      "2": [2], "3": [3], "4": [4], "5": [5], "6": [6],
+      "7": [7], "8": [8], "9": [9], "10": [10],
+      "Jack": [11], "Queen": [12], "King": [13], "Ace": [14]
+    },
+  
+    "decks": {
+      "standard52": {
+        "id": "standard52",
+        "shuffle": { "strategy": "random" },
+        "draw": { "from": "top" },
+        "reshuffle": { "whenEmpty": false }
+      }
+    },
+  
+    "zones": {
+      "drawPile": {
+        "id": "drawPile",
+        "owner": null,
+        "visibility": { "default": "faceDown" },
+        "ordering": "stack",
+        "perPlayer": false
+      },
+      "hand": {
+        "id": "hand",
+        "owner": null,
+        "visibility": { "default": "faceDown" },
+        "ordering": "stack",
+        "perPlayer": true
+      },
+      "warZone": {
+        "id": "warZone",
+        "owner": null,
+        "visibility": { "default": "faceUp" },
+        "ordering": "list",
+        "perPlayer": true
+      }
+    },
+  
+    "players": {
+      "AI_1": {
+        "id": "AI_1",
+        "role": "Player",
+        "type": "ai",
+        "balance": 0
+      }
+    },
+    "playerTemplate": {
+      "id": null,
+      "role": "Player",
+      "type": "human",
+      "balance": 0
+    },
+  
+    "params": {
+      "totalRounds": { "type": "number", "default": 26 }
+    },
+  
+    "phaseOrder": ["setup", "deal", "battle", "resolution", "cleanup"],
+  
+    "phases": {
+      "setup": {
+        "steps": [
+          { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
+          { "type": "action", "action": "shuffle", "zone": "drawPile" },
+          { "type": "action", "action": "setVar", "variable": "round", "value": 0 },
+          { "type": "action", "action": "setVar", "variable": "gameOver", "value": false }
+        ]
+      },
+  
+      "deal": {
+        "steps": [
+          {
+            "type": "forEach",
+            "target": "range(26)",
+            "variable": "dealRound",
+            "steps": [
+              {
+                "type": "forEach",
+                "target": "players",
+                "variable": "player",
+                "steps": [
+                  {
+                    "type": "action",
+                    "action": "deal",
+                    "from": "drawPile",
+                    "to": "hand_$player.id",
+                    "amount": 1,
+                    "face": "down"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+  
+      "battle": {
+        "steps": [
+          {
+            "type": "while",
+            "condition": "round < $params.totalRounds && gameOver == false",
+            "steps": [
+              {
+                "type": "forEach",
+                "target": "players",
+                "variable": "player",
+                "steps": [
+                  {
+                    "type": "if",
+                    "condition": "count('hand_$player.id') == 0",
+                    "then": [
+                      { "type": "action", "action": "setVar", "variable": "gameOver", "value": true }
+                    ],
+                    "else": [
+                      {
+                        "type": "action",
+                        "action": "deal",
+                        "from": "hand_$player.id",
+                        "to": "warZone_$player.id",
+                        "amount": 1,
+                        "face": "up"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "if",
+                "condition": "gameOver == false",
+                "then": [
+                  {
+                    "type": "forEach",
+                    "target": "players",
+                    "variable": "player",
+                    "steps": [
+                      {
+                        "type": "action",
+                        "action": "evaluateHand",
+                        "zone": "warZone_$player.id",
+                        "variable": "score_$player.id"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "if",
+                    "condition": "player.type == 'human'",
+                    "then": [
+                      {
+                        "type": "action",
+                        "action": "askAction",
+                        "player": "$player.id",
+                        "actions": ["nextRound"],
+                        "variable": "continueAction"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "action",
+                    "action": "compute",
+                    "variable": "round",
+                    "expression": "round + 1"
+                  },
+                  {
+                    "type": "forEach",
+                    "target": "players",
+                    "variable": "player",
+                    "steps": [
+                      { "type": "action", "action": "clearZone", "zone": "warZone_$player.id" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+  
+      "resolution": {
+        "steps": [
+          {
+            "type": "forEach",
+            "target": "players",
+            "variable": "player",
+            "steps": [
+              {
+                "type": "action",
+                "action": "compute",
+                "variable": "cardsLeft_$player.id",
+                "expression": "count('hand_$player.id')"
+              }
+            ]
+          },
+          {
+            "type": "action",
+            "action": "setVar",
+            "variable": "bestCount",
+            "value": -1
+          },
+          {
+            "type": "action",
+            "action": "setVar",
+            "variable": "winnerPlayer",
+            "value": ""
+          },
+          {
+            "type": "forEach",
+            "target": "players",
+            "variable": "player",
+            "steps": [
+              {
+                "type": "action",
+                "action": "addScore",
+                "player": "$player.id",
+                "amount": "$round"
+              },
+              {
+                "type": "action",
+                "action": "setResult",
+                "player": "$player.id",
+                "result": "LOSE"
+              }
+            ]
+          }
+        ]
+      },
+  
+      "cleanup": {
+        "steps": [
+          { "type": "call", "procedure": "standardCleanup" }
+        ]
+      }
+    }
+  }
+  
+  
