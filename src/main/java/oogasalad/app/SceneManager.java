@@ -33,8 +33,10 @@ import oogasalad.model.runtime.GameState;
 import oogasalad.view.authoring.AuthoringView;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
+import javafx.scene.layout.Pane;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
+import oogasalad.view.board.PokerTableView;
 
 /**
  * Owns the Stage; swaps scenes (splash -> game).
@@ -179,7 +181,7 @@ public class SceneManager {
       AuthoredGameEngine engine =
           new AuthoredGameEngine(definition, List.of(playerName), new Random());
 
-      AuthoredTableView tableView = new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+      Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
       VBox actionPanel = createActionPanel();
 
       attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
@@ -207,15 +209,35 @@ public class SceneManager {
     return actionPanel;
   }
 
+  private static Pane createAuthoredTableView(
+      String definitionPath,
+      AuthoredGameEngine engine,
+      String playerName,
+      ResourceBundle uiText) {
+    if (isPokerAuthoredLayout(definitionPath)) {
+      return new PokerTableView(engine.gameState(), CARD_WIDTH, uiText, playerName);
+    }
+    return new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+  }
+
+  /** {@code data/games/poker.json} uses the oval-style {@link PokerTableView}. */
+  private static boolean isPokerAuthoredLayout(String definitionPath) {
+    return "poker.json".equalsIgnoreCase(Path.of(definitionPath).getFileName().toString());
+  }
+
   private void attachAuthoredGameStateHandling(
       AuthoredGameEngine engine,
-      AuthoredTableView tableView,
+      Pane tableView,
       VBox actionPanel,
       String playerName) {
     engine.addStateListener(gs -> {
       var playerState = gs.player(playerName);
       chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
-      tableView.refresh(gs);
+      if (tableView instanceof AuthoredTableView atv) {
+        atv.refresh(gs);
+      } else if (tableView instanceof PokerTableView ptv) {
+        ptv.refresh(gs);
+      }
       updateDynamicPanel(engine, actionPanel, playerName);
     });
   }
