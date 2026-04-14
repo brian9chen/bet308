@@ -2,9 +2,11 @@ package oogasalad.view.board;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import javafx.application.Platform;
+import javafx.scene.control.ScrollPane;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.view.controls.ActionPanel;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,7 +36,9 @@ class GameViewTest {
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
     GameView game = new GameView(bj, panel);
     assertSame(bj, game.getCenter());
-    assertSame(panel, game.getBottom());
+    assertTrue(game.getBottom() instanceof ScrollPane);
+    ScrollPane actionScroll = (ScrollPane) game.getBottom();
+    assertSame(panel, actionScroll.getContent());
     assertSame(bj, game.getTableView());
     assertSame(panel, game.getActionPanel());
   }
