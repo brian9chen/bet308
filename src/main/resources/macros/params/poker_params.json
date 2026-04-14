@@ -2,7 +2,6 @@
   "params": {
     "smallBlind": { "type": "number", "default": 10 },
     "bigBlind": { "type": "number", "default": 20 },
-    "holeCards": { "type": "number", "default": 2 },
     "flopCards": { "type": "number", "default": 3 },
     "turnCards": { "type": "number", "default": 1 },
     "riverCards": { "type": "number", "default": 1 }

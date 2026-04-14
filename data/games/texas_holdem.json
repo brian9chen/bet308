@@ -327,10 +327,6 @@
       "type": "number",
       "default": 20
     },
-    "holeCards": {
-      "type": "number",
-      "default": 2
-    },
     "flopCards": {
       "type": "number",
       "default": 3
@@ -836,7 +832,7 @@
       "steps": [
         {
           "type": "forEach",
-          "target": "range($params.holeCards)",
+          "target": "range(2)",
           "variable": "dealRound",
           "steps": [
             {
