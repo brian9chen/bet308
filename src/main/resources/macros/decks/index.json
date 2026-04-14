@@ -5,8 +5,12 @@
       "file": "standard_blackjack_deck.json"
     },
     {
-      "label": "Standard UNO (unoDeck + uno_cards.json rankings)",
+      "label": "Standard UNO (unoDeck + uno rankings)",
       "file": "standard_uno_deck.json"
+    },
+    {
+      "label": "Standard poker (standard52 + poker rankings)",
+      "file": "standard_poker_deck.json"
     }
   ]
 }

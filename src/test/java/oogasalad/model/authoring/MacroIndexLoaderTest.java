@@ -9,14 +9,16 @@ import org.junit.jupiter.api.Test;
 class MacroIndexLoaderTest {
 
   @Test
-  void decksIndexListsBlackjackAndUnoDeckMacros() {
+  void decksIndexListsBlackjackUnoAndPokerDeckMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.DECKS);
-    assertEquals(2, entries.size());
+    assertEquals(3, entries.size());
     assertTrue(
         entries.stream().anyMatch(e -> "standard_blackjack_deck.json".equals(e.file())));
     assertTrue(entries.stream().anyMatch(e -> "standard_uno_deck.json".equals(e.file())));
+    assertTrue(entries.stream().anyMatch(e -> "standard_poker_deck.json".equals(e.file())));
     assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("blackjack")));
     assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("uno")));
+    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("poker")));
   }
 
   @Test
