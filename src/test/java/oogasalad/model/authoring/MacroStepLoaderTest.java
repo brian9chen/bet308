@@ -45,4 +45,62 @@ class MacroStepLoaderTest {
     assertEquals(1, steps.size());
     assertInstanceOf(Step.ForEach.class, steps.get(0));
   }
+
+  @Test
+  void pokerSetupLoadsAsActions() throws Exception {
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(
+        MacroStepLoader.readClasspathText("/macros/phases/poker_setup.json"));
+    assertInstanceOf(Step.Action.class, steps.get(0));
+    assertEquals("resetPool", ((Step.Action) steps.get(0)).action());
+    assertInstanceOf(Step.ForEach.class, steps.get(steps.size() - 1));
+  }
+
+  @Test
+  void pokerPostBlindsLoadsAsActions() throws Exception {
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(
+        MacroStepLoader.readClasspathText("/macros/phases/poker_post_blinds.json"));
+    assertEquals(5, steps.size());
+    assertInstanceOf(Step.Action.class, steps.get(0));
+    assertEquals("compute", ((Step.Action) steps.get(0)).action());
+  }
+
+  @Test
+  void pokerBettingRoundSubstitutesSkipPhase() throws Exception {
+    String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_betting_round.json");
+    String json = MacroTemplateSubstitutor.substitute(raw, Map.of("skipToPhase", "showdown"));
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
+    assertEquals(3, steps.size());
+    assertInstanceOf(Step.Call.class, steps.get(0));
+    assertInstanceOf(Step.Call.class, steps.get(1));
+    assertInstanceOf(Step.If.class, steps.get(2));
+  }
+
+  @Test
+  void pokerStreetSubstitutesParams() throws Exception {
+    String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_street.json");
+    String json = MacroTemplateSubstitutor.substitute(
+        raw, Map.of("cardsToDeal", "$params.flopCards", "skipToPhase", "showdown"));
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
+    assertEquals(2, steps.size());
+    assertInstanceOf(Step.Call.class, steps.get(0));
+    assertInstanceOf(Step.If.class, steps.get(1));
+  }
+
+  @Test
+  void pokerShowdownLoadsAsIf() throws Exception {
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(
+        MacroStepLoader.readClasspathText("/macros/phases/poker_showdown.json"));
+    assertEquals(1, steps.size());
+    assertInstanceOf(Step.If.class, steps.get(0));
+  }
+
+  @Test
+  void pokerCleanupLoadsAsComputeThenCall() throws Exception {
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(
+        MacroStepLoader.readClasspathText("/macros/phases/poker_cleanup.json"));
+    assertEquals(2, steps.size());
+    assertInstanceOf(Step.Action.class, steps.get(0));
+    assertEquals("compute", ((Step.Action) steps.get(0)).action());
+    assertInstanceOf(Step.Call.class, steps.get(1));
+  }
 }
