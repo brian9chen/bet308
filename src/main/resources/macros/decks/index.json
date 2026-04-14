@@ -3,6 +3,10 @@
     {
       "label": "Standard blackjack (standard52 + blackjack rankings)",
       "file": "standard_blackjack_deck.json"
+    },
+    {
+      "label": "Standard UNO (unoDeck + uno_cards.json rankings)",
+      "file": "standard_uno_deck.json"
     }
   ]
 }
