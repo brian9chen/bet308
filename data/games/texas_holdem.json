@@ -330,6 +330,18 @@
     "holeCards": {
       "type": "number",
       "default": 2
+    },
+    "flopCards": {
+      "type": "number",
+      "default": 3
+    },
+    "turnCards": {
+      "type": "number",
+      "default": 1
+    },
+    "riverCards": {
+      "type": "number",
+      "default": 1
     }
   },
   "pools": {
@@ -680,6 +692,39 @@
           "value": 0
         }
       ]
+    },
+    "runStreet": {
+      "params": [
+        "cardsToDeal"
+      ],
+      "steps": [
+        {
+          "type": "if",
+          "condition": "cardsToDeal \u003e 0",
+          "then": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "communityCards",
+              "amount": "$cardsToDeal",
+              "face": "up"
+            },
+            {
+              "type": "call",
+              "procedure": "newStreet"
+            },
+            {
+              "type": "call",
+              "procedure": "bettingRound"
+            },
+            {
+              "type": "call",
+              "procedure": "checkSoleWinner"
+            }
+          ]
+        }
+      ]
     }
   },
   "phaseOrder": [
@@ -839,24 +884,11 @@
     "flop": {
       "steps": [
         {
-          "type": "action",
-          "action": "deal",
-          "from": "drawPile",
-          "to": "communityCards",
-          "amount": 3,
-          "face": "up"
-        },
-        {
           "type": "call",
-          "procedure": "newStreet"
-        },
-        {
-          "type": "call",
-          "procedure": "bettingRound"
-        },
-        {
-          "type": "call",
-          "procedure": "checkSoleWinner"
+          "procedure": "runStreet",
+          "args": {
+            "cardsToDeal": "$params.flopCards"
+          }
         },
         {
           "type": "if",
@@ -874,24 +906,11 @@
     "turn": {
       "steps": [
         {
-          "type": "action",
-          "action": "deal",
-          "from": "drawPile",
-          "to": "communityCards",
-          "amount": 1,
-          "face": "up"
-        },
-        {
           "type": "call",
-          "procedure": "newStreet"
-        },
-        {
-          "type": "call",
-          "procedure": "bettingRound"
-        },
-        {
-          "type": "call",
-          "procedure": "checkSoleWinner"
+          "procedure": "runStreet",
+          "args": {
+            "cardsToDeal": "$params.turnCards"
+          }
         },
         {
           "type": "if",
@@ -909,24 +928,11 @@
     "river": {
       "steps": [
         {
-          "type": "action",
-          "action": "deal",
-          "from": "drawPile",
-          "to": "communityCards",
-          "amount": 1,
-          "face": "up"
-        },
-        {
           "type": "call",
-          "procedure": "newStreet"
-        },
-        {
-          "type": "call",
-          "procedure": "bettingRound"
-        },
-        {
-          "type": "call",
-          "procedure": "checkSoleWinner"
+          "procedure": "runStreet",
+          "args": {
+            "cardsToDeal": "$params.riverCards"
+          }
         }
       ]
     },

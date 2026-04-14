@@ -1,0 +1,25 @@
+package oogasalad.model.config;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import oogasalad.model.authoring.GameDefinition;
+import org.junit.jupiter.api.Test;
+
+class TexasHoldemStreetRefactorTest {
+
+  private static void assertGameJsonValidates(Path path) throws IOException {
+    GameDefinition def = new GameDefinitionLoader().load(path);
+    List<String> issues = new GameValidator().validate(def);
+    assertFalse(
+        GameValidator.hasErrors(issues),
+        path + ":\n" + String.join("\n", issues));
+  }
+
+  @Test
+  void texasHoldemLoadsWithRunStreet() throws IOException {
+    assertGameJsonValidates(Path.of("data/games/texas_holdem.json"));
+  }
+}
