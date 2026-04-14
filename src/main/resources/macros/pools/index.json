@@ -1,1 +1,8 @@
-{ "items": [] }
+{
+  "items": [
+    {
+      "label": "Poker pot",
+      "file": "poker_pot.json"
+    }
+  ]
+}

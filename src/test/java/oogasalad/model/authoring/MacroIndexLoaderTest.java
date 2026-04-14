@@ -43,6 +43,14 @@ class MacroIndexLoaderTest {
   }
 
   @Test
+  void poolsIndexListsPokerPotMacro() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.POOLS);
+    assertEquals(1, entries.size());
+    assertEquals("poker_pot.json", entries.get(0).file());
+    assertTrue(entries.get(0).label().toLowerCase().contains("poker pot"));
+  }
+
+  @Test
   void paramsIndexListsBlackjackUnoAndPokerMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PARAMS);
     assertEquals(3, entries.size());

@@ -1,10 +1,15 @@
 package oogasalad.view.authoring;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Spinner;
@@ -15,6 +20,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 import oogasalad.model.authoring.PoolDefinition;
 
 /**
@@ -28,6 +34,8 @@ public class PoolPanel extends VBox {
   private final Spinner<Integer> initialValueSpinner =
       new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100_000, 0, 10));
   private boolean suppressWriteBack;
+
+  private Runnable onMacroApplied = () -> {};
 
   public PoolPanel() {
     getStyleClass().add("authoring-panel");
@@ -106,9 +114,41 @@ public class PoolPanel extends VBox {
 
   /** Tab-scoped macros from {@code macros/pools/}. */
   public void installMacros(Runnable markDirty) {
-    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.POOLS, p -> {}));
+    this.onMacroApplied = markDirty != null ? markDirty : () -> {};
+    HBox bar =
+        new HBox(8, AuthoringMacroMenu.create(MacroScopes.POOLS, this::applyPoolMacro));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
+  }
+
+  private void applyPoolMacro(MacroSelection selection) {
+    if (hasPoolAuthoringContent()) {
+      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+      confirm.setTitle("Apply pool macro");
+      confirm.setHeaderText(null);
+      confirm.setContentText("Replace all pool definitions with this macro?");
+      Optional<ButtonType> choice = confirm.showAndWait();
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try (InputStream in = getClass().getResourceAsStream(selection.fullClasspath())) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + selection.fullClasspath());
+      }
+      PoolMacroApplier.apply(in, this);
+      onMacroApplied.run();
+    } catch (IOException ex) {
+      Alert alert = new Alert(Alert.AlertType.ERROR);
+      alert.setTitle("Macro failed");
+      alert.setHeaderText(null);
+      alert.setContentText(ex.getMessage());
+      alert.showAndWait();
+    }
+  }
+
+  private boolean hasPoolAuthoringContent() {
+    return !pools.isEmpty();
   }
 
   public void load(Map<String, PoolDefinition> defs) {
