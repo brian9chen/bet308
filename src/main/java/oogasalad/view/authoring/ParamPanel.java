@@ -4,125 +4,267 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameParameter;
 
 /**
- * Authoring panel for game parameters (typed constants with defaults).
+ * Authoring panel for game parameters as rule cards, templates, and custom entries.
  */
 public class ParamPanel extends VBox {
 
-  private final ListView<String> paramList = new ListView<>();
+  private static final Map<String, RuleMeta> KNOWN = Map.of(
+      "bustThreshold", new RuleMeta("Bust threshold", "Hand total that counts as bust", 1, 31, 1),
+      "minBet", new RuleMeta("Minimum bet", "Smallest wager in dollars", 1, 50_000, 1, true),
+      "maxBet", new RuleMeta("Maximum bet", "Largest wager in dollars", 1, 100_000, 1, true),
+      "dealerStandThreshold",
+      new RuleMeta("Dealer stands on", "Dealer must stand at or above this total", 1, 31, 1));
+
+  private record RuleMeta(
+      String title,
+      String subtitle,
+      int min,
+      int max,
+      int step,
+      boolean currency) {
+
+    RuleMeta(String title, String subtitle, int min, int max, int step) {
+      this(title, subtitle, min, max, step, false);
+    }
+  }
+
   private final Map<String, GameParameter> params = new LinkedHashMap<>();
-  private final TextField newParamName = new TextField();
-  private final ComboBox<String> typeBox = new ComboBox<>();
-  private final TextField defaultField = new TextField();
-  private boolean suppressWriteBack;
+  private final VBox cardsBox = new VBox(10);
 
   public ParamPanel() {
     getStyleClass().add("authoring-panel");
     setPadding(new Insets(20));
     setSpacing(12);
 
-    Label heading = new Label("Game Parameters");
+    Label heading = new Label("Game Rules");
     heading.getStyleClass().add("authoring-heading");
 
     Label hint = new Label(
-        "Parameters are constants accessible in expressions as $params.<name>.");
+        "Rules are constants in expressions as $params.<name>. Use templates or add custom keys.");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
 
-    typeBox.getItems().addAll("number", "string", "boolean");
-    typeBox.setValue("number");
+    Button blackjackBtn = new Button("Blackjack defaults");
+    blackjackBtn.getStyleClass().addAll("action-btn", "btn-active");
+    blackjackBtn.setOnAction(e -> applyBlackjackTemplate());
 
-    newParamName.setPromptText("Parameter name");
-    newParamName.setPrefWidth(160);
-    defaultField.setPromptText("Default value");
-    defaultField.setPrefWidth(120);
+    Button clearBtn = new Button("Clear all rules");
+    clearBtn.getStyleClass().add("action-btn");
+    clearBtn.setOnAction(e -> confirmClearAll());
 
-    Button addBtn = new Button("Add Parameter");
-    addBtn.getStyleClass().addAll("action-btn", "btn-active");
-    addBtn.setOnAction(e -> {
-      String name = newParamName.getText().trim();
-      if (!name.isEmpty() && !params.containsKey(name)) {
-        Object val = parseDefault(typeBox.getValue(), defaultField.getText().trim());
-        params.put(name, new GameParameter(typeBox.getValue(), val));
-        paramList.getItems().add(name);
-        newParamName.clear();
-        defaultField.clear();
-      }
-    });
+    Button addCustomBtn = new Button("Add custom rule…");
+    addCustomBtn.getStyleClass().add("action-btn");
+    addCustomBtn.setOnAction(e -> showAddCustomDialog());
 
-    Button removeBtn = new Button("Remove");
-    removeBtn.getStyleClass().add("action-btn");
-    removeBtn.setOnAction(e -> {
-      String sel = paramList.getSelectionModel().getSelectedItem();
-      if (sel != null) {
-        params.remove(sel);
-        paramList.getItems().remove(sel);
-      }
-    });
+    HBox templates = new HBox(10, blackjackBtn, clearBtn, addCustomBtn);
+    templates.setAlignment(Pos.CENTER_LEFT);
 
-    paramList.getSelectionModel().selectedItemProperty().addListener((obs, old, sel) -> {
-      if (sel != null && params.containsKey(sel)) {
-        suppressWriteBack = true;
-        GameParameter gp = params.get(sel);
-        typeBox.setValue(gp.type());
-        defaultField.setText(gp.defaultValue() != null ? String.valueOf(gp.defaultValue()) : "");
-        suppressWriteBack = false;
-      }
-    });
+    cardsBox.setPadding(new Insets(4, 0, 0, 0));
 
-    Runnable writeBackSelected = () -> {
-      if (suppressWriteBack) {
-        return;
-      }
-      String sel = paramList.getSelectionModel().getSelectedItem();
-      if (sel != null) {
-        Object val = parseDefault(typeBox.getValue(), defaultField.getText().trim());
-        params.put(sel, new GameParameter(typeBox.getValue(), val));
-      }
-    };
-    typeBox.valueProperty().addListener((obs, o, n) -> writeBackSelected.run());
-    defaultField.textProperty().addListener((obs, o, n) -> writeBackSelected.run());
+    ScrollPane scroll = new ScrollPane(cardsBox);
+    scroll.setFitToWidth(true);
+    scroll.getStyleClass().add("authoring-param-scroll");
+    VBox.setVgrow(scroll, Priority.ALWAYS);
 
-    GridPane props = new GridPane();
-    props.setHgap(10);
-    props.setVgap(8);
-    props.addRow(0, label("Type"), typeBox);
-    props.addRow(1, label("Default"), defaultField);
-
-    HBox controls = new HBox(8, newParamName, addBtn, removeBtn);
-    controls.setAlignment(Pos.CENTER_LEFT);
-
-    paramList.setPrefHeight(180);
-
-    HBox split = new HBox(16, paramList, props);
-    HBox.setHgrow(paramList, Priority.ALWAYS);
-    VBox.setVgrow(split, Priority.ALWAYS);
-
-    getChildren().addAll(heading, hint, controls, split);
+    getChildren().addAll(heading, hint, templates, scroll);
   }
 
   public void load(Map<String, GameParameter> defs) {
     params.clear();
-    paramList.getItems().clear();
     if (defs != null) {
       params.putAll(defs);
-      paramList.getItems().addAll(defs.keySet());
     }
+    rebuildCards();
   }
 
   public Map<String, GameParameter> build() {
     return new LinkedHashMap<>(params);
+  }
+
+  private void rebuildCards() {
+    cardsBox.getChildren().clear();
+    for (Map.Entry<String, GameParameter> e : params.entrySet()) {
+      String key = e.getKey();
+      GameParameter gp = e.getValue();
+      if (KNOWN.containsKey(key) && "number".equals(gp.type())) {
+        cardsBox.getChildren().add(buildKnownNumberCard(key, gp));
+      } else {
+        cardsBox.getChildren().add(buildGenericCard(key, gp));
+      }
+    }
+  }
+
+  private VBox buildKnownNumberCard(String key, GameParameter gp) {
+    RuleMeta meta = KNOWN.get(key);
+    VBox card = new VBox(8);
+    card.getStyleClass().addAll("authoring-rule-card", "authoring-rule-card-known");
+    card.setPadding(new Insets(12, 14, 12, 14));
+
+    Label title = new Label(meta.title());
+    title.getStyleClass().add("authoring-rule-card-title");
+    Label sub = new Label(meta.subtitle());
+    sub.getStyleClass().add("authoring-hint");
+    sub.setWrapText(true);
+
+    int initial = toInt(gp.defaultValue(), meta.min());
+    Spinner<Integer> spin =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+            meta.min(), meta.max(), clamp(initial, meta.min(), meta.max()), meta.step()));
+    spin.setEditable(true);
+    Label valueCaption = new Label(meta.currency() ? ("$" + spin.getValue()) : String.valueOf(spin.getValue()));
+    valueCaption.getStyleClass().add("authoring-rule-value-caption");
+
+    spin.valueProperty().addListener((obs, o, n) -> {
+      valueCaption.setText(meta.currency() ? ("$" + n) : String.valueOf(n));
+      params.put(key, new GameParameter("number", n));
+    });
+
+    HBox head = new HBox(12);
+    head.setAlignment(Pos.CENTER_LEFT);
+    Region grow = new Region();
+    HBox.setHgrow(grow, Priority.ALWAYS);
+    Button remove = new Button("Remove");
+    remove.getStyleClass().add("action-btn");
+    remove.setOnAction(ev -> {
+      params.remove(key);
+      rebuildCards();
+    });
+    head.getChildren().addAll(title, grow, remove);
+
+    HBox row = new HBox(12, new Label(meta.currency() ? "Amount" : "Value"), spin, valueCaption);
+    row.setAlignment(Pos.CENTER_LEFT);
+
+    card.getChildren().addAll(head, sub, row);
+    return card;
+  }
+
+  private VBox buildGenericCard(String key, GameParameter gp) {
+    VBox card = new VBox(8);
+    card.getStyleClass().add("authoring-rule-card");
+    card.setPadding(new Insets(12, 14, 12, 14));
+
+    Label title = new Label("Custom: " + key);
+    title.getStyleClass().add("authoring-rule-card-title");
+
+    ComboBox<String> typeBox = new ComboBox<>();
+    typeBox.getItems().addAll("number", "string", "boolean");
+    typeBox.setValue(gp.type());
+
+    TextField defField = new TextField(
+        gp.defaultValue() != null ? String.valueOf(gp.defaultValue()) : "");
+
+    Runnable write = () -> {
+      Object val = parseDefault(typeBox.getValue(), defField.getText().trim());
+      params.put(key, new GameParameter(typeBox.getValue(), val));
+    };
+    typeBox.valueProperty().addListener((o, a, b) -> write.run());
+    defField.textProperty().addListener((o, a, b) -> write.run());
+
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(8);
+    grid.addRow(0, label("Key"), new Label(key));
+    grid.addRow(1, label("Type"), typeBox);
+    grid.addRow(2, label("Default"), defField);
+
+    Button remove = new Button("Remove");
+    remove.getStyleClass().add("action-btn");
+    remove.setOnAction(ev -> {
+      params.remove(key);
+      rebuildCards();
+    });
+
+    HBox foot = new HBox(remove);
+    foot.setAlignment(Pos.CENTER_RIGHT);
+
+    card.getChildren().addAll(title, grid, foot);
+    return card;
+  }
+
+  private void applyBlackjackTemplate() {
+    params.put("bustThreshold", new GameParameter("number", 21));
+    params.put("minBet", new GameParameter("number", 10));
+    params.put("maxBet", new GameParameter("number", 500));
+    params.put("dealerStandThreshold", new GameParameter("number", 17));
+    rebuildCards();
+  }
+
+  private void confirmClearAll() {
+    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+    confirm.setTitle("Clear rules");
+    confirm.setHeaderText("Remove all game parameters?");
+    confirm.setContentText("This cannot be undone from this dialog except by reloading the file.");
+    confirm.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+    confirm.showAndWait().ifPresent(bt -> {
+      if (bt == ButtonType.OK) {
+        params.clear();
+        rebuildCards();
+      }
+    });
+  }
+
+  private void showAddCustomDialog() {
+    Dialog<ButtonType> dlg = new Dialog<>();
+    dlg.setTitle("Add custom rule");
+    dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+    TextField nameField = new TextField();
+    nameField.setPromptText("parameter name");
+    ComboBox<String> typeBox = new ComboBox<>();
+    typeBox.getItems().addAll("number", "string", "boolean");
+    typeBox.setValue("number");
+    TextField defField = new TextField();
+    defField.setPromptText("default value");
+
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(10);
+    grid.addRow(0, new Label("Name"), nameField);
+    grid.addRow(1, new Label("Type"), typeBox);
+    grid.addRow(2, new Label("Default"), defField);
+    dlg.getDialogPane().setContent(grid);
+
+    dlg.showAndWait().ifPresent(bt -> {
+      if (bt != ButtonType.OK) {
+        return;
+      }
+      String name = nameField.getText().trim();
+      if (name.isEmpty() || params.containsKey(name)) {
+        return;
+      }
+      Object val = parseDefault(typeBox.getValue(), defField.getText().trim());
+      params.put(name, new GameParameter(typeBox.getValue(), val));
+      rebuildCards();
+    });
+  }
+
+  private static int toInt(Object v, int fallback) {
+    if (v instanceof Number n) {
+      return n.intValue();
+    }
+    return fallback;
+  }
+
+  private static int clamp(int v, int min, int max) {
+    return Math.max(min, Math.min(max, v));
   }
 
   private Object parseDefault(String type, String text) {

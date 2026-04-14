@@ -351,7 +351,7 @@ public class AuthoringView extends VBox {
         makeTab("Decks", deckPanel),
         makeTab("Zones", zonePanel),
         makeTab("Players", playerPanel),
-        makeTab("Parameters", paramPanel),
+        makeTab("Game Rules", paramPanel),
         makeTab("Pools", poolPanel),
         makeTab("Card Effects", cardEffectsPanel),
         makeTab("Phases & Procedures", phaseTimelinePanel));
