@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.StringReader;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -36,12 +37,35 @@ public final class MacroStepLoader {
         throw new IOException("Classpath resource not found: " + classpathResource);
       }
       try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-        List<Step> parsed = GSON.fromJson(reader, STEP_LIST_TYPE);
-        if (parsed == null) {
-          return new ArrayList<>();
-        }
-        return new ArrayList<>(parsed);
+        return parseStepList(reader);
       }
     }
+  }
+
+  /** Reads the raw UTF-8 text of a classpath resource (e.g. before placeholder substitution). */
+  public static String readClasspathText(String classpathResource) throws IOException {
+    try (InputStream in = MacroStepLoader.class.getResourceAsStream(classpathResource)) {
+      if (in == null) {
+        throw new IOException("Classpath resource not found: " + classpathResource);
+      }
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
+  }
+
+  /**
+   * Parses a JSON array of steps after template substitution (same format as {@link #load}).
+   */
+  public static List<Step> loadStepsFromJson(String jsonArray) throws IOException {
+    try (Reader reader = new StringReader(jsonArray)) {
+      return parseStepList(reader);
+    }
+  }
+
+  private static List<Step> parseStepList(Reader reader) {
+    List<Step> parsed = GSON.fromJson(reader, STEP_LIST_TYPE);
+    if (parsed == null) {
+      return new ArrayList<>();
+    }
+    return new ArrayList<>(parsed);
   }
 }
