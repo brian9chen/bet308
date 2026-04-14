@@ -148,7 +148,7 @@
         {"type": "action", "action": "setVar", "variable": "someoneRaised", "value": false},
         {
           "type": "forEach",
-          "target": "players",
+          "target": "playersBettingOrder",
           "variable": "player",
           "where": "player.active == true",
           "steps": [
@@ -224,7 +224,7 @@
           "then": [
             {
               "type": "forEach",
-              "target": "players",
+              "target": "playersBettingOrder",
               "variable": "player",
               "where": "player.active == true",
               "steps": [

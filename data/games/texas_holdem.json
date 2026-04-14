@@ -391,7 +391,7 @@
         },
         {
           "type": "forEach",
-          "target": "players",
+          "target": "playersBettingOrder",
           "variable": "player",
           "where": "player.active \u003d\u003d true",
           "steps": [
@@ -541,7 +541,7 @@
           "then": [
             {
               "type": "forEach",
-              "target": "players",
+              "target": "playersBettingOrder",
               "variable": "player",
               "where": "player.active \u003d\u003d true",
               "steps": [
