@@ -84,6 +84,7 @@ public class AuthoringView extends VBox {
     this.phaseTimelinePanel = new PhaseTimelinePanel();
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
     this.phaseTimelinePanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
+    this.playerPanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
     this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
     this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
