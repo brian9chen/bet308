@@ -1,0 +1,12 @@
+[
+  {
+    "type": "action",
+    "action": "compute",
+    "variable": "dealerButtonIndex",
+    "expression": "dealerButtonIndex + 1"
+  },
+  {
+    "type": "call",
+    "procedure": "standardCleanup"
+  }
+]

@@ -75,6 +75,52 @@
     {
       "label": "Blackjack: call standardCleanup procedure",
       "file": "blackjack_run_standard_cleanup.json"
+    },
+    {
+      "label": "Poker: setup (reset pot, init vars, activate all players)",
+      "file": "poker_setup.json"
+    },
+    {
+      "label": "Poker: post blinds (SB/BB deposits from dealer button position)",
+      "file": "poker_post_blinds.json"
+    },
+    {
+      "label": "Poker: betting round (call bettingRound + checkSoleWinner; skip on early win)",
+      "file": "poker_betting_round.json",
+      "parameters": [
+        {
+          "key": "skipToPhase",
+          "type": "phaseName",
+          "label": "Phase to skip to on early win (e.g. showdown)",
+          "default": "showdown"
+        }
+      ]
+    },
+    {
+      "label": "Poker: street (deal community cards via runStreet; skip on early win)",
+      "file": "poker_street.json",
+      "parameters": [
+        {
+          "key": "cardsToDeal",
+          "type": "string",
+          "label": "Cards to deal expression (e.g. $params.flopCards or 3)",
+          "default": "$params.flopCards"
+        },
+        {
+          "key": "skipToPhase",
+          "type": "phaseName",
+          "label": "Phase to skip to on early win (e.g. showdown)",
+          "default": "showdown"
+        }
+      ]
+    },
+    {
+      "label": "Poker: showdown (early-win award or full hand comparison)",
+      "file": "poker_showdown.json"
+    },
+    {
+      "label": "Poker: cleanup (advance dealer button + call standardCleanup)",
+      "file": "poker_cleanup.json"
     }
   ]
 }

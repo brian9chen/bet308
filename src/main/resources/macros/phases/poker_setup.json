@@ -1,0 +1,44 @@
+[
+  {
+    "type": "action",
+    "action": "resetPool",
+    "pool": "pot"
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "currentBet",
+    "value": 0
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "earlyWin",
+    "value": false
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "winnerPlayer",
+    "value": ""
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "dealerButtonIndex",
+    "value": 0
+  },
+  {
+    "type": "forEach",
+    "target": "players",
+    "variable": "player",
+    "steps": [
+      {
+        "type": "action",
+        "action": "setActive",
+        "player": "$player.id",
+        "active": true
+      }
+    ]
+  }
+]

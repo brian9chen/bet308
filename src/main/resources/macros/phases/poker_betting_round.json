@@ -1,0 +1,21 @@
+[
+  {
+    "type": "call",
+    "procedure": "bettingRound"
+  },
+  {
+    "type": "call",
+    "procedure": "checkSoleWinner"
+  },
+  {
+    "type": "if",
+    "condition": "earlyWin == true",
+    "then": [
+      {
+        "type": "action",
+        "action": "gotoPhase",
+        "phase": "${skipToPhase}"
+      }
+    ]
+  }
+]
