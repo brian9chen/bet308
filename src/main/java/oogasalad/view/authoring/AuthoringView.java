@@ -454,7 +454,8 @@ public class AuthoringView extends VBox {
         new ArrayList<>(poolPanel.build().keySet()),
         new ArrayList<>(playerPanel.buildPlayers().keySet()),
         List.of(),
-        List.of());
+        List.of(),
+        new ArrayList<>(paramPanel.build().keySet()));
   }
 
   private void showAlert(Alert.AlertType type, String title, String content) {
