@@ -65,6 +65,16 @@ class MacroStepLoaderTest {
   }
 
   @Test
+  void pokerDealHoleCardsSubstitutesNumCards() throws Exception {
+    String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_deal_hole_cards.json");
+    String json = MacroTemplateSubstitutor.substitute(raw, Map.of("numCards", "2"));
+    List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
+    assertEquals(1, steps.size());
+    Step.ForEach outer = assertInstanceOf(Step.ForEach.class, steps.get(0));
+    assertEquals("range(2)", outer.target());
+  }
+
+  @Test
   void pokerBettingRoundSubstitutesSkipPhase() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_betting_round.json");
     String json = MacroTemplateSubstitutor.substitute(raw, Map.of("skipToPhase", "showdown"));

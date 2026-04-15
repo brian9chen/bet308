@@ -86,7 +86,8 @@ public class PhaseTimelinePanel extends BorderPane {
     deletePhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     deletePhaseBtn.setOnAction(e -> promptAndDeletePhase());
 
-    MenuButton phaseMacros = AuthoringMacroMenu.create(MacroScopes.PHASES, this::insertPhaseMacro);
+    MenuButton phaseMacros =
+        AuthoringMacroMenu.createGrouped(MacroScopes.PHASES, this::insertPhaseMacro);
 
     HBox reorderBar =
         new HBox(8, phaseMacros, addPhaseBtn, deletePhaseBtn, moveLeftBtn, moveRightBtn);

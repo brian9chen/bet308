@@ -73,7 +73,7 @@ class MacroIndexLoaderTest {
   void phasesIndexListsBlackjackPokerAndUnoMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     Set<String> files = fileSet(entries);
-    assertEquals(19, entries.size(), "expected 19 phase macros");
+    assertEquals(20, entries.size(), "expected 20 phase macros");
 
     List<String> expectedBlackjack = List.of(
         "blackjack_setup_drawpile.json", "blackjack_pvp_betting.json",
@@ -81,8 +81,9 @@ class MacroIndexLoaderTest {
         "blackjack_player_turn.json", "blackjack_dealer_turn.json",
         "blackjack_resolution.json", "blackjack_run_standard_cleanup.json");
     List<String> expectedPoker = List.of(
-        "poker_setup.json", "poker_post_blinds.json", "poker_betting_round.json",
-        "poker_street.json", "poker_showdown.json", "poker_cleanup.json");
+        "poker_setup.json", "poker_post_blinds.json", "poker_deal_hole_cards.json",
+        "poker_betting_round.json", "poker_street.json", "poker_showdown.json",
+        "poker_cleanup.json");
     List<String> expectedUno = List.of(
         "uno_setup.json", "uno_initial_deal.json", "uno_play_round.json",
         "uno_resolution.json", "uno_run_standard_cleanup.json");
@@ -109,6 +110,11 @@ class MacroIndexLoaderTest {
       assertEquals(MacroParameterType.CHOICE, deal.parameters().get(1).type());
       assertIterableEquals(List.of("up", "down"), deal.parameters().get(1).options());
     }
+
+    MacroIndexItem holeCards = findByFile(entries, "poker_deal_hole_cards.json");
+    assertEquals(1, holeCards.parameters().size(), "hole cards param count");
+    assertEquals("numCards", holeCards.parameters().get(0).key());
+    assertEquals(MacroParameterType.INTEGER, holeCards.parameters().get(0).type());
 
     MacroIndexItem bettingRound = findByFile(entries, "poker_betting_round.json");
     assertEquals(1, bettingRound.parameters().size());
@@ -137,6 +143,20 @@ class MacroIndexLoaderTest {
             "uno_run_standard_cleanup.json")) {
       assertTrue(findByFile(entries, noParamFile).parameters().isEmpty(),
           noParamFile + " should have no parameters");
+    }
+  }
+
+  @Test
+  void phasesIndexIncludesGameTags() {
+    List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
+    for (MacroIndexItem e : entries) {
+      if (e.file().startsWith("blackjack_")) {
+        assertEquals("Blackjack", e.game(), e.file() + " should be tagged Blackjack");
+      } else if (e.file().startsWith("poker_")) {
+        assertEquals("Poker", e.game(), e.file() + " should be tagged Poker");
+      } else if (e.file().startsWith("uno_")) {
+        assertEquals("UNO", e.game(), e.file() + " should be tagged UNO");
+      }
     }
   }
 
