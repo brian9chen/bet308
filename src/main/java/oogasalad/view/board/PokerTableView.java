@@ -54,6 +54,7 @@ public class PokerTableView extends VBox {
   private static final String STYLE_OPPONENT_SEAT = "opponent-seat";
   private static final String STYLE_POT_BLOCK = "poker-pot-block";
   private static final String STYLE_POT_SUB = "poker-pot-sub";
+  private static final String STYLE_SEAT_BET = "poker-seat-bet";
 
   private final double humanCardWidth;
   private final String viewerPlayerId;
@@ -152,7 +153,7 @@ public class PokerTableView extends VBox {
         }
       }
       refreshPlayerInfo(playerId, gameState);
-      refreshBetLabel(playerId, gameState);
+      refreshSeatBettingLabel(playerId, gameState);
       refreshResultLabel(playerId, gameState);
       refreshDealerButton(playerId, gameState);
       refreshActiveHighlight(playerId, gameState);
@@ -256,7 +257,7 @@ public class PokerTableView extends VBox {
     HBox topRow = new HBox(6, dealerBtn, info);
     topRow.setAlignment(Pos.CENTER);
 
-    VBox seat = new VBox(4, topRow, hand, betLabel, resultLabel);
+    VBox seat = new VBox(4, topRow, betLabel, hand, resultLabel);
     seat.setAlignment(Pos.TOP_CENTER);
     seat.setPadding(new Insets(6));
     seat.getStyleClass().addAll(STYLE_PLAYER_ROW, STYLE_OPPONENT_SEAT);
@@ -272,7 +273,9 @@ public class PokerTableView extends VBox {
     Label resultLabel = createResultLabel(playerId);
     Label betLabel = createBetLabel(playerId);
 
-    HBox row = new HBox(PLAYER_ROW_SPACING, dealerBtn, info, hand, betLabel, resultLabel);
+    HBox cardsAndChrome = new HBox(PLAYER_ROW_SPACING, hand, betLabel, resultLabel);
+    cardsAndChrome.setAlignment(Pos.CENTER);
+    HBox row = new HBox(PLAYER_ROW_SPACING, dealerBtn, info, cardsAndChrome);
     row.setAlignment(Pos.CENTER);
     row.setPadding(new Insets(8, 12, 8, 12));
     row.getStyleClass().add(STYLE_PLAYER_ROW);
@@ -309,7 +312,7 @@ public class PokerTableView extends VBox {
 
   private Label createBetLabel(String playerId) {
     Label label = new Label();
-    label.getStyleClass().add(STYLE_POT_LABEL);
+    label.getStyleClass().add(STYLE_SEAT_BET);
     playerBetLabels.put(playerId, label);
     return label;
   }
@@ -377,13 +380,37 @@ public class PokerTableView extends VBox {
     }
   }
 
-  private void refreshBetLabel(String playerId, GameState gameState) {
+  /**
+   * Shows fold, check, or chip commitment (blinds, call, bet) in front of the seat.
+   */
+  private void refreshSeatBettingLabel(String playerId, GameState gameState) {
     Label label = playerBetLabels.get(playerId);
     if (label == null) {
       return;
     }
-    int bet = gameState.player(playerId).currentBet();
-    label.setText(bet > 0 ? uiText.getString("table.betPrefix") + "$" + bet : "");
+    PlayerState ps = gameState.player(playerId);
+    GameState.SeatBettingDisplay disp = gameState.seatBettingDisplay(playerId);
+
+    String text;
+    if (!ps.isActive()) {
+      text = uiText.getString("action.fold");
+    } else if (disp != null) {
+      text =
+          switch (disp.kind()) {
+            case "fold" -> uiText.getString("action.fold");
+            case "check" -> uiText.getString("action.check");
+            case "bet" -> {
+              int amt = disp.amount() != null ? disp.amount() : ps.currentBet();
+              yield uiText.getString("table.betPrefix") + "$" + amt;
+            }
+            default -> "";
+          };
+    } else if (ps.currentBet() > 0) {
+      text = uiText.getString("table.betPrefix") + "$" + ps.currentBet();
+    } else {
+      text = "";
+    }
+    label.setText(text);
   }
 
   private void refreshResultLabel(String playerId, GameState gameState) {
@@ -436,9 +463,6 @@ public class PokerTableView extends VBox {
 
   private String formatPlayerInfo(PlayerState ps) {
     StringBuilder sb = new StringBuilder(ps.playerId());
-    if (!ps.isActive()) {
-      sb.append(" [Fold]");
-    }
     if (ps.score() > 0) {
       sb.append("  Score: ").append(ps.score());
     }

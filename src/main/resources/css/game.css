@@ -235,6 +235,16 @@
   -fx-padding: 0 20 6 20;
 }
 
+/* Per-seat fold / check / bet indicator (poker) */
+.poker-seat-bet {
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffe082;
+  -fx-padding: 4 10;
+  -fx-alignment: center;
+  -fx-min-width: 72;
+}
+
 /* ===================================================================
    Turn Indicator
    =================================================================== */

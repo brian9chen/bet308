@@ -497,6 +497,13 @@ public class SceneManager {
   }
 
   private String formatActionLabel(String actionName) {
+    if ("raise".equalsIgnoreCase(actionName)) {
+      return uiText.getString("action.bet");
+    }
+    String key = "action." + actionName.toLowerCase(Locale.ROOT);
+    if (uiText.containsKey(key)) {
+      return uiText.getString(key);
+    }
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < actionName.length(); i++) {
       char c = actionName.charAt(i);
