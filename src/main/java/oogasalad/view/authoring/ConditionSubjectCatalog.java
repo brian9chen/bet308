@@ -16,6 +16,8 @@ import java.util.Optional;
  * labels and left-hand expression templates for the visual condition builder, plus operator labels
  * that map to {@link oogasalad.model.interpreter.ExpressionEvaluator} comparison and function
  * syntax.
+ *
+ * @author Carrie Hang
  */
 public final class ConditionSubjectCatalog {
 

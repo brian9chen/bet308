@@ -1,4 +1,5 @@
 {
+  "_author": "Carrie Hang",
   "operators": [
     { "id": "gt", "label": "is greater than", "token": ">" },
     { "id": "lt", "label": "is less than", "token": "<" },

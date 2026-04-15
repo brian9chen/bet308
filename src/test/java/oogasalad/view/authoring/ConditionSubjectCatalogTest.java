@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/**
+ * @author Carrie Hang
+ */
 class ConditionSubjectCatalogTest {
 
   @Test

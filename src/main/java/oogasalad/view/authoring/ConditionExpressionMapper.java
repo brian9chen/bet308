@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
  * Emits boolean condition strings from structured rows (subject + slots + operator + value) and
  * best-effort parses existing strings back into rows using {@link ConditionSubjectCatalog}.
  * Formatting rules for the right-hand side match {@link ConditionBuilderPanel} behavior.
+ *
+ * @author Carrie Hang
  */
 public final class ConditionExpressionMapper {
 
