@@ -333,10 +333,6 @@ public class SceneManager {
 
     Map<String, Object> inputsMeta = engine.pendingActionInputs();
 
-    HBox buttonRow = new HBox(10);
-    buttonRow.setAlignment(Pos.CENTER);
-    List<Node> chipPanels = new ArrayList<>();
-
     List<String> plainActions = new ArrayList<>();
     List<String> chipActions = new ArrayList<>();
 
@@ -346,10 +342,6 @@ public class SceneManager {
         inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
       }
       if (inputs != null && ChipBettingPanel.hasNumberInput(inputs)) {
-        chipPanels.add(
-            ChipBettingPanel.build(
-                engine, chipBetting, uiText, primaryStage, actionName, inputs,
-                this::formatActionLabel));
         chipActions.add(actionName);
       } else {
         plainActions.add(actionName);
@@ -404,7 +396,6 @@ public class SceneManager {
       VBox.setMargin(chipPanel, new Insets(10, 0, 0, 0));
       actionPanel.getChildren().add(chipPanel);
     }
-    actionPanel.getChildren().addAll(chipPanels);
   }
 
   private void showAiThinking(VBox actionPanel) {
