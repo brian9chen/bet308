@@ -133,14 +133,13 @@ public final class StepSentenceFormatter {
     }
     int n = 0;
     for (Step s : steps) {
-      n +=
-          1
-              + switch (s) {
-                case Step.ForEach f -> countSteps(f.steps());
-                case Step.If i -> countSteps(i.thenSteps()) + countSteps(i.elseSteps());
-                case Step.While w -> countSteps(w.steps());
-                case Step.Action _, Step.Call _ -> 0;
-              };
+      int nested = switch (s) {
+        case Step.ForEach f -> countSteps(f.steps());
+        case Step.If i -> countSteps(i.thenSteps()) + countSteps(i.elseSteps());
+        case Step.While w -> countSteps(w.steps());
+        case Step.Action _, Step.Call _ -> 0;
+      };
+      n += 1 + nested;
     }
     return n;
   }
