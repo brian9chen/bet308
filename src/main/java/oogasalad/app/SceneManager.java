@@ -12,8 +12,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -21,16 +24,21 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
+import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.authoring.AuthoringView;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
@@ -57,6 +65,15 @@ public class SceneManager {
   private ResourceBundle uiText;
 
   private final ChipBettingModel chipBetting = new ChipBettingModel();
+
+  /** Runs LLM / AI {@link oogasalad.model.ai.AIPlayerHandler#decide} work off the JavaFX thread. */
+  private final ExecutorService aiDecisionExecutorService =
+      Executors.newSingleThreadExecutor(
+          r -> {
+            Thread t = new Thread(r, "oogasalad-ai-decision");
+            t.setDaemon(true);
+            return t;
+          });
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -265,6 +282,14 @@ public class SceneManager {
       pause.setOnFinished(e -> continuation.run());
       pause.play();
     });
+
+    engine.setAiDecisionExecutor(
+        (decide, apply) ->
+            aiDecisionExecutorService.execute(
+                () -> {
+                  AIDecisionResult result = decide.get();
+                  Platform.runLater(() -> apply.accept(result));
+                }));
   }
 
   private GameDefinition getDefinitionFromPath(String definitionPath) throws IOException {
@@ -284,7 +309,18 @@ public class SceneManager {
       AuthoredGameEngine engine, VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
-    if (!engine.isAwaitingInput() || !playerId.equals(engine.pendingPlayerId())) {
+    if (!engine.isAwaitingInput()) {
+      return;
+    }
+
+    String pending = engine.pendingPlayerId();
+    if (!playerId.equals(pending)) {
+      if (pending != null) {
+        PlayerState ps = engine.gameState().players().get(pending);
+        if (ps != null && AIPlayerHandler.isAIPlayer(ps.type())) {
+          showAiThinking(actionPanel);
+        }
+      }
       return;
     }
 
@@ -336,6 +372,15 @@ public class SceneManager {
       actionPanel.getChildren().add(buttonRow);
     }
     actionPanel.getChildren().addAll(chipPanels);
+  }
+
+  private void showAiThinking(VBox actionPanel) {
+    ProgressIndicator indicator = new ProgressIndicator();
+    indicator.setPrefSize(28, 28);
+    Label label = new Label(uiText.getString("ai.thinking"));
+    HBox row = new HBox(10, indicator, label);
+    row.setAlignment(Pos.CENTER);
+    actionPanel.getChildren().add(row);
   }
 
   @SuppressWarnings("unchecked")
@@ -452,6 +497,13 @@ public class SceneManager {
   }
 
   private String formatActionLabel(String actionName) {
+    if ("raise".equalsIgnoreCase(actionName)) {
+      return uiText.getString("action.bet");
+    }
+    String key = "action." + actionName.toLowerCase(Locale.ROOT);
+    if (uiText.containsKey(key)) {
+      return uiText.getString(key);
+    }
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < actionName.length(); i++) {
       char c = actionName.charAt(i);

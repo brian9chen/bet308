@@ -6,6 +6,7 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -90,6 +91,8 @@ public class GameflowInterpreter {
       throw new IllegalStateException("Not awaiting input");
     }
     awaitingInput = false;
+    String responseVar = pendingResponseVariable;
+    String actorId = pendingPlayerId;
     state.setVariable(pendingResponseVariable, action);
     if (actionData != null) {
       for (Map.Entry<String, Object> entry : actionData.entrySet()) {
@@ -97,6 +100,7 @@ public class GameflowInterpreter {
       }
     }
     runUntilBlocked();
+    recordPokerSeatBettingDisplay(actorId, responseVar, action);
   }
 
   /** Returns the variable name that the last {@code askAction} will store its response into. */
@@ -460,6 +464,29 @@ public class GameflowInterpreter {
       return null;
     }
     return evaluator.interpolate(String.valueOf(value));
+  }
+
+  /**
+   * Updates per-seat poker labels after {@code askAction} resolves (fold / check / call / raise).
+   */
+  private void recordPokerSeatBettingDisplay(
+      String playerId, String responseVar, String action) {
+    if (playerId == null || action == null) {
+      return;
+    }
+    if (!"pokerAction".equals(responseVar) && !"respondAction".equals(responseVar)) {
+      return;
+    }
+    String a = action.toLowerCase(Locale.ROOT);
+    switch (a) {
+      case "fold" -> state.setSeatBettingDisplay(playerId, "fold", null);
+      case "check" -> state.setSeatBettingDisplay(playerId, "check", null);
+      case "call", "raise" -> {
+        int committed = state.player(playerId).currentBet();
+        state.setSeatBettingDisplay(playerId, "bet", committed);
+      }
+      default -> { /* ignore: e.g. playAgain */ }
+    }
   }
 
   private void emit(InterpreterEvent event) {

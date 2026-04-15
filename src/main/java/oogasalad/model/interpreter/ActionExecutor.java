@@ -327,6 +327,7 @@ public class ActionExecutor {
     for (PlayerState ps : state.players().values()) {
       ps.setCurrentBet(0);
     }
+    state.clearSeatBettingDisplays();
   }
 
   // ── Pool actions ─────────────────────────────────────────────────────────
@@ -375,6 +376,7 @@ public class ActionExecutor {
   }
 
   private void executeCollectBetsToPool(Map<String, Object> p) {
+    state.clearSeatBettingDisplays();
     String poolId = resolveString(p.get("pool"));
     for (PlayerState ps : state.players().values()) {
       if (ps.currentBet() > 0) {

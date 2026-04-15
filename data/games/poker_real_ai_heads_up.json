@@ -158,57 +158,63 @@
           "steps": [
             {
               "type": "if",
-              "condition": "player.currentBet < tableBet",
+              "condition": "activePlayers() > 1",
               "then": [
                 {
-                  "type": "action",
-                  "action": "askAction",
-                  "player": "$player.id",
-                  "actions": ["fold", "call", "raise"],
-                  "actionInputs": {
-                    "raise": [
-                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
-                    ]
-                  },
-                  "variable": "pokerAction"
-                }
-              ],
-              "else": [
+                  "type": "if",
+                  "condition": "player.currentBet < tableBet",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["fold", "call", "raise"],
+                      "actionInputs": {
+                        "raise": [
+                          {"name": "raiseAmount", "type": "number", "label": "Bet to:", "min": 1, "max": 1000, "default": 40}
+                        ]
+                      },
+                      "variable": "pokerAction"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["fold", "check", "raise"],
+                      "actionInputs": {
+                        "raise": [
+                          {"name": "raiseAmount", "type": "number", "label": "Bet to:", "min": 1, "max": 1000, "default": 40}
+                        ]
+                      },
+                      "variable": "pokerAction"
+                    }
+                  ]
+                },
                 {
-                  "type": "action",
-                  "action": "askAction",
-                  "player": "$player.id",
-                  "actions": ["fold", "check", "raise"],
-                  "actionInputs": {
-                    "raise": [
-                      {"name": "raiseAmount", "type": "number", "label": "Raise to:", "min": 1, "max": 1000, "default": 40}
-                    ]
-                  },
-                  "variable": "pokerAction"
+                  "type": "if",
+                  "condition": "pokerAction == 'fold'",
+                  "then": [
+                    {"type": "action", "action": "setActive", "player": "$player.id", "active": false}
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction == 'call' || pokerAction == 'check'",
+                  "then": [
+                    {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet"}
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction == 'raise'",
+                  "then": [
+                    {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$raiseAmount"},
+                    {"type": "action", "action": "compute", "variable": "tableBet", "expression": "raiseAmount"},
+                    {"type": "action", "action": "setVar", "variable": "someoneRaised", "value": true}
+                  ]
                 }
-              ]
-            },
-            {
-              "type": "if",
-              "condition": "pokerAction == 'fold'",
-              "then": [
-                {"type": "action", "action": "setActive", "player": "$player.id", "active": false}
-              ]
-            },
-            {
-              "type": "if",
-              "condition": "pokerAction == 'call' || pokerAction == 'check'",
-              "then": [
-                {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet"}
-              ]
-            },
-            {
-              "type": "if",
-              "condition": "pokerAction == 'raise'",
-              "then": [
-                {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$raiseAmount"},
-                {"type": "action", "action": "compute", "variable": "tableBet", "expression": "raiseAmount"},
-                {"type": "action", "action": "setVar", "variable": "someoneRaised", "value": true}
               ]
             }
           ]
@@ -225,27 +231,33 @@
               "steps": [
                 {
                   "type": "if",
-                  "condition": "player.currentBet < tableBet",
+                  "condition": "activePlayers() > 1",
                   "then": [
                     {
-                      "type": "action",
-                      "action": "askAction",
-                      "player": "$player.id",
-                      "actions": ["fold", "call"],
-                      "variable": "respondAction"
-                    },
-                    {
                       "type": "if",
-                      "condition": "respondAction == 'fold'",
+                      "condition": "player.currentBet < tableBet",
                       "then": [
-                        {"type": "action", "action": "setActive", "player": "$player.id", "active": false}
-                      ]
-                    },
-                    {
-                      "type": "if",
-                      "condition": "respondAction == 'call'",
-                      "then": [
-                        {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet"}
+                        {
+                          "type": "action",
+                          "action": "askAction",
+                          "player": "$player.id",
+                          "actions": ["fold", "call"],
+                          "variable": "respondAction"
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction == 'fold'",
+                          "then": [
+                            {"type": "action", "action": "setActive", "player": "$player.id", "active": false}
+                          ]
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction == 'call'",
+                          "then": [
+                            {"type": "action", "action": "raiseTo", "player": "$player.id", "amount": "$tableBet"}
+                          ]
+                        }
                       ]
                     }
                   ]
