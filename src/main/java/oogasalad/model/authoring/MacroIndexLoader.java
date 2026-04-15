@@ -4,23 +4,32 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonSyntaxException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Loads {@code index.json} from a classpath folder such as {@code macros/decks} (tab-scoped
- * macros).
+ * macros). Each index item maps to a {@link MacroIndexItem} with optional parameters.
+ *
+ * <p>Returns an empty list when the resource is missing or the JSON is malformed. Individual items
+ * with invalid fields are skipped (logged at WARNING) rather than failing the entire load.
  */
 public final class MacroIndexLoader {
+
+  private static final Logger LOG = Logger.getLogger(MacroIndexLoader.class.getName());
 
   private MacroIndexLoader() {}
 
   /**
    * @param scopePath path without leading slash, e.g. {@code "macros/decks"}
-   * @return indexed macros, or empty if {@code index.json} is missing or invalid
+   * @return indexed macros, or empty if {@code index.json} is missing or unparseable
    */
   public static List<MacroIndexItem> load(String scopePath) {
     String resourcePath = "/" + scopePath + "/index.json";
@@ -29,30 +38,35 @@ public final class MacroIndexLoader {
         return List.of();
       }
       try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-        JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-        if (!root.has("items") || !root.get("items").isJsonArray()) {
-          return List.of();
-        }
-        JsonArray items = root.getAsJsonArray("items");
-        List<MacroIndexItem> result = new ArrayList<>();
-        for (JsonElement el : items) {
-          if (!el.isJsonObject()) {
-            continue;
-          }
-          JsonObject o = el.getAsJsonObject();
-          if (!o.has("label") || !o.has("file")) {
-            continue;
-          }
-          String label = o.get("label").getAsString();
-          String file = o.get("file").getAsString();
-          List<MacroParameterSpec> params = parseParameters(o);
-          result.add(new MacroIndexItem(label, file, params));
-        }
-        return List.copyOf(result);
+        return parseIndex(reader);
       }
-    } catch (Exception e) {
+    } catch (IOException | JsonSyntaxException e) {
+      LOG.log(Level.WARNING, "Failed to load macro index at " + resourcePath, e);
       return List.of();
     }
+  }
+
+  private static List<MacroIndexItem> parseIndex(InputStreamReader reader) {
+    JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+    if (!root.has("items") || !root.get("items").isJsonArray()) {
+      return List.of();
+    }
+    JsonArray items = root.getAsJsonArray("items");
+    List<MacroIndexItem> result = new ArrayList<>();
+    for (JsonElement el : items) {
+      if (!el.isJsonObject()) {
+        continue;
+      }
+      JsonObject o = el.getAsJsonObject();
+      if (!hasString(o, "label") || !hasString(o, "file")) {
+        continue;
+      }
+      String label = o.get("label").getAsString();
+      String file = o.get("file").getAsString();
+      List<MacroParameterSpec> params = parseParameters(o);
+      result.add(new MacroIndexItem(label, file, params));
+    }
+    return List.copyOf(result);
   }
 
   private static List<MacroParameterSpec> parseParameters(JsonObject item) {
@@ -65,24 +79,39 @@ public final class MacroIndexLoader {
       if (!el.isJsonObject()) {
         continue;
       }
-      JsonObject p = el.getAsJsonObject();
-      if (!p.has("key") || !p.has("type") || !p.has("label")) {
-        continue;
+      MacroParameterSpec spec = parseSingleParameter(el.getAsJsonObject());
+      if (spec != null) {
+        out.add(spec);
       }
-      String key = p.get("key").getAsString();
-      MacroParameterType type = MacroParameterType.fromWire(p.get("type").getAsString());
-      String label = p.get("label").getAsString();
-      String def = p.has("default") ? p.get("default").getAsString() : null;
-      List<String> options = parseOptions(p, type);
-      if (type == MacroParameterType.CHOICE && options.isEmpty()) {
-        continue;
-      }
-      out.add(new MacroParameterSpec(key, type, label, def, options));
     }
     return List.copyOf(out);
   }
 
-  /** For {@link MacroParameterType#CHOICE}, reads {@code options}; otherwise returns an empty list. */
+  /**
+   * @return a valid spec, or {@code null} if the parameter entry is malformed or the type is
+   *     unrecognized
+   */
+  private static MacroParameterSpec parseSingleParameter(JsonObject p) {
+    if (!hasString(p, "key") || !hasString(p, "type") || !hasString(p, "label")) {
+      return null;
+    }
+    MacroParameterType type;
+    try {
+      type = MacroParameterType.fromWire(p.get("type").getAsString());
+    } catch (IllegalArgumentException e) {
+      LOG.log(Level.WARNING, "Skipping parameter with unknown type", e);
+      return null;
+    }
+    String key = p.get("key").getAsString();
+    String label = p.get("label").getAsString();
+    String def = hasString(p, "default") ? p.get("default").getAsString() : null;
+    List<String> options = parseOptions(p, type);
+    if (type == MacroParameterType.CHOICE && options.isEmpty()) {
+      return null;
+    }
+    return new MacroParameterSpec(key, type, label, def, options);
+  }
+
   private static List<String> parseOptions(JsonObject p, MacroParameterType type) {
     if (type != MacroParameterType.CHOICE) {
       return List.of();
@@ -101,5 +130,11 @@ public final class MacroIndexLoader {
       }
     }
     return List.copyOf(out);
+  }
+
+  private static boolean hasString(JsonObject obj, String key) {
+    return obj.has(key)
+        && obj.get(key).isJsonPrimitive()
+        && obj.getAsJsonPrimitive(key).isString();
   }
 }

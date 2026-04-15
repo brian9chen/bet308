@@ -14,8 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Loads a JSON array of {@link Step} from a classpath resource. Used for authoring macros that
- * expand to normal step lists (same shape as {@code phases.*.steps} in a game file).
+ * Loads a JSON array of {@link Step} from a classpath resource or raw JSON text. Used for
+ * authoring macros that expand to normal step lists (same shape as {@code phases.*.steps} in a
+ * game file).
+ *
+ * <p>Parsing errors from malformed JSON will surface as {@link com.google.gson.JsonSyntaxException}
+ * (unchecked).
  */
 public final class MacroStepLoader {
 
