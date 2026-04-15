@@ -1,0 +1,10 @@
+{
+  "strategy": "pvp",
+  "aiBalance": 1000,
+  "template": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  }
+}

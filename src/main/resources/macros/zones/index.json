@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "label": "Blackjack zones (drawPile, hand, dealerHand)",
+      "file": "blackjack_zones.json"
+    },
+    {
+      "label": "UNO zones (drawPile, discardPile, hand)",
+      "file": "uno_zones.json"
+    },
+    {
+      "label": "Poker zones (drawPile, hand, communityCards)",
+      "file": "texas_holdem_zones.json"
+    }
+  ]
+}

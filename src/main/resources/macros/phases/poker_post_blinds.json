@@ -1,0 +1,34 @@
+[
+  {
+    "type": "action",
+    "action": "compute",
+    "variable": "sbPlayer",
+    "expression": "playerAt(dealerButtonIndex + 1)"
+  },
+  {
+    "type": "action",
+    "action": "compute",
+    "variable": "bbPlayer",
+    "expression": "playerAt(dealerButtonIndex + 2)"
+  },
+  {
+    "type": "action",
+    "action": "depositToPool",
+    "pool": "pot",
+    "player": "$sbPlayer",
+    "amount": "$params.smallBlind"
+  },
+  {
+    "type": "action",
+    "action": "depositToPool",
+    "pool": "pot",
+    "player": "$bbPlayer",
+    "amount": "$params.bigBlind"
+  },
+  {
+    "type": "action",
+    "action": "setVar",
+    "variable": "currentBet",
+    "value": "$params.bigBlind"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "type": "call",
+    "procedure": "standardCleanup"
+  }
+]

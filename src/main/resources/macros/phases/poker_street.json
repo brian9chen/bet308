@@ -1,0 +1,20 @@
+[
+  {
+    "type": "call",
+    "procedure": "runStreet",
+    "args": {
+      "cardsToDeal": "${cardsToDeal}"
+    }
+  },
+  {
+    "type": "if",
+    "condition": "earlyWin == true",
+    "then": [
+      {
+        "type": "action",
+        "action": "gotoPhase",
+        "phase": "${skipToPhase}"
+      }
+    ]
+  }
+]

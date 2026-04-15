@@ -1,5 +1,6 @@
 package oogasalad.app.betting;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -10,6 +11,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import oogasalad.model.engine.AuthoredGameEngine;
@@ -23,9 +25,14 @@ import oogasalad.model.runtime.GameState;
  */
 public final class ChipBettingPanel {
 
-  private static final double CHIP_FLOW_HGAP = 10;
-  private static final double CHIP_FLOW_VGAP = 6;
-  private static final double CHIP_FLOW_WRAP = 450;
+  /** Body width inside the action rail; keep plain action buttons in SceneManager aligned to this. */
+  public static final double ACTION_COLUMN_WIDTH_PX = 350;
+
+  private static final double PANEL_COLUMN_WIDTH = ACTION_COLUMN_WIDTH_PX;
+
+  private static final double CHIP_FLOW_HGAP = 6;
+  private static final double CHIP_FLOW_VGAP = 4;
+  private static final double CHIP_FLOW_WRAP = PANEL_COLUMN_WIDTH;
 
   private ChipBettingPanel() {}
 
@@ -68,9 +75,11 @@ public final class ChipBettingPanel {
 
     Label chipBreakdownLabel = new Label(chipBetting.formatChipBreakdown(uiText));
     chipBreakdownLabel.getStyleClass().add("chip-count-label");
+    chipBreakdownLabel.setWrapText(true);
 
     Label inventoryLabel = new Label(chipBetting.formatInventoryLabel(uiText));
     inventoryLabel.getStyleClass().add("chip-count-label");
+    inventoryLabel.setWrapText(true);
 
     FlowPane pendingChipsPane = createChipFlowPane();
     renderPendingChips(chipBetting, pendingChipsPane);
@@ -90,15 +99,28 @@ public final class ChipBettingPanel {
       renderPendingChips(chipBetting, pendingChipsPane);
     };
 
-    HBox chipTray = new HBox(10);
-    chipTray.setAlignment(Pos.CENTER_LEFT);
-    chipTray.getStyleClass().add("chip-tray");
+    List<Integer> denoms = ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS;
+    List<Button> chipButtons = new ArrayList<>();
 
-    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
+    HBox chipRowTop = new HBox(6);
+    chipRowTop.setAlignment(Pos.CENTER);
+    chipRowTop.setMaxWidth(PANEL_COLUMN_WIDTH);
+    chipRowTop.setPrefWidth(PANEL_COLUMN_WIDTH);
+    chipRowTop.getStyleClass().add("chip-tray");
+
+    HBox chipRowBottom = new HBox(6);
+    chipRowBottom.setAlignment(Pos.CENTER);
+    chipRowBottom.setMaxWidth(PANEL_COLUMN_WIDTH);
+    chipRowBottom.setPrefWidth(PANEL_COLUMN_WIDTH);
+    chipRowBottom.getStyleClass().add("chip-tray");
+
+    for (int i = 0; i < denoms.size(); i++) {
+      int denomination = denoms.get(i);
       int remaining = chipBetting.remainingInTray(denomination);
       Button chipBtn = new Button(denomination + "\nx" + remaining);
       chipBtn.getStyleClass().add("chip-btn");
       chipBtn.setStyle(ChipBettingModel.chipStyleForValue(denomination));
+      chipBtn.setMaxWidth((PANEL_COLUMN_WIDTH - 6) / 2.0);
       chipBtn.setDisable(remaining <= 0 || chipBetting.getChipCurrentBet() + denomination > maxVal);
       chipBtn.setOnAction(e -> {
         if (chipBetting.getChipCurrentBet() + denomination > maxVal
@@ -113,10 +135,19 @@ public final class ChipBettingPanel {
                   pendingChipsPane.getChildren().size() - 1));
           ChipBetAnimations.animateBetAmountPulse(betAmountLabel);
         }
-        updateChipTrayButtons(chipBetting, chipTray, maxVal);
+        updateChipTrayButtons(chipBetting, chipButtons, maxVal);
       });
-      chipTray.getChildren().add(chipBtn);
+      chipButtons.add(chipBtn);
+      if (i < 2) {
+        chipRowTop.getChildren().add(chipBtn);
+      } else {
+        chipRowBottom.getChildren().add(chipBtn);
+      }
     }
+
+    VBox chipTray = new VBox(4, chipRowTop, chipRowBottom);
+    chipTray.setAlignment(Pos.TOP_CENTER);
+    chipTray.setMaxWidth(PANEL_COLUMN_WIDTH);
 
     Button undoBtn = new Button(uiText.getString("action.undoChip"));
     undoBtn.getStyleClass().addAll("action-btn", "btn-undo-chip");
@@ -125,7 +156,7 @@ public final class ChipBettingPanel {
       if (!chipBetting.isPendingSelectionEmpty()) {
         chipBetting.undoLastPending();
         refreshAll.run();
-        updateChipTrayButtons(chipBetting, chipTray, maxVal);
+        updateChipTrayButtons(chipBetting, chipButtons, maxVal);
         undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
       }
     });
@@ -136,7 +167,7 @@ public final class ChipBettingPanel {
     clearBtn.setOnAction(e -> {
       chipBetting.clearPendingChipSelection();
       refreshAll.run();
-      updateChipTrayButtons(chipBetting, chipTray, maxVal);
+      updateChipTrayButtons(chipBetting, chipButtons, maxVal);
       undoBtn.setDisable(true);
       clearBtn.setDisable(true);
     });
@@ -147,11 +178,13 @@ public final class ChipBettingPanel {
     exchangeBtn.setOnAction(e -> {
       ChipExchangeDialog.show(primaryStage, chipBetting, uiText);
       refreshAll.run();
-      updateChipTrayButtons(chipBetting, chipTray, maxVal);
+      updateChipTrayButtons(chipBetting, chipButtons, maxVal);
     });
 
     Button submitBtn = new Button(formatActionLabel.apply(actionName));
     submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
+    submitBtn.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(submitBtn, Priority.ALWAYS);
     submitBtn.setOnAction(e -> {
       if (chipBetting.getChipCurrentBet() < minVal || chipBetting.getChipCurrentBet() > maxVal) {
         ChipBetAnimations.triggerBetErrorAnimation(betAmountLabel);
@@ -163,16 +196,53 @@ public final class ChipBettingPanel {
 
     Label yourBetLabel = new Label(uiText.getString("action.yourBet"));
     yourBetLabel.getStyleClass().add("bet-label");
-    HBox headerRow = new HBox(10, yourBetLabel, betAmountLabel, undoBtn, clearBtn,
-        exchangeBtn, submitBtn);
-    headerRow.setAlignment(Pos.CENTER_LEFT);
+    HBox betSummaryRow = new HBox(8, yourBetLabel, betAmountLabel);
+    betSummaryRow.setAlignment(Pos.CENTER_LEFT);
+    betSummaryRow.setMaxWidth(PANEL_COLUMN_WIDTH);
 
-    HBox feltHeaderRow = new HBox(10, feltLabel, feltAmountLabel);
+    undoBtn.setMaxWidth(Double.MAX_VALUE);
+    clearBtn.setMaxWidth(Double.MAX_VALUE);
+    exchangeBtn.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(undoBtn, Priority.ALWAYS);
+    HBox.setHgrow(clearBtn, Priority.ALWAYS);
+    HBox.setHgrow(exchangeBtn, Priority.ALWAYS);
+
+    HBox controlRowTop = new HBox(6, undoBtn, clearBtn, exchangeBtn);
+    controlRowTop.setAlignment(Pos.CENTER);
+    controlRowTop.setMaxWidth(PANEL_COLUMN_WIDTH);
+    controlRowTop.setPrefWidth(PANEL_COLUMN_WIDTH);
+
+    HBox controlRowBottom = new HBox(0, submitBtn);
+    controlRowBottom.setAlignment(Pos.CENTER);
+    controlRowBottom.setMaxWidth(PANEL_COLUMN_WIDTH);
+    controlRowBottom.setPrefWidth(PANEL_COLUMN_WIDTH);
+
+    VBox headerBlock =
+        new VBox(6, betSummaryRow, controlRowTop, controlRowBottom);
+    headerBlock.setAlignment(Pos.TOP_CENTER);
+    headerBlock.setMaxWidth(PANEL_COLUMN_WIDTH);
+
+    HBox feltHeaderRow = new HBox(8, feltLabel, feltAmountLabel);
     feltHeaderRow.setAlignment(Pos.CENTER_LEFT);
+    feltHeaderRow.setMaxWidth(PANEL_COLUMN_WIDTH);
 
-    VBox container = new VBox(8, inventoryLabel, headerRow, chipTray, chipBreakdownLabel,
-        pendingChipsPane, feltHeaderRow, feltChipsPane);
-    container.setAlignment(Pos.CENTER_LEFT);
+    inventoryLabel.setMaxWidth(PANEL_COLUMN_WIDTH);
+    chipBreakdownLabel.setMaxWidth(PANEL_COLUMN_WIDTH);
+    pendingChipsPane.setMaxWidth(PANEL_COLUMN_WIDTH);
+    feltChipsPane.setMaxWidth(PANEL_COLUMN_WIDTH);
+
+    VBox container =
+        new VBox(
+            4,
+            inventoryLabel,
+            headerBlock,
+            chipTray,
+            chipBreakdownLabel,
+            pendingChipsPane,
+            feltHeaderRow,
+            feltChipsPane);
+    container.setAlignment(Pos.TOP_CENTER);
+    container.setMaxWidth(PANEL_COLUMN_WIDTH);
     return container;
   }
 
@@ -194,17 +264,14 @@ public final class ChipBettingPanel {
   }
 
   private static void updateChipTrayButtons(
-      ChipBettingModel chipBetting, HBox chipTray, int maxVal) {
-    int idx = 0;
-    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
-      if (idx >= chipTray.getChildren().size()) {
-        break;
-      }
-      Button btn = (Button) chipTray.getChildren().get(idx);
+      ChipBettingModel chipBetting, List<Button> chipButtons, int maxVal) {
+    List<Integer> denoms = ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS;
+    for (int idx = 0; idx < denoms.size() && idx < chipButtons.size(); idx++) {
+      int denomination = denoms.get(idx);
+      Button btn = chipButtons.get(idx);
       int remaining = chipBetting.remainingInTray(denomination);
       btn.setText(denomination + "\nx" + remaining);
       btn.setDisable(remaining <= 0 || chipBetting.getChipCurrentBet() + denomination > maxVal);
-      idx++;
     }
   }
 

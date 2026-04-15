@@ -1,0 +1,282 @@
+{
+  "deckSource": "data/cards/uno_cards.json",
+  "rankValues": {
+    "0": [
+      0
+    ],
+    "1": [
+      1
+    ],
+    "2": [
+      2
+    ],
+    "3": [
+      3
+    ],
+    "4": [
+      4
+    ],
+    "5": [
+      5
+    ],
+    "6": [
+      6
+    ],
+    "7": [
+      7
+    ],
+    "8": [
+      8
+    ],
+    "9": [
+      9
+    ],
+    "Skip": [
+      20
+    ],
+    "Reverse": [
+      20
+    ],
+    "DrawTwo": [
+      20
+    ],
+    "Wild": [
+      50
+    ],
+    "WildDrawFour": [
+      50
+    ]
+  },
+  "decks": {
+    "unoDeck": {
+      "id": "unoDeck",
+      "cards": [
+        {
+          "cardTypeId": "0_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "wild_of_wild",
+          "count": 4
+        },
+        {
+          "cardTypeId": "wilddrawfour_of_wild",
+          "count": 4
+        }
+      ],
+      "shuffle": {
+        "strategy": "random"
+      },
+      "draw": {
+        "from": "top"
+      },
+      "reshuffle": {
+        "whenEmpty": false
+      }
+    }
+  }
+}

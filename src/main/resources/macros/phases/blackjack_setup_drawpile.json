@@ -1,0 +1,13 @@
+[
+  {
+    "type": "action",
+    "action": "buildDeck",
+    "deck": "${deck}",
+    "zone": "${zone}"
+  },
+  {
+    "type": "action",
+    "action": "shuffle",
+    "zone": "${zone}"
+  }
+]

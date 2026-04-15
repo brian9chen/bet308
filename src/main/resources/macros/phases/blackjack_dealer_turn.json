@@ -1,0 +1,21 @@
+[
+  {
+    "type": "action",
+    "action": "flipAll",
+    "zone": "dealerHand"
+  },
+  {
+    "type": "while",
+    "condition": "handTotal('dealerHand') < $params.dealerStandThreshold",
+    "steps": [
+      {
+        "type": "action",
+        "action": "deal",
+        "from": "drawPile",
+        "to": "dealerHand",
+        "amount": 1,
+        "face": "up"
+      }
+    ]
+  }
+]

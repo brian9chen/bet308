@@ -1,0 +1,24 @@
+[
+  {
+    "type": "forEach",
+    "target": "range(${numCards})",
+    "variable": "dealRound",
+    "steps": [
+      {
+        "type": "forEach",
+        "target": "players",
+        "variable": "player",
+        "steps": [
+          {
+            "type": "action",
+            "action": "deal",
+            "from": "drawPile",
+            "to": "hand_$player.id",
+            "amount": 1,
+            "face": "down"
+          }
+        ]
+      }
+    ]
+  }
+]

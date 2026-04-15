@@ -2,10 +2,13 @@ package oogasalad.view.authoring;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -25,6 +28,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import oogasalad.model.authoring.MacroAuthoringContext;
+import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 import javafx.scene.shape.Circle;
 import oogasalad.model.authoring.PlayerDefinition;
 
@@ -74,6 +80,9 @@ public class PlayerPanel extends VBox {
   private final ComboBox<String> templateTypeBox = new ComboBox<>();
   private final Slider templateBalanceSlider = new Slider(0, 100_000, 1000);
   private final Label templateBalanceLabel = new Label();
+
+  private Runnable onMacroApplied = () -> {};
+  private Supplier<MacroAuthoringContext> macroContextSupplier = MacroAuthoringContext::empty;
 
   public PlayerPanel() {
     getStyleClass().add("authoring-panel");
@@ -184,6 +193,50 @@ public class PlayerPanel extends VBox {
         templateHeading, templateProps);
 
     rebuildSeatNodes();
+  }
+
+  /** Tab-scoped macros from {@code macros/players/}. */
+  public void installMacros(Runnable markDirty) {
+    this.onMacroApplied = markDirty != null ? markDirty : () -> {};
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.PLAYERS, this::applyPlayerMacro));
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
+  }
+
+  /**
+   * Supplies ids from other tabs for macro dialogs (may be empty for player-only parameters).
+   */
+  public void setMacroContextSupplier(Supplier<MacroAuthoringContext> supplier) {
+    this.macroContextSupplier = supplier != null ? supplier : MacroAuthoringContext::empty;
+  }
+
+  private void applyPlayerMacro(MacroSelection selection) {
+    if (hasPlayerAuthoringContent()) {
+      Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+      confirm.setTitle("Apply player macro");
+      confirm.setHeaderText(null);
+      confirm.setContentText(
+          "Replace all player definitions and the player template with this macro?");
+      Optional<ButtonType> choice = confirm.showAndWait();
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    Optional<PlayerRosterGenerator.PlayerMacroResult> result =
+        ParameterizedPlayerMacroRunner.load(
+            selection,
+            macroContextSupplier.get(),
+            getScene() != null ? getScene().getWindow() : null);
+    if (result.isEmpty()) {
+      return;
+    }
+    PlayerRosterGenerator.PlayerMacroResult roster = result.get();
+    load(roster.players(), roster.playerTemplate());
+    onMacroApplied.run();
+  }
+
+  private boolean hasPlayerAuthoringContent() {
+    return !seats.isEmpty();
   }
 
   public void load(Map<String, PlayerDefinition> defs, PlayerDefinition template) {

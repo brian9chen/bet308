@@ -33,6 +33,7 @@ import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.MacroAuthoringContext;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
@@ -80,8 +81,18 @@ public class AuthoringView extends VBox {
     this.cardEffectsPanel.setRankSupplier(tableCanvasPanel::getDiscoveredRanks);
     this.phaseTimelinePanel = new PhaseTimelinePanel();
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
+    this.phaseTimelinePanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
+    this.playerPanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
     this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
     this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
+
+    Runnable markDirty = () -> definitionDirty = true;
+    metaPanel.installMacros(markDirty);
+    tableCanvasPanel.installMacros(markDirty);
+    playerPanel.installMacros(markDirty);
+    paramPanel.installMacros(markDirty);
+    poolPanel.installMacros(markDirty);
+    cardEffectsPanel.installMacros(markDirty);
 
     getStyleClass().add("authoring-root");
     setSpacing(0);
@@ -456,6 +467,25 @@ public class AuthoringView extends VBox {
         List.of(),
         List.of(),
         new ArrayList<>(paramPanel.build().keySet()));
+  }
+
+  /** Live snapshot for parameterized macros (deck/zone/phase ids from the current authoring UI). */
+  private MacroAuthoringContext buildMacroAuthoringContext() {
+    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
+    List<String> zoneIds = new ArrayList<>(zones.keySet());
+    List<String> perPlayerZoneIds =
+        zones.values().stream()
+            .filter(ZoneDefinition::perPlayer)
+            .map(ZoneDefinition::id)
+            .toList();
+    return new MacroAuthoringContext(
+        new ArrayList<>(tableCanvasPanel.buildDecks().keySet()),
+        zoneIds,
+        perPlayerZoneIds,
+        new ArrayList<>(poolPanel.build().keySet()),
+        new ArrayList<>(playerPanel.buildPlayers().keySet()),
+        new ArrayList<>(phaseTimelinePanel.buildPhaseOrder()),
+        new ArrayList<>(phaseTimelinePanel.buildProcedures().keySet()));
   }
 
   private void showAlert(Alert.AlertType type, String title, String content) {

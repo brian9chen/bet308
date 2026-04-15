@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "label": "PvP roster",
+      "file": "pvp_players.recipe.json",
+      "parameters": [
+        {
+          "key": "kAis",
+          "type": "integer",
+          "label": "AI opponents",
+          "default": "2"
+        }
+      ]
+    },
+    {
+      "label": "Player vs dealer",
+      "file": "vs_dealer_players.recipe.json",
+      "parameters": [
+        {
+          "key": "kAis",
+          "type": "integer",
+          "label": "AI opponents",
+          "default": "2"
+        }
+      ]
+    }
+  ]
+}

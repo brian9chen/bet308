@@ -1,0 +1,28 @@
+package oogasalad.view.authoring;
+
+import javafx.scene.control.Alert;
+
+/**
+ * Shared alert helpers for macro authoring dialogs. Centralizes the error-display pattern used
+ * by macro runners to avoid duplication.
+ */
+final class MacroAlerts {
+
+  private MacroAlerts() {}
+
+  static void showError(String title, Throwable ex) {
+    Alert alert = new Alert(Alert.AlertType.ERROR);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(ex.getMessage() != null ? ex.getMessage() : ex.toString());
+    alert.showAndWait();
+  }
+
+  static void showWarning(String title, String message) {
+    Alert alert = new Alert(Alert.AlertType.WARNING);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+    alert.showAndWait();
+  }
+}

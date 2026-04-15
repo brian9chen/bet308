@@ -72,13 +72,16 @@ public class StepCardView extends VBox {
                       onChanged.run();
                       refresh();
                     }));
+
     HBox toolbar = new HBox(addBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(toolbar);
 
     List<Step> steps = phase.getSteps();
     if (steps.isEmpty()) {
-      Label empty = new Label("No steps yet. Click + Add Step to open the palette.");
+      Label empty =
+          new Label(
+              "No steps yet. Click + Add Step, or use Macros on the Phases tab toolbar (above).");
       empty.setStyle("-fx-text-fill: #888888;");
       empty.setWrapText(true);
       StackPane center = new StackPane(empty);

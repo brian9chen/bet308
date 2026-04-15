@@ -1,0 +1,192 @@
+{
+  "items": [
+    {
+      "label": "Build deck & shuffle → zone (choose deck and zone)",
+      "file": "blackjack_setup_drawpile.json",
+      "game": "Blackjack",
+      "parameters": [
+        {
+          "key": "deck",
+          "type": "deckId",
+          "label": "Deck to build",
+          "default": "standard52"
+        },
+        {
+          "key": "zone",
+          "type": "zoneId",
+          "label": "Zone (e.g. draw pile)",
+          "default": "drawPile"
+        }
+      ]
+    },
+    {
+      "label": "PvP betting (human ask bet, AI fixed bet)",
+      "file": "blackjack_pvp_betting.json",
+      "game": "Blackjack"
+    },
+    {
+      "label": "Deal to non-dealer hands (num cards per hand; face up/down)",
+      "file": "blackjack_deal_players.json",
+      "game": "Blackjack",
+      "parameters": [
+        {
+          "key": "numCards",
+          "type": "integer",
+          "label": "How many cards each (outer loop count)",
+          "default": "1"
+        },
+        {
+          "key": "face",
+          "type": "choice",
+          "label": "Card face",
+          "default": "up",
+          "options": ["up", "down"]
+        }
+      ]
+    },
+    {
+      "label": "Deal to dealer zone (num cards; face up/down)",
+      "file": "blackjack_deal_dealer.json",
+      "game": "Blackjack",
+      "parameters": [
+        {
+          "key": "numCards",
+          "type": "integer",
+          "label": "How many cards each (outer loop count)",
+          "default": "1"
+        },
+        {
+          "key": "face",
+          "type": "choice",
+          "label": "Card face",
+          "default": "up",
+          "options": ["up", "down"]
+        }
+      ]
+    },
+    {
+      "label": "Player turn (human hit/stand/double, AI auto-hits to stand threshold)",
+      "file": "blackjack_player_turn.json",
+      "game": "Blackjack"
+    },
+    {
+      "label": "Dealer turn (flip hole, hit to stand threshold)",
+      "file": "blackjack_dealer_turn.json",
+      "game": "Blackjack"
+    },
+    {
+      "label": "Resolution (compare to dealer, bust, payout)",
+      "file": "blackjack_resolution.json",
+      "game": "Blackjack"
+    },
+    {
+      "label": "Call standardCleanup procedure",
+      "file": "blackjack_run_standard_cleanup.json",
+      "game": "Blackjack"
+    },
+    {
+      "label": "Setup (reset pot, init vars, activate all players)",
+      "file": "poker_setup.json",
+      "game": "Poker"
+    },
+    {
+      "label": "Post blinds (SB/BB deposits from dealer button position)",
+      "file": "poker_post_blinds.json",
+      "game": "Poker"
+    },
+    {
+      "label": "Deal hole cards (N cards face-down to each player)",
+      "file": "poker_deal_hole_cards.json",
+      "game": "Poker",
+      "parameters": [
+        {
+          "key": "numCards",
+          "type": "integer",
+          "label": "Cards per player (e.g. 2 for Hold'em, 4 for Omaha)",
+          "default": "2"
+        }
+      ]
+    },
+    {
+      "label": "Betting round (call bettingRound + checkSoleWinner; skip on early win)",
+      "file": "poker_betting_round.json",
+      "game": "Poker",
+      "parameters": [
+        {
+          "key": "skipToPhase",
+          "type": "phaseName",
+          "label": "Phase to skip to on early win (e.g. showdown)",
+          "default": "showdown"
+        }
+      ]
+    },
+    {
+      "label": "Street (deal community cards via runStreet; skip on early win)",
+      "file": "poker_street.json",
+      "game": "Poker",
+      "parameters": [
+        {
+          "key": "cardsToDeal",
+          "type": "string",
+          "label": "Cards to deal expression (e.g. $params.flopCards or 3)",
+          "default": "$params.flopCards"
+        },
+        {
+          "key": "skipToPhase",
+          "type": "phaseName",
+          "label": "Phase to skip to on early win (e.g. showdown)",
+          "default": "showdown"
+        }
+      ]
+    },
+    {
+      "label": "Showdown (early-win award or full hand comparison)",
+      "file": "poker_showdown.json",
+      "game": "Poker"
+    },
+    {
+      "label": "Cleanup (advance dealer button + call standardCleanup)",
+      "file": "poker_cleanup.json",
+      "game": "Poker"
+    },
+    {
+      "label": "Setup (build deck & shuffle, init game state vars)",
+      "file": "uno_setup.json",
+      "game": "UNO",
+      "parameters": [
+        {
+          "key": "deck",
+          "type": "deckId",
+          "label": "Deck to build",
+          "default": "unoDeck"
+        },
+        {
+          "key": "zone",
+          "type": "zoneId",
+          "label": "Draw pile zone",
+          "default": "drawPile"
+        }
+      ]
+    },
+    {
+      "label": "Initial deal (hands + starter discard; uses $params.cardsPerPlayer)",
+      "file": "uno_initial_deal.json",
+      "game": "UNO"
+    },
+    {
+      "label": "Play round (while loop — human play/draw, AI match logic, wilds & penalties)",
+      "file": "uno_play_round.json",
+      "game": "UNO"
+    },
+    {
+      "label": "Resolution (winner + losers' hand points)",
+      "file": "uno_resolution.json",
+      "game": "UNO"
+    },
+    {
+      "label": "Call standardCleanup procedure",
+      "file": "uno_run_standard_cleanup.json",
+      "game": "UNO"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "type": "forEach",
+    "target": "players",
+    "variable": "player",
+    "steps": [
+      {
+        "type": "if",
+        "condition": "$player.id == winnerPlayer",
+        "then": [
+          {
+            "type": "action",
+            "action": "setResult",
+            "player": "$player.id",
+            "result": "WIN"
+          }
+        ],
+        "else": [
+          {
+            "type": "action",
+            "action": "setResult",
+            "player": "$player.id",
+            "result": "LOSE"
+          },
+          {
+            "type": "action",
+            "action": "compute",
+            "variable": "handPoints",
+            "expression": "handTotal('hand_$player.id')"
+          },
+          {
+            "type": "action",
+            "action": "addScore",
+            "player": "$player.id",
+            "amount": "$handPoints"
+          }
+        ]
+      }
+    ]
+  }
+]

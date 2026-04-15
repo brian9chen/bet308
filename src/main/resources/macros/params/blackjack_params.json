@@ -1,0 +1,8 @@
+{
+  "params": {
+    "bustThreshold": { "type": "number", "default": 21 },
+    "minBet": { "type": "number", "default": 10 },
+    "maxBet": { "type": "number", "default": 500 },
+    "dealerStandThreshold": { "type": "number", "default": 17 }
+  }
+}

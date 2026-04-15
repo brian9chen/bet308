@@ -23,6 +23,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
+import javafx.scene.Node;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
@@ -221,8 +222,9 @@ public class SceneManager {
 
   private static VBox createActionPanel() {
     VBox actionPanel = new VBox(12);
-    actionPanel.setAlignment(Pos.CENTER);
-    actionPanel.setPadding(new Insets(14, 20, 14, 20));
+    actionPanel.setAlignment(Pos.TOP_CENTER);
+    actionPanel.setFillWidth(true);
+    actionPanel.setPadding(new Insets(14, 12, 14, 12));
     actionPanel.getStyleClass().add("action-panel");
     return actionPanel;
   }
@@ -331,25 +333,40 @@ public class SceneManager {
 
     Map<String, Object> inputsMeta = engine.pendingActionInputs();
 
-    HBox buttonRow = new HBox(10);
-    buttonRow.setAlignment(Pos.CENTER);
-    List<Node> chipPanels = new ArrayList<>();
+    List<String> plainActions = new ArrayList<>();
+    List<String> chipActions = new ArrayList<>();
 
     for (String actionName : actions) {
       List<Map<String, Object>> inputs = null;
       if (inputsMeta != null && inputsMeta.containsKey(actionName)) {
         inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
       }
-
       if (inputs != null && ChipBettingPanel.hasNumberInput(inputs)) {
-        chipPanels.add(
-            ChipBettingPanel.build(
-                engine, chipBetting, uiText, primaryStage, actionName, inputs,
-                this::formatActionLabel));
+        chipActions.add(actionName);
       } else {
+        plainActions.add(actionName);
+      }
+    }
+
+    if (!plainActions.isEmpty()) {
+      double colW = ChipBettingPanel.ACTION_COLUMN_WIDTH_PX;
+      VBox buttonColumn = new VBox(8);
+      buttonColumn.setAlignment(Pos.TOP_CENTER);
+      buttonColumn.setFillWidth(true);
+      buttonColumn.setMinWidth(colW);
+      buttonColumn.setPrefWidth(colW);
+      buttonColumn.setMaxWidth(colW);
+      for (String actionName : plainActions) {
+        List<Map<String, Object>> inputs = null;
+        if (inputsMeta != null && inputsMeta.containsKey(actionName)) {
+          inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
+        }
         Button btn = new Button(formatActionLabel(actionName));
         btn.getStyleClass().addAll("action-btn", "btn-active");
-        btn.setMinWidth(110);
+        btn.setMinWidth(colW);
+        btn.setPrefWidth(colW);
+        btn.setMaxWidth(colW);
+        btn.setMinHeight(36);
 
         List<Map<String, Object>> dialogInputs = inputs;
         btn.setOnAction(e -> {
@@ -364,14 +381,21 @@ public class SceneManager {
           }
         });
 
-        buttonRow.getChildren().add(btn);
+        buttonColumn.getChildren().add(btn);
       }
+      actionPanel.getChildren().add(buttonColumn);
     }
 
-    if (!buttonRow.getChildren().isEmpty()) {
-      actionPanel.getChildren().add(buttonRow);
+    for (String actionName : chipActions) {
+      List<Map<String, Object>> inputs =
+          (List<Map<String, Object>>) inputsMeta.get(actionName);
+      Node chipPanel =
+          ChipBettingPanel.build(
+              engine, chipBetting, uiText, primaryStage, actionName, inputs,
+              this::formatActionLabel);
+      VBox.setMargin(chipPanel, new Insets(10, 0, 0, 0));
+      actionPanel.getChildren().add(chipPanel);
     }
-    actionPanel.getChildren().addAll(chipPanels);
   }
 
   private void showAiThinking(VBox actionPanel) {

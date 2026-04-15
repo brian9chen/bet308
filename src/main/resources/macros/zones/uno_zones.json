@@ -1,0 +1,31 @@
+{
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "owner": null,
+      "visibility": {
+        "default": "faceDown"
+      },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "discardPile": {
+      "id": "discardPile",
+      "owner": null,
+      "visibility": {
+        "default": "faceUp"
+      },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "hand": {
+      "id": "hand",
+      "owner": null,
+      "visibility": {
+        "default": "faceUp"
+      },
+      "ordering": "list",
+      "perPlayer": true
+    }
+  }
+}
