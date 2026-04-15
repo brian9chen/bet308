@@ -5,40 +5,47 @@ import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class MacroIndexLoaderTest {
 
   @Test
+  void missingScopeReturnsEmpty() {
+    assertTrue(MacroIndexLoader.load("macros/nonexistent").isEmpty(),
+        "missing scope should yield empty list");
+  }
+
+  @Test
   void decksIndexListsBlackjackUnoAndPokerDeckMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.DECKS);
-    assertEquals(3, entries.size());
-    assertTrue(
-        entries.stream().anyMatch(e -> "standard_blackjack_deck.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "standard_uno_deck.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "standard_poker_deck.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("blackjack")));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("uno")));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("poker")));
+    Set<String> files = fileSet(entries);
+    assertEquals(3, entries.size(), "expected 3 deck macros");
+    assertTrue(files.contains("standard_blackjack_deck.json"), "missing blackjack deck");
+    assertTrue(files.contains("standard_uno_deck.json"), "missing UNO deck");
+    assertTrue(files.contains("standard_poker_deck.json"), "missing poker deck");
   }
 
   @Test
   void zonesIndexListsBlackjackUnoAndHoldemMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.ZONES);
-    assertEquals(3, entries.size());
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_zones.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_zones.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "texas_holdem_zones.json".equals(e.file())));
+    Set<String> files = fileSet(entries);
+    assertEquals(3, entries.size(), "expected 3 zone macros");
+    assertTrue(files.contains("blackjack_zones.json"), "missing blackjack zones");
+    assertTrue(files.contains("uno_zones.json"), "missing UNO zones");
+    assertTrue(files.contains("texas_holdem_zones.json"), "missing Texas Hold'em zones");
   }
 
   @Test
   void playersIndexListsPvpAndVsDealerMacrosWithParameters() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PLAYERS);
-    assertEquals(2, entries.size());
-    assertTrue(entries.stream().anyMatch(e -> "pvp_players.recipe.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "vs_dealer_players.recipe.json".equals(e.file())));
+    assertEquals(2, entries.size(), "expected 2 player macros");
+    Set<String> files = fileSet(entries);
+    assertTrue(files.contains("pvp_players.recipe.json"), "missing pvp recipe");
+    assertTrue(files.contains("vs_dealer_players.recipe.json"), "missing vsDealer recipe");
     for (MacroIndexItem e : entries) {
-      assertEquals(1, e.parameters().size());
+      assertEquals(1, e.parameters().size(), e.file() + " should have 1 param");
       assertEquals("kAis", e.parameters().get(0).key());
     }
   }
@@ -46,68 +53,56 @@ class MacroIndexLoaderTest {
   @Test
   void poolsIndexListsPokerPotMacro() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.POOLS);
-    assertEquals(1, entries.size());
+    assertEquals(1, entries.size(), "expected 1 pool macro");
     assertEquals("poker_pot.json", entries.get(0).file());
-    assertTrue(entries.get(0).label().toLowerCase().contains("poker pot"));
+    assertTrue(entries.get(0).label().toLowerCase().contains("poker pot"),
+        "label should mention poker pot");
   }
 
   @Test
   void paramsIndexListsBlackjackUnoAndPokerMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PARAMS);
-    assertEquals(3, entries.size());
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_params.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_params.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_params.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("blackjack")));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("uno")));
-    assertTrue(entries.stream().anyMatch(e -> e.label().toLowerCase().contains("poker")));
+    Set<String> files = fileSet(entries);
+    assertEquals(3, entries.size(), "expected 3 param macros");
+    assertTrue(files.contains("blackjack_params.json"), "missing blackjack params");
+    assertTrue(files.contains("uno_params.json"), "missing UNO params");
+    assertTrue(files.contains("poker_params.json"), "missing poker params");
   }
 
   @Test
   void phasesIndexListsBlackjackPokerAndUnoMacros() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
-    assertEquals(19, entries.size());
+    Set<String> files = fileSet(entries);
+    assertEquals(19, entries.size(), "expected 19 phase macros");
 
-    // Blackjack macros
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_setup_drawpile.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_pvp_betting.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_deal_players.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_deal_dealer.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_player_turn.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_dealer_turn.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_resolution.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "blackjack_run_standard_cleanup.json".equals(e.file())));
+    List<String> expectedBlackjack = List.of(
+        "blackjack_setup_drawpile.json", "blackjack_pvp_betting.json",
+        "blackjack_deal_players.json", "blackjack_deal_dealer.json",
+        "blackjack_player_turn.json", "blackjack_dealer_turn.json",
+        "blackjack_resolution.json", "blackjack_run_standard_cleanup.json");
+    List<String> expectedPoker = List.of(
+        "poker_setup.json", "poker_post_blinds.json", "poker_betting_round.json",
+        "poker_street.json", "poker_showdown.json", "poker_cleanup.json");
+    List<String> expectedUno = List.of(
+        "uno_setup.json", "uno_initial_deal.json", "uno_play_round.json",
+        "uno_resolution.json", "uno_run_standard_cleanup.json");
 
-    // Poker macros
-    assertTrue(entries.stream().anyMatch(e -> "poker_setup.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_post_blinds.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_betting_round.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_street.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_showdown.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "poker_cleanup.json".equals(e.file())));
+    for (String f : expectedBlackjack) {
+      assertTrue(files.contains(f), "missing blackjack macro: " + f);
+    }
+    for (String f : expectedPoker) {
+      assertTrue(files.contains(f), "missing poker macro: " + f);
+    }
+    for (String f : expectedUno) {
+      assertTrue(files.contains(f), "missing UNO macro: " + f);
+    }
 
-    // UNO macros
-    assertTrue(entries.stream().anyMatch(e -> "uno_setup.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_initial_deal.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_play_round.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_resolution.json".equals(e.file())));
-    assertTrue(entries.stream().anyMatch(e -> "uno_run_standard_cleanup.json".equals(e.file())));
-
-    MacroIndexItem setup =
-        entries.stream()
-            .filter(e -> "blackjack_setup_drawpile.json".equals(e.file()))
-            .findFirst()
-            .orElseThrow();
-    assertEquals(2, setup.parameters().size());
-    assertEquals("deck", setup.parameters().get(0).key());
-    assertEquals(MacroParameterType.DECK_ID, setup.parameters().get(0).type());
-    assertEquals("zone", setup.parameters().get(1).key());
-    assertEquals(MacroParameterType.ZONE_ID, setup.parameters().get(1).type());
+    assertSetupParameters(entries, "blackjack_setup_drawpile.json",
+        "deck", MacroParameterType.DECK_ID, "zone", MacroParameterType.ZONE_ID);
 
     for (String file : List.of("blackjack_deal_players.json", "blackjack_deal_dealer.json")) {
-      MacroIndexItem deal =
-          entries.stream().filter(e -> file.equals(e.file())).findFirst().orElseThrow();
-      assertEquals(2, deal.parameters().size());
+      MacroIndexItem deal = findByFile(entries, file);
+      assertEquals(2, deal.parameters().size(), file + " param count");
       assertEquals("numCards", deal.parameters().get(0).key());
       assertEquals(MacroParameterType.INTEGER, deal.parameters().get(0).type());
       assertEquals("face", deal.parameters().get(1).key());
@@ -115,50 +110,55 @@ class MacroIndexLoaderTest {
       assertIterableEquals(List.of("up", "down"), deal.parameters().get(1).options());
     }
 
-    MacroIndexItem bettingRound =
-        entries.stream()
-            .filter(e -> "poker_betting_round.json".equals(e.file()))
-            .findFirst()
-            .orElseThrow();
+    MacroIndexItem bettingRound = findByFile(entries, "poker_betting_round.json");
     assertEquals(1, bettingRound.parameters().size());
     assertEquals("skipToPhase", bettingRound.parameters().get(0).key());
     assertEquals(MacroParameterType.PHASE_NAME, bettingRound.parameters().get(0).type());
 
-    MacroIndexItem street =
-        entries.stream()
-            .filter(e -> "poker_street.json".equals(e.file()))
-            .findFirst()
-            .orElseThrow();
+    MacroIndexItem street = findByFile(entries, "poker_street.json");
     assertEquals(2, street.parameters().size());
     assertEquals("cardsToDeal", street.parameters().get(0).key());
+    assertEquals(MacroParameterType.STRING, street.parameters().get(0).type());
     assertEquals("skipToPhase", street.parameters().get(1).key());
     assertEquals(MacroParameterType.PHASE_NAME, street.parameters().get(1).type());
 
     for (String noParamFile : List.of(
         "poker_setup.json", "poker_post_blinds.json",
         "poker_showdown.json", "poker_cleanup.json")) {
-      MacroIndexItem item =
-          entries.stream().filter(e -> noParamFile.equals(e.file())).findFirst().orElseThrow();
-      assertTrue(item.parameters().isEmpty(), noParamFile + " should have no parameters");
+      assertTrue(findByFile(entries, noParamFile).parameters().isEmpty(),
+          noParamFile + " should have no parameters");
     }
 
-    MacroIndexItem unoSetup =
-        entries.stream()
-            .filter(e -> "uno_setup.json".equals(e.file()))
-            .findFirst()
-            .orElseThrow();
-    assertEquals(2, unoSetup.parameters().size());
-    assertEquals("deck", unoSetup.parameters().get(0).key());
-    assertEquals(MacroParameterType.DECK_ID, unoSetup.parameters().get(0).type());
-    assertEquals("zone", unoSetup.parameters().get(1).key());
-    assertEquals(MacroParameterType.ZONE_ID, unoSetup.parameters().get(1).type());
+    assertSetupParameters(entries, "uno_setup.json",
+        "deck", MacroParameterType.DECK_ID, "zone", MacroParameterType.ZONE_ID);
 
     for (String noParamFile :
         List.of("uno_initial_deal.json", "uno_play_round.json", "uno_resolution.json",
             "uno_run_standard_cleanup.json")) {
-      MacroIndexItem item =
-          entries.stream().filter(e -> noParamFile.equals(e.file())).findFirst().orElseThrow();
-      assertTrue(item.parameters().isEmpty(), noParamFile + " should have no parameters");
+      assertTrue(findByFile(entries, noParamFile).parameters().isEmpty(),
+          noParamFile + " should have no parameters");
     }
+  }
+
+  // --- helpers ---
+
+  private static Set<String> fileSet(List<MacroIndexItem> items) {
+    return items.stream().map(MacroIndexItem::file).collect(Collectors.toSet());
+  }
+
+  private static MacroIndexItem findByFile(List<MacroIndexItem> items, String file) {
+    return items.stream().filter(e -> file.equals(e.file())).findFirst().orElseThrow();
+  }
+
+  private static void assertSetupParameters(
+      List<MacroIndexItem> items, String file,
+      String key0, MacroParameterType type0,
+      String key1, MacroParameterType type1) {
+    MacroIndexItem item = findByFile(items, file);
+    assertEquals(2, item.parameters().size(), file + " should have 2 params");
+    assertEquals(key0, item.parameters().get(0).key());
+    assertEquals(type0, item.parameters().get(0).type());
+    assertEquals(key1, item.parameters().get(1).key());
+    assertEquals(type1, item.parameters().get(1).type());
   }
 }

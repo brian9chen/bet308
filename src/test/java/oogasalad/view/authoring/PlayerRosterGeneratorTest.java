@@ -2,6 +2,7 @@ package oogasalad.view.authoring;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -27,7 +28,7 @@ class PlayerRosterGeneratorTest {
     assertEquals("ai", r.players().get("AI_2").type());
     PlayerDefinition t = r.playerTemplate();
     assertEquals("human", t.type());
-    assertEquals(null, t.id());
+    assertNull(t.id(), "template player should have no ID");
   }
 
   @Test
