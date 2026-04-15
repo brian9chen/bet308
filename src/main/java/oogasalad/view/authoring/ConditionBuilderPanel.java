@@ -1,15 +1,18 @@
 package oogasalad.view.authoring;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
@@ -17,27 +20,29 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Block-based condition builder that replaces raw expression text fields. Conditions are composed
- * of one or more rows of {@code [left] [operator] [right]}, joined by AND / OR connectors.
- * A "Raw" toggle lets advanced users fall back to free-text editing.
+ * Visual condition builder: each row is {@code Subject} (catalog) + optional slot controls +
+ * {@code Operator} (friendly labels) + {@code Value} (typed by subject). Rows join with AND/OR.
+ * A "Raw" toggle edits the expression string directly when structured parsing is not possible.
  */
 public class ConditionBuilderPanel extends VBox {
 
-  private static final Pattern COMPARISON =
-      Pattern.compile("^\\s*(.+?)\\s*(==|!=|>=|<=|>|<)\\s*(.+?)\\s*$");
-
-  private static final List<String> OPERATORS = List.of("==", "!=", "<", ">", "<=", ">=");
   private static final List<String> CONNECTORS = List.of("AND (&&)", "OR (||)");
 
-  private final VBox rowsBox = new VBox(4);
+  private final ConditionSubjectCatalog catalog;
+  private final ConditionExpressionMapper mapper;
+
+  private final VBox rowsBox = new VBox(6);
   private final TextField rawField = new TextField();
   private final ToggleButton rawToggle = new ToggleButton("Raw");
-  private final List<ConditionRow> rows = new ArrayList<>();
+  private final List<StructuredRow> structuredRows = new ArrayList<>();
   private Consumer<String> onChange;
   private Supplier<StepEditorContext> contextSupplier = StepEditorContext::empty;
   private boolean suppressEvents;
 
   public ConditionBuilderPanel() {
+    this.catalog = ConditionSubjectCatalog.loadDefault();
+    this.mapper = new ConditionExpressionMapper(catalog);
+
     setSpacing(4);
     getStyleClass().add("condition-builder");
 
@@ -56,20 +61,35 @@ public class ConditionBuilderPanel extends VBox {
   }
 
   public void setContextSupplier(Supplier<StepEditorContext> supplier) {
-    this.contextSupplier = supplier;
+    this.contextSupplier = supplier != null ? supplier : StepEditorContext::empty;
   }
 
   public void load(String expression, Consumer<String> changeHandler) {
     this.onChange = changeHandler;
     suppressEvents = true;
-    rows.clear();
-    if (expression == null || expression.isBlank()) {
-      rows.add(new ConditionRow(null, "", "==", ""));
+    structuredRows.clear();
+    String expr = expression != null ? expression : "";
+    rawField.setText(expr);
+
+    if (expr.isBlank()) {
+      rawToggle.setSelected(false);
+      structuredRows.add(StructuredRow.defaultRow(catalog));
     } else {
-      parseIntoRows(expression);
+      Optional<List<ConditionExpressionMapper.ConditionRowModel>> parsed = mapper.parseStructured(expr);
+      if (parsed.isPresent()) {
+        rawToggle.setSelected(false);
+        for (ConditionExpressionMapper.ConditionRowModel m : parsed.get()) {
+          structuredRows.add(StructuredRow.fromModel(m, catalog));
+        }
+      } else {
+        rawToggle.setSelected(true);
+        structuredRows.add(StructuredRow.defaultRow(catalog));
+      }
     }
-    rawField.setText(expression != null ? expression : "");
     suppressEvents = false;
+    if (!rawToggle.isSelected()) {
+      structuredRows.forEach(this::ensureSlotDefaults);
+    }
     rebuild();
   }
 
@@ -77,85 +97,22 @@ public class ConditionBuilderPanel extends VBox {
     if (rawToggle.isSelected()) {
       return rawField.getText();
     }
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < rows.size(); i++) {
-      ConditionRow r = rows.get(i);
-      if (i > 0 && r.connector != null) {
-        sb.append(r.connector.contains("||") ? " || " : " && ");
-      }
-      String left = r.left.trim();
-      String op = r.operator;
-      String right = formatRightSide(r.right.trim());
-      sb.append(left).append(' ').append(op).append(' ').append(right);
-    }
-    return sb.toString();
+    return mapper.emit(toModels());
   }
 
-  // ── Parsing ───────────────────────────────────────────
-
-  private void parseIntoRows(String expr) {
-    String[] parts = expr.split("\\s*(&&|\\|\\|)\\s*");
-    List<String> connectors = new ArrayList<>();
-    Matcher connMatcher = Pattern.compile("(&&|\\|\\|)").matcher(expr);
-    while (connMatcher.find()) {
-      connectors.add(connMatcher.group(1).equals("||") ? "OR (||)" : "AND (&&)");
+  private List<ConditionExpressionMapper.ConditionRowModel> toModels() {
+    List<ConditionExpressionMapper.ConditionRowModel> list = new ArrayList<>();
+    for (StructuredRow r : structuredRows) {
+      list.add(new ConditionExpressionMapper.ConditionRowModel(
+          r.connector,
+          r.subjectId,
+          Map.copyOf(r.slotValues),
+          null,
+          r.operatorToken,
+          r.rightRaw));
     }
-
-    for (int i = 0; i < parts.length; i++) {
-      String part = parts[i].trim();
-      String conn = i > 0 && i - 1 < connectors.size() ? connectors.get(i - 1) : null;
-
-      Matcher m = COMPARISON.matcher(part);
-      if (m.matches()) {
-        String left = m.group(1).trim();
-        String op = m.group(2).trim();
-        String right = unformatRightSide(m.group(3).trim());
-        rows.add(new ConditionRow(conn, left, op, right));
-      } else {
-        rows.add(new ConditionRow(conn, part, "==", "true"));
-      }
-    }
-
-    if (rows.isEmpty()) {
-      rows.add(new ConditionRow(null, "", "==", ""));
-    }
+    return list;
   }
-
-  /**
-   * Strip surrounding quotes from a parsed right-side value so the dropdown shows the plain
-   * string.
-   */
-  private String unformatRightSide(String raw) {
-    if (raw.length() >= 2 && raw.startsWith("'") && raw.endsWith("'")) {
-      return raw.substring(1, raw.length() - 1);
-    }
-    return raw;
-  }
-
-  /**
-   * Add single quotes around a right-side value if it looks like a non-numeric, non-boolean,
-   * non-variable string literal.
-   */
-  private String formatRightSide(String value) {
-    if (value.isEmpty()) {
-      return "''";
-    }
-    if ("true".equals(value) || "false".equals(value)) {
-      return value;
-    }
-    if (value.startsWith("$") || value.startsWith("'")) {
-      return value;
-    }
-    try {
-      Double.parseDouble(value);
-      return value;
-    } catch (NumberFormatException ignored) {
-      // Non-numeric string — quote it
-    }
-    return "'" + value + "'";
-  }
-
-  // ── UI Building ───────────────────────────────────────
 
   private void rebuild() {
     getChildren().clear();
@@ -168,14 +125,15 @@ public class ConditionBuilderPanel extends VBox {
       return;
     }
 
-    for (int i = 0; i < rows.size(); i++) {
-      rowsBox.getChildren().add(buildRowUI(i));
+    rowsBox.getChildren().clear();
+    for (int i = 0; i < structuredRows.size(); i++) {
+      rowsBox.getChildren().add(buildStructuredRowUI(i));
     }
 
     Button addBtn = new Button("+ Add Condition");
     addBtn.getStyleClass().add("step-small-btn");
     addBtn.setOnAction(e -> {
-      rows.add(new ConditionRow("AND (&&)", "", "==", ""));
+      structuredRows.add(StructuredRow.newRowWithConnector(catalog));
       rebuild();
       fireChange();
     });
@@ -184,184 +142,371 @@ public class ConditionBuilderPanel extends VBox {
     footer.setAlignment(Pos.CENTER_LEFT);
 
     getChildren().addAll(rowsBox, footer);
-    rowsBox.getChildren().clear();
-    for (int i = 0; i < rows.size(); i++) {
-      rowsBox.getChildren().add(buildRowUI(i));
-    }
   }
 
-  private HBox buildRowUI(int idx) {
-    ConditionRow row = rows.get(idx);
-    HBox hbox = new HBox(4);
-    hbox.setAlignment(Pos.CENTER_LEFT);
-    hbox.setPadding(new Insets(2, 0, 2, 0));
+  private VBox buildStructuredRowUI(int idx) {
+    StructuredRow row = structuredRows.get(idx);
+    VBox rowBox = new VBox(4);
+    rowBox.setPadding(new Insets(2, 0, 2, 0));
+
+    HBox top = new HBox(6);
+    top.setAlignment(Pos.CENTER_LEFT);
 
     if (idx > 0) {
       ComboBox<String> connBox = new ComboBox<>();
       connBox.getItems().addAll(CONNECTORS);
       connBox.setValue(row.connector != null ? row.connector : "AND (&&)");
-      connBox.setPrefWidth(90);
+      connBox.setPrefWidth(100);
       connBox.getStyleClass().add("step-field");
       connBox.valueProperty().addListener((obs, o, v) -> {
         row.connector = v;
         fireChange();
       });
-      hbox.getChildren().add(connBox);
+      top.getChildren().add(connBox);
     }
 
-    ComboBox<String> leftBox = buildLeftComboBox(row.left);
-    leftBox.valueProperty().addListener((obs, o, v) -> {
-      if (v != null) {
-        row.left = v;
-        fireChange();
+    Label subjLabel = new Label("Subject:");
+    subjLabel.getStyleClass().add("step-param-key");
+    subjLabel.setMinWidth(52);
+
+    ComboBox<String> subjectBox = new ComboBox<>();
+    subjectBox.getStyleClass().add("step-field");
+    for (ConditionSubjectCatalog.ConditionSubject s : catalog.subjects()) {
+      subjectBox.getItems().add(s.id());
+    }
+    subjectBox.setValue(row.subjectId);
+    subjectBox.setPrefWidth(200);
+    subjectBox.setCellFactory(lv -> new ListCell<>() {
+      @Override
+      protected void updateItem(String id, boolean empty) {
+        super.updateItem(id, empty);
+        if (empty || id == null) {
+          setText(null);
+        } else {
+          setText(catalog.subjectById(id).map(ConditionSubjectCatalog.ConditionSubject::label).orElse(id));
+        }
       }
     });
+    subjectBox.setButtonCell(new ListCell<>() {
+      @Override
+      protected void updateItem(String id, boolean empty) {
+        super.updateItem(id, empty);
+        if (empty || id == null) {
+          setText(null);
+        } else {
+          setText(catalog.subjectById(id).map(ConditionSubjectCatalog.ConditionSubject::label).orElse(id));
+        }
+      }
+    });
+    subjectBox.valueProperty().addListener((obs, o, v) -> {
+      if (v != null) {
+        row.subjectId = v;
+        row.slotValues.clear();
+        ensureSlotDefaults(row);
+        fireChange();
+        rebuild();
+      }
+    });
+
+    top.getChildren().addAll(subjLabel, subjectBox);
+
+    catalog.subjectById(row.subjectId).ifPresent(sub -> {
+      for (ConditionSubjectCatalog.ConditionSlot slot : sub.slots()) {
+        Label slotLab = new Label(slot.name() + ":");
+        slotLab.getStyleClass().add("step-param-key");
+        slotLab.setMinWidth(40);
+        ComboBox<String> slotBox = buildSlotCombo(slot, row);
+        slotBox.setPrefWidth(130);
+        top.getChildren().addAll(slotLab, slotBox);
+      }
+    });
+
+    HBox bottom = new HBox(6);
+    bottom.setAlignment(Pos.CENTER_LEFT);
+    Label opLab = new Label("Op:");
+    opLab.getStyleClass().add("step-param-key");
+    opLab.setMinWidth(52);
 
     ComboBox<String> opBox = new ComboBox<>();
-    opBox.getItems().addAll(OPERATORS);
-    opBox.setValue(row.operator);
-    opBox.setPrefWidth(70);
     opBox.getStyleClass().add("step-field");
-    opBox.valueProperty().addListener((obs, o, v) -> {
-      row.operator = v;
-      fireChange();
+    for (ConditionSubjectCatalog.ConditionOperator op : catalog.operators()) {
+      opBox.getItems().add(op.token());
+    }
+    opBox.setValue(row.operatorToken);
+    opBox.setPrefWidth(200);
+    opBox.setCellFactory(lv -> new ListCell<>() {
+      @Override
+      protected void updateItem(String token, boolean empty) {
+        super.updateItem(token, empty);
+        if (empty || token == null) {
+          setText(null);
+        } else {
+          setText(catalog.operatorByToken(token).map(ConditionSubjectCatalog.ConditionOperator::label).orElse(token));
+        }
+      }
     });
-
-    ComboBox<String> rightBox = buildRightComboBox(row.right);
-    rightBox.valueProperty().addListener((obs, o, v) -> {
+    opBox.setButtonCell(new ListCell<>() {
+      @Override
+      protected void updateItem(String token, boolean empty) {
+        super.updateItem(token, empty);
+        if (empty || token == null) {
+          setText(null);
+        } else {
+          setText(catalog.operatorByToken(token).map(ConditionSubjectCatalog.ConditionOperator::label).orElse(token));
+        }
+      }
+    });
+    opBox.valueProperty().addListener((obs, o, v) -> {
       if (v != null) {
-        row.right = v;
+        row.operatorToken = v;
         fireChange();
       }
     });
+
+    Label valLab = new Label("Value:");
+    valLab.getStyleClass().add("step-param-key");
+    valLab.setMinWidth(44);
+
+    javafx.scene.Node valueNode = buildValueControl(row);
+    HBox.setHgrow(valueNode, Priority.ALWAYS);
 
     Button removeBtn = new Button("\u2715");
     removeBtn.getStyleClass().addAll("step-small-btn", "step-delete-btn");
     removeBtn.setOnAction(e -> {
-      if (rows.size() > 1) {
-        rows.remove(idx);
-        if (!rows.isEmpty() && rows.getFirst().connector != null) {
-          rows.getFirst().connector = null;
+      if (structuredRows.size() > 1) {
+        structuredRows.remove(idx);
+        if (!structuredRows.isEmpty() && structuredRows.getFirst().connector != null) {
+          structuredRows.getFirst().connector = null;
         }
         rebuild();
         fireChange();
       }
     });
-    removeBtn.setDisable(rows.size() <= 1);
+    removeBtn.setDisable(structuredRows.size() <= 1);
 
-    HBox.setHgrow(leftBox, Priority.ALWAYS);
-    HBox.setHgrow(rightBox, Priority.ALWAYS);
-    hbox.getChildren().addAll(leftBox, opBox, rightBox, removeBtn);
-    return hbox;
+    bottom.getChildren().addAll(opLab, opBox, valLab, valueNode, removeBtn);
+    rowBox.getChildren().addAll(top, bottom);
+    return rowBox;
   }
 
-  private ComboBox<String> buildLeftComboBox(String currentValue) {
+  private ComboBox<String> buildSlotCombo(ConditionSubjectCatalog.ConditionSlot slot, StructuredRow row) {
     ComboBox<String> box = new ComboBox<>();
-    box.setEditable(true);
     box.getStyleClass().add("step-field");
-    box.setMaxWidth(Double.MAX_VALUE);
-
-    populateLeftSuggestions(box);
-    box.setValue(currentValue);
-
-    box.setOnShowing(_ -> {
+    Runnable refresh = () -> {
       String prev = box.getValue();
-      populateLeftSuggestions(box);
-      box.setValue(prev);
+      box.getItems().clear();
+      StepEditorContext c = contextSupplier.get();
+      switch (slot.kind()) {
+        case "zone" -> {
+          box.getItems().addAll(c.zoneIds());
+          for (String z : c.perPlayerZoneIds()) {
+            box.getItems().add(z + "_$player.id");
+          }
+        }
+        case "pool" -> box.getItems().addAll(c.poolIds());
+        case "enum" -> box.getItems().addAll(slot.values());
+        default -> {
+        }
+      }
+      if (prev != null && box.getItems().contains(prev)) {
+        box.setValue(prev);
+      } else if (!box.getItems().isEmpty()) {
+        box.setValue(box.getItems().getFirst());
+        row.slotValues.put(slot.name(), box.getValue());
+      } else {
+        row.slotValues.put(slot.name(), "");
+        box.setValue(null);
+      }
+    };
+    refresh.run();
+    box.setOnShowing(_ -> refresh.run());
+    String current = row.slotValues.getOrDefault(slot.name(), "");
+    if (!current.isEmpty() && box.getItems().contains(current)) {
+      box.setValue(current);
+    } else if (!box.getItems().isEmpty()) {
+      box.setValue(box.getItems().getFirst());
+      row.slotValues.put(slot.name(), box.getValue());
+    }
+    box.valueProperty().addListener((obs, o, v) -> {
+      row.slotValues.put(slot.name(), v != null ? v : "");
+      fireChange();
     });
-
     return box;
   }
 
-  private void populateLeftSuggestions(ComboBox<String> box) {
-    box.getItems().clear();
-    StepEditorContext c = contextSupplier.get();
+  private javafx.scene.Node buildValueControl(StructuredRow row) {
+    Optional<ConditionSubjectCatalog.ConditionSubject> sub = catalog.subjectById(row.subjectId);
+    String kind = sub.map(ConditionSubjectCatalog.ConditionSubject::valueKind).orElse("number");
 
-    box.getItems().add("player.active");
-    box.getItems().add("player.type");
-    box.getItems().add("player.role");
-    box.getItems().add("player.currentBet");
-    box.getItems().add("player.balance");
-    box.getItems().add("$player.id");
-
-    box.getItems().add("gameOver");
-    box.getItems().add("playerDone");
-    box.getItems().add("response");
-
-    for (String zone : c.zoneIds()) {
-      box.getItems().add("handTotal('" + zone + "')");
-      box.getItems().add("count('" + zone + "')");
-    }
-    for (String zone : c.perPlayerZoneIds()) {
-      box.getItems().add("handTotal('" + zone + "_$player.id')");
-      box.getItems().add("count('" + zone + "_$player.id')");
-    }
-
-    box.getItems().add("activePlayers()");
-    box.getItems().add("playerCount()");
+    return switch (kind) {
+      case "gameParam" -> {
+        ComboBox<String> box = new ComboBox<>();
+        box.setEditable(true);
+        box.getStyleClass().add("step-field");
+        box.setMaxWidth(Double.MAX_VALUE);
+        Runnable refresh = () -> {
+          String prev = displayParamName(row.rightRaw);
+          box.getItems().clear();
+          box.getItems().addAll(contextSupplier.get().paramNames());
+          addCommonRightSuggestions(box);
+          if (prev != null && !prev.isEmpty()) {
+            if (!box.getItems().contains(prev)) {
+              box.getItems().addFirst(prev);
+            }
+            box.setValue(prev);
+          }
+        };
+        refresh.run();
+        box.setOnShowing(_ -> refresh.run());
+        String disp = displayParamName(row.rightRaw);
+        if (!disp.isEmpty()) {
+          box.setValue(disp);
+        }
+        box.valueProperty().addListener((obs, o, v) -> {
+          row.rightRaw = paramExprFromDisplay(v != null ? v : "");
+          fireChange();
+        });
+        yield box;
+      }
+      case "variable" -> {
+        ComboBox<String> box = new ComboBox<>();
+        box.setEditable(true);
+        box.getStyleClass().add("step-field");
+        box.setMaxWidth(Double.MAX_VALUE);
+        populateVariableSuggestions(box);
+        box.setValue(row.rightRaw);
+        box.setOnShowing(_ -> {
+          String prev = box.getValue();
+          populateVariableSuggestions(box);
+          box.setValue(prev);
+        });
+        box.valueProperty().addListener((obs, o, v) -> {
+          if (v != null) {
+            row.rightRaw = v;
+            fireChange();
+          }
+        });
+        yield box;
+      }
+      case "string" -> {
+        TextField tf = new TextField(row.rightRaw);
+        tf.getStyleClass().add("step-field");
+        HBox.setHgrow(tf, Priority.ALWAYS);
+        tf.textProperty().addListener((obs, o, v) -> {
+          row.rightRaw = v != null ? v : "";
+          fireChange();
+        });
+        yield tf;
+      }
+      default -> {
+        TextField tf = new TextField(row.rightRaw);
+        tf.getStyleClass().add("step-field");
+        tf.setPromptText("Number");
+        HBox.setHgrow(tf, Priority.ALWAYS);
+        tf.textProperty().addListener((obs, o, v) -> {
+          row.rightRaw = v != null ? v : "";
+          fireChange();
+        });
+        yield tf;
+      }
+    };
   }
 
-  private ComboBox<String> buildRightComboBox(String currentValue) {
-    ComboBox<String> box = new ComboBox<>();
-    box.setEditable(true);
-    box.getStyleClass().add("step-field");
-    box.setMaxWidth(Double.MAX_VALUE);
-
-    populateRightSuggestions(box);
-    box.setValue(currentValue);
-
-    box.setOnShowing(_ -> {
-      String prev = box.getValue();
-      populateRightSuggestions(box);
-      box.setValue(prev);
-    });
-
-    return box;
+  private static String displayParamName(String rightRaw) {
+    if (rightRaw == null) {
+      return "";
+    }
+    if (rightRaw.startsWith("$params.")) {
+      return rightRaw.substring("$params.".length());
+    }
+    return rightRaw;
   }
 
-  private void populateRightSuggestions(ComboBox<String> box) {
+  private static String paramExprFromDisplay(String display) {
+    if (display == null || display.isBlank()) {
+      return "";
+    }
+    if (display.startsWith("$")) {
+      return display;
+    }
+    try {
+      Double.parseDouble(display);
+      return display;
+    } catch (NumberFormatException ignored) {
+      // not a bare number
+    }
+    return "$params." + display;
+  }
+
+  private void populateVariableSuggestions(ComboBox<String> box) {
     box.getItems().clear();
-
-    box.getItems().add("true");
-    box.getItems().add("false");
-
-    box.getItems().add("human");
-    box.getItems().add("ai");
-    box.getItems().add("Player");
-    box.getItems().add("Dealer");
-
-    box.getItems().add("fold");
-    box.getItems().add("call");
-    box.getItems().add("raise");
-    box.getItems().add("check");
-    box.getItems().add("hit");
-    box.getItems().add("stand");
-
-    box.getItems().add("0");
-    box.getItems().add("1");
-    box.getItems().add("21");
-
-    StepEditorContext c = contextSupplier.get();
-    for (String pid : c.playerIds()) {
+    box.getItems().addAll(
+        "true", "false", "human", "ai", "Player", "Dealer",
+        "gameOver", "playerDone", "response", "0", "1", "21");
+    for (String pid : contextSupplier.get().playerIds()) {
       box.getItems().add(pid);
+    }
+  }
+
+  private void addCommonRightSuggestions(ComboBox<String> box) {
+    for (String x : List.of("true", "false", "0", "1", "21")) {
+      if (!box.getItems().contains(x)) {
+        box.getItems().add(x);
+      }
     }
   }
 
   private void toggleMode() {
     if (rawToggle.isSelected()) {
-      rawField.setText(build());
+      suppressEvents = true;
+      rawField.setText(mapper.emit(toModels()));
+      suppressEvents = false;
     } else {
       String expr = rawField.getText();
-      rows.clear();
-      if (expr == null || expr.isBlank()) {
-        rows.add(new ConditionRow(null, "", "==", ""));
+      if (expr != null && !expr.isBlank()) {
+        Optional<List<ConditionExpressionMapper.ConditionRowModel>> p = mapper.parseStructured(expr);
+        if (p.isEmpty()) {
+          rawToggle.setSelected(true);
+          rebuild();
+          return;
+        }
+        structuredRows.clear();
+        for (ConditionExpressionMapper.ConditionRowModel m : p.get()) {
+          structuredRows.add(StructuredRow.fromModel(m, catalog));
+        }
       } else {
-        suppressEvents = true;
-        parseIntoRows(expr);
-        suppressEvents = false;
+        structuredRows.clear();
+        structuredRows.add(StructuredRow.defaultRow(catalog));
       }
     }
     rebuild();
+  }
+
+  private void ensureSlotDefaults(StructuredRow row) {
+    catalog.subjectById(row.subjectId).ifPresent(sub -> {
+      StepEditorContext c = contextSupplier.get();
+      for (ConditionSubjectCatalog.ConditionSlot slot : sub.slots()) {
+        if (row.slotValues.containsKey(slot.name()) && !row.slotValues.get(slot.name()).isEmpty()) {
+          continue;
+        }
+        switch (slot.kind()) {
+          case "zone" -> {
+            if (!c.zoneIds().isEmpty()) {
+              row.slotValues.put(slot.name(), c.zoneIds().getFirst());
+            } else if (!c.perPlayerZoneIds().isEmpty()) {
+              row.slotValues.put(slot.name(), c.perPlayerZoneIds().getFirst() + "_$player.id");
+            } else {
+              row.slotValues.put(slot.name(), "");
+            }
+          }
+          case "pool" -> row.slotValues.put(slot.name(),
+              c.poolIds().isEmpty() ? "" : c.poolIds().getFirst());
+          case "enum" -> row.slotValues.put(slot.name(),
+              slot.values().isEmpty() ? "" : slot.values().getFirst());
+          default -> row.slotValues.put(slot.name(), "");
+        }
+      }
+    });
   }
 
   private void fireChange() {
@@ -370,18 +515,44 @@ public class ConditionBuilderPanel extends VBox {
     }
   }
 
-  private static class ConditionRow {
+  private static final class StructuredRow {
 
     String connector;
-    String left;
-    String operator;
-    String right;
+    String subjectId;
+    final Map<String, String> slotValues = new LinkedHashMap<>();
+    String operatorToken;
+    String rightRaw;
 
-    ConditionRow(String connector, String left, String operator, String right) {
-      this.connector = connector;
-      this.left = left;
-      this.operator = operator;
-      this.right = right;
+    static StructuredRow defaultRow(ConditionSubjectCatalog catalog) {
+      StructuredRow r = new StructuredRow();
+      r.connector = null;
+      r.subjectId = catalog.subjects().isEmpty() ? "" : catalog.subjects().getFirst().id();
+      r.operatorToken = "==";
+      r.rightRaw = "";
+      return r;
+    }
+
+    static StructuredRow newRowWithConnector(ConditionSubjectCatalog catalog) {
+      StructuredRow r = defaultRow(catalog);
+      r.connector = "AND (&&)";
+      return r;
+    }
+
+    static StructuredRow fromModel(ConditionExpressionMapper.ConditionRowModel m,
+        ConditionSubjectCatalog catalog) {
+      StructuredRow r = new StructuredRow();
+      r.connector = m.connector();
+      r.subjectId = m.subjectId() != null ? m.subjectId() : "";
+      r.slotValues.putAll(m.slotValues());
+      r.operatorToken = m.operatorToken() != null ? m.operatorToken() : "==";
+      r.rightRaw = m.rightRaw() != null ? m.rightRaw() : "";
+      if (r.subjectId.isEmpty() && !catalog.subjects().isEmpty()) {
+        r.subjectId = catalog.subjects().getFirst().id();
+      }
+      if (catalog.operatorByToken(r.operatorToken).isEmpty()) {
+        r.operatorToken = "==";
+      }
+      return r;
     }
   }
 }

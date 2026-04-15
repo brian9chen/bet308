@@ -1,10 +1,14 @@
 package oogasalad.app;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CompletableFuture;
 import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import oogasalad.view.authoring.AuthoringView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +64,47 @@ class SceneManagerTest {
           assertThrows(
               RuntimeException.class,
               () -> manager.showAuthoredGame("data/games/does_not_exist_12345.json"));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showTemplatePicker_setsSceneRootWithTemplatePickerStyle() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showTemplatePicker();
+          Scene scene = stage.getScene();
+          VBox root = (VBox) scene.getRoot();
+          assertTrue(root.getStyleClass().contains("template-picker-screen"));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showAuthoringFromTemplate_blackjack_loadsAuthoringView() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showAuthoringFromTemplate("data/games/blackjack.json");
+          assertTrue(stage.getScene().getRoot() instanceof AuthoringView);
+          AuthoringView view = (AuthoringView) stage.getScene().getRoot();
+          assertTrue(view.getStyleClass().contains("authoring-root"));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showAuthoringFromTemplate_missingFile_opensBlankAuthoringView() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showAuthoringFromTemplate("data/games/does_not_exist_template_xyz.json");
+          assertTrue(stage.getScene().getRoot() instanceof AuthoringView);
+          stage.close();
         });
   }
 }

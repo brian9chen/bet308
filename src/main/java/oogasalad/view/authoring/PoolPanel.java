@@ -10,28 +10,34 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import oogasalad.model.authoring.MacroScopes;
 import oogasalad.model.authoring.MacroSelection;
 import oogasalad.model.authoring.PoolDefinition;
 
 /**
- * Authoring panel for money pool definitions (e.g. pot in poker).
+ * Authoring panel for money pool definitions with tile and chip-stack metaphor.
  */
 public class PoolPanel extends VBox {
 
-  private final ListView<String> poolList = new ListView<>();
+  private static final int MAX_STACK_VISUAL = 8;
+
   private final Map<String, PoolDefinition> pools = new LinkedHashMap<>();
-  private final TextField newPoolId = new TextField();
-  private final Spinner<Integer> initialValueSpinner =
+  private final FlowPane tilePane = new FlowPane(12, 12);
+  private String selectedId;
+  private final Spinner<Integer> valueSpinner =
       new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100_000, 0, 10));
   private boolean suppressWriteBack;
 
@@ -42,74 +48,45 @@ public class PoolPanel extends VBox {
     setPadding(new Insets(20));
     setSpacing(12);
 
-    Label heading = new Label("Pool Definitions");
+    Label heading = new Label("Money pools");
     heading.getStyleClass().add("authoring-heading");
 
     Label hint = new Label(
-        "Pools are named containers for accumulating money. "
-            + "Use depositToPool, awardPool, resetPool actions to manipulate them.");
+        "Pools hold chips between steps. Use depositToPool, awardPool, resetPool in phases.");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
 
-    newPoolId.setPromptText("Pool ID (e.g. pot)");
-    newPoolId.setPrefWidth(160);
+    tilePane.setPadding(new Insets(8, 0, 8, 0));
+    tilePane.setPrefWrapLength(520);
 
-    Button addBtn = new Button("Add Pool");
+    Button addBtn = new Button("Add pool…");
     addBtn.getStyleClass().addAll("action-btn", "btn-active");
-    addBtn.setOnAction(e -> {
-      String id = newPoolId.getText().trim();
-      if (!id.isEmpty() && !pools.containsKey(id)) {
-        pools.put(id, new PoolDefinition(id, initialValueSpinner.getValue()));
-        poolList.getItems().add(id);
-        newPoolId.clear();
-      }
-    });
+    addBtn.setOnAction(e -> showAddDialog());
 
-    Button removeBtn = new Button("Remove");
+    Button removeBtn = new Button("Remove selected");
     removeBtn.getStyleClass().add("action-btn");
-    removeBtn.setOnAction(e -> {
-      String sel = poolList.getSelectionModel().getSelectedItem();
-      if (sel != null) {
-        pools.remove(sel);
-        poolList.getItems().remove(sel);
-      }
-    });
+    removeBtn.setOnAction(e -> removeSelected());
 
-    initialValueSpinner.setEditable(true);
+    HBox bar = new HBox(10, addBtn, removeBtn);
+    bar.setAlignment(Pos.CENTER_LEFT);
 
-    poolList.getSelectionModel().selectedItemProperty().addListener((obs, old, sel) -> {
-      if (sel != null && pools.containsKey(sel)) {
-        suppressWriteBack = true;
-        initialValueSpinner.getValueFactory().setValue(pools.get(sel).initialValue());
-        suppressWriteBack = false;
-      }
-    });
+    Label editHeading = new Label("Initial value (selected pool)");
+    editHeading.getStyleClass().add("authoring-label");
 
-    initialValueSpinner.valueProperty().addListener((obs, o, n) -> {
-      if (suppressWriteBack) {
+    valueSpinner.setEditable(true);
+    valueSpinner.valueProperty().addListener((obs, o, n) -> {
+      if (suppressWriteBack || selectedId == null) {
         return;
       }
-      String sel = poolList.getSelectionModel().getSelectedItem();
-      if (sel != null) {
-        pools.put(sel, new PoolDefinition(sel, n));
-      }
+      pools.put(selectedId, new PoolDefinition(selectedId, n));
+      refreshTiles();
     });
 
-    GridPane props = new GridPane();
-    props.setHgap(10);
-    props.setVgap(8);
-    props.addRow(0, label("Initial Value"), initialValueSpinner);
+    HBox editRow = new HBox(12, editHeading, valueSpinner);
+    editRow.setAlignment(Pos.CENTER_LEFT);
 
-    HBox controls = new HBox(8, newPoolId, addBtn, removeBtn);
-    controls.setAlignment(Pos.CENTER_LEFT);
-
-    poolList.setPrefHeight(140);
-
-    HBox split = new HBox(16, poolList, props);
-    HBox.setHgrow(poolList, Priority.ALWAYS);
-    VBox.setVgrow(split, Priority.ALWAYS);
-
-    getChildren().addAll(heading, hint, controls, split);
+    VBox.setVgrow(tilePane, Priority.ALWAYS);
+    getChildren().addAll(heading, hint, bar, tilePane, editRow);
   }
 
   /** Tab-scoped macros from {@code macros/pools/}. */
@@ -153,10 +130,17 @@ public class PoolPanel extends VBox {
 
   public void load(Map<String, PoolDefinition> defs) {
     pools.clear();
-    poolList.getItems().clear();
+    selectedId = null;
     if (defs != null) {
       pools.putAll(defs);
-      poolList.getItems().addAll(defs.keySet());
+    }
+    refreshTiles();
+    if (!pools.isEmpty()) {
+      select(pools.keySet().iterator().next());
+    } else {
+      suppressWriteBack = true;
+      valueSpinner.getValueFactory().setValue(0);
+      suppressWriteBack = false;
     }
   }
 
@@ -164,9 +148,102 @@ public class PoolPanel extends VBox {
     return new LinkedHashMap<>(pools);
   }
 
-  private Label label(String text) {
-    Label l = new Label(text);
-    l.getStyleClass().add("authoring-label");
-    return l;
+  private void select(String id) {
+    selectedId = pools.containsKey(id) ? id : null;
+    refreshTiles();
+    if (selectedId != null) {
+      suppressWriteBack = true;
+      valueSpinner.getValueFactory().setValue(pools.get(selectedId).initialValue());
+      suppressWriteBack = false;
+    }
+  }
+
+  private void refreshTiles() {
+    tilePane.getChildren().clear();
+    for (PoolDefinition p : pools.values()) {
+      tilePane.getChildren().add(buildTile(p));
+    }
+  }
+
+  private StackPane buildTile(PoolDefinition p) {
+    StackPane tile = new StackPane();
+    tile.getStyleClass().add("authoring-pool-tile");
+    if (p.id().equals(selectedId)) {
+      tile.getStyleClass().add("authoring-pool-tile-selected");
+    }
+    tile.setOnMouseClicked(e -> select(p.id()));
+
+    VBox content = new VBox(6);
+    content.setAlignment(Pos.CENTER);
+    content.setPadding(new Insets(10, 12, 10, 12));
+
+    Label idLab = new Label(p.id());
+    idLab.getStyleClass().add("authoring-pool-tile-id");
+
+    StackPane stack = new StackPane();
+    stack.getStyleClass().add("authoring-chip-stack");
+    stack.setMinSize(56, 52);
+    int chips = Math.min(MAX_STACK_VISUAL, 1 + p.initialValue() / 500);
+    for (int i = 0; i < chips; i++) {
+      Circle c = new Circle(14);
+      c.getStyleClass().addAll("authoring-pool-chip", "authoring-chip-stack-layer");
+      c.setTranslateY(-i * 4);
+      stack.getChildren().add(c);
+    }
+
+    Label valLab = new Label("$" + p.initialValue());
+    valLab.getStyleClass().add("authoring-pool-tile-value");
+
+    content.getChildren().addAll(idLab, stack, valLab);
+    tile.getChildren().add(content);
+    return tile;
+  }
+
+  private void removeSelected() {
+    if (selectedId == null) {
+      return;
+    }
+    pools.remove(selectedId);
+    selectedId = null;
+    if (!pools.isEmpty()) {
+      select(pools.keySet().iterator().next());
+    } else {
+      suppressWriteBack = true;
+      valueSpinner.getValueFactory().setValue(0);
+      suppressWriteBack = false;
+    }
+    refreshTiles();
+  }
+
+  private void showAddDialog() {
+    Dialog<ButtonType> dlg = new Dialog<>();
+    dlg.setTitle("New pool");
+    dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+    TextField idField = new TextField();
+    idField.setPromptText("unique id (e.g. pot)");
+    Spinner<Integer> initSpin =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100_000, 0, 10));
+    initSpin.setEditable(true);
+
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(10);
+    grid.addRow(0, new Label("Pool id"), idField);
+    grid.addRow(1, new Label("Initial value"), initSpin);
+    dlg.getDialogPane().setContent(grid);
+
+    dlg.showAndWait().ifPresent(bt -> {
+      if (bt != ButtonType.OK) {
+        return;
+      }
+      String id = idField.getText().trim();
+      if (id.isEmpty() || pools.containsKey(id)) {
+        return;
+      }
+      int v = initSpin.getValue();
+      pools.put(id, new PoolDefinition(id, v));
+      select(id);
+    });
   }
 }

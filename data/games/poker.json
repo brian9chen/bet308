@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Five-Card Draw Poker",
-    "description": "Classic poker \u2014 each player gets 5 cards, one betting round, best hand wins the pot",
+    "description": "Classic poker — each player gets 5 cards, one betting round, best hand wins the pot",
     "minPlayers": 2,
     "maxPlayers": 6,
     "category": "casino",
@@ -326,6 +326,48 @@
     }
   },
   "procedures": {
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "clearAllZones"
+        },
+        {
+          "type": "action",
+          "action": "clearResults"
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type \u003d\u003d \u0027human\u0027",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "playAgain",
+                "exit"
+              ],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "setup"
+            }
+          ]
+        }
+      ]
+    },
     "bettingRound": {
       "params": [],
       "steps": [
@@ -339,7 +381,7 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.active == true",
+          "where": "player.active \u003d\u003d true",
           "steps": [
             {
               "type": "action",
@@ -366,7 +408,7 @@
             },
             {
               "type": "if",
-              "condition": "pokerAction == 'fold'",
+              "condition": "pokerAction \u003d\u003d \u0027fold\u0027",
               "then": [
                 {
                   "type": "action",
@@ -378,7 +420,7 @@
             },
             {
               "type": "if",
-              "condition": "pokerAction == 'call'",
+              "condition": "pokerAction \u003d\u003d \u0027call\u0027",
               "then": [
                 {
                   "type": "action",
@@ -397,7 +439,7 @@
             },
             {
               "type": "if",
-              "condition": "pokerAction == 'raise'",
+              "condition": "pokerAction \u003d\u003d \u0027raise\u0027",
               "then": [
                 {
                   "type": "action",
@@ -430,17 +472,17 @@
         },
         {
           "type": "if",
-          "condition": "someoneRaised == true",
+          "condition": "someoneRaised \u003d\u003d true",
           "then": [
             {
               "type": "forEach",
               "target": "players",
               "variable": "player",
-              "where": "player.active == true",
+              "where": "player.active \u003d\u003d true",
               "steps": [
                 {
                   "type": "if",
-                  "condition": "player.currentBet < tableBet",
+                  "condition": "player.currentBet \u003c tableBet",
                   "then": [
                     {
                       "type": "action",
@@ -454,7 +496,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "respondAction == 'fold'",
+                      "condition": "respondAction \u003d\u003d \u0027fold\u0027",
                       "then": [
                         {
                           "type": "action",
@@ -466,7 +508,7 @@
                     },
                     {
                       "type": "if",
-                      "condition": "respondAction == 'call'",
+                      "condition": "respondAction \u003d\u003d \u0027call\u0027",
                       "then": [
                         {
                           "type": "action",
@@ -604,7 +646,7 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.active == true",
+          "where": "player.active \u003d\u003d true",
           "steps": [
             {
               "type": "action",
@@ -629,17 +671,17 @@
           "type": "forEach",
           "target": "players",
           "variable": "player",
-          "where": "player.active == true",
+          "where": "player.active \u003d\u003d true",
           "steps": [
             {
               "type": "action",
               "action": "compute",
               "variable": "handScore",
-              "expression": "pokerHand('hand_$player.id')"
+              "expression": "pokerHand(\u0027hand_$player.id\u0027)"
             },
             {
               "type": "if",
-              "condition": "handScore > bestScore",
+              "condition": "handScore \u003e bestScore",
               "then": [
                 {
                   "type": "action",
@@ -670,7 +712,7 @@
           "steps": [
             {
               "type": "if",
-              "condition": "$player.id == winnerPlayer",
+              "condition": "$player.id \u003d\u003d winnerPlayer",
               "then": [
                 {
                   "type": "action",
@@ -682,7 +724,7 @@
               "else": [
                 {
                   "type": "if",
-                  "condition": "player.active == true",
+                  "condition": "player.active \u003d\u003d true",
                   "then": [
                     {
                       "type": "action",

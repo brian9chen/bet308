@@ -6,34 +6,47 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.Node;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
+import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.authoring.AuthoringView;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
+import javafx.scene.layout.Pane;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
+import oogasalad.view.board.PokerTableView;
 
 /**
  * Owns the Stage; swaps scenes (splash -> game).
@@ -54,6 +67,15 @@ public class SceneManager {
 
   private final ChipBettingModel chipBetting = new ChipBettingModel();
 
+  /** Runs LLM / AI {@link oogasalad.model.ai.AIPlayerHandler#decide} work off the JavaFX thread. */
+  private final ExecutorService aiDecisionExecutorService =
+      Executors.newSingleThreadExecutor(
+          r -> {
+            Thread t = new Thread(r, "oogasalad-ai-decision");
+            t.setDaemon(true);
+            return t;
+          });
+
   /**
    * Creates a scene manager for the app's primary stage.
    *
@@ -73,6 +95,7 @@ public class SceneManager {
         this::showAuthoredGame,
         this::setLanguageBundle,
         this::showAuthoring,
+        this::showTemplatePicker,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -82,6 +105,49 @@ public class SceneManager {
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
     primaryStage.setScene(splashScene);
     primaryStage.show();
+  }
+
+  /**
+   * Shows the template picker screen for creating a new game from a template.
+   */
+  public void showTemplatePicker() {
+    TemplatePickerScreen picker = new TemplatePickerScreen(uiText);
+    Scene pickerScene = picker.buildScene(
+        this::showAuthoringFromTemplate,
+        this::showSplash,
+        SCENE_WIDTH,
+        SCENE_HEIGHT
+    );
+    applySharedStyling(pickerScene);
+    primaryStage.setTitle(uiText.getString("templatePicker.windowTitle"));
+    primaryStage.setScene(pickerScene);
+  }
+
+  /**
+   * Opens the authoring environment pre-populated from a template definition. The loaded definition
+   * is treated as a new (unsaved) game so the original template file is not overwritten.
+   *
+   * @param templatePath path to the template JSON, or null for a blank custom game
+   */
+  public void showAuthoringFromTemplate(String templatePath) {
+    AuthoringView authoringView = new AuthoringView(
+        this::showAuthoredGame,
+        this::showSplash);
+
+    if (templatePath != null) {
+      try {
+        GameDefinition definition = getDefinitionFromPath(templatePath);
+        authoringView.loadAsTemplate(definition);
+      } catch (IOException e) {
+        LOG.warning("Failed to load template: " + templatePath + " — opening blank game");
+        // Fall through to blank authoring
+      }
+    }
+
+    Scene authoringScene = new Scene(authoringView, SCENE_WIDTH, SCENE_HEIGHT);
+    applySharedStyling(authoringScene);
+    primaryStage.setTitle(uiText.getString("authoring.windowTitle"));
+    primaryStage.setScene(authoringScene);
   }
 
   private void setLanguageBundle(String bundleName) {
@@ -134,7 +200,7 @@ public class SceneManager {
       AuthoredGameEngine engine =
           new AuthoredGameEngine(definition, List.of(playerName), new Random());
 
-      AuthoredTableView tableView = new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+      Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
       VBox actionPanel = createActionPanel();
 
       attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
@@ -163,15 +229,39 @@ public class SceneManager {
     return actionPanel;
   }
 
+  private static Pane createAuthoredTableView(
+      String definitionPath,
+      AuthoredGameEngine engine,
+      String playerName,
+      ResourceBundle uiText) {
+    if (isPokerAuthoredLayout(definitionPath)) {
+      return new PokerTableView(engine.gameState(), CARD_WIDTH, uiText, playerName);
+    }
+    return new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
+  }
+
+  /**
+   * Any authored game whose file name starts with {@code poker} (e.g. {@code poker.json},
+   * {@code poker_real_ai_heads_up.json}) uses the oval-style {@link PokerTableView}.
+   */
+  private static boolean isPokerAuthoredLayout(String definitionPath) {
+    String name = Path.of(definitionPath).getFileName().toString().toLowerCase(Locale.ROOT);
+    return name.endsWith(".json") && name.startsWith("poker");
+  }
+
   private void attachAuthoredGameStateHandling(
       AuthoredGameEngine engine,
-      AuthoredTableView tableView,
+      Pane tableView,
       VBox actionPanel,
       String playerName) {
     engine.addStateListener(gs -> {
       var playerState = gs.player(playerName);
       chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
-      tableView.refresh(gs);
+      if (tableView instanceof AuthoredTableView atv) {
+        atv.refresh(gs);
+      } else if (tableView instanceof PokerTableView ptv) {
+        ptv.refresh(gs);
+      }
       updateDynamicPanel(engine, actionPanel, playerName);
     });
   }
@@ -194,6 +284,14 @@ public class SceneManager {
       pause.setOnFinished(e -> continuation.run());
       pause.play();
     });
+
+    engine.setAiDecisionExecutor(
+        (decide, apply) ->
+            aiDecisionExecutorService.execute(
+                () -> {
+                  AIDecisionResult result = decide.get();
+                  Platform.runLater(() -> apply.accept(result));
+                }));
   }
 
   private GameDefinition getDefinitionFromPath(String definitionPath) throws IOException {
@@ -213,7 +311,18 @@ public class SceneManager {
       AuthoredGameEngine engine, VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
-    if (!engine.isAwaitingInput() || !playerId.equals(engine.pendingPlayerId())) {
+    if (!engine.isAwaitingInput()) {
+      return;
+    }
+
+    String pending = engine.pendingPlayerId();
+    if (!playerId.equals(pending)) {
+      if (pending != null) {
+        PlayerState ps = engine.gameState().players().get(pending);
+        if (ps != null && AIPlayerHandler.isAIPlayer(ps.type())) {
+          showAiThinking(actionPanel);
+        }
+      }
       return;
     }
 
@@ -224,14 +333,23 @@ public class SceneManager {
 
     Map<String, Object> inputsMeta = engine.pendingActionInputs();
 
+    HBox buttonRow = new HBox(10);
+    buttonRow.setAlignment(Pos.CENTER);
+    List<Node> chipPanels = new ArrayList<>();
+
     List<String> plainActions = new ArrayList<>();
     List<String> chipActions = new ArrayList<>();
+
     for (String actionName : actions) {
       List<Map<String, Object>> inputs = null;
       if (inputsMeta != null && inputsMeta.containsKey(actionName)) {
         inputs = (List<Map<String, Object>>) inputsMeta.get(actionName);
       }
       if (inputs != null && ChipBettingPanel.hasNumberInput(inputs)) {
+        chipPanels.add(
+            ChipBettingPanel.build(
+                engine, chipBetting, uiText, primaryStage, actionName, inputs,
+                this::formatActionLabel));
         chipActions.add(actionName);
       } else {
         plainActions.add(actionName);
@@ -286,6 +404,16 @@ public class SceneManager {
       VBox.setMargin(chipPanel, new Insets(10, 0, 0, 0));
       actionPanel.getChildren().add(chipPanel);
     }
+    actionPanel.getChildren().addAll(chipPanels);
+  }
+
+  private void showAiThinking(VBox actionPanel) {
+    ProgressIndicator indicator = new ProgressIndicator();
+    indicator.setPrefSize(28, 28);
+    Label label = new Label(uiText.getString("ai.thinking"));
+    HBox row = new HBox(10, indicator, label);
+    row.setAlignment(Pos.CENTER);
+    actionPanel.getChildren().add(row);
   }
 
   @SuppressWarnings("unchecked")
@@ -402,6 +530,13 @@ public class SceneManager {
   }
 
   private String formatActionLabel(String actionName) {
+    if ("raise".equalsIgnoreCase(actionName)) {
+      return uiText.getString("action.bet");
+    }
+    String key = "action." + actionName.toLowerCase(Locale.ROOT);
+    if (uiText.containsKey(key)) {
+      return uiText.getString(key);
+    }
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < actionName.length(); i++) {
       char c = actionName.charAt(i);

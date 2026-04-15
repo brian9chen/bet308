@@ -17,8 +17,23 @@ import oogasalad.model.authoring.ZoneDefinition;
 /**
  * Complete mutable runtime state for an authored game session. Holds all zones, players,
  * parameters, and runtime variables. This is the single source of truth during gameplay.
+ *
+ * @author Brian Chen
  */
 public class GameState {
+
+  /**
+   * Last voluntary betting action for a seat in the current betting round (for table UI).
+   *
+   * @param kind   {@code fold}, {@code check}, or {@code bet} (call/raise totals as chip amount)
+   * @param amount total chips committed by the seat this street when {@code kind} is {@code bet}
+   */
+  public record SeatBettingDisplay(String kind, Integer amount) {
+
+    public SeatBettingDisplay {
+      Objects.requireNonNull(kind, "kind");
+    }
+  }
 
   private final GameDefinition definition;
   private final Map<String, ZoneState> zones = new LinkedHashMap<>();
@@ -27,6 +42,7 @@ public class GameState {
   private final Map<String, Object> params = new LinkedHashMap<>();
   private final Map<String, Object> variables = new LinkedHashMap<>();
   private final Map<String, String> roundResults = new LinkedHashMap<>();
+  private final Map<String, SeatBettingDisplay> seatBettingDisplays = new LinkedHashMap<>();
   private final Map<String, Integer> pools = new LinkedHashMap<>();
   private final Random random;
   private String currentPhase;
@@ -225,6 +241,22 @@ public class GameState {
 
   public void clearRoundResults() {
     roundResults.clear();
+  }
+
+  /** @see SeatBettingDisplay */
+  public void setSeatBettingDisplay(String playerId, String kind, Integer amount) {
+    Objects.requireNonNull(playerId, "playerId");
+    seatBettingDisplays.put(playerId, new SeatBettingDisplay(kind, amount));
+  }
+
+  /** @return last recorded display for this seat in the current betting round, or null */
+  public SeatBettingDisplay seatBettingDisplay(String playerId) {
+    return seatBettingDisplays.get(playerId);
+  }
+
+  /** Clears per-seat betting labels (new street or new hand). */
+  public void clearSeatBettingDisplays() {
+    seatBettingDisplays.clear();
   }
 
   public Map<String, Object> params() {

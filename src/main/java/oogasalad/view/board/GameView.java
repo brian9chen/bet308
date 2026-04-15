@@ -40,8 +40,19 @@ public class GameView extends BorderPane {
     actionScroll.getStyleClass().add("action-scroll");
     BorderPane.setAlignment(actionScroll, Pos.TOP_RIGHT);
 
+//    ScrollPane tableScroll = new ScrollPane(this.tableView);
+//    tableScroll.setFitToWidth(true);
+//    tableScroll.setFitToHeight(true);
+//    tableScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+//    tableScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+//    tableScroll.getStyleClass().add("table-scroll");
+//
+//    setCenter(tableScroll);
+//    setBottom(actionScroll);
+
     setCenter(this.tableView);
     setRight(actionScroll);
+
     setPadding(new Insets(EDGE_PADDING));
     getStyleClass().add(STYLE_CLASS_GAME_VIEW);
   }

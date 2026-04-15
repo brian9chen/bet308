@@ -253,7 +253,8 @@ public class PhaseTimelinePanel extends BorderPane {
               base.poolIds(),
               base.playerIds(),
               new ArrayList<>(phaseOrder),
-              new ArrayList<>(procedures.keySet()));
+              new ArrayList<>(procedures.keySet()),
+              base.paramNames());
         });
     ScrollPane cardScroll = new ScrollPane(cards);
     cardScroll.setFitToWidth(true);

@@ -31,7 +31,8 @@ import java.util.Map;
  * </ul>
  *
  * <p>Optional sections merged or used when present: {@code cardTypes}, {@code cardEffects}, {@code
- * turnStructure}, {@code aiStrategy}, {@code procedures}, {@code pools}. Built-in procedures are
+ * turnStructure}, {@code aiStrategy}, {@code procedures}, {@code pools}, {@code authoringZoneLayout}
+ * (authoring-only normalized x/y per zone id for the table canvas). Built-in procedures are
  * loaded from classpath ({@code /procedures/builtins.json}) and merged with file-defined {@code
  * procedures}.
  */
@@ -51,7 +52,8 @@ public record GameDefinition(
     GameMeta meta,
     Map<String, PoolDefinition> pools,
     String deckSource,
-    Map<String, List<Integer>> rankValues
+    Map<String, List<Integer>> rankValues,
+    Map<String, List<Double>> authoringZoneLayout
 ) {
 
   /** Backwards-compatible constructor for existing code that uses only the base 8 fields. */
@@ -65,7 +67,7 @@ public record GameDefinition(
       List<String> phaseOrder,
       Map<String, Phase> phases) {
     this(cardTypes, decks, zones, players, playerTemplate, params, phaseOrder, phases,
-        Map.of(), null, null, Map.of(), null, Map.of(), null, Map.of());
+        Map.of(), null, null, Map.of(), null, Map.of(), null, Map.of(), Map.of());
   }
 
   /** Constructor without deckSource/rankValues for code that doesn't need them. */
@@ -85,6 +87,6 @@ public record GameDefinition(
       GameMeta meta,
       Map<String, PoolDefinition> pools) {
     this(cardTypes, decks, zones, players, playerTemplate, params, phaseOrder, phases,
-        cardEffects, turnStructure, aiStrategy, procedures, meta, pools, null, Map.of());
+        cardEffects, turnStructure, aiStrategy, procedures, meta, pools, null, Map.of(), Map.of());
   }
 }

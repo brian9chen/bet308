@@ -1,0 +1,86 @@
+{
+  "_author": "Carrie Hang",
+  "operators": [
+    { "id": "gt", "label": "is greater than", "token": ">" },
+    { "id": "lt", "label": "is less than", "token": "<" },
+    { "id": "eq", "label": "equals", "token": "==" },
+    { "id": "ne", "label": "is not equal to", "token": "!=" },
+    { "id": "ge", "label": "is greater than or equal to", "token": ">=" },
+    { "id": "le", "label": "is less than or equal to", "token": "<=" }
+  ],
+  "subjects": [
+    {
+      "id": "hand_total_current",
+      "label": "Hand Total (current player)",
+      "leftTemplate": "handTotal('hand_$player.id')",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "card_count_zone",
+      "label": "Card Count in Zone",
+      "leftTemplate": "count({zone})",
+      "slots": [{ "name": "zone", "kind": "zone" }],
+      "valueKind": "number"
+    },
+    {
+      "id": "player_balance",
+      "label": "Player Balance",
+      "leftTemplate": "player.balance",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "player_current_bet",
+      "label": "Current Bet",
+      "leftTemplate": "player.currentBet",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "player_score",
+      "label": "Player Score",
+      "leftTemplate": "player.score",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "player_active",
+      "label": "Player Active",
+      "leftTemplate": "player.active",
+      "slots": [],
+      "valueKind": "variable"
+    },
+    {
+      "id": "pool_value",
+      "label": "Pool Value",
+      "leftTemplate": "pool({pool})",
+      "slots": [{ "name": "pool", "kind": "pool" }],
+      "valueKind": "number"
+    },
+    {
+      "id": "active_players",
+      "label": "Active Players Count",
+      "leftTemplate": "activePlayers()",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "player_count",
+      "label": "Player Count",
+      "leftTemplate": "playerCount()",
+      "slots": [],
+      "valueKind": "number"
+    },
+    {
+      "id": "top_card_prop",
+      "label": "Top Card Property",
+      "leftTemplate": "topCardProp({zone}, {cardProp})",
+      "slots": [
+        { "name": "zone", "kind": "zone" },
+        { "name": "cardProp", "kind": "enum", "values": ["rank", "suit", "color", "id", "name"] }
+      ],
+      "valueKind": "string"
+    }
+  ]
+}
