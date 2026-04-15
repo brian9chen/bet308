@@ -1,0 +1,45 @@
+package oogasalad.view.authoring;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class ConditionSubjectCatalogTest {
+
+  @Test
+  void loadDefault_hasOperatorsAndSubjects() {
+    ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
+    assertFalse(cat.operators().isEmpty(), "expected comparison operators");
+    assertTrue(cat.operators().size() >= 4);
+    assertFalse(cat.subjects().isEmpty(), "expected condition subjects");
+    assertTrue(cat.subjects().size() >= 5);
+  }
+
+  @Test
+  void operators_includeExpectedTokens() {
+    ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
+    assertTrue(cat.operatorByToken(">").isPresent());
+    assertTrue(cat.operatorByToken("==").isPresent());
+    assertTrue(cat.operatorByToken("!=").isPresent());
+  }
+
+  @Test
+  void expandLeft_substitutesZoneAndCardProp() {
+    ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
+    var sub = cat.subjectById("card_count_zone").orElseThrow();
+    assertEquals("count('drawPile')", sub.expandLeft(Map.of("zone", "drawPile")));
+
+    var top = cat.subjectById("top_card_prop").orElseThrow();
+    assertEquals("topCardProp('hand', 'rank')", top.expandLeft(Map.of("zone", "hand", "cardProp", "rank")));
+  }
+
+  @Test
+  void handTotal_hasNoSlotExpansion() {
+    ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
+    var sub = cat.subjectById("hand_total_current").orElseThrow();
+    assertEquals("handTotal('hand_$player.id')", sub.expandLeft(Map.of()));
+  }
+}
