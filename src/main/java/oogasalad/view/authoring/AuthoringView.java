@@ -88,8 +88,7 @@ public class AuthoringView extends VBox {
 
     Runnable markDirty = () -> definitionDirty = true;
     metaPanel.installMacros(markDirty);
-    deckPanel.installMacros(markDirty);
-    zonePanel.installMacros(markDirty);
+    tableCanvasPanel.installMacros(markDirty);
     playerPanel.installMacros(markDirty);
     paramPanel.installMacros(markDirty);
     poolPanel.installMacros(markDirty);
@@ -472,7 +471,7 @@ public class AuthoringView extends VBox {
 
   /** Live snapshot for parameterized macros (deck/zone/phase ids from the current authoring UI). */
   private MacroAuthoringContext buildMacroAuthoringContext() {
-    Map<String, ZoneDefinition> zones = zonePanel.build();
+    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
     List<String> zoneIds = new ArrayList<>(zones.keySet());
     List<String> perPlayerZoneIds =
         zones.values().stream()
@@ -480,7 +479,7 @@ public class AuthoringView extends VBox {
             .map(ZoneDefinition::id)
             .toList();
     return new MacroAuthoringContext(
-        new ArrayList<>(deckPanel.buildDecks().keySet()),
+        new ArrayList<>(tableCanvasPanel.buildDecks().keySet()),
         zoneIds,
         perPlayerZoneIds,
         new ArrayList<>(poolPanel.build().keySet()),

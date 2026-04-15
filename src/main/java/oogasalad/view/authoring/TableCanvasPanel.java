@@ -50,7 +50,17 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import java.io.InputStream;
+import java.util.Optional;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.SeparatorMenuItem;
 import oogasalad.model.authoring.DeckDefinition;
+import oogasalad.model.authoring.MacroIndexItem;
+import oogasalad.model.authoring.MacroIndexLoader;
+import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
 import oogasalad.view.card.Standard52CardImagePaths;
@@ -1034,5 +1044,161 @@ public class TableCanvasPanel extends VBox {
   /** Normalized canvas coordinates [0,1] per zone id for JSON round-trip. */
   public Map<String, List<Double>> buildAuthoringZoneLayout() {
     return new LinkedHashMap<>(layoutNorm);
+  }
+
+  /**
+   * Partial load: replaces only deck-related state (decks, source, rank values) without touching
+   * zones or canvas layout. Used by {@link DeckMacroApplier}.
+   */
+  public void loadDecks(
+      Map<String, DeckDefinition> deckDefs, String deckSource,
+      Map<String, List<Integer>> rankVals) {
+    decks.clear();
+    deckList.getItems().clear();
+    rankValues.clear();
+    discoveredRanks.clear();
+
+    if (deckDefs != null) {
+      decks.putAll(deckDefs);
+    }
+    if (deckSource != null && !deckSource.isBlank()) {
+      currentDeckSource = deckSource;
+      sourceSelector.setValue(deckSource);
+      discoveredRanks = loadRanksFromSource(deckSource);
+    }
+    if (rankVals != null) {
+      rankValues.putAll(rankVals);
+    }
+    syncDeckListUi();
+    rebuildRankGrid();
+  }
+
+  /**
+   * Partial load: replaces only zone definitions, rebuilding the canvas nodes. Existing deck
+   * configuration and rank values are preserved. Used by {@link ZoneMacroApplier}.
+   */
+  public void loadZones(Map<String, ZoneDefinition> zoneDefs) {
+    zones.clear();
+    zoneKindById.clear();
+    layoutNorm.clear();
+    zoneNodes.clear();
+    canvasPane.getChildren().clear();
+    selectedZoneId = null;
+
+    if (zoneDefs != null) {
+      int i = 0;
+      for (Map.Entry<String, ZoneDefinition> e : zoneDefs.entrySet()) {
+        zones.put(e.getKey(), e.getValue());
+        zoneKindById.put(e.getKey(), inferKind(e.getKey(), e.getValue()));
+        double nx = 0.05 + (i % 3) * 0.28;
+        double ny = 0.08 + (i / 3) * 0.22;
+        layoutNorm.put(e.getKey(), List.of(nx, ny));
+        i++;
+      }
+      for (String zid : zones.keySet()) {
+        rebuildZoneNode(zid);
+      }
+    }
+    javafx.application.Platform.runLater(() -> {
+      zones.keySet().forEach(this::positionNode);
+      if (!zones.isEmpty()) {
+        selectZone(zones.keySet().iterator().next());
+      }
+      updateDeckSectionVisibility();
+    });
+  }
+
+  private Runnable onMacroApplied = () -> {};
+
+  /** Installs a single combined Macros menu with deck and zone sections. */
+  public void installMacros(Runnable markDirty) {
+    this.onMacroApplied = markDirty != null ? markDirty : () -> {};
+    MenuButton menu = new MenuButton("Macros");
+    menu.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
+
+    List<MacroIndexItem> deckEntries = MacroIndexLoader.load(MacroScopes.DECKS);
+    List<MacroIndexItem> zoneEntries = MacroIndexLoader.load(MacroScopes.ZONES);
+
+    if (deckEntries.isEmpty() && zoneEntries.isEmpty()) {
+      MenuItem none = new MenuItem("(no macros yet)");
+      none.setDisable(true);
+      menu.getItems().add(none);
+    } else {
+      addMacroSection(menu, "— Decks —", MacroScopes.DECKS, deckEntries, this::applyDeckMacro);
+      if (!deckEntries.isEmpty() && !zoneEntries.isEmpty()) {
+        menu.getItems().add(new SeparatorMenuItem());
+      }
+      addMacroSection(menu, "— Zones —", MacroScopes.ZONES, zoneEntries, this::applyZoneMacro);
+    }
+
+    HBox bar = new HBox(8, menu);
+    bar.setAlignment(Pos.CENTER_LEFT);
+    getChildren().add(0, bar);
+  }
+
+  private static void addMacroSection(
+      MenuButton menu, String header, String scope,
+      List<MacroIndexItem> entries,
+      java.util.function.Consumer<MacroSelection> onPick) {
+    if (entries.isEmpty()) {
+      return;
+    }
+    MenuItem heading = new MenuItem(header);
+    heading.setDisable(true);
+    heading.setStyle("-fx-font-weight: bold;");
+    menu.getItems().add(heading);
+    for (MacroIndexItem e : entries) {
+      MenuItem item = new MenuItem(e.label());
+      MacroSelection sel = new MacroSelection(scope, e);
+      item.setOnAction(ev -> onPick.accept(sel));
+      menu.getItems().add(item);
+    }
+  }
+
+  private void applyDeckMacro(MacroSelection selection) {
+    if (!decks.isEmpty() || (currentDeckSource != null && !currentDeckSource.isBlank())) {
+      Optional<ButtonType> choice = confirmReplace(
+          "Apply deck macro",
+          "Replace card source, rank values, and deck definitions with this macro?");
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try (InputStream in = getClass().getResourceAsStream(selection.fullClasspath())) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + selection.fullClasspath());
+      }
+      DeckMacroApplier.apply(in, this);
+      onMacroApplied.run();
+    } catch (IOException ex) {
+      MacroAlerts.showError("Macro failed", ex);
+    }
+  }
+
+  private void applyZoneMacro(MacroSelection selection) {
+    if (!zones.isEmpty()) {
+      Optional<ButtonType> choice = confirmReplace(
+          "Apply zone macro", "Replace all zone definitions with this macro?");
+      if (choice.isEmpty() || choice.get() != ButtonType.OK) {
+        return;
+      }
+    }
+    try (InputStream in = getClass().getResourceAsStream(selection.fullClasspath())) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + selection.fullClasspath());
+      }
+      ZoneMacroApplier.apply(in, this);
+      onMacroApplied.run();
+    } catch (IOException ex) {
+      MacroAlerts.showError("Macro failed", ex);
+    }
+  }
+
+  private static Optional<ButtonType> confirmReplace(String title, String message) {
+    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+    confirm.setTitle(title);
+    confirm.setHeaderText(null);
+    confirm.setContentText(message);
+    return confirm.showAndWait();
   }
 }

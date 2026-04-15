@@ -24,9 +24,9 @@ public final class ZoneMacroApplier {
   private ZoneMacroApplier() {}
 
   /**
-   * Parses the stream and replaces all zone definitions via {@link ZonePanel#load}.
+   * Parses the stream and replaces all zone definitions via {@link TableCanvasPanel#loadZones}.
    */
-  public static void apply(InputStream json, ZonePanel panel) throws IOException {
+  public static void apply(InputStream json, TableCanvasPanel panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;
@@ -41,6 +41,6 @@ public final class ZoneMacroApplier {
     for (Map.Entry<String, JsonElement> entry : zonesObj.entrySet()) {
       map.put(entry.getKey(), GSON.fromJson(entry.getValue(), ZoneDefinition.class));
     }
-    panel.load(map);
+    panel.loadZones(map);
   }
 }

@@ -27,9 +27,9 @@ public final class DeckMacroApplier {
   private DeckMacroApplier() {}
 
   /**
-   * Parses the stream and updates the panel via {@link DeckPanel#load}.
+   * Parses the stream and updates the panel via {@link TableCanvasPanel#loadDecks}.
    */
-  public static void apply(InputStream json, DeckPanel panel) throws IOException {
+  public static void apply(InputStream json, TableCanvasPanel panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;
@@ -42,7 +42,7 @@ public final class DeckMacroApplier {
     String deckSource = root.get("deckSource").getAsString();
     Map<String, List<Integer>> rankValues = parseRankValues(root);
     Map<String, DeckDefinition> decks = parseDecks(root);
-    panel.load(decks, deckSource, rankValues);
+    panel.loadDecks(decks, deckSource, rankValues);
   }
 
   private static Map<String, List<Integer>> parseRankValues(JsonObject root) {

@@ -236,7 +236,7 @@ public class PlayerPanel extends VBox {
   }
 
   private boolean hasPlayerAuthoringContent() {
-    return !players.isEmpty();
+    return !seats.isEmpty();
   }
 
   public void load(Map<String, PlayerDefinition> defs, PlayerDefinition template) {
