@@ -63,8 +63,9 @@ public final class MacroIndexLoader {
       }
       String label = o.get("label").getAsString();
       String file = o.get("file").getAsString();
+      String game = hasString(o, "game") ? o.get("game").getAsString() : null;
       List<MacroParameterSpec> params = parseParameters(o);
-      result.add(new MacroIndexItem(label, file, params));
+      result.add(new MacroIndexItem(label, file, game, params));
     }
     return List.copyOf(result);
   }

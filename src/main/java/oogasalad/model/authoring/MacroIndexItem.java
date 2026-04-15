@@ -9,9 +9,11 @@ import java.util.Objects;
  *
  * @param label menu label (non-null, non-blank)
  * @param file file name under the scope folder (non-null, non-blank)
+ * @param game optional game/category tag for grouping in menus (nullable)
  * @param parameters ordered parameter specs; empty for static macros
  */
-public record MacroIndexItem(String label, String file, List<MacroParameterSpec> parameters) {
+public record MacroIndexItem(
+    String label, String file, String game, List<MacroParameterSpec> parameters) {
 
   public MacroIndexItem {
     Objects.requireNonNull(label, "label must not be null");
