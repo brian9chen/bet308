@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
@@ -29,6 +30,16 @@ import org.apache.logging.log4j.Logger;
  */
 public class AuthoredGameEngine implements EventPublisher {
 
+  /**
+   * Runs {@code decide} (optionally on a worker thread), then invokes {@code apply} with the result
+   * on the thread where {@link #handleAction} must run (e.g. JavaFX application thread).
+   */
+  @FunctionalInterface
+  public interface AiDecisionExecutor {
+
+    void execute(Supplier<AIDecisionResult> decide, Consumer<AIDecisionResult> apply);
+  }
+
   private static final Logger LOG = LogManager.getLogger(AuthoredGameEngine.class);
 
   private final GameDefinition definition;
@@ -41,6 +52,8 @@ public class AuthoredGameEngine implements EventPublisher {
   private BiConsumer<String, Runnable> phaseTransitionScheduler = (phase, run) -> run.run();
   private Consumer<Runnable> actionDelayScheduler = Runnable::run;
   private Consumer<Runnable> aiDelayScheduler = Runnable::run;
+  private AiDecisionExecutor aiDecisionExecutor =
+      (decide, apply) -> apply.accept(decide.get());
   private int currentPhaseIndex;
 
   /**
@@ -149,6 +162,14 @@ public class AuthoredGameEngine implements EventPublisher {
     this.aiDelayScheduler = Objects.requireNonNull(scheduler, "scheduler");
   }
 
+  /**
+   * Controls how AI decisions are executed relative to the UI thread. The default runs
+   * {@code decide} and {@code apply} synchronously on the caller's thread.
+   */
+  public void setAiDecisionExecutor(AiDecisionExecutor executor) {
+    this.aiDecisionExecutor = Objects.requireNonNull(executor, "executor");
+  }
+
   /** Registers a listener for game state changes. */
   public void addStateListener(Consumer<GameState> listener) {
     stateListeners.add(Objects.requireNonNull(listener, "listener"));
@@ -206,8 +227,21 @@ public class AuthoredGameEngine implements EventPublisher {
 
     LOG.info("Auto-resolving AI action for '{}' (type={}) from {}", playerId, ps.type(),
         legalActions);
-    AIDecisionResult result = aiHandler.decide(gameState, playerId, legalActions, ps.type());
-    handleAction(result.action(), result.actionData().isEmpty() ? null : result.actionData());
+    Supplier<AIDecisionResult> decide = () -> {
+      try {
+        return aiHandler.decide(gameState, playerId, legalActions, ps.type());
+      } catch (Exception e) {
+        LOG.error("AI decision failed unexpectedly for '{}'", playerId, e);
+        String fallback = legalActions.isEmpty() ? "fold" : legalActions.getFirst();
+        return AIDecisionResult.of(fallback);
+      }
+    };
+    Consumer<AIDecisionResult> apply =
+        result ->
+            handleAction(
+                result.action(),
+                result.actionData().isEmpty() ? null : result.actionData());
+    aiDecisionExecutor.execute(decide, apply);
   }
 
   private boolean hasAnyAIPlayers() {
