@@ -1,8 +1,9 @@
 package oogasalad.view.authoring;
 
+import com.google.gson.JsonSyntaxException;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
-import javafx.scene.control.Alert;
 import javafx.stage.Window;
 import oogasalad.model.authoring.MacroAuthoringContext;
 import oogasalad.model.authoring.MacroIndexItem;
@@ -15,9 +16,13 @@ import oogasalad.model.authoring.MacroStepLoader;
  */
 public final class ParameterizedPlayerMacroRunner {
 
+  private static final String K_AIS_KEY = "kAis";
+
   private ParameterizedPlayerMacroRunner() {}
 
   /**
+   * Prompts for parameters, loads the recipe, and generates a player roster.
+   *
    * @param owner dialog owner; may be null
    * @return generated roster + template, or empty if cancelled or on error (alert shown)
    */
@@ -26,27 +31,20 @@ public final class ParameterizedPlayerMacroRunner {
     MacroIndexItem item = selection.item();
     try {
       if (item.parameters().isEmpty()) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Macros");
-        alert.setHeaderText(null);
-        alert.setContentText("This player macro has no parameters and is not supported yet.");
-        alert.showAndWait();
+        MacroAlerts.showWarning("Macros",
+            "This player macro has no parameters and is not supported yet.");
         return Optional.empty();
       }
-      Optional<Map<String, String>> answers =
-          MacroParameterDialog.show(owner, item, context != null ? context : MacroAuthoringContext.empty());
+      MacroAuthoringContext safeCtx = context != null ? context : MacroAuthoringContext.empty();
+      Optional<Map<String, String>> answers = MacroParameterDialog.show(owner, item, safeCtx);
       if (answers.isEmpty()) {
         return Optional.empty();
       }
-      int kAis = Integer.parseInt(answers.get().get("kAis"));
+      int kAis = Integer.parseInt(answers.get().get(K_AIS_KEY));
       String recipeJson = MacroStepLoader.readClasspathText(selection.fullClasspath());
       return Optional.of(PlayerRosterGenerator.fromRecipe(recipeJson, kAis));
-    } catch (Exception ex) {
-      Alert alert = new Alert(Alert.AlertType.ERROR);
-      alert.setTitle("Macro failed");
-      alert.setHeaderText(null);
-      alert.setContentText(ex.getMessage() != null ? ex.getMessage() : ex.toString());
-      alert.showAndWait();
+    } catch (IOException | JsonSyntaxException | NumberFormatException ex) {
+      MacroAlerts.showError("Macro failed", ex);
       return Optional.empty();
     }
   }

@@ -16,6 +16,9 @@ import oogasalad.model.authoring.PlayerDefinition;
 public final class PlayerRosterGenerator {
 
   private static final Gson GSON = new Gson();
+  private static final String STRATEGY_PVP = "pvp";
+  private static final String STRATEGY_VS_DEALER = "vsDealer";
+  private static final int DEFAULT_AI_BALANCE = 1000;
 
   private PlayerRosterGenerator() {}
 
@@ -29,7 +32,7 @@ public final class PlayerRosterGenerator {
       throw new IOException("Player recipe must include \"strategy\"");
     }
     String strategy = root.get("strategy").getAsString();
-    int aiBalance = root.has("aiBalance") ? root.get("aiBalance").getAsInt() : 1000;
+    int aiBalance = root.has("aiBalance") ? root.get("aiBalance").getAsInt() : DEFAULT_AI_BALANCE;
     if (!root.has("template")) {
       throw new IOException("Player recipe must include \"template\"");
     }
@@ -45,8 +48,8 @@ public final class PlayerRosterGenerator {
     Map<String, PlayerDefinition> players = new LinkedHashMap<>();
 
     switch (strategy) {
-      case "pvp" -> fillAis(players, kAis, aiBalance);
-      case "vsDealer" -> {
+      case STRATEGY_PVP -> fillAis(players, kAis, aiBalance);
+      case STRATEGY_VS_DEALER -> {
         if (!root.has("dealer")) {
           throw new IOException("vsDealer recipe must include \"dealer\"");
         }

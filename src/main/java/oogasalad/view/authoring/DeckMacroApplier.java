@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import oogasalad.model.authoring.DeckDefinition;
 
 /**
@@ -29,6 +30,8 @@ public final class DeckMacroApplier {
    * Parses the stream and updates the panel via {@link DeckPanel#load}.
    */
   public static void apply(InputStream json, DeckPanel panel) throws IOException {
+    Objects.requireNonNull(json, "json stream must not be null");
+    Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;
     try (InputStreamReader reader = new InputStreamReader(json, StandardCharsets.UTF_8)) {
       root = JsonParser.parseReader(reader).getAsJsonObject();

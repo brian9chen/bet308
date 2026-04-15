@@ -154,10 +154,14 @@ public final class MacroParameterDialog {
       MacroParameterSpec spec,
       Map<String, TextField> textByKey,
       Map<String, ComboBox<String>> comboByKey) {
-    if (textByKey.containsKey(spec.key())) {
-      return textByKey.get(spec.key()).getText().trim();
+    TextField tf = textByKey.get(spec.key());
+    if (tf != null) {
+      return tf.getText().trim();
     }
     ComboBox<String> cb = comboByKey.get(spec.key());
+    if (cb == null) {
+      return "";
+    }
     if (cb.getValue() != null && !cb.getValue().isBlank()) {
       return cb.getValue().trim();
     }
