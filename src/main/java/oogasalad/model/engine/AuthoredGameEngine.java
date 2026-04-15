@@ -9,8 +9,16 @@ import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import oogasalad.model.advice.LLMAdviceEngine;
+import oogasalad.model.advice.LLMAdviceResult;
+import oogasalad.model.advice.LLMAdviceService;
+import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
+import oogasalad.model.ai.EnvConfig;
+import oogasalad.model.ai.HandActionLog;
+import oogasalad.model.ai.OpenAIClient;
+import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.interpreter.ActionExecutor;
 import oogasalad.model.interpreter.ExpressionEvaluator;
@@ -49,6 +57,8 @@ public class AuthoredGameEngine implements EventPublisher {
   private final GameEventPublisher eventPublisher = new GameEventPublisher();
   private final List<Consumer<GameState>> stateListeners = new ArrayList<>();
   private final AIPlayerHandler aiHandler;
+  private final HandActionLog adviceActionLog = new HandActionLog();
+  private final LLMAdviceService llmAdviceService;
   private BiConsumer<String, Runnable> phaseTransitionScheduler = (phase, run) -> run.run();
   private Consumer<Runnable> actionDelayScheduler = Runnable::run;
   private Consumer<Runnable> aiDelayScheduler = Runnable::run;
@@ -71,6 +81,7 @@ public class AuthoredGameEngine implements EventPublisher {
     ActionExecutor actionExecutor = new ActionExecutor(gameState, evaluator);
     this.interpreter = new GameflowInterpreter(gameState, evaluator, actionExecutor);
     this.aiHandler = hasAnyAIPlayers() ? new AIPlayerHandler() : null;
+    this.llmAdviceService = createLLMAdviceService();
     this.currentPhaseIndex = 0;
 
     interpreter.addEventListener(this::onInterpreterEvent);
@@ -92,10 +103,13 @@ public class AuthoredGameEngine implements EventPublisher {
    * @param data additional response data (e.g. bet amount)
    */
   public void handleAction(String action, Map<String, Object> data) {
-    if (aiHandler != null && interpreter.isAwaitingInput()) {
+    if (interpreter.isAwaitingInput()) {
       String actorId = interpreter.pendingPlayerId();
       PlayerState actor = actorId != null ? gameState.players().get(actorId) : null;
-      if (actor != null && !AIPlayerHandler.isAIPlayer(actor.type())) {
+      if (actor != null) {
+        recordActionForAdviceHandLog(action, data, actorId);
+      }
+      if (aiHandler != null && actor != null && !AIPlayerHandler.isAIPlayer(actor.type())) {
         recordHumanActionForHandLog(action, data, actorId);
       }
     }
@@ -133,6 +147,40 @@ public class AuthoredGameEngine implements EventPublisher {
 
   public Map<String, Object> pendingActionInputs() {
     return interpreter.pendingActionInputs();
+  }
+
+  /**
+   * Generates LLM advice for the current human player without applying any action.
+   *
+   * @param playerId player asking for advice
+   * @param legalActions legal actions available at this decision point
+   * @return structured advice result with recommendation and rationale
+   */
+  public LLMAdviceResult requestLLMAdvice(String playerId, List<String> legalActions) {
+    if (llmAdviceService == null) {
+      return LLMAdviceResult.unavailable(
+          "LLM advice is unavailable. Please verify API configuration.", null);
+    }
+    if (!interpreter.isAwaitingInput()) {
+      return LLMAdviceResult.unavailable(
+          "Advice is only available when the game is waiting for a player action.", null);
+    }
+    String pending = interpreter.pendingPlayerId();
+    if (!Objects.equals(playerId, pending)) {
+      return LLMAdviceResult.unavailable(
+          "Advice is only available for the current pending player.", null);
+    }
+    PlayerState ps = gameState.players().get(playerId);
+    if (ps == null) {
+      return LLMAdviceResult.unavailable("Could not find player for advice request.", null);
+    }
+    if (AIPlayerHandler.isAIPlayer(ps.type())) {
+      return LLMAdviceResult.unavailable("LLM advice is only for human players.", null);
+    }
+    if (legalActions == null || legalActions.isEmpty()) {
+      return LLMAdviceResult.unavailable("No legal actions available for advice.", null);
+    }
+    return llmAdviceService.getAdvice(gameState, playerId, adviceActionLog, legalActions);
   }
 
   /**
@@ -244,6 +292,21 @@ public class AuthoredGameEngine implements EventPublisher {
     aiDecisionExecutor.execute(decide, apply);
   }
 
+  private LLMAdviceService createLLMAdviceService() {
+    if (!EnvConfig.isPresent("API_KEY")) {
+      LOG.info("No API_KEY found — LLM advice service unavailable");
+      return null;
+    }
+    try {
+      OpenAIClient client = new OpenAIClient(EnvConfig.get("API_KEY"));
+      LLMAdviceEngine engine = new LLMAdviceEngine(client, new PokerAdvicePromptBuilder());
+      return new LLMAdviceService(engine, PokerGameContext::fromGameState);
+    } catch (Exception e) {
+      LOG.warn("Failed to create LLM advice service: {}", e.getMessage());
+      return null;
+    }
+  }
+
   private boolean hasAnyAIPlayers() {
     if (definition.players() == null) {
       return false;
@@ -279,6 +342,31 @@ public class AuthoredGameEngine implements EventPublisher {
       }
     }
     aiHandler.recordHumanAction(playerId, normalized, phase);
+  }
+
+  private void recordActionForAdviceHandLog(
+      String action, Map<String, Object> data, String playerId) {
+    String phase = gameState.currentPhase();
+    if (phase == null) {
+      phase = "unknown";
+    }
+    String normalized = action == null ? "" : action.toLowerCase();
+
+    if ("raise".equals(normalized)) {
+      Integer raiseTo = extractInt(data, "raiseAmount");
+      if (raiseTo != null) {
+        adviceActionLog.record(playerId, normalized, raiseTo, phase);
+        return;
+      }
+    }
+    if ("call".equals(normalized)) {
+      Integer tableBet = extractInt(gameState.getVariable("tableBet"), null);
+      if (tableBet != null) {
+        adviceActionLog.record(playerId, normalized, tableBet, phase);
+        return;
+      }
+    }
+    adviceActionLog.record(playerId, normalized, phase);
   }
 
   private static Integer extractInt(Map<String, Object> data, String key) {
@@ -358,6 +446,9 @@ public class AuthoredGameEngine implements EventPublisher {
       case PHASE_STARTED -> {
         if ("setup".equals(event.detail()) && aiHandler != null) {
           aiHandler.resetHandLog();
+        }
+        if ("setup".equals(event.detail())) {
+          adviceActionLog.clear();
         }
         publish(
             new GameEvent(
