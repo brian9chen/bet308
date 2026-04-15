@@ -21,9 +21,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
-import javafx.scene.Node;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
@@ -31,6 +32,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
@@ -66,6 +68,7 @@ public class SceneManager {
   private ResourceBundle uiText;
 
   private final ChipBettingModel chipBetting = new ChipBettingModel();
+  private volatile boolean adviceRequestInFlight;
 
   /** Runs LLM / AI {@link oogasalad.model.ai.AIPlayerHandler#decide} work off the JavaFX thread. */
   private final ExecutorService aiDecisionExecutorService =
@@ -383,6 +386,8 @@ public class SceneManager {
 
         buttonColumn.getChildren().add(btn);
       }
+      Button adviceBtn = createAskAIButton(engine, playerId, colW);
+      buttonColumn.getChildren().add(adviceBtn);
       actionPanel.getChildren().add(buttonColumn);
     }
 
@@ -407,7 +412,101 @@ public class SceneManager {
     actionPanel.getChildren().add(row);
   }
 
+  private Button createAskAIButton(AuthoredGameEngine engine, String playerId, double width) {
+    Button adviceBtn = new Button("Ask AI");
+    adviceBtn.getStyleClass().addAll("action-btn", "btn-active");
+    adviceBtn.setMinWidth(width);
+    adviceBtn.setPrefWidth(width);
+    adviceBtn.setMaxWidth(width);
+    adviceBtn.setMinHeight(36);
+    adviceBtn.setDisable(adviceRequestInFlight);
+    VBox.setMargin(adviceBtn, new Insets(8, 0, 0, 0));
+    adviceBtn.setOnAction(e -> requestLLMAdvice(engine, playerId, adviceBtn));
+    return adviceBtn;
+  }
+
+  private void requestLLMAdvice(AuthoredGameEngine engine, String playerId, Button triggerButton) {
+    if (adviceRequestInFlight || !engine.isAwaitingInput() || !playerId.equals(engine.pendingPlayerId())) {
+      return;
+    }
+    List<String> legalActions = engine.allowedActions();
+    if (legalActions == null || legalActions.isEmpty()) {
+      return;
+    }
+
+    adviceRequestInFlight = true;
+    triggerButton.setDisable(true);
+    triggerButton.setText("AI...");
+
+    aiDecisionExecutorService.execute(() -> {
+      LLMAdviceResult result = engine.requestLLMAdvice(playerId, List.copyOf(legalActions));
+      Platform.runLater(() -> {
+        adviceRequestInFlight = false;
+        triggerButton.setDisable(false);
+        triggerButton.setText("Ask AI");
+        if (engine.isAwaitingInput() && playerId.equals(engine.pendingPlayerId())) {
+          showLLMAdviceDialog(engine, result);
+        }
+      });
+    });
+  }
+
   @SuppressWarnings("unchecked")
+  private void showLLMAdviceDialog(AuthoredGameEngine engine, LLMAdviceResult result) {
+    String suggestedAction = result.suggestedAction();
+    List<String> legalActions = engine.allowedActions();
+    boolean canApply = legalActions != null
+        && suggestedAction != null
+        && legalActions.contains(suggestedAction);
+
+    StringBuilder content = new StringBuilder();
+    content.append("Suggested action: ").append(suggestedAction == null ? "unknown" : suggestedAction);
+    if (result.actionData().containsKey("raiseAmount")) {
+      content.append(" ").append(result.actionData().get("raiseAmount"));
+    }
+    content.append("\nConfidence: ").append(result.confidence());
+    content.append("\n\n").append(result.rationale());
+
+    if (!canApply) {
+      Alert info = new Alert(Alert.AlertType.INFORMATION, content.toString(), ButtonType.OK);
+      info.setTitle("LLM Advice");
+      info.setHeaderText("Suggestion only");
+      styleDialog(info);
+      info.showAndWait();
+      return;
+    }
+
+    ButtonType applyChoice = new ButtonType("Apply suggestion");
+    ButtonType keepChoice = new ButtonType("Keep choosing");
+    Alert confirm = new Alert(
+        Alert.AlertType.CONFIRMATION,
+        content.toString(),
+        applyChoice,
+        keepChoice);
+    confirm.setTitle("LLM Advice");
+    confirm.setHeaderText("Would you like to apply this suggestion?");
+    styleDialog(confirm);
+
+    Optional<ButtonType> choice = confirm.showAndWait();
+    if (choice.isPresent() && choice.get() == applyChoice) {
+      Map<String, Object> data = result.actionData().isEmpty()
+          ? null
+          : new HashMap<>(result.actionData());
+
+      Map<String, Object> pendingInputs = engine.pendingActionInputs();
+      List<Map<String, Object>> inputs = null;
+      if (pendingInputs != null && pendingInputs.containsKey(suggestedAction)) {
+        inputs = (List<Map<String, Object>>) pendingInputs.get(suggestedAction);
+      }
+
+      if (inputs != null && !inputs.isEmpty() && (data == null || data.isEmpty())) {
+        handleActionWithDialogs(engine, suggestedAction, inputs);
+      } else {
+        engine.handleAction(suggestedAction, data);
+      }
+    }
+  }
+
   private void handleActionWithDialogs(
       AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
     Map<String, Object> data = new HashMap<>();
