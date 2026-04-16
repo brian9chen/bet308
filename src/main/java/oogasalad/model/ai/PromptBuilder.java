@@ -30,4 +30,28 @@ public interface PromptBuilder {
    * @return the user prompt text
    */
   String buildPrompt(GameContext context, HandActionLog actionLog, List<String> legalActions);
+
+  /**
+   * Parses an LLM response into a structured decision result. Game-specific implementations
+   * handle extracting action data (e.g. raise amounts for poker, card IDs for UNO).
+   *
+   * <p>The default implementation matches the first legal action found in the response text
+   * and returns it without additional data.
+   *
+   * @param response     raw LLM response text
+   * @param legalActions the legal action strings
+   * @return parsed result, or {@code null} if the response could not be parsed
+   */
+  default AIDecisionResult parseResponse(String response, List<String> legalActions) {
+    if (response == null || response.isBlank()) {
+      return null;
+    }
+    String cleaned = response.toLowerCase().trim();
+    for (String legal : legalActions) {
+      if (cleaned.contains(legal.toLowerCase())) {
+        return AIDecisionResult.of(legal);
+      }
+    }
+    return null;
+  }
 }

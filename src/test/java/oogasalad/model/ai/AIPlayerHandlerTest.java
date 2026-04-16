@@ -10,10 +10,13 @@ import static org.mockito.Mockito.when;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
+import oogasalad.model.runtime.ZoneState;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +49,18 @@ class AIPlayerHandlerTest {
   }
 
   @Test
+  void decide_unoAI_usesUnoFallback() {
+    GameState gs = mockUnoGameState();
+    AIPlayerHandler handler = new AIPlayerHandler();
+    AIDecisionResult r = handler.decide(gs, "AI_1", List.of("playCard", "drawCard"), "ai");
+    assertTrue("playCard".equals(r.action()) || "drawCard".equals(r.action()),
+        "UNO AI should pick playCard or drawCard");
+    if ("playCard".equals(r.action())) {
+      assertTrue(r.actionData().containsKey("cardId"), "playCard should include cardId");
+    }
+  }
+
+  @Test
   void decide_validatesArgs() {
     AIPlayerHandler handler = new AIPlayerHandler();
     GameState gs = mockPokerGameState();
@@ -55,6 +70,57 @@ class AIPlayerHandlerTest {
         () -> handler.decide(gs, null, List.of("call"), "ai"));
     assertThrows(NullPointerException.class,
         () -> handler.decide(gs, "bot1", null, "ai"));
+  }
+
+  private static GameState mockUnoGameState() {
+    GameState gameState = mock(GameState.class);
+    GameDefinition def = new GameDefinition(
+        Map.of(
+            "5_of_red", new CardTemplate("5_of_red", "Red 5", "Red", "5", "red", List.of(5), List.of(), "", ""),
+            "3_of_blue", new CardTemplate("3_of_blue", "Blue 3", "Blue", "3", "blue", List.of(3), List.of(), "", "")
+        ),
+        Map.of(), Map.of(), Map.of(), null, Map.of(), List.of(), Map.of(),
+        Map.of(), null, null, Map.of(),
+        new GameMeta("UNO", "Match cards", 2, 8, "shedding", "uno.png"),
+        Map.of());
+    when(gameState.definition()).thenReturn(def);
+
+    PlayerState human = new PlayerState("You", "Player", "human", 0);
+    PlayerState ai = new PlayerState("AI_1", "Player", "ai", 0);
+    Map<String, PlayerState> players = new LinkedHashMap<>();
+    players.put("You", human);
+    players.put("AI_1", ai);
+    when(gameState.players()).thenReturn(players);
+    when(gameState.turnOrder()).thenReturn(List.of("You", "AI_1"));
+    when(gameState.currentPhase()).thenReturn("playRound");
+    when(gameState.getVariable("currentColor")).thenReturn("Red");
+    when(gameState.getVariable("direction")).thenReturn(1);
+
+    ZoneState aiHand = new ZoneState("hand_AI_1");
+    aiHand.addToTop(new CardInstance("card_0", "5_of_red", true));
+    aiHand.addToTop(new CardInstance("card_1", "3_of_blue", true));
+    when(gameState.hasZone("hand_AI_1")).thenReturn(true);
+    when(gameState.zone("hand_AI_1")).thenReturn(aiHand);
+
+    when(gameState.hasZone("hand_You")).thenReturn(true);
+    ZoneState humanHand = new ZoneState("hand_You");
+    humanHand.addToTop(new CardInstance("card_10", "5_of_red", true));
+    when(gameState.zone("hand_You")).thenReturn(humanHand);
+
+    ZoneState discardPile = new ZoneState("discardPile");
+    discardPile.addToTop(new CardInstance("card_99", "5_of_red", true));
+    when(gameState.hasZone("discardPile")).thenReturn(true);
+    when(gameState.zone("discardPile")).thenReturn(discardPile);
+    when(gameState.getCardTemplate("5_of_red")).thenReturn(
+        new CardTemplate("5_of_red", "Red 5", "Red", "5", "red", List.of(5), List.of(), "", ""));
+    when(gameState.getCardTemplate("3_of_blue")).thenReturn(
+        new CardTemplate("3_of_blue", "Blue 3", "Blue", "3", "blue", List.of(3), List.of(), "", ""));
+
+    ZoneState drawPile = new ZoneState("drawPile");
+    when(gameState.hasZone("drawPile")).thenReturn(true);
+    when(gameState.zone("drawPile")).thenReturn(drawPile);
+
+    return gameState;
   }
 
   private static GameState mockPokerGameState() {

@@ -27,6 +27,7 @@ class LLMDecisionEngineTest {
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);
     when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any())).thenReturn(AIDecisionResult.of("call"));
     when(client.complete(eq("u"))).thenReturn("I think call is best");
 
     LLMDecisionEngine engine = new LLMDecisionEngine(pb, client);
@@ -41,6 +42,7 @@ class LLMDecisionEngineTest {
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn("SYS");
     when(pb.buildPrompt(any(), any(), any())).thenReturn("USR");
+    when(pb.parseResponse(any(), any())).thenReturn(AIDecisionResult.of("fold"));
     when(client.complete(eq("SYS"), eq("USR"))).thenReturn("fold");
 
     LLMDecisionEngine engine = new LLMDecisionEngine(pb, client);
@@ -54,6 +56,8 @@ class LLMDecisionEngineTest {
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);
     when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any()))
+        .thenReturn(AIDecisionResult.withData("raise", Map.of("raiseAmount", 250)));
     when(client.complete(any())).thenReturn("raise 250");
 
     LLMDecisionEngine engine = new LLMDecisionEngine(pb, client);
@@ -91,6 +95,7 @@ class LLMDecisionEngineTest {
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);
     when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any())).thenReturn(null);
     when(client.complete(any())).thenReturn("???");
 
     LLMDecisionEngine engine = new LLMDecisionEngine(pb, client, new AlwaysCallEngine());
