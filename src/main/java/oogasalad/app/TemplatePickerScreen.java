@@ -40,11 +40,11 @@ public class TemplatePickerScreen {
 
   private static final List<TemplateInfo> TEMPLATES = List.of(
       new TemplateInfo("blackjack", "\uD83C\uDCCF", "Blackjack", "1–4 players",
-          "Classic casino game — get as close to 21 as possible", "data/games/blackjack.json"),
+          "Classic casino game — get as close to 21 as possible", "data/games/default/blackjack.json"),
       new TemplateInfo("poker", "\uD83C\uDCA1", "Poker", "2–6 players",
           "Five-card draw — best poker hand wins the pot", "data/games/poker.json"),
       new TemplateInfo("uno", "\uD83C\uDF08", "UNO", "2–8 players",
-          "Match cards by color or number to empty your hand", "data/games/uno.json"),
+          "Match cards by color or number to empty your hand", "data/games/default/uno.json"),
       new TemplateInfo("war", "\u2694\uFE0F", "War", "2 players",
           "Flip and compare — highest card wins the round", "data/games/war.json"),
       new TemplateInfo("gofish", "\uD83D\uDC1F", "Go Fish", "2–5 players",
@@ -62,15 +62,15 @@ public class TemplatePickerScreen {
    *
    * @param onTemplateSelected receives the JSON path of the chosen template, or null for Custom
    * @param onBack             callback to return to the splash screen
-   * @param width              scene width
-   * @param height             scene height
+   * @param requestedWidth  scene width
+   * @param requestedHeight scene height
    * @return fully assembled scene
    */
   public Scene buildScene(
       Consumer<String> onTemplateSelected,
       Runnable onBack,
-      double width,
-      double height
+      double requestedWidth,
+      double requestedHeight
   ) {
     Objects.requireNonNull(onTemplateSelected, "onTemplateSelected");
     Objects.requireNonNull(onBack, "onBack");
@@ -105,7 +105,7 @@ public class TemplatePickerScreen {
     root.setAlignment(Pos.TOP_CENTER);
     root.getStyleClass().add("template-picker-screen");
 
-    return new Scene(root, width, height);
+    return new Scene(root, requestedWidth, requestedHeight);
   }
 
   /**

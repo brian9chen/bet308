@@ -37,7 +37,7 @@ public class JSONLoader {
    *   <li>Else try to read it as a classpath resource (with or without leading '/').</li>
    * </ul>
    *
-   * @param resourceOrPath path like {@code data/games/blackjack.json}
+   * @param resourceOrPath path like {@code data/games/default/blackjack.json}
    * @param clazz target type
    * @return parsed object
    */

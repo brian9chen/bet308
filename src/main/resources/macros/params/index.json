@@ -9,7 +9,7 @@
       "file": "uno_params.json"
     },
     {
-      "label": "Poker parameters (Texas Hold'em — same as data/games/texas_holdem.json)",
+      "label": "Poker parameters (Texas Hold'em — same as data/games/default/texas_holdem.json)",
       "file": "poker_params.json"
     }
   ]

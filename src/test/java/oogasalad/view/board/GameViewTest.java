@@ -30,14 +30,14 @@ class GameViewTest {
   }
 
   @Test
-  void constructor_placesTableCenterAndActionsBottom() {
+  void constructor_placesTableCenterAndActionsRight() {
     TestTableState table = new TestTableState(List.of("p"), 500);
     BlackJackTableView bj = new BlackJackTableView(table, 40);
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
     GameView game = new GameView(bj, panel);
     assertSame(bj, game.getCenter());
-    assertTrue(game.getBottom() instanceof ScrollPane);
-    ScrollPane actionScroll = (ScrollPane) game.getBottom();
+    assertTrue(game.getRight() instanceof ScrollPane);
+    ScrollPane actionScroll = (ScrollPane) game.getRight();
     assertSame(panel, actionScroll.getContent());
     assertSame(bj, game.getTableView());
     assertSame(panel, game.getActionPanel());

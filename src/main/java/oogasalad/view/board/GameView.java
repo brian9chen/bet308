@@ -8,7 +8,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 
 /**
- * Root layout for one game session: table view in the center and the action panel along the bottom.
+ * Root layout for one game session: table view in the center and a scrollable action panel on the
+ * right.
  *
  * @author Brian Chen
  */
@@ -39,16 +40,6 @@ public class GameView extends BorderPane {
     actionScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     actionScroll.getStyleClass().add("action-scroll");
     BorderPane.setAlignment(actionScroll, Pos.TOP_RIGHT);
-
-//    ScrollPane tableScroll = new ScrollPane(this.tableView);
-//    tableScroll.setFitToWidth(true);
-//    tableScroll.setFitToHeight(true);
-//    tableScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-//    tableScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-//    tableScroll.getStyleClass().add("table-scroll");
-//
-//    setCenter(tableScroll);
-//    setBottom(actionScroll);
 
     setCenter(this.tableView);
     setRight(actionScroll);

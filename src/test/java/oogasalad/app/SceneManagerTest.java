@@ -88,7 +88,7 @@ class SceneManagerTest {
         () -> {
           Stage stage = new Stage();
           SceneManager manager = new SceneManager(stage);
-          manager.showAuthoringFromTemplate("data/games/blackjack.json");
+          manager.showAuthoringFromTemplate("data/games/default/blackjack.json");
           assertTrue(stage.getScene().getRoot() instanceof AuthoringView);
           AuthoringView view = (AuthoringView) stage.getScene().getRoot();
           assertTrue(view.getStyleClass().contains("authoring-root"));

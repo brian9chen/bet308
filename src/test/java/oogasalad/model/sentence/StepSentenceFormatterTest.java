@@ -149,7 +149,7 @@ class StepSentenceFormatterTest {
 
   @Test
   void blackjackDefinitionFormatsAllPhases() throws IOException {
-    Path blackjack = Path.of("data/games/blackjack.json");
+    Path blackjack = Path.of("data/games/default/blackjack.json");
     GameDefinition def = new GameDefinitionLoader().load(blackjack);
     var formatted = formatter.formatGame(def);
     assertEquals(def.phaseOrder().size(), formatted.phases().size());
@@ -163,7 +163,7 @@ class StepSentenceFormatterTest {
 
   @Test
   void formatPhasesPreservesOrder() throws IOException {
-    GameDefinition def = new GameDefinitionLoader().load(Path.of("data/games/blackjack.json"));
+    GameDefinition def = new GameDefinitionLoader().load(Path.of("data/games/default/blackjack.json"));
     var phases = formatter.formatPhases(def);
     int i = 0;
     for (String key : phases.keySet()) {

@@ -20,6 +20,6 @@ class TexasHoldemStreetRefactorTest {
 
   @Test
   void texasHoldemLoadsWithRunStreet() throws IOException {
-    assertGameJsonValidates(Path.of("data/games/texas_holdem.json"));
+    assertGameJsonValidates(Path.of("data/games/default/texas_holdem.json"));
   }
 }

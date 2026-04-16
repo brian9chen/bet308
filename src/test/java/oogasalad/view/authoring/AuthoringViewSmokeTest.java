@@ -55,7 +55,7 @@ class AuthoringViewSmokeTest {
         () -> {
           try {
             GameDefinitionLoader loader = new GameDefinitionLoader();
-            GameDefinition def = loader.load(Path.of("data/games/blackjack.json"));
+            GameDefinition def = loader.load(Path.of("data/games/default/blackjack.json"));
             AuthoringView view = new AuthoringView(s -> {}, () -> {});
             view.loadAsTemplate(def);
             Stage stage = new Stage();

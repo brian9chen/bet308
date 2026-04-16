@@ -24,10 +24,25 @@
    Splash Screen
    =================================================================== */
 
+/* Splash: photo at src/main/resources/images/splash/splash_background.png — replace file to swap art */
 .splash-screen {
-  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
-  -fx-padding: 60 40;
-  -fx-spacing: 18;
+  -fx-background-color: #0a0818;
+  -fx-background-image: url("/images/splash/splash_background.png");
+  -fx-background-size: cover;
+  -fx-background-position: center center;
+  -fx-background-repeat: no-repeat;
+  -fx-padding: 0;
+  -fx-max-width: infinity;
+  -fx-max-height: infinity;
+}
+
+.splash-language-bar {
+  -fx-background-color: transparent;
+}
+
+.splash-center {
+  -fx-background-color: transparent;
+  -fx-spacing: 16;
 }
 
 .splash-title {
@@ -38,7 +53,7 @@
 }
 
 .splash-subtitle {
-  -fx-font-size: 16px;
+  -fx-font-size: 17px;
   -fx-text-fill: #b0bec5;
 }
 
@@ -50,6 +65,81 @@
   -fx-background-radius: 6px;
   -fx-padding: 6 12;
   -fx-pref-width: 200;
+}
+
+.splash-game-grid {
+  -fx-max-width: 1100;
+  -fx-pref-width: 100%;
+  -fx-min-height: 360;
+}
+
+.splash-game-tile {
+  -fx-font-size: 24px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-background-color: rgba(31, 48, 80, 0.92);
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2.5px;
+  -fx-border-radius: 14px;
+  -fx-background-radius: 14px;
+  -fx-padding: 24 28;
+  -fx-cursor: hand;
+  -fx-min-height: 160;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 16, 0.2, 0, 4);
+}
+
+.splash-game-tile:hover {
+  -fx-background-color: rgba(45, 74, 111, 0.95);
+  -fx-border-color: #ffe082;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.25), 20, 0.25, 0, 2);
+}
+
+.splash-game-tile-authoring {
+  -fx-border-style: dashed;
+  -fx-font-size: 20px;
+}
+
+/* Authoring entry hub */
+.authoring-entry-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 24 40;
+  -fx-spacing: 14;
+}
+
+.authoring-entry-title {
+  -fx-font-size: 32px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-entry-subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: #b0bec5;
+  -fx-max-width: 560;
+}
+
+.authoring-entry-pick-label {
+  -fx-font-size: 14px;
+  -fx-text-fill: #eceff1;
+  -fx-padding: 12 0 0 0;
+}
+
+.authoring-entry-screen .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-max-width: 560;
+}
+
+.authoring-entry-screen .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+}
+
+.authoring-entry-screen .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
 }
 
 /* Game picker: dark theme + -fx-base makes default list text low-contrast on the gradient */
