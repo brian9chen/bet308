@@ -8,6 +8,7 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -18,8 +19,6 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.RowConstraints;
-import javafx.scene.layout.VBox;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
@@ -30,11 +29,21 @@ public class SplashScreen {
   private static final String SPANISH_BUNDLE = "i18n.Spanish";
 
   private static final double ROOT_SPACING = 16;
-  /** Extra inset so the game grid sits below header artwork. */
-  private static final double CENTER_TOP_INSET = 72;
-  private static final double GRID_GAP = 24;
+  /** Horizontal padding for the bottom grid strip (left / right). */
+  private static final double SPLASH_GRID_SIDE_INSET = 48;
+  /**
+   * Space between the bottom of the window and the game grid. Increase to lift the grid off
+   * the lower edge; decrease to tuck it closer to the bottom.
+   */
+  private static final double SPLASH_GRID_BOTTOM_INSET = 40;
+  private static final double GRID_GAP = 20;
   private static final double TILE_MIN_WIDTH = 280;
-  private static final double TILE_MIN_HEIGHT = 160;
+  /**
+   * Tile height (splash buttons). Tune here in code, or mirror in {@code game.css} under
+   * {@code .splash-game-tile} ({@code -fx-min-height}, {@code -fx-pref-height}, {@code -fx-max-height}).
+   */
+  private static final double TILE_PREF_HEIGHT = 92;
+  private static final double TILE_MIN_HEIGHT = 88;
 
   private final ResourceBundle uiText;
 
@@ -62,7 +71,6 @@ public class SplashScreen {
     Objects.requireNonNull(transitionToAuthoringHandler, "transitionToAuthoringHandler");
     Objects.requireNonNull(defaultPlayableGames, "defaultPlayableGames");
 
-    Label subtitle = createSubtitleLabel();
     Label languageLabel = createLanguageLabel();
     ComboBox<LanguageOption> languageSelector = createLanguageSelector();
 
@@ -80,14 +88,6 @@ public class SplashScreen {
     rightCol.setPercentWidth(50);
     grid.getColumnConstraints().addAll(leftCol, rightCol);
 
-    RowConstraints topRow = new RowConstraints();
-    topRow.setPercentHeight(50);
-    topRow.setVgrow(Priority.ALWAYS);
-    RowConstraints bottomRow = new RowConstraints();
-    bottomRow.setPercentHeight(50);
-    bottomRow.setVgrow(Priority.ALWAYS);
-    grid.getRowConstraints().addAll(topRow, bottomRow);
-
     int colIndex = 0;
     int rowIndex = 0;
     for (GameFileProvider.PlayableDefault game : defaultPlayableGames) {
@@ -104,20 +104,26 @@ public class SplashScreen {
     Button authoringTile = new Button(uiText.getString("splash.tile.authoring"));
     authoringTile.getStyleClass().addAll("splash-game-tile", "splash-game-tile-authoring");
     authoringTile.setMinSize(TILE_MIN_WIDTH, TILE_MIN_HEIGHT);
-    authoringTile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    authoringTile.setPrefHeight(TILE_PREF_HEIGHT);
+    authoringTile.setMaxHeight(TILE_PREF_HEIGHT);
+    authoringTile.setMaxWidth(Double.MAX_VALUE);
     authoringTile.setOnAction(e -> transitionToAuthoringHandler.run());
     grid.add(authoringTile, colIndex, rowIndex);
     GridPane.setHgrow(authoringTile, Priority.ALWAYS);
-    GridPane.setVgrow(authoringTile, Priority.ALWAYS);
+    GridPane.setVgrow(authoringTile, Priority.NEVER);
     GridPane.setFillWidth(authoringTile, true);
-    GridPane.setFillHeight(authoringTile, true);
+    GridPane.setFillHeight(authoringTile, false);
+    GridPane.setValignment(authoringTile, VPos.TOP);
 
     for (Button b : gameTileButtons) {
       GridPane.setHgrow(b, Priority.ALWAYS);
-      GridPane.setVgrow(b, Priority.ALWAYS);
+      GridPane.setVgrow(b, Priority.NEVER);
       GridPane.setFillWidth(b, true);
-      GridPane.setFillHeight(b, true);
-      b.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+      GridPane.setFillHeight(b, false);
+      GridPane.setValignment(b, VPos.TOP);
+      b.setPrefHeight(TILE_PREF_HEIGHT);
+      b.setMaxHeight(TILE_PREF_HEIGHT);
+      b.setMaxWidth(Double.MAX_VALUE);
     }
 
     HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
@@ -125,22 +131,20 @@ public class SplashScreen {
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
 
-    VBox center = new VBox(ROOT_SPACING, subtitle, grid);
-    center.setAlignment(Pos.TOP_CENTER);
-    center.setPadding(new Insets(CENTER_TOP_INSET, 48, 48, 48));
-    center.getStyleClass().add("splash-center");
-    center.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-    VBox.setVgrow(grid, Priority.ALWAYS);
+    HBox bottomBar = new HBox(grid);
+    bottomBar.setAlignment(Pos.CENTER);
+    bottomBar.setPadding(
+        new Insets(16, SPLASH_GRID_SIDE_INSET, SPLASH_GRID_BOTTOM_INSET, SPLASH_GRID_SIDE_INSET));
+    bottomBar.getStyleClass().add("splash-grid-bottom");
 
     BorderPane root = new BorderPane();
     root.setTop(topBar);
-    root.setCenter(center);
+    root.setBottom(bottomBar);
     root.getStyleClass().add("splash-screen");
     root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
     attachLanguageChangeHandler(
         languageSelector,
-        subtitle,
         languageLabel,
         gameTileButtons,
         defaultPlayableGames,
@@ -156,7 +160,9 @@ public class SplashScreen {
     Button tile = new Button(uiText.getString(game.resourceLabelKey()));
     tile.getStyleClass().add("splash-game-tile");
     tile.setMinSize(TILE_MIN_WIDTH, TILE_MIN_HEIGHT);
-    tile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    tile.setPrefHeight(TILE_PREF_HEIGHT);
+    tile.setMaxHeight(TILE_PREF_HEIGHT);
+    tile.setMaxWidth(Double.MAX_VALUE);
     tile.setOnAction(e -> {
       if (!Files.isRegularFile(game.definitionPath())) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -170,12 +176,6 @@ public class SplashScreen {
       onGameSelected.accept(game.pathStringNormalized());
     });
     return tile;
-  }
-
-  private Label createSubtitleLabel() {
-    Label subtitle = new Label(uiText.getString("splash.subtitle"));
-    subtitle.getStyleClass().add("splash-subtitle");
-    return subtitle;
   }
 
   private Label createLanguageLabel() {
@@ -193,7 +193,6 @@ public class SplashScreen {
 
   private void attachLanguageChangeHandler(
       ComboBox<LanguageOption> languageSelector,
-      Label subtitle,
       Label languageLabel,
       List<Button> gameTileButtons,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
@@ -205,7 +204,6 @@ public class SplashScreen {
         return;
       }
       ResourceBundle selectedBundle = ResourceBundle.getBundle(selected.bundleName());
-      subtitle.setText(selectedBundle.getString("splash.subtitle"));
       languageLabel.setText(selectedBundle.getString("splash.languageLabel"));
       for (int i = 0; i < gameTileButtons.size() && i < defaultPlayableGames.size(); i++) {
         gameTileButtons.get(i).setText(

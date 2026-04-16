@@ -13,7 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -22,12 +22,10 @@ class SplashScreenTest {
   private static final double TEST_WIDTH = 800;
   private static final double TEST_HEIGHT = 600;
 
-  /** Indices into center {@link VBox}: subtitle, grid. */
-  private static final int GRID_CHILD_INDEX = 1;
-
-  private static VBox splashCenterVBox(Scene scene) {
+  private static GridPane splashGameGrid(Scene scene) {
     BorderPane root = (BorderPane) scene.getRoot();
-    return (VBox) root.getCenter();
+    HBox bottom = (HBox) root.getBottom();
+    return (GridPane) bottom.getChildren().getFirst();
   }
 
   @BeforeAll
@@ -109,7 +107,7 @@ class SplashScreenTest {
     AtomicReference<String> path = new AtomicReference<>();
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene = splash.buildScene(path::set, b -> {}, () -> {}, defaultGames(), TEST_WIDTH, TEST_HEIGHT);
-    GridPane grid = (GridPane) splashCenterVBox(scene).getChildren().get(GRID_CHILD_INDEX);
+    GridPane grid = splashGameGrid(scene);
     Button firstTile = (Button) grid.getChildren().getFirst();
     firstTile.fire();
     assertEquals(
@@ -122,7 +120,7 @@ class SplashScreenTest {
     AtomicBoolean fired = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene = splash.buildScene(s -> {}, b -> {}, () -> fired.set(true), defaultGames(), TEST_WIDTH, TEST_HEIGHT);
-    GridPane grid = (GridPane) splashCenterVBox(scene).getChildren().get(GRID_CHILD_INDEX);
+    GridPane grid = splashGameGrid(scene);
     Button authoring = (Button) grid.getChildren().getLast();
     authoring.fire();
     assertTrue(fired.get());
