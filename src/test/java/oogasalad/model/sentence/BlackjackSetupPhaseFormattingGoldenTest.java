@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  */
 class BlackjackSetupPhaseFormattingGoldenTest {
 
-  private static final Path BLACKJACK = Path.of("data/games/blackjack.json");
+  private static final Path BLACKJACK = Path.of("data/games/default/blackjack.json");
 
   @Test
   void setupPhaseStepLinesMatchSchemaSnapshot() throws IOException {

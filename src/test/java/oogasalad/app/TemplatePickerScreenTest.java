@@ -48,7 +48,7 @@ class TemplatePickerScreenTest {
     assertEquals("war", templates.get(3).id());
     assertEquals("gofish", templates.get(4).id());
     assertEquals("custom", templates.get(5).id());
-    assertEquals("data/games/blackjack.json", templates.get(0).jsonPath());
+    assertEquals("data/games/default/blackjack.json", templates.get(0).jsonPath());
     assertEquals(null, templates.get(5).jsonPath());
   }
 
@@ -120,7 +120,7 @@ class TemplatePickerScreenTest {
         null);
     firstCard.fireEvent(click);
 
-    assertEquals("data/games/blackjack.json", selected.get());
+    assertEquals("data/games/default/blackjack.json", selected.get());
   }
 
   @Test

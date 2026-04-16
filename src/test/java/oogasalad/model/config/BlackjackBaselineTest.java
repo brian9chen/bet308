@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class BlackjackBaselineTest {
 
-  private static final Path BLACKJACK = Path.of("data/games/blackjack.json");
+  private static final Path BLACKJACK = Path.of("data/games/default/blackjack.json");
 
   @Test
   void blackjackExists() {

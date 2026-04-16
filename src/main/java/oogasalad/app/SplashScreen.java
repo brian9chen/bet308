@@ -1,102 +1,175 @@
 package oogasalad.app;
 
-import java.io.IOException;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 
 /**
- * Startup screen that lets the user pick an authored game definition to play.
- *
- * @author Allen Yao, Andrew Li
+ * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
  */
 public class SplashScreen {
 
   private static final String ENGLISH_BUNDLE = "i18n.English";
   private static final String SPANISH_BUNDLE = "i18n.Spanish";
-  private static final Path GAMES_DIR = Path.of("data/games");
 
   private static final double ROOT_SPACING = 16;
-  private static final double GAME_LIST_PREF_HEIGHT = 150;
-  private static final double GAME_LIST_MAX_WIDTH = 360;
+  /** Extra inset so the game grid sits below header artwork. */
+  private static final double CENTER_TOP_INSET = 72;
+  private static final double GRID_GAP = 24;
+  private static final double TILE_MIN_WIDTH = 280;
+  private static final double TILE_MIN_HEIGHT = 160;
 
   private final ResourceBundle uiText;
 
-  /**
-   * Creates a splash screen backed by localized UI text.
-   *
-   * @param uiText resource bundle for all visible text in this screen
-   */
   public SplashScreen(ResourceBundle uiText) {
     this.uiText = Objects.requireNonNull(uiText, "uiText");
   }
 
   /**
-   * Builds the splash scene with a game file picker, authoring button, and new game button.
-   *
-   * @param onGameSelected callback receiving the path to the selected game definition JSON
-   * @param onLanguageChanged callback for language changes
-   * @param onAuthorGame callback for game authoring environment
-   * @param onNewGame callback to open the template picker for creating a new game
-   * @param width scene width
-   * @param height scene height
-   * @return splash scene
+   * @param onGameSelected              receives normalized path to game JSON when a play tile is chosen
+   * @param onLanguageBundleChanged     receives base bundle name when language changes
+   * @param transitionToAuthoringHandler opens the authoring entry screen (implementation supplied by
+   *                                    app shell)
+   * @param defaultPlayableGames        built-in tiles from {@link GameFileProvider#getDefaultPlayableGames()}
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
-      Consumer<String> onLanguageChanged,
-      Consumer<String> onAuthorGame,
-      Runnable onNewGame,
-      double width,
-      double height
+      Consumer<String> onLanguageBundleChanged,
+      Runnable transitionToAuthoringHandler,
+      List<GameFileProvider.PlayableDefault> defaultPlayableGames,
+      double requestedWidth,
+      double requestedHeight
   ) {
     Objects.requireNonNull(onGameSelected, "onGameSelected");
-    Objects.requireNonNull(onLanguageChanged, "onLanguageChanged");
-    Objects.requireNonNull(onAuthorGame, "onAuthorGame");
-    Objects.requireNonNull(onNewGame, "onNewGame");
+    Objects.requireNonNull(onLanguageBundleChanged, "onLanguageBundleChanged");
+    Objects.requireNonNull(transitionToAuthoringHandler, "transitionToAuthoringHandler");
+    Objects.requireNonNull(defaultPlayableGames, "defaultPlayableGames");
 
-    Label title = createTitleLabel();
     Label subtitle = createSubtitleLabel();
     Label languageLabel = createLanguageLabel();
     ComboBox<LanguageOption> languageSelector = createLanguageSelector();
-    Label pickLabel = createPickGameLabel();
-    ListView<String> gameList = createGameList();
 
-    Button startButton = createStartButton(gameList, onGameSelected);
-    Button newGameButton = createNewGameButton(onNewGame);
-    Button authorButton = createAuthorButton(gameList, onAuthorGame);
+    List<Button> gameTileButtons = new ArrayList<>();
+    GridPane grid = new GridPane();
+    grid.setHgap(GRID_GAP);
+    grid.setVgap(GRID_GAP);
+    grid.setPadding(Insets.EMPTY);
+    grid.getStyleClass().add("splash-game-grid");
+    grid.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-    VBox root = buildRootLayout(
-        title, subtitle, languageLabel, languageSelector,
-        pickLabel, gameList, startButton, newGameButton, authorButton);
+    ColumnConstraints leftCol = new ColumnConstraints();
+    leftCol.setPercentWidth(50);
+    ColumnConstraints rightCol = new ColumnConstraints();
+    rightCol.setPercentWidth(50);
+    grid.getColumnConstraints().addAll(leftCol, rightCol);
+
+    RowConstraints topRow = new RowConstraints();
+    topRow.setPercentHeight(50);
+    topRow.setVgrow(Priority.ALWAYS);
+    RowConstraints bottomRow = new RowConstraints();
+    bottomRow.setPercentHeight(50);
+    bottomRow.setVgrow(Priority.ALWAYS);
+    grid.getRowConstraints().addAll(topRow, bottomRow);
+
+    int colIndex = 0;
+    int rowIndex = 0;
+    for (GameFileProvider.PlayableDefault game : defaultPlayableGames) {
+      Button tile = createGameTile(game, onGameSelected);
+      gameTileButtons.add(tile);
+      grid.add(tile, colIndex, rowIndex);
+      colIndex++;
+      if (colIndex > 1) {
+        colIndex = 0;
+        rowIndex++;
+      }
+    }
+
+    Button authoringTile = new Button(uiText.getString("splash.tile.authoring"));
+    authoringTile.getStyleClass().addAll("splash-game-tile", "splash-game-tile-authoring");
+    authoringTile.setMinSize(TILE_MIN_WIDTH, TILE_MIN_HEIGHT);
+    authoringTile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    authoringTile.setOnAction(e -> transitionToAuthoringHandler.run());
+    grid.add(authoringTile, colIndex, rowIndex);
+    GridPane.setHgrow(authoringTile, Priority.ALWAYS);
+    GridPane.setVgrow(authoringTile, Priority.ALWAYS);
+    GridPane.setFillWidth(authoringTile, true);
+    GridPane.setFillHeight(authoringTile, true);
+
+    for (Button b : gameTileButtons) {
+      GridPane.setHgrow(b, Priority.ALWAYS);
+      GridPane.setVgrow(b, Priority.ALWAYS);
+      GridPane.setFillWidth(b, true);
+      GridPane.setFillHeight(b, true);
+      b.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    }
+
+    HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
+    topBar.setAlignment(Pos.CENTER_LEFT);
+    topBar.setPadding(new Insets(16, 32, 8, 32));
+    topBar.getStyleClass().add("splash-language-bar");
+
+    VBox center = new VBox(ROOT_SPACING, subtitle, grid);
+    center.setAlignment(Pos.TOP_CENTER);
+    center.setPadding(new Insets(CENTER_TOP_INSET, 48, 48, 48));
+    center.getStyleClass().add("splash-center");
+    center.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    VBox.setVgrow(grid, Priority.ALWAYS);
+
+    BorderPane root = new BorderPane();
+    root.setTop(topBar);
+    root.setCenter(center);
+    root.getStyleClass().add("splash-screen");
+    root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
     attachLanguageChangeHandler(
-        languageSelector, title, subtitle, languageLabel, pickLabel,
-        startButton, newGameButton, authorButton, onLanguageChanged);
+        languageSelector,
+        subtitle,
+        languageLabel,
+        gameTileButtons,
+        defaultPlayableGames,
+        authoringTile,
+        onLanguageBundleChanged);
 
-    root.setAlignment(Pos.CENTER);
-    root.getStyleClass().add("splash-screen");
-
-    return new Scene(root, width, height);
+    return new Scene(root, requestedWidth, requestedHeight);
   }
 
-  private Label createTitleLabel() {
-    Label title = new Label(uiText.getString("splash.title"));
-    title.getStyleClass().add("splash-title");
-    return title;
+  private Button createGameTile(
+      GameFileProvider.PlayableDefault game,
+      Consumer<String> onGameSelected) {
+    Button tile = new Button(uiText.getString(game.resourceLabelKey()));
+    tile.getStyleClass().add("splash-game-tile");
+    tile.setMinSize(TILE_MIN_WIDTH, TILE_MIN_HEIGHT);
+    tile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    tile.setOnAction(e -> {
+      if (!Files.isRegularFile(game.definitionPath())) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(uiText.getString("splash.missingGameTitle"));
+        alert.setHeaderText(null);
+        alert.setContentText(
+            uiText.getString("splash.missingGameMessage") + "\n" + game.pathStringNormalized());
+        alert.showAndWait();
+        return;
+      }
+      onGameSelected.accept(game.pathStringNormalized());
+    });
+    return tile;
   }
 
   private Label createSubtitleLabel() {
@@ -106,7 +179,9 @@ public class SplashScreen {
   }
 
   private Label createLanguageLabel() {
-    return new Label(uiText.getString("splash.languageLabel"));
+    Label languageLabel = new Label(uiText.getString("splash.languageLabel"));
+    languageLabel.getStyleClass().add("splash-subtitle");
+    return languageLabel;
   }
 
   private ComboBox<LanguageOption> createLanguageSelector() {
@@ -116,116 +191,30 @@ public class SplashScreen {
     return languageSelector;
   }
 
-  private Label createPickGameLabel() {
-    Label pickLabel = new Label(uiText.getString("splash.pickGameLabel"));
-    pickLabel.getStyleClass().add("splash-subtitle");
-    return pickLabel;
-  }
-
-  private ListView<String> createGameList() {
-    ListView<String> gameList = new ListView<>();
-    gameList.getItems().addAll(discoverGameFiles());
-    gameList.setPrefHeight(GAME_LIST_PREF_HEIGHT);
-    gameList.setMaxWidth(GAME_LIST_MAX_WIDTH);
-    if (!gameList.getItems().isEmpty()) {
-      gameList.getSelectionModel().selectFirst();
-    }
-    return gameList;
-  }
-
-  private Button createStartButton(
-      ListView<String> gameList, Consumer<String> onGameSelected) {
-    Button startButton = new Button(uiText.getString("splash.startButton"));
-    startButton.getStyleClass().addAll("action-btn", "btn-place-bet");
-    startButton.disableProperty().bind(
-        gameList.getSelectionModel().selectedItemProperty().isNull());
-    startButton.setOnAction(event -> {
-      String selected = gameList.getSelectionModel().getSelectedItem();
-      if (selected != null) {
-        onGameSelected.accept(GAMES_DIR.resolve(selected).toString());
-      }
-    });
-    return startButton;
-  }
-
-  private Button createNewGameButton(Runnable onNewGame) {
-    Button newGameButton = new Button(uiText.getString("splash.newGameButton"));
-    newGameButton.getStyleClass().addAll("action-btn", "btn-active");
-    newGameButton.setOnAction(event -> onNewGame.run());
-    return newGameButton;
-  }
-
-  private Button createAuthorButton(
-      ListView<String> gameList, Consumer<String> onAuthorGame) {
-    Button authorButton = new Button(uiText.getString("splash.authorButton"));
-    authorButton.getStyleClass().addAll("action-btn", "btn-place-bet");
-    authorButton.setOnAction(event -> {
-      String selected = gameList.getSelectionModel().getSelectedItem();
-      String path = selected != null ? GAMES_DIR.resolve(selected).toString() : null;
-      onAuthorGame.accept(path);
-    });
-    return authorButton;
-  }
-
-  private VBox buildRootLayout(
-      Label title,
-      Label subtitle,
-      Label languageLabel,
-      ComboBox<LanguageOption> languageSelector,
-      Label pickLabel,
-      ListView<String> gameList,
-      Button startButton,
-      Button newGameButton,
-      Button authorButton) {
-    return new VBox(
-        ROOT_SPACING,
-        title, subtitle,
-        languageLabel, languageSelector,
-        pickLabel, gameList, startButton, newGameButton, authorButton);
-  }
-
   private void attachLanguageChangeHandler(
       ComboBox<LanguageOption> languageSelector,
-      Label title,
       Label subtitle,
       Label languageLabel,
-      Label pickLabel,
-      Button startButton,
-      Button newGameButton,
-      Button authorButton,
-      Consumer<String> onLanguageChanged) {
+      List<Button> gameTileButtons,
+      List<GameFileProvider.PlayableDefault> defaultPlayableGames,
+      Button authoringTileButton,
+      Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
       if (selected == null) {
         return;
       }
       ResourceBundle selectedBundle = ResourceBundle.getBundle(selected.bundleName());
-      title.setText(selectedBundle.getString("splash.title"));
       subtitle.setText(selectedBundle.getString("splash.subtitle"));
       languageLabel.setText(selectedBundle.getString("splash.languageLabel"));
-      startButton.setText(selectedBundle.getString("splash.startButton"));
-      newGameButton.setText(selectedBundle.getString("splash.newGameButton"));
-      authorButton.setText(selectedBundle.getString("splash.authorButton"));
-      pickLabel.setText(selectedBundle.getString("splash.pickGameLabel"));
-      refreshLanguageOptions(languageSelector, selectedBundle);
-      onLanguageChanged.accept(selected.bundleName());
-    });
-  }
-
-  private List<String> discoverGameFiles() {
-    if (!Files.isDirectory(GAMES_DIR)) {
-      return List.of();
-    }
-    List<String> names = new ArrayList<>();
-    try (DirectoryStream<Path> stream = Files.newDirectoryStream(GAMES_DIR, "*.json")) {
-      for (Path entry : stream) {
-        names.add(entry.getFileName().toString());
+      for (int i = 0; i < gameTileButtons.size() && i < defaultPlayableGames.size(); i++) {
+        gameTileButtons.get(i).setText(
+            selectedBundle.getString(defaultPlayableGames.get(i).resourceLabelKey()));
       }
-    } catch (IOException e) {
-      return List.of();
-    }
-    Collections.sort(names);
-    return names;
+      authoringTileButton.setText(selectedBundle.getString("splash.tile.authoring"));
+      refreshLanguageOptions(languageSelector, selectedBundle);
+      onLanguageBundleChanged.accept(selected.bundleName());
+    });
   }
 
   private void refreshLanguageOptions(

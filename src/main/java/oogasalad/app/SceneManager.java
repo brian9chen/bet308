@@ -94,11 +94,12 @@ public class SceneManager {
    */
   public void showSplash() {
     SplashScreen splash = new SplashScreen(uiText);
+    GameFileProvider gameFileProvider = new GameFileProvider();
     Scene splashScene = splash.buildScene(
         this::showAuthoredGame,
         this::setLanguageBundle,
-        this::showAuthoring,
-        this::showTemplatePicker,
+        this::showAuthoringEntry,
+        gameFileProvider.getDefaultPlayableGames(),
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -111,19 +112,46 @@ public class SceneManager {
   }
 
   /**
-   * Shows the template picker screen for creating a new game from a template.
+   * Authoring hub: create from template or edit an existing game file.
    */
-  public void showTemplatePicker() {
+  public void showAuthoringEntry() {
+    AuthoringEntryScreen hub = new AuthoringEntryScreen(uiText);
+    Scene scene = hub.buildScene(
+        () -> showTemplatePicker(this::showAuthoringEntry),
+        this::showAuthoring,
+        this::showSplash,
+        SCENE_WIDTH,
+        SCENE_HEIGHT
+    );
+    applySharedStyling(scene);
+    primaryStage.setTitle(uiText.getString("authoringEntry.windowTitle"));
+    primaryStage.setScene(scene);
+  }
+
+  /**
+   * Shows the template picker screen for creating a new game from a template.
+   *
+   * @param returnFromTemplateHandler navigation when the user leaves the template picker without
+   *                                  starting authoring (e.g. back to splash or authoring hub)
+   */
+  public void showTemplatePicker(Runnable returnFromTemplateHandler) {
     TemplatePickerScreen picker = new TemplatePickerScreen(uiText);
     Scene pickerScene = picker.buildScene(
         this::showAuthoringFromTemplate,
-        this::showSplash,
+        returnFromTemplateHandler,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
     applySharedStyling(pickerScene);
     primaryStage.setTitle(uiText.getString("templatePicker.windowTitle"));
     primaryStage.setScene(pickerScene);
+  }
+
+  /**
+   * Opens the template picker with back navigation to the splash screen.
+   */
+  public void showTemplatePicker() {
+    showTemplatePicker(this::showSplash);
   }
 
   /**
