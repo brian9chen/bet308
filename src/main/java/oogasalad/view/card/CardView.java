@@ -14,8 +14,9 @@ import javafx.scene.layout.VBox;
 import oogasalad.model.data.Card;
 
 /**
- * JavaFX node that shows a playing card using bundled standard-52 PNGs, or the shared face-down back
- * image.
+ * JavaFX node that shows a playing card using bundled standard-52 PNGs, UNO JPEGs when suit/rank match
+ * {@link StandardUnoCardImagePaths}, or a text fallback when no asset exists; face-down uses the shared
+ * standard-52 back image.
  *
  * @author Brian Chen
  */
@@ -50,7 +51,7 @@ public class CardView extends StackPane {
     getStyleClass().add("card-view");
 
     backImage = loadRequired(Standard52CardImagePaths.faceDownImagePath());
-    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(card));
+    faceImage = loadRequired(resolveFaceClasspathPath(card));
 
     imageView = new ImageView(backImage);
     imageView.setPreserveRatio(true);
@@ -95,6 +96,14 @@ public class CardView extends StackPane {
     this(card, DEFAULT_FIT_WIDTH);
   }
 
+  private static String resolveFaceClasspathPath(Card c) {
+    String uno = StandardUnoCardImagePaths.faceImagePathIfApplicable(c);
+    if (uno != null && CardView.class.getResource(uno) != null) {
+      return uno;
+    }
+    return Standard52CardImagePaths.faceImagePathFor(c);
+  }
+
   private static Image loadRequired(String classpathPath) {
     var url = CardView.class.getResource(classpathPath);
     if (url == null) {
@@ -115,7 +124,7 @@ public class CardView extends StackPane {
    */
   public void setCard(Card newCard) {
     this.card = Objects.requireNonNull(newCard, "newCard");
-    faceImage = loadRequired(Standard52CardImagePaths.faceImagePathFor(newCard));
+    faceImage = loadRequired(resolveFaceClasspathPath(newCard));
     if (faceImage != null) {
       faceNode = null;
     } else {
