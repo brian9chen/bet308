@@ -45,6 +45,10 @@
   -fx-background-color: transparent;
 }
 
+.splash-data-games-row {
+  -fx-background-color: transparent;
+}
+
 .splash-title {
   -fx-font-size: 42px;
   -fx-font-weight: bold;

@@ -95,11 +95,14 @@ public class SceneManager {
   public void showSplash() {
     SplashScreen splash = new SplashScreen(uiText);
     GameFileProvider gameFileProvider = new GameFileProvider();
+    List<String> dataGameFiles =
+        GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
     Scene splashScene = splash.buildScene(
         this::showAuthoredGame,
         this::setLanguageBundle,
         this::showAuthoringEntry,
         gameFileProvider.getDefaultPlayableGames(),
+        dataGameFiles,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
