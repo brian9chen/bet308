@@ -54,6 +54,7 @@ import oogasalad.view.board.PokerTableView;
  * Owns the Stage; swaps scenes (splash -> game).
  *
  * @author Allen Yao
+ * @author Michael Setji
  */
 public class SceneManager {
 

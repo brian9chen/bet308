@@ -16,6 +16,8 @@ import javafx.scene.layout.VBox;
 /**
  * Intermediate screen for authoring: create a new game from a template or edit an existing
  * definition file discovered under {@code data/games}.
+ * 
+ * @author Michael Setji
  */
 public class AuthoringEntryScreen {
 

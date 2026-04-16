@@ -24,6 +24,8 @@ import javafx.scene.layout.VBox;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
+ * 
+ * @author Michael Setji
  */
 public class SplashScreen {
 

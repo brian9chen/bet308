@@ -11,6 +11,8 @@ import java.util.stream.Stream;
 /**
  * Resolves paths to game definition JSON files and discovers available configurations under {@code
  * data/games}. Keeps file-system details out of UI classes.
+ * 
+ * @author Michael Setji
  */
 public final class GameFileProvider {
 
