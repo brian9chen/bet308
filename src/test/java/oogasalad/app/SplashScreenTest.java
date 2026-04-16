@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.ResourceBundle;
+import javafx.scene.control.ComboBox;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
@@ -14,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +27,8 @@ class SplashScreenTest {
   private static GridPane splashGameGrid(Scene scene) {
     BorderPane root = (BorderPane) scene.getRoot();
     HBox bottom = (HBox) root.getBottom();
-    return (GridPane) bottom.getChildren().getFirst();
+    VBox stack = (VBox) bottom.getChildren().getFirst();
+    return (GridPane) stack.getChildren().getLast();
   }
 
   @BeforeAll
@@ -51,6 +54,7 @@ class SplashScreenTest {
         b -> {},
         () -> {},
         defaultGames(),
+        List.of(),
         TEST_WIDTH,
         TEST_HEIGHT);
   }
@@ -58,7 +62,8 @@ class SplashScreenTest {
   @Test
   void buildScene_returnsSceneWithRequestedDimensions() {
     SplashScreen splash = new SplashScreen(englishBundle());
-    Scene scene = splash.buildScene(s -> {}, b -> {}, () -> {}, defaultGames(), 640, 480);
+    Scene scene =
+        splash.buildScene(s -> {}, b -> {}, () -> {}, defaultGames(), List.of(), 640, 480);
     assertEquals(640, scene.getWidth());
     assertEquals(480, scene.getHeight());
   }
@@ -75,7 +80,7 @@ class SplashScreenTest {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> splash.buildScene(null, b -> {}, () -> {}, defaultGames(), 100, 100));
+        () -> splash.buildScene(null, b -> {}, () -> {}, defaultGames(), List.of(), 100, 100));
   }
 
   @Test
@@ -83,7 +88,7 @@ class SplashScreenTest {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> splash.buildScene(s -> {}, null, () -> {}, defaultGames(), 100, 100));
+        () -> splash.buildScene(s -> {}, null, () -> {}, defaultGames(), List.of(), 100, 100));
   }
 
   @Test
@@ -91,7 +96,7 @@ class SplashScreenTest {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> splash.buildScene(s -> {}, b -> {}, null, defaultGames(), 100, 100));
+        () -> splash.buildScene(s -> {}, b -> {}, null, defaultGames(), List.of(), 100, 100));
   }
 
   @Test
@@ -99,14 +104,23 @@ class SplashScreenTest {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> splash.buildScene(s -> {}, b -> {}, () -> {}, null, 100, 100));
+        () -> splash.buildScene(s -> {}, b -> {}, () -> {}, null, List.of(), 100, 100));
+  }
+
+  @Test
+  void buildScene_nullDataGamesRelative_throwsNullPointerException() {
+    SplashScreen splash = new SplashScreen(englishBundle());
+    assertThrows(
+        NullPointerException.class,
+        () -> splash.buildScene(s -> {}, b -> {}, () -> {}, defaultGames(), null, 100, 100));
   }
 
   @Test
   void firstGameTile_invokesCallbackWithBlackjackPath() {
     AtomicReference<String> path = new AtomicReference<>();
     SplashScreen splash = new SplashScreen(englishBundle());
-    Scene scene = splash.buildScene(path::set, b -> {}, () -> {}, defaultGames(), TEST_WIDTH, TEST_HEIGHT);
+    Scene scene = splash.buildScene(
+        path::set, b -> {}, () -> {}, defaultGames(), List.of(), TEST_WIDTH, TEST_HEIGHT);
     GridPane grid = splashGameGrid(scene);
     Button firstTile = (Button) grid.getChildren().getFirst();
     firstTile.fire();
@@ -119,10 +133,36 @@ class SplashScreenTest {
   void authoringTile_invokesTransitionHandler() {
     AtomicBoolean fired = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
-    Scene scene = splash.buildScene(s -> {}, b -> {}, () -> fired.set(true), defaultGames(), TEST_WIDTH, TEST_HEIGHT);
+    Scene scene = splash.buildScene(
+        s -> {}, b -> {}, () -> fired.set(true), defaultGames(), List.of(), TEST_WIDTH, TEST_HEIGHT);
     GridPane grid = splashGameGrid(scene);
     Button authoring = (Button) grid.getChildren().getLast();
     authoring.fire();
     assertTrue(fired.get());
+  }
+
+  @Test
+  void playFromDataPicker_invokesCallbackWithResolvedPath() {
+    AtomicReference<String> path = new AtomicReference<>();
+    SplashScreen splash = new SplashScreen(englishBundle());
+    Scene scene = splash.buildScene(
+        path::set,
+        b -> {},
+        () -> {},
+        defaultGames(),
+        List.of("default/blackjack.json"),
+        TEST_WIDTH,
+        TEST_HEIGHT);
+    BorderPane root = (BorderPane) scene.getRoot();
+    HBox bottom = (HBox) root.getBottom();
+    VBox stack = (VBox) bottom.getChildren().getFirst();
+    HBox dataRow = (HBox) stack.getChildren().getFirst();
+    ComboBox<String> combo = (ComboBox<String>) dataRow.getChildren().get(1);
+    Button play = (Button) dataRow.getChildren().get(2);
+    combo.getSelectionModel().select("default/blackjack.json");
+    play.fire();
+    assertEquals(
+        "data/games/default/blackjack.json",
+        path.get().replace('\\', '/'));
   }
 }

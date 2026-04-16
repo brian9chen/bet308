@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +20,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
@@ -57,12 +59,16 @@ public class SplashScreen {
    * @param transitionToAuthoringHandler opens the authoring entry screen (implementation supplied by
    *                                    app shell)
    * @param defaultPlayableGames        built-in tiles from {@link GameFileProvider#getDefaultPlayableGames()}
+   * @param dataGamesRelativeToGamesRoot  relative paths under {@link GameFileProvider#GAMES_ROOT} from
+   *                                    {@link GameFileProvider#findAllAvailableGameConfigurations(Path)};
+   *                                    may be empty
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
       Consumer<String> onLanguageBundleChanged,
       Runnable transitionToAuthoringHandler,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
+      List<String> dataGamesRelativeToGamesRoot,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -70,6 +76,7 @@ public class SplashScreen {
     Objects.requireNonNull(onLanguageBundleChanged, "onLanguageBundleChanged");
     Objects.requireNonNull(transitionToAuthoringHandler, "transitionToAuthoringHandler");
     Objects.requireNonNull(defaultPlayableGames, "defaultPlayableGames");
+    Objects.requireNonNull(dataGamesRelativeToGamesRoot, "dataGamesRelativeToGamesRoot");
 
     Label languageLabel = createLanguageLabel();
     ComboBox<LanguageOption> languageSelector = createLanguageSelector();
@@ -131,7 +138,49 @@ public class SplashScreen {
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
 
-    HBox bottomBar = new HBox(grid);
+    Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
+    dataGamesLabel.getStyleClass().add("splash-subtitle");
+
+    ComboBox<String> dataGamePicker = new ComboBox<>();
+    dataGamePicker.getStyleClass().add("language-selector");
+    dataGamePicker.setPromptText(uiText.getString("splash.dataGamesPrompt"));
+    dataGamePicker.getItems().setAll(dataGamesRelativeToGamesRoot);
+    dataGamePicker.setPrefWidth(420);
+    dataGamePicker.setMaxWidth(520);
+    HBox.setHgrow(dataGamePicker, Priority.NEVER);
+    dataGamePicker.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
+
+    Button playDataGameButton = new Button(uiText.getString("splash.dataGamesPlayButton"));
+    playDataGameButton.getStyleClass().addAll("action-btn", "btn-active");
+    playDataGameButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
+    playDataGameButton.setOnAction(e -> {
+      String relative = dataGamePicker.getValue();
+      if (relative == null || relative.isBlank()) {
+        return;
+      }
+      Path resolved = GameFileProvider.resolveRelativeToGamesRoot(relative);
+      String normalized = resolved.toString().replace('\\', '/');
+      if (!Files.isRegularFile(resolved)) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(uiText.getString("splash.missingGameTitle"));
+        alert.setHeaderText(null);
+        alert.setContentText(
+            uiText.getString("splash.missingGameMessage") + "\n" + normalized);
+        alert.showAndWait();
+        return;
+      }
+      onGameSelected.accept(normalized);
+    });
+
+    HBox dataGamesRow = new HBox(ROOT_SPACING, dataGamesLabel, dataGamePicker, playDataGameButton);
+    dataGamesRow.setAlignment(Pos.CENTER);
+    dataGamesRow.getStyleClass().add("splash-data-games-row");
+
+    VBox bottomStack = new VBox(GRID_GAP, dataGamesRow, grid);
+    bottomStack.setAlignment(Pos.CENTER);
+    bottomStack.setMaxWidth(Double.MAX_VALUE);
+
+    HBox bottomBar = new HBox(bottomStack);
     bottomBar.setAlignment(Pos.CENTER);
     bottomBar.setPadding(
         new Insets(16, SPLASH_GRID_SIDE_INSET, SPLASH_GRID_BOTTOM_INSET, SPLASH_GRID_SIDE_INSET));
@@ -149,6 +198,9 @@ public class SplashScreen {
         gameTileButtons,
         defaultPlayableGames,
         authoringTile,
+        dataGamesLabel,
+        dataGamePicker,
+        playDataGameButton,
         onLanguageBundleChanged);
 
     return new Scene(root, requestedWidth, requestedHeight);
@@ -197,6 +249,9 @@ public class SplashScreen {
       List<Button> gameTileButtons,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       Button authoringTileButton,
+      Label dataGamesLabel,
+      ComboBox<String> dataGamePicker,
+      Button playDataGameButton,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -210,6 +265,9 @@ public class SplashScreen {
             selectedBundle.getString(defaultPlayableGames.get(i).resourceLabelKey()));
       }
       authoringTileButton.setText(selectedBundle.getString("splash.tile.authoring"));
+      dataGamesLabel.setText(selectedBundle.getString("splash.dataGamesLabel"));
+      dataGamePicker.setPromptText(selectedBundle.getString("splash.dataGamesPrompt"));
+      playDataGameButton.setText(selectedBundle.getString("splash.dataGamesPlayButton"));
       refreshLanguageOptions(languageSelector, selectedBundle);
       onLanguageBundleChanged.accept(selected.bundleName());
     });
