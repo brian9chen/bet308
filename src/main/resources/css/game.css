@@ -40,9 +40,9 @@
   -fx-background-color: transparent;
 }
 
-.splash-center {
+/* Bottom strip that holds the splash game grid; padding is set in SplashScreen.java. */
+.splash-grid-bottom {
   -fx-background-color: transparent;
-  -fx-spacing: 16;
 }
 
 .splash-title {
@@ -73,6 +73,7 @@
   -fx-min-height: 360;
 }
 
+/* Tile height: keep in sync with SplashScreen TILE_PREF_HEIGHT / TILE_MIN_HEIGHT, or set only here. */
 .splash-game-tile {
   -fx-font-size: 24px;
   -fx-font-weight: bold;

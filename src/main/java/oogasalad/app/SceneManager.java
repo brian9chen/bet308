@@ -29,9 +29,12 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.app.betting.ChipBettingModel;
+import oogasalad.app.betting.ChipBettingPanel;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
@@ -43,9 +46,6 @@ import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.authoring.AuthoringView;
-import oogasalad.app.betting.ChipBettingModel;
-import oogasalad.app.betting.ChipBettingPanel;
-import javafx.scene.layout.Pane;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.PokerTableView;
@@ -233,11 +233,12 @@ public class SceneManager {
 
       Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
       VBox actionPanel = createActionPanel();
+      Button backButton = createBackToSplashButton();
 
       attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
       configureEngineDelays(engine);
 
-      GameView root = new GameView(tableView, actionPanel);
+      GameView root = new GameView(tableView, actionPanel, backButton);
       Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
       applySharedStyling(gameScene);
 
@@ -258,6 +259,16 @@ public class SceneManager {
     actionPanel.setPadding(new Insets(14, 12, 14, 12));
     actionPanel.getStyleClass().add("action-panel");
     return actionPanel;
+  }
+
+  private Button createBackToSplashButton() {
+    String label = uiText.containsKey("game.backButton")
+        ? uiText.getString("game.backButton")
+        : "Back";
+    Button backButton = new Button(label);
+    backButton.getStyleClass().addAll("action-btn", "btn-active");
+    backButton.setOnAction(e -> showSplash());
+    return backButton;
   }
 
   private static Pane createAuthoredTableView(
