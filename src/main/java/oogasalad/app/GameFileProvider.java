@@ -19,7 +19,7 @@ public final class GameFileProvider {
 
   private static final List<DefaultSlot> DEFAULT_SLOTS = List.of(
       new DefaultSlot("splash.tile.blackjack", "blackjack.json"),
-      new DefaultSlot("splash.tile.poker", "texas_holdem.json"),
+      new DefaultSlot("splash.tile.poker", "poker_real_ai_4_handed.json"),
       new DefaultSlot("splash.tile.uno", "uno.json")
   );
 

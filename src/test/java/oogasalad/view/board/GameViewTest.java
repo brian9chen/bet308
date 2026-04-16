@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import javafx.application.Platform;
+import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.view.controls.ActionPanel;
@@ -34,26 +35,38 @@ class GameViewTest {
     TestTableState table = new TestTableState(List.of("p"), 500);
     BlackJackTableView bj = new BlackJackTableView(table, 40);
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
-    GameView game = new GameView(bj, panel);
+    Button bottomRight = new Button();
+    GameView game = new GameView(bj, panel, bottomRight);
     assertSame(bj, game.getCenter());
     assertTrue(game.getRight() instanceof ScrollPane);
     ScrollPane actionScroll = (ScrollPane) game.getRight();
     assertSame(panel, actionScroll.getContent());
     assertSame(bj, game.getTableView());
     assertSame(panel, game.getActionPanel());
+    assertSame(bottomRight, game.getBottomRightControl());
   }
 
   @Test
   void constructor_rejectsNullTableView() {
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
+    Button bottomRight = new Button();
     assertThrows(
-        NullPointerException.class, () -> new GameView(null, panel));
+        NullPointerException.class, () -> new GameView(null, panel, bottomRight));
   }
 
   @Test
   void constructor_rejectsNullActionPanel() {
     TestTableState table = new TestTableState(List.of("p"), 100);
     BlackJackTableView bj = new BlackJackTableView(table, 36);
-    assertThrows(NullPointerException.class, () -> new GameView(bj, null));
+    Button bottomRight = new Button();
+    assertThrows(NullPointerException.class, () -> new GameView(bj, null, bottomRight));
+  }
+
+  @Test
+  void constructor_rejectsNullBottomRightControl() {
+    TestTableState table = new TestTableState(List.of("p"), 100);
+    BlackJackTableView bj = new BlackJackTableView(table, 36);
+    ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
+    assertThrows(NullPointerException.class, () -> new GameView(bj, panel, null));
   }
 }
