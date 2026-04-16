@@ -10,15 +10,19 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import oogasalad.model.advice.LLMAdviceEngine;
+import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.advice.LLMAdviceService;
+import oogasalad.model.advice.LLMAdviceService.GameContextFactory;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
+import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.ai.EnvConfig;
 import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.OpenAIClient;
 import oogasalad.model.ai.poker.PokerGameContext;
+import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.interpreter.ActionExecutor;
 import oogasalad.model.interpreter.ExpressionEvaluator;
@@ -298,9 +302,19 @@ public class AuthoredGameEngine implements EventPublisher {
       return null;
     }
     try {
+      String gameName = definition.meta() != null ? definition.meta().name() : "";
+      boolean isUno = gameName.toLowerCase().contains("uno");
+
+      AdvicePromptBuilder promptBuilder = isUno
+          ? new UnoAdvicePromptBuilder()
+          : new PokerAdvicePromptBuilder();
+      GameContextFactory contextFactory = isUno
+          ? UnoGameContext::fromGameState
+          : PokerGameContext::fromGameState;
+
       OpenAIClient client = new OpenAIClient(EnvConfig.get("API_KEY"));
-      LLMAdviceEngine engine = new LLMAdviceEngine(client, new PokerAdvicePromptBuilder());
-      return new LLMAdviceService(engine, PokerGameContext::fromGameState);
+      LLMAdviceEngine engine = new LLMAdviceEngine(client, promptBuilder);
+      return new LLMAdviceService(engine, contextFactory);
     } catch (Exception e) {
       LOG.warn("Failed to create LLM advice service: {}", e.getMessage());
       return null;

@@ -235,86 +235,39 @@
                       "condition": "hasMatch('hand_$currentPlayer', 'suit', currentColor) || hasMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank')) || hasMatch('hand_$currentPlayer', 'suit', 'Wild')",
                       "then": [
                         {
+                          "type": "action",
+                          "action": "askAction",
+                          "player": "$currentPlayer",
+                          "actions": ["playCard", "drawCard"],
+                          "actionInputs": {
+                            "playCard": [
+                              {"name": "cardId", "type": "card", "zone": "hand_$currentPlayer", "label": "Which card do you want to play?", "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardSuit == 'Wild'"}
+                            ]
+                          },
+                          "variable": "unoAction"
+                        },
+                        {
                           "type": "if",
-                          "condition": "currentPlayerType == 'human'",
+                          "condition": "unoAction == 'playCard'",
                           "then": [
-                            {
-                              "type": "action",
-                              "action": "askAction",
-                              "player": "$currentPlayer",
-                              "actions": ["playCard", "drawCard"],
-                              "actionInputs": {
-                                "playCard": [
-                                  {"name": "cardId", "type": "card", "zone": "hand_$currentPlayer", "label": "Which card do you want to play?", "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardSuit == 'Wild'"}
-                                ]
-                              },
-                              "variable": "unoAction"
-                            },
-                            {
-                              "type": "if",
-                              "condition": "unoAction == 'playCard'",
-                              "then": [
-                                {
-                                  "type": "action",
-                                  "action": "move",
-                                  "from": "hand_$currentPlayer",
-                                  "to": "discardPile",
-                                  "cardId": "$cardId"
-                                }
-                              ],
-                              "else": [
-                                {
-                                  "type": "action",
-                                  "action": "deal",
-                                  "from": "drawPile",
-                                  "to": "hand_$currentPlayer",
-                                  "amount": 1,
-                                  "face": "up"
-                                },
-                                { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
-                              ]
-                            }
-                          ],
-                          "else": [
-                            { "type": "action", "action": "setVar", "variable": "aiCardId", "value": "" },
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "aiCardId",
-                              "expression": "findMatch('hand_$currentPlayer', 'suit', currentColor)"
-                            },
-                            {
-                              "type": "if",
-                              "condition": "aiCardId == ''",
-                              "then": [
-                                {
-                                  "type": "action",
-                                  "action": "compute",
-                                  "variable": "aiCardId",
-                                  "expression": "findMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank'))"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "aiCardId == ''",
-                              "then": [
-                                {
-                                  "type": "action",
-                                  "action": "compute",
-                                  "variable": "aiCardId",
-                                  "expression": "findMatch('hand_$currentPlayer', 'suit', 'Wild')"
-                                }
-                              ]
-                            },
                             {
                               "type": "action",
                               "action": "move",
                               "from": "hand_$currentPlayer",
                               "to": "discardPile",
-                              "cardId": "$aiCardId"
+                              "cardId": "$cardId"
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "action",
+                              "action": "deal",
+                              "from": "drawPile",
+                              "to": "hand_$currentPlayer",
+                              "amount": 1,
+                              "face": "up"
                             },
-                            { "type": "action", "action": "setVar", "variable": "unoAction", "value": "playCard" }
+                            { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
                           ]
                         },
 
@@ -339,33 +292,18 @@
                               "condition": "playedSuit == 'Wild'",
                               "then": [
                                 {
-                                  "type": "if",
-                                  "condition": "currentPlayerType == 'human'",
-                                  "then": [
-                                    {
-                                      "type": "action",
-                                      "action": "askAction",
-                                      "player": "$currentPlayer",
-                                      "actions": ["chooseColor"],
-                                      "actionInputs": {
-                                        "chooseColor": [
-                                          {"name": "chosenColor", "type": "color", "label": "Choose a color:"}
-                                        ]
-                                      },
-                                      "variable": "colorChoice"
-                                    },
-                                    { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$chosenColor" }
-                                  ],
-                                  "else": [
-                                    {
-                                      "type": "action",
-                                      "action": "compute",
-                                      "variable": "aiColor",
-                                      "expression": "mostCommonSuit('hand_$currentPlayer')"
-                                    },
-                                    { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$aiColor" }
-                                  ]
-                                }
+                                  "type": "action",
+                                  "action": "askAction",
+                                  "player": "$currentPlayer",
+                                  "actions": ["chooseColor"],
+                                  "actionInputs": {
+                                    "chooseColor": [
+                                      {"name": "chosenColor", "type": "color", "label": "Choose a color:"}
+                                    ]
+                                  },
+                                  "variable": "colorChoice"
+                                },
+                                { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$chosenColor" }
                               ],
                               "else": [
                                 { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" }

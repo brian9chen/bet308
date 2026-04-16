@@ -1,7 +1,6 @@
 package oogasalad.model.ai;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -57,7 +56,12 @@ public class LLMDecisionEngine implements AIDecisionEngine {
           : client.complete(userPrompt);
       LOG.info("LLM raw response for '{}': '{}'", context.activePlayerId(), response);
 
-      AIDecisionResult result = parseResponse(response, legalActions);
+      AIDecisionResult result = promptBuilder.parseResponse(response, legalActions);
+      if (result == null) {
+        LOG.warn("Could not parse LLM response '{}' into a legal action, picking safe default",
+            response);
+        result = safeFallback(legalActions);
+      }
       LOG.info("LLM parsed action: '{}' for player '{}'", result.action(),
           context.activePlayerId());
       return result;
@@ -68,46 +72,12 @@ public class LLMDecisionEngine implements AIDecisionEngine {
     }
   }
 
-  private AIDecisionResult parseResponse(String response, List<String> legalActions) {
-    String cleaned = response.toLowerCase().trim();
-
-    for (String legal : legalActions) {
-      if (cleaned.contains(legal.toLowerCase())) {
-        if ("raise".equalsIgnoreCase(legal)) {
-          int amount = extractAmount(cleaned);
-          if (amount > 0) {
-            return AIDecisionResult.withData("raise", Map.of("raiseAmount", amount));
-          }
-        }
-        return AIDecisionResult.of(legal);
-      }
-    }
-
-    LOG.warn("Could not parse LLM response '{}' into a legal action, picking safe default",
-        response);
+  private AIDecisionResult safeFallback(List<String> legalActions) {
     String safe = legalActions.contains("call") ? "call"
         : legalActions.contains("check") ? "check"
+        : legalActions.contains("drawCard") ? "drawCard"
         : legalActions.getFirst();
     LOG.info("Defaulting to '{}'", safe);
     return AIDecisionResult.of(safe);
-  }
-
-  private int extractAmount(String text) {
-    StringBuilder digits = new StringBuilder();
-    boolean foundRaise = text.contains("raise");
-    int startIdx = foundRaise ? text.indexOf("raise") + 5 : 0;
-    for (int i = startIdx; i < text.length(); i++) {
-      char c = text.charAt(i);
-      if (Character.isDigit(c)) {
-        digits.append(c);
-      } else if (!digits.isEmpty()) {
-        break;
-      }
-    }
-    try {
-      return digits.isEmpty() ? 0 : Integer.parseInt(digits.toString());
-    } catch (NumberFormatException e) {
-      return 0;
-    }
   }
 }

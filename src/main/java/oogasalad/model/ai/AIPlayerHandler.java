@@ -1,9 +1,14 @@
 package oogasalad.model.ai;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
+import oogasalad.model.ai.uno.UnoFallbackEngine;
+import oogasalad.model.ai.uno.UnoGameContext;
+import oogasalad.model.ai.uno.UnoPromptBuilder;
 import oogasalad.model.runtime.GameState;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -14,11 +19,14 @@ import org.apache.logging.log4j.Logger;
  * {@link GameContext}, invokes the appropriate {@link AIDecisionEngine}, and returns
  * an {@link AIDecisionResult} ready to feed back into the engine.
  *
+ * <p>Supports multiple game types (poker, UNO, etc.) by routing to game-specific context
+ * builders, fallback engines, and LLM prompt builders based on the game definition name.
+ *
  * <p>Engine selection:
  * <ul>
- *   <li>{@code "llm"} player type — uses {@link LLMDecisionEngine} backed by an OpenAI client
- *       (requires {@code OPENAI_API_KEY} in env or {@code .env} file)
- *   <li>{@code "ai"} player type — uses {@link AlwaysCallEngine} (no network needed)
+ *   <li>{@code "llm"} player type — uses {@link LLMDecisionEngine} with game-specific
+ *       {@link PromptBuilder} (requires {@code API_KEY} in env or {@code .env} file)
+ *   <li>{@code "ai"} player type — uses the game-specific fallback engine (no network needed)
  * </ul>
  *
  * @author Brian Chen
@@ -27,13 +35,15 @@ public class AIPlayerHandler {
 
   private static final Logger LOG = LogManager.getLogger(AIPlayerHandler.class);
 
-  private final AIDecisionEngine llmEngine;
-  private final AIDecisionEngine fallbackEngine;
+  private final AIDecisionEngine pokerFallback;
+  private final AIDecisionEngine unoFallback;
+  private final Map<String, LLMDecisionEngine> llmEngines;
   private final HandActionLog actionLog = new HandActionLog();
 
   public AIPlayerHandler() {
-    this.fallbackEngine = new AlwaysCallEngine();
-    this.llmEngine = createLLMEngine();
+    this.pokerFallback = new AlwaysCallEngine();
+    this.unoFallback = new UnoFallbackEngine();
+    this.llmEngines = createLLMEngines();
   }
 
   /**
@@ -52,11 +62,12 @@ public class AIPlayerHandler {
     Objects.requireNonNull(legalActions, "legalActions");
 
     GameContext context = buildContext(gameState, aiPlayerId);
-    AIDecisionEngine engine = "llm".equals(playerType) && llmEngine != null
-        ? llmEngine : fallbackEngine;
+    String gameType = context.gameType();
+    AIDecisionEngine fallback = selectFallback(gameType);
+    AIDecisionEngine engine = selectEngine(playerType, gameType, fallback);
 
-    LOG.info("AI '{}' (type={}) deciding from actions {} via {}",
-        aiPlayerId, playerType, legalActions, engine.getClass().getSimpleName());
+    LOG.info("AI '{}' (type={}, game={}) deciding from actions {} via {}",
+        aiPlayerId, playerType, gameType, legalActions, engine.getClass().getSimpleName());
 
     AIDecisionResult result = engine.decideAction(context, actionLog, legalActions);
 
@@ -94,10 +105,26 @@ public class AIPlayerHandler {
   private GameContext buildContext(GameState gameState, String aiPlayerId) {
     String gameName = gameState.definition().meta() != null
         ? gameState.definition().meta().name() : "";
-    if (gameName.toLowerCase().contains("poker") || gameName.toLowerCase().contains("hold'em")) {
-      return PokerGameContext.fromGameState(gameState, aiPlayerId);
+    String lower = gameName.toLowerCase();
+    if (lower.contains("uno")) {
+      return UnoGameContext.fromGameState(gameState, aiPlayerId);
     }
     return PokerGameContext.fromGameState(gameState, aiPlayerId);
+  }
+
+  private AIDecisionEngine selectFallback(String gameType) {
+    return "uno".equals(gameType) ? unoFallback : pokerFallback;
+  }
+
+  private AIDecisionEngine selectEngine(
+      String playerType, String gameType, AIDecisionEngine fallback) {
+    if ("llm".equals(playerType)) {
+      LLMDecisionEngine llm = llmEngines.get(gameType);
+      if (llm != null) {
+        return llm;
+      }
+    }
+    return fallback;
   }
 
   private void logAction(String playerId, AIDecisionResult result, String phase) {
@@ -109,20 +136,26 @@ public class AIPlayerHandler {
     }
   }
 
-  private AIDecisionEngine createLLMEngine() {
+  private Map<String, LLMDecisionEngine> createLLMEngines() {
     if (!EnvConfig.isPresent("API_KEY")) {
-      LOG.info("No API_KEY found — LLM engine unavailable, will use fallback for 'llm' players");
-      return null;
+      LOG.info("No API_KEY found — LLM engines unavailable, will use fallbacks for 'llm' players");
+      return Map.of();
     }
     try {
       String apiKey = EnvConfig.get("API_KEY");
       OpenAIClient client = new OpenAIClient(apiKey);
-      PokerPromptBuilder promptBuilder = new PokerPromptBuilder();
-      LOG.info("LLM engine initialized successfully");
-      return new LLMDecisionEngine(promptBuilder, client, fallbackEngine);
+
+      Map<String, LLMDecisionEngine> engines = new HashMap<>();
+      engines.put("poker",
+          new LLMDecisionEngine(new PokerPromptBuilder(), client, pokerFallback));
+      engines.put("uno",
+          new LLMDecisionEngine(new UnoPromptBuilder(), client, unoFallback));
+
+      LOG.info("LLM engines initialized for game types: {}", engines.keySet());
+      return engines;
     } catch (Exception e) {
-      LOG.warn("Failed to create LLM engine, will use fallback: {}", e.getMessage());
-      return null;
+      LOG.warn("Failed to create LLM engines, will use fallbacks: {}", e.getMessage());
+      return Map.of();
     }
   }
 }

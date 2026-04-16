@@ -1,7 +1,9 @@
 package oogasalad.model.ai.poker;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.ActionEntry;
 import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.HandActionLog;
@@ -95,6 +97,49 @@ public class PokerPromptBuilder implements PromptBuilder {
         sb.append(" ").append(entry.amount().getAsInt());
       }
       sb.append("\n");
+    }
+  }
+
+  @Override
+  public AIDecisionResult parseResponse(String response, List<String> legalActions) {
+    if (response == null || response.isBlank()) {
+      return null;
+    }
+    String cleaned = response.toLowerCase().trim();
+
+    for (String legal : legalActions) {
+      if (cleaned.contains(legal.toLowerCase())) {
+        if ("raise".equalsIgnoreCase(legal)) {
+          int amount = extractRaiseAmount(cleaned);
+          if (amount > 0) {
+            return AIDecisionResult.withData("raise", Map.of("raiseAmount", amount));
+          }
+        }
+        return AIDecisionResult.of(legal);
+      }
+    }
+    return null;
+  }
+
+  private int extractRaiseAmount(String text) {
+    int startIdx = text.indexOf("raise");
+    if (startIdx < 0) {
+      return 0;
+    }
+    startIdx += 5;
+    StringBuilder digits = new StringBuilder();
+    for (int i = startIdx; i < text.length(); i++) {
+      char c = text.charAt(i);
+      if (Character.isDigit(c)) {
+        digits.append(c);
+      } else if (!digits.isEmpty()) {
+        break;
+      }
+    }
+    try {
+      return digits.isEmpty() ? 0 : Integer.parseInt(digits.toString());
+    } catch (NumberFormatException e) {
+      return 0;
     }
   }
 
