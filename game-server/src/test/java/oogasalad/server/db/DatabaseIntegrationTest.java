@@ -21,7 +21,7 @@ class DatabaseIntegrationTest {
   }
 
   @Test
-  void migrationsCreateUsersAndRecordSchemaHistory() throws Exception {
+  void migrationsCreateExpectedSchemaAndRecordHistory() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (Database db = new Database(cfg)) {
       Migrations.run(db.dataSource());
@@ -32,11 +32,18 @@ class DatabaseIntegrationTest {
           assertTrue(rs.next());
           assertEquals(0, rs.getInt(1));
         }
+        try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM sessions")) {
+          assertTrue(rs.next());
+          assertEquals(0, rs.getInt(1));
+        }
         try (ResultSet rs =
             s.executeQuery("SELECT version, script FROM schema_history ORDER BY version")) {
           assertTrue(rs.next(), "schema_history should record at least one applied migration");
           assertEquals(1, rs.getInt(1));
           assertEquals("V001__init_users.sql", rs.getString(2));
+          assertTrue(rs.next(), "schema_history should record V002");
+          assertEquals(2, rs.getInt(1));
+          assertEquals("V002__auth.sql", rs.getString(2));
         }
       }
     }
@@ -47,14 +54,21 @@ class DatabaseIntegrationTest {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (Database db = new Database(cfg)) {
       Migrations.run(db.dataSource());
+      int firstCount = historyCount(db);
       Migrations.run(db.dataSource());
+      int secondCount = historyCount(db);
 
-      try (Connection c = db.dataSource().getConnection();
-          Statement s = c.createStatement();
-          ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM schema_history")) {
-        assertTrue(rs.next());
-        assertEquals(1, rs.getInt(1), "running migrations twice should not duplicate history rows");
-      }
+      assertEquals(firstCount, secondCount,
+          "running migrations twice should not duplicate history rows");
+    }
+  }
+
+  private static int historyCount(Database db) throws Exception {
+    try (Connection c = db.dataSource().getConnection();
+        Statement s = c.createStatement();
+        ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM schema_history")) {
+      assertTrue(rs.next());
+      return rs.getInt(1);
     }
   }
 }
