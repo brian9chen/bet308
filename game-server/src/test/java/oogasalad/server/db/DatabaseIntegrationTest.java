@@ -36,6 +36,12 @@ class DatabaseIntegrationTest {
           assertTrue(rs.next());
           assertEquals(0, rs.getInt(1));
         }
+        try (ResultSet rs = s.executeQuery(
+            "SELECT language, avatar_id, chip_balance FROM users WHERE 1 = 0")) {
+          // The query only needs to parse, proving the V003 profile columns exist.
+          assertEquals(3, rs.getMetaData().getColumnCount(),
+              "V003 should add language, avatar_id, and chip_balance to users");
+        }
         try (ResultSet rs =
             s.executeQuery("SELECT version, script FROM schema_history ORDER BY version")) {
           assertTrue(rs.next(), "schema_history should record at least one applied migration");
@@ -44,6 +50,9 @@ class DatabaseIntegrationTest {
           assertTrue(rs.next(), "schema_history should record V002");
           assertEquals(2, rs.getInt(1));
           assertEquals("V002__auth.sql", rs.getString(2));
+          assertTrue(rs.next(), "schema_history should record V003");
+          assertEquals(3, rs.getInt(1));
+          assertEquals("V003__profile_fields.sql", rs.getString(2));
         }
       }
     }
