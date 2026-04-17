@@ -11,9 +11,11 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.LoginRequest;
 import oogasalad.net.ApiModels.RegisterRequest;
@@ -43,17 +45,17 @@ public final class AuthGateScreen {
     Objects.requireNonNull(onAuthenticated, "onAuthenticated");
     Objects.requireNonNull(onGuest, "onGuest");
 
-    Label title = new Label(uiText.getString("auth.title"));
-    title.getStyleClass().add("splash-title");
-
     TextField email = new TextField();
     email.setPromptText(uiText.getString("auth.emailPrompt"));
+    email.getStyleClass().add("auth-gate-field");
     PasswordField password = new PasswordField();
     password.setPromptText(uiText.getString("auth.passwordPrompt"));
+    password.getStyleClass().add("auth-gate-field");
 
     Label status = new Label();
     status.setWrapText(true);
-    status.getStyleClass().add("splash-subtitle");
+    status.setAlignment(Pos.CENTER);
+    status.getStyleClass().addAll("splash-subtitle", "auth-gate-status");
 
     Button loginBtn = new Button(uiText.getString("auth.login"));
     loginBtn.getStyleClass().addAll("action-btn", "btn-active");
@@ -98,23 +100,34 @@ public final class AuthGateScreen {
     registerBtn.setOnAction(e -> runRegister.run());
     guestBtn.setOnAction(e -> onGuest.run());
 
-    GridPane form = new GridPane();
-    form.setHgap(10);
-    form.setVgap(8);
-    form.setPadding(new Insets(8));
-    int row = 0;
-    form.add(new Label(uiText.getString("auth.emailLabel")), 0, row);
-    form.add(email, 1, row++);
-    form.add(new Label(uiText.getString("auth.passwordLabel")), 0, row);
-    form.add(password, 1, row++);
-
     HBox buttons = new HBox(12, loginBtn, registerBtn, guestBtn);
     buttons.setAlignment(Pos.CENTER);
+    /* Otherwise the HBox grows to full window width and drives fields to match. */
+    buttons.setMaxWidth(Region.USE_PREF_SIZE);
 
-    VBox root = new VBox(16, title, form, buttons, status);
-    root.setAlignment(Pos.TOP_CENTER);
+    email.prefWidthProperty().bind(buttons.widthProperty());
+    email.maxWidthProperty().bind(buttons.widthProperty());
+    password.prefWidthProperty().bind(buttons.widthProperty());
+    password.maxWidthProperty().bind(buttons.widthProperty());
+
+    VBox fields = new VBox(12, email, password);
+    fields.setAlignment(Pos.CENTER);
+    fields.maxWidthProperty().bind(buttons.widthProperty());
+
+    status.maxWidthProperty().bind(buttons.widthProperty());
+    status.setTextAlignment(TextAlignment.CENTER);
+
+    VBox centerBlock = new VBox(16, fields, buttons, status);
+    centerBlock.setAlignment(Pos.CENTER);
+    centerBlock.setMaxWidth(Region.USE_PREF_SIZE);
+
+    BorderPane root = new BorderPane();
+    root.setCenter(centerBlock);
+    BorderPane.setAlignment(centerBlock, Pos.CENTER);
+    /* Push the block below vertical center (photo-weighted layout). */
+    BorderPane.setMargin(centerBlock, new Insets(320, 0, 48, 0));
     root.setPadding(new Insets(32));
-    root.getStyleClass().add("splash-screen");
+    root.getStyleClass().addAll("splash-screen", "auth-gate-screen");
     return new Scene(root, width, height);
   }
 

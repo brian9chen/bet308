@@ -104,6 +104,27 @@
   -fx-font-size: 20px;
 }
 
+/* Auth gate: prompts only (no labels) — high-contrast placeholder text on dark fields */
+.auth-gate-screen .auth-gate-field {
+  -fx-background-color: rgba(22, 33, 62, 0.92);
+  -fx-border-color: #78909c;
+  -fx-border-width: 1.5px;
+  -fx-border-radius: 8px;
+  -fx-background-radius: 8px;
+  -fx-padding: 12 14;
+  -fx-font-size: 15px;
+  -fx-text-fill: #eceff1;
+  -fx-prompt-text-fill: #eceff1;
+}
+
+.auth-gate-screen .auth-gate-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.auth-gate-screen .auth-gate-status {
+  -fx-text-alignment: center;
+}
+
 /* Authoring entry hub */
 .authoring-entry-screen {
   -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
