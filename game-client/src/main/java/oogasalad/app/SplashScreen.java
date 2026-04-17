@@ -29,6 +29,17 @@ import javafx.scene.layout.VBox;
  */
 public class SplashScreen {
 
+  /**
+   * Optional account strip: signed-in users see cloud saves and chip balance; guests see a path
+   * back to the auth gate.
+   */
+  public record SplashAccountBar(
+      AccountSession account,
+      Runnable onOpenCloudSaves,
+      Runnable onSignIn,
+      Runnable onLogout) {
+  }
+
   private static final String ENGLISH_BUNDLE = "i18n.English";
   private static final String SPANISH_BUNDLE = "i18n.Spanish";
 
@@ -71,6 +82,35 @@ public class SplashScreen {
       Runnable transitionToAuthoringHandler,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       List<String> dataGamesRelativeToGamesRoot,
+      double requestedWidth,
+      double requestedHeight
+  ) {
+    return buildScene(
+        onGameSelected,
+        onLanguageBundleChanged,
+        transitionToAuthoringHandler,
+        defaultPlayableGames,
+        dataGamesRelativeToGamesRoot,
+        null,
+        null,
+        requestedWidth,
+        requestedHeight);
+  }
+
+  /**
+   * @param accountBar when non-null, shows a strip with cloud-save entry / guest sign-in (caller
+   *                   wires server-backed actions).
+   * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
+   *                                      next to the data-games Play button.
+   */
+  public Scene buildScene(
+      Consumer<String> onGameSelected,
+      Consumer<String> onLanguageBundleChanged,
+      Runnable transitionToAuthoringHandler,
+      List<GameFileProvider.PlayableDefault> defaultPlayableGames,
+      List<String> dataGamesRelativeToGamesRoot,
+      SplashAccountBar accountBar,
+      Consumer<String> onDataGameLoadedIntoAuthoring,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -140,6 +180,39 @@ public class SplashScreen {
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
 
+    VBox topStack = new VBox(8);
+    AccountBarRefs accountRefs = null;
+    if (accountBar != null) {
+      HBox accountRow = new HBox(12);
+      accountRow.setAlignment(Pos.CENTER_LEFT);
+      accountRow.setPadding(new Insets(12, 32, 0, 32));
+      accountRow.getStyleClass().add("splash-account-bar");
+      if (accountBar.account().isGuest()) {
+        Label guest = new Label(uiText.getString("splash.guestMode"));
+        guest.setWrapText(true);
+        Button signIn = new Button(uiText.getString("splash.signIn"));
+        signIn.getStyleClass().addAll("action-btn", "btn-active");
+        signIn.setOnAction(e -> accountBar.onSignIn().run());
+        accountRow.getChildren().addAll(guest, signIn);
+        accountRefs = new AccountBarRefs(guest, signIn, null, null, null, null,
+            accountBar.account().chipBalance());
+      } else {
+        Label email = new Label(accountBar.account().email());
+        Label chips = new Label(
+            uiText.getString("splash.chipsPrefix") + ": " + accountBar.account().chipBalance());
+        Button cloud = new Button(uiText.getString("splash.cloudSaves"));
+        cloud.getStyleClass().addAll("action-btn", "btn-active");
+        cloud.setOnAction(e -> accountBar.onOpenCloudSaves().run());
+        Button logout = new Button(uiText.getString("splash.logout"));
+        logout.setOnAction(e -> accountBar.onLogout().run());
+        accountRow.getChildren().addAll(email, chips, cloud, logout);
+        accountRefs = new AccountBarRefs(null, null, email, chips, cloud, logout,
+            accountBar.account().chipBalance());
+      }
+      topStack.getChildren().add(accountRow);
+    }
+    topStack.getChildren().add(topBar);
+
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
 
@@ -174,7 +247,36 @@ public class SplashScreen {
       onGameSelected.accept(normalized);
     });
 
+    Button loadAuthoringButton = null;
+    if (onDataGameLoadedIntoAuthoring != null) {
+      loadAuthoringButton = new Button(uiText.getString("splash.dataGamesLoadAuthoringButton"));
+      loadAuthoringButton.getStyleClass().add("action-btn");
+      loadAuthoringButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
+      Button buttonRef = loadAuthoringButton;
+      loadAuthoringButton.setOnAction(e -> {
+        String relative = dataGamePicker.getValue();
+        if (relative == null || relative.isBlank()) {
+          return;
+        }
+        Path resolved = GameFileProvider.resolveRelativeToGamesRoot(relative);
+        String normalized = resolved.toString().replace('\\', '/');
+        if (!Files.isRegularFile(resolved)) {
+          Alert alert = new Alert(Alert.AlertType.ERROR);
+          alert.setTitle(uiText.getString("splash.missingGameTitle"));
+          alert.setHeaderText(null);
+          alert.setContentText(
+              uiText.getString("splash.missingGameMessage") + "\n" + normalized);
+          alert.showAndWait();
+          return;
+        }
+        onDataGameLoadedIntoAuthoring.accept(normalized);
+      });
+    }
+
     HBox dataGamesRow = new HBox(ROOT_SPACING, dataGamesLabel, dataGamePicker, playDataGameButton);
+    if (loadAuthoringButton != null) {
+      dataGamesRow.getChildren().add(loadAuthoringButton);
+    }
     dataGamesRow.setAlignment(Pos.CENTER);
     dataGamesRow.getStyleClass().add("splash-data-games-row");
 
@@ -189,7 +291,7 @@ public class SplashScreen {
     bottomBar.getStyleClass().add("splash-grid-bottom");
 
     BorderPane root = new BorderPane();
-    root.setTop(topBar);
+    root.setTop(topStack);
     root.setBottom(bottomBar);
     root.getStyleClass().add("splash-screen");
     root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -203,9 +305,21 @@ public class SplashScreen {
         dataGamesLabel,
         dataGamePicker,
         playDataGameButton,
+        loadAuthoringButton,
+        accountRefs,
         onLanguageBundleChanged);
 
     return new Scene(root, requestedWidth, requestedHeight);
+  }
+
+  private record AccountBarRefs(
+      Label guestLabel,
+      Button signInBtn,
+      Label emailLabel,
+      Label chipsLabel,
+      Button cloudBtn,
+      Button logoutBtn,
+      long chipBalance) {
   }
 
   private Button createGameTile(
@@ -254,6 +368,8 @@ public class SplashScreen {
       Label dataGamesLabel,
       ComboBox<String> dataGamePicker,
       Button playDataGameButton,
+      Button loadAuthoringButton,
+      AccountBarRefs accountRefs,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -270,9 +386,36 @@ public class SplashScreen {
       dataGamesLabel.setText(selectedBundle.getString("splash.dataGamesLabel"));
       dataGamePicker.setPromptText(selectedBundle.getString("splash.dataGamesPrompt"));
       playDataGameButton.setText(selectedBundle.getString("splash.dataGamesPlayButton"));
+      if (loadAuthoringButton != null) {
+        loadAuthoringButton.setText(
+            selectedBundle.getString("splash.dataGamesLoadAuthoringButton"));
+      }
+      refreshAccountBar(accountRefs, selectedBundle);
       refreshLanguageOptions(languageSelector, selectedBundle);
       onLanguageBundleChanged.accept(selected.bundleName());
     });
+  }
+
+  private static void refreshAccountBar(AccountBarRefs refs, ResourceBundle bundle) {
+    if (refs == null) {
+      return;
+    }
+    if (refs.guestLabel() != null) {
+      refs.guestLabel().setText(bundle.getString("splash.guestMode"));
+    }
+    if (refs.signInBtn() != null) {
+      refs.signInBtn().setText(bundle.getString("splash.signIn"));
+    }
+    if (refs.chipsLabel() != null) {
+      refs.chipsLabel().setText(
+          bundle.getString("splash.chipsPrefix") + ": " + refs.chipBalance());
+    }
+    if (refs.cloudBtn() != null) {
+      refs.cloudBtn().setText(bundle.getString("splash.cloudSaves"));
+    }
+    if (refs.logoutBtn() != null) {
+      refs.logoutBtn().setText(bundle.getString("splash.logout"));
+    }
   }
 
   private void refreshLanguageOptions(

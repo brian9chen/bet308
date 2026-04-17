@@ -12,8 +12,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -33,6 +35,12 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.net.ApiException;
+import oogasalad.net.ApiModels.MeResponse;
+import oogasalad.net.ApiModels.PatchMeRequest;
+import oogasalad.net.GameServerClient;
+import oogasalad.net.LanguageCodes;
+import oogasalad.net.SessionStore;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
 import oogasalad.model.advice.LLMAdviceResult;
@@ -69,6 +77,13 @@ public class SceneManager {
   private final Stage primaryStage;
   private ResourceBundle uiText;
 
+  private final SessionStore sessionStore = new SessionStore();
+  private GameServerClient apiClient = GameServerClient.fromSettings();
+  private AccountSession accountSession = AccountSession.guestSession();
+
+  private AuthoredGameEngine activeGameEngine;
+  private String activeGamePlayerId;
+
   private final ChipBettingModel chipBetting = new ChipBettingModel();
   private volatile boolean adviceRequestInFlight;
 
@@ -92,19 +107,122 @@ public class SceneManager {
   }
 
   /**
+   * Entry point: resume a saved session when possible, otherwise auth gate (login / register /
+   * guest), then the main splash.
+   */
+  public void showEntry() {
+    try {
+      String savedUrl = sessionStore.loadSavedBaseUrlOrNull();
+      if (savedUrl != null && !savedUrl.isBlank()) {
+        apiClient = new GameServerClient(savedUrl);
+      } else {
+        apiClient = GameServerClient.fromSettings();
+      }
+      String tok = sessionStore.loadToken();
+      if (tok != null && !tok.isBlank()) {
+        MeResponse me = apiClient.getMe(tok);
+        accountSession = new AccountSession(
+            false,
+            tok,
+            me.userId(),
+            me.email(),
+            me.displayName(),
+            me.chipBalance(),
+            me.language(),
+            me.avatarId());
+        applyAccountLanguage();
+        showSplashInternal();
+        return;
+      }
+    } catch (IOException e) {
+      LOG.log(Level.FINE, "No saved session or could not read store: " + e.getMessage());
+    } catch (ApiException e) {
+      LOG.log(Level.FINE, "Saved token invalid; showing sign-in: " + e.getMessage());
+      try {
+        sessionStore.clear();
+      } catch (IOException ignored) {
+      }
+    }
+    showAuthGate();
+  }
+
+  private void showAuthGate() {
+    AuthGateScreen gate = new AuthGateScreen(uiText, apiClient);
+    Scene scene = gate.buildScene(
+        (auth, client) -> {
+          accountSession = auth;
+          apiClient = client;
+          try {
+            sessionStore.saveToken(auth.token(), client.baseUrl());
+          } catch (IOException e) {
+            LOG.log(Level.WARNING, "Could not persist session token", e);
+          }
+          applyAccountLanguage();
+          showSplashInternal();
+        },
+        () -> {
+          accountSession = AccountSession.guestSession();
+          showSplashInternal();
+        },
+        SCENE_WIDTH,
+        SCENE_HEIGHT
+    );
+    applySharedStyling(scene);
+    primaryStage.setTitle(uiText.getString("window.title.app"));
+    primaryStage.setScene(scene);
+    primaryStage.show();
+  }
+
+  /**
    * Shows the splash scene where the user picks a game definition to play.
    */
   public void showSplash() {
+    activeGameEngine = null;
+    activeGamePlayerId = null;
+    showSplashInternal();
+  }
+
+  private void showSplashInternal() {
+    refreshProfileFromServer();
+    renderSplash();
+  }
+
+  private void refreshProfileFromServer() {
+    if (accountSession.isGuest() || accountSession.token() == null) {
+      return;
+    }
+    try {
+      MeResponse me = apiClient.getMe(accountSession.token());
+      accountSession = accountSession.withProfile(me);
+      applyAccountLanguage();
+    } catch (ApiException ex) {
+      LOG.log(Level.INFO, "Profile refresh failed; staying signed out: " + ex.getMessage());
+      accountSession = AccountSession.guestSession();
+      try {
+        sessionStore.clear();
+      } catch (IOException ignored) {
+      }
+    }
+  }
+
+  private void renderSplash() {
     SplashScreen splash = new SplashScreen(uiText);
     GameFileProvider gameFileProvider = new GameFileProvider();
     List<String> dataGameFiles =
         GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
+    SplashScreen.SplashAccountBar bar = new SplashScreen.SplashAccountBar(
+        accountSession,
+        this::openCloudSavesDialog,
+        this::showAuthGate,
+        this::logoutToGuest);
     Scene splashScene = splash.buildScene(
         this::showAuthoredGame,
         this::setLanguageBundle,
         this::showAuthoringEntry,
         gameFileProvider.getDefaultPlayableGames(),
         dataGameFiles,
+        bar,
+        this::showAuthoring,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -114,6 +232,48 @@ public class SceneManager {
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
     primaryStage.setScene(splashScene);
     primaryStage.show();
+  }
+
+  private void logoutToGuest() {
+    try {
+      sessionStore.clear();
+    } catch (IOException e) {
+      LOG.log(Level.WARNING, "Could not clear session file", e);
+    }
+    accountSession = AccountSession.guestSession();
+    apiClient = GameServerClient.fromSettings();
+    // Reset UI to the default bundle so the next signed-in user starts from a predictable
+    // state (their own language is re-applied by applyAccountLanguage on login).
+    uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
+    primaryStage.setTitle(uiText.getString("window.title.app"));
+    showSplashInternal();
+  }
+
+  private void openCloudSavesDialog() {
+    if (accountSession.isGuest() || accountSession.token() == null) {
+      return;
+    }
+    CloudSavesDialog.show(
+        primaryStage,
+        uiText,
+        apiClient,
+        accountSession.token(),
+        path -> Platform.runLater(() -> {
+          try {
+            String normalized = path.toAbsolutePath().normalize().toString().replace('\\', '/');
+            showAuthoredGame(normalized);
+          } catch (RuntimeException ex) {
+            LOG.log(Level.WARNING, "Failed to play cloud game", ex);
+          }
+        }),
+        path -> Platform.runLater(() -> {
+          try {
+            String normalized = path.toAbsolutePath().normalize().toString().replace('\\', '/');
+            showAuthoring(normalized);
+          } catch (RuntimeException ex) {
+            LOG.log(Level.WARNING, "Failed to open cloud game in authoring", ex);
+          }
+        }));
   }
 
   /**
@@ -189,6 +349,37 @@ public class SceneManager {
   private void setLanguageBundle(String bundleName) {
     uiText = ResourceBundle.getBundle(bundleName);
     primaryStage.setTitle(uiText.getString("window.title.app"));
+    // No scene rebuild here: SplashScreen updates its own labels in place so the CSS
+    // background does not flash.
+    if (!accountSession.isGuest() && accountSession.token() != null) {
+      String code = LanguageCodes.fromBundleName(bundleName);
+      CompletableFuture.runAsync(() -> {
+        try {
+          MeResponse me = apiClient.patchMe(
+              accountSession.token(),
+              new PatchMeRequest(code, null, null));
+          Platform.runLater(() -> accountSession = accountSession.withProfile(me));
+        } catch (ApiException ex) {
+          LOG.log(Level.FINE, "Could not sync language to server: " + ex.getMessage());
+        }
+      });
+    }
+  }
+
+  /**
+   * Flips the UI bundle to match the signed-in profile's saved language, so a user who picked
+   * Spanish in a previous session sees Spanish UI on next login even though the app's default
+   * bundle is English.
+   */
+  private void applyAccountLanguage() {
+    if (accountSession.isGuest()) {
+      return;
+    }
+    String bundle = LanguageCodes.bundleNameForCode(accountSession.languageCode());
+    if (!bundle.equals(uiText.getBaseBundleName())) {
+      uiText = ResourceBundle.getBundle(bundle);
+      primaryStage.setTitle(uiText.getString("window.title.app"));
+    }
   }
 
   private void applySharedStyling(Scene scene) {
@@ -235,6 +426,15 @@ public class SceneManager {
       String playerName = uiText.getString("player.you");
       AuthoredGameEngine engine =
           new AuthoredGameEngine(definition, List.of(playerName), new Random());
+      if (!accountSession.isGuest()) {
+        PlayerState human = engine.gameState().player(playerName);
+        if (human != null) {
+          int bal = (int) Math.min(Integer.MAX_VALUE, accountSession.chipBalance());
+          human.setBalance(bal);
+        }
+      }
+      activeGameEngine = engine;
+      activeGamePlayerId = playerName;
 
       Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
       VBox actionPanel = createActionPanel();
@@ -272,8 +472,42 @@ public class SceneManager {
         : "Back";
     Button backButton = new Button(label);
     backButton.getStyleClass().addAll("action-btn", "btn-active");
-    backButton.setOnAction(e -> showSplash());
+    backButton.setOnAction(e -> exitFromGameToSplash());
     return backButton;
+  }
+
+  /**
+   * Leaves an active authored game: pushes the latest chip balance for signed-in users, then
+   * returns to the splash screen.
+   */
+  private void exitFromGameToSplash() {
+    final AuthoredGameEngine engine = activeGameEngine;
+    final String playerId = activeGamePlayerId;
+    activeGameEngine = null;
+    activeGamePlayerId = null;
+
+    if (engine != null && !accountSession.isGuest() && accountSession.token() != null) {
+      PlayerState ps = engine.gameState().player(playerId);
+      if (ps != null) {
+        long bal = Math.max(0L, ps.balance());
+        CompletableFuture.runAsync(() -> {
+          try {
+            MeResponse me = apiClient.patchMe(
+                accountSession.token(),
+                new PatchMeRequest(null, null, bal));
+            Platform.runLater(() -> {
+              accountSession = accountSession.withProfile(me);
+              showSplashInternal();
+            });
+          } catch (ApiException ex) {
+            LOG.log(Level.FINE, "Could not sync chips: " + ex.getMessage());
+            Platform.runLater(this::showSplashInternal);
+          }
+        });
+        return;
+      }
+    }
+    showSplashInternal();
   }
 
   private static Pane createAuthoredTableView(
@@ -418,7 +652,7 @@ public class SceneManager {
         List<Map<String, Object>> dialogInputs = inputs;
         btn.setOnAction(e -> {
           if ("exit".equals(actionName)) {
-            showSplash();
+            exitFromGameToSplash();
             return;
           }
           if (dialogInputs != null) {

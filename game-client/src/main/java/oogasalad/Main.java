@@ -21,7 +21,7 @@ public class Main extends Application {
   @Override
   public void start(Stage stage) {
     SceneManager sceneManager = new SceneManager(stage);
-    sceneManager.showSplash();
+    sceneManager.showEntry();
   }
 
   /**
