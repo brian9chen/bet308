@@ -61,8 +61,8 @@ class AuthEndpointsTest {
           "new accounts should default to the English locale");
       assertEquals("default", meJson.get("avatarId").getAsString(),
           "new accounts should default to the preset default avatar");
-      assertEquals(0L, meJson.get("chipBalance").getAsLong(),
-          "new accounts should start with zero chips");
+      assertEquals(1000L, meJson.get("chipBalance").getAsLong(),
+          "new accounts should start with 1000 starter chips");
     }
   }
 

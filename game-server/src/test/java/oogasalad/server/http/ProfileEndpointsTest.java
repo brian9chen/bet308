@@ -34,7 +34,7 @@ class ProfileEndpointsTest {
       JsonObject me = http.parse(http.get("/me", token), JsonObject.class);
       assertEquals(ProfileCatalog.DEFAULT_LANGUAGE, me.get("language").getAsString());
       assertEquals(ProfileCatalog.DEFAULT_AVATAR_ID, me.get("avatarId").getAsString());
-      assertEquals(0L, me.get("chipBalance").getAsLong());
+      assertEquals(1000L, me.get("chipBalance").getAsLong());
     }
   }
 
@@ -69,7 +69,7 @@ class ProfileEndpointsTest {
       String token = register(http);
 
       assertEquals(200, http.patchJson("/me",
-          Map.of("language", "fr", "avatarId", "owl", "chipBalance", 100), token).statusCode());
+          Map.of("language", "es", "avatarId", "owl", "chipBalance", 100), token).statusCode());
 
       // Only update the avatar; language and chip balance must remain untouched.
       Map<String, Object> partial = new HashMap<>();
@@ -78,7 +78,7 @@ class ProfileEndpointsTest {
       assertEquals(200, res.statusCode(), res.body());
 
       JsonObject me = http.parse(http.get("/me", token), JsonObject.class);
-      assertEquals("fr", me.get("language").getAsString());
+      assertEquals("es", me.get("language").getAsString());
       assertEquals("panda", me.get("avatarId").getAsString());
       assertEquals(100L, me.get("chipBalance").getAsLong());
     }
@@ -130,7 +130,7 @@ class ProfileEndpointsTest {
       JsonObject me = http.parse(http.get("/me", token), JsonObject.class);
       assertEquals(ProfileCatalog.DEFAULT_LANGUAGE, me.get("language").getAsString());
       assertEquals(ProfileCatalog.DEFAULT_AVATAR_ID, me.get("avatarId").getAsString());
-      assertEquals(0L, me.get("chipBalance").getAsLong());
+      assertEquals(1000L, me.get("chipBalance").getAsLong());
     }
   }
 

@@ -61,6 +61,9 @@ class DatabaseIntegrationTest {
           assertTrue(rs.next(), "schema_history should record V004");
           assertEquals(4, rs.getInt(1));
           assertEquals("V004__game_saves.sql", rs.getString(2));
+          assertTrue(rs.next(), "schema_history should record V005");
+          assertEquals(5, rs.getInt(1));
+          assertEquals("V005__starter_chips.sql", rs.getString(2));
         }
       }
     }
