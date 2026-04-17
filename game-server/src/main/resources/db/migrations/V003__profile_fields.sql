@@ -1,0 +1,5 @@
+ALTER TABLE users ADD COLUMN language VARCHAR(16) NOT NULL DEFAULT 'en';
+
+ALTER TABLE users ADD COLUMN avatar_id VARCHAR(64) NOT NULL DEFAULT 'default';
+
+ALTER TABLE users ADD COLUMN chip_balance BIGINT NOT NULL DEFAULT 0 CHECK (chip_balance >= 0);
