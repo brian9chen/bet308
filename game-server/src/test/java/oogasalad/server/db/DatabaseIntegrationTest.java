@@ -1,0 +1,60 @@
+package oogasalad.server.db;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import oogasalad.server.ServerConfig;
+import oogasalad.server.TestConfigs;
+import org.junit.jupiter.api.Test;
+
+class DatabaseIntegrationTest {
+
+  @Test
+  void healthCheckSucceedsAgainstSameConfigTheServerUses() throws Exception {
+    ServerConfig cfg = TestConfigs.h2RandomPort();
+    try (Database db = new Database(cfg)) {
+      assertTrue(db.healthCheck(), "SELECT 1 should succeed through the configured pool");
+    }
+  }
+
+  @Test
+  void migrationsCreateUsersAndRecordSchemaHistory() throws Exception {
+    ServerConfig cfg = TestConfigs.h2RandomPort();
+    try (Database db = new Database(cfg)) {
+      Migrations.run(db.dataSource());
+
+      try (Connection c = db.dataSource().getConnection();
+          Statement s = c.createStatement()) {
+        try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM users")) {
+          assertTrue(rs.next());
+          assertEquals(0, rs.getInt(1));
+        }
+        try (ResultSet rs =
+            s.executeQuery("SELECT version, script FROM schema_history ORDER BY version")) {
+          assertTrue(rs.next(), "schema_history should record at least one applied migration");
+          assertEquals(1, rs.getInt(1));
+          assertEquals("V001__init_users.sql", rs.getString(2));
+        }
+      }
+    }
+  }
+
+  @Test
+  void migrationsAreIdempotent() throws Exception {
+    ServerConfig cfg = TestConfigs.h2RandomPort();
+    try (Database db = new Database(cfg)) {
+      Migrations.run(db.dataSource());
+      Migrations.run(db.dataSource());
+
+      try (Connection c = db.dataSource().getConnection();
+          Statement s = c.createStatement();
+          ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM schema_history")) {
+        assertTrue(rs.next());
+        assertEquals(1, rs.getInt(1), "running migrations twice should not duplicate history rows");
+      }
+    }
+  }
+}
