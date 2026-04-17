@@ -34,11 +34,35 @@ final class TestHttpClient {
   }
 
   HttpResponse<String> patchJson(String path, Object body, String bearerToken) throws Exception {
+    return sendJsonBody("PATCH", path, body, bearerToken);
+  }
+
+  HttpResponse<String> putJson(String path, Object body, String bearerToken) throws Exception {
+    return sendJsonBody("PUT", path, body, bearerToken);
+  }
+
+  HttpResponse<String> postJson(String path, Object body, String bearerToken) throws Exception {
+    return sendJsonBody("POST", path, body, bearerToken);
+  }
+
+  HttpResponse<String> delete(String path, String bearerToken) throws Exception {
+    HttpRequest.Builder b = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + path))
+        .timeout(Duration.ofSeconds(5))
+        .DELETE();
+    if (bearerToken != null) {
+      b.header("Authorization", "Bearer " + bearerToken);
+    }
+    return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  private HttpResponse<String> sendJsonBody(String method, String path, Object body,
+      String bearerToken) throws Exception {
     HttpRequest.Builder b = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
         .timeout(Duration.ofSeconds(5))
         .header("Content-Type", "application/json")
-        .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(body)));
+        .method(method, HttpRequest.BodyPublishers.ofString(GSON.toJson(body)));
     if (bearerToken != null) {
       b.header("Authorization", "Bearer " + bearerToken);
     }
