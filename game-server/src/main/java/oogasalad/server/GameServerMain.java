@@ -1,14 +1,20 @@
 package oogasalad.server;
 
+import oogasalad.server.http.GameServerApp;
+
 /**
- * Placeholder entry point for the HTTP game server (Step 0: multi-module layout only).
+ * Entry point for the HTTP game server. Reads configuration from environment variables (see
+ * {@link ServerConfig#fromEnv()}) and serves a minimal {@code /health} endpoint backed by a real
+ * JDBC connection.
  */
 public final class GameServerMain {
 
-  public static void main(String[] args) {
-    System.out.println("game-server: placeholder main (HTTP + DB in a later step).");
+  private GameServerMain() {
   }
 
-  private GameServerMain() {
+  public static void main(String[] args) {
+    ServerConfig config = ServerConfig.fromEnv();
+    GameServerApp app = new GameServerApp(config).start();
+    Runtime.getRuntime().addShutdownHook(new Thread(app::close, "game-server-shutdown"));
   }
 }
