@@ -29,7 +29,8 @@ public final class Migrations {
       "V001__init_users.sql",
       "V002__auth.sql",
       "V003__profile_fields.sql",
-      "V004__game_saves.sql"
+      "V004__game_saves.sql",
+      "V005__starter_chips.sql"
   );
 
   private Migrations() {

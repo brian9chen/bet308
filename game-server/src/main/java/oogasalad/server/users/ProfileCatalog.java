@@ -12,8 +12,8 @@ public final class ProfileCatalog {
   public static final String DEFAULT_LANGUAGE = "en";
   public static final String DEFAULT_AVATAR_ID = "default";
 
-  public static final Set<String> SUPPORTED_LANGUAGES =
-      Set.of("en", "es", "fr", "de", "zh", "ja");
+  /** Kept in sync with game-client {@code i18n.English} / {@code i18n.Spanish} bundles only. */
+  public static final Set<String> SUPPORTED_LANGUAGES = Set.of("en", "es");
 
   public static final Set<String> AVATAR_IDS =
       Set.of("default", "fox", "owl", "panda", "robot", "cat");
