@@ -7,6 +7,7 @@ import oogasalad.server.auth.AuthService;
 import oogasalad.server.auth.SessionRepository;
 import oogasalad.server.db.Database;
 import oogasalad.server.db.Migrations;
+import oogasalad.server.users.ProfileService;
 import oogasalad.server.users.UserRepository;
 
 /**
@@ -28,9 +29,11 @@ public final class GameServerApp implements AutoCloseable {
     UserRepository userRepo = new UserRepository(db.dataSource());
     SessionRepository sessionRepo = new SessionRepository(db.dataSource());
     AuthService authService = new AuthService(userRepo, sessionRepo);
+    ProfileService profileService = new ProfileService(userRepo);
     AuthController authController = new AuthController(authService);
     AuthFilter authFilter = new AuthFilter(authService);
     MeController meController = new MeController();
+    ProfileController profileController = new ProfileController(profileService);
 
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
@@ -51,6 +54,7 @@ public final class GameServerApp implements AutoCloseable {
 
     app.before("/me", authFilter::handle);
     app.get("/me", meController::get);
+    app.patch("/me", profileController::patch);
   }
 
   private void registerErrorHandling() {
