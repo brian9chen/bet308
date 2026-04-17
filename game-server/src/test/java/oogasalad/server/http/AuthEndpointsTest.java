@@ -57,6 +57,12 @@ class AuthEndpointsTest {
       assertEquals(userId, meJson.get("userId").getAsLong());
       assertEquals(EMAIL, meJson.get("email").getAsString());
       assertEquals(NAME, meJson.get("displayName").getAsString());
+      assertEquals("en", meJson.get("language").getAsString(),
+          "new accounts should default to the English locale");
+      assertEquals("default", meJson.get("avatarId").getAsString(),
+          "new accounts should default to the preset default avatar");
+      assertEquals(0L, meJson.get("chipBalance").getAsLong(),
+          "new accounts should start with zero chips");
     }
   }
 

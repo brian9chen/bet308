@@ -33,6 +33,18 @@ final class TestHttpClient {
     return http.send(req, HttpResponse.BodyHandlers.ofString());
   }
 
+  HttpResponse<String> patchJson(String path, Object body, String bearerToken) throws Exception {
+    HttpRequest.Builder b = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + path))
+        .timeout(Duration.ofSeconds(5))
+        .header("Content-Type", "application/json")
+        .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(body)));
+    if (bearerToken != null) {
+      b.header("Authorization", "Bearer " + bearerToken);
+    }
+    return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
   HttpResponse<String> get(String path, String bearerToken) throws Exception {
     HttpRequest.Builder b = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
