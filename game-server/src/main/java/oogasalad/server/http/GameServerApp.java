@@ -1,13 +1,18 @@
 package oogasalad.server.http;
 
 import io.javalin.Javalin;
+import io.javalin.http.UnauthorizedResponse;
 import oogasalad.server.ServerConfig;
+import oogasalad.server.auth.AuthService;
+import oogasalad.server.auth.SessionRepository;
 import oogasalad.server.db.Database;
 import oogasalad.server.db.Migrations;
+import oogasalad.server.users.UserRepository;
 
 /**
- * Application wiring: owns the {@link Database} and the Javalin HTTP server. Construct, then call
- * {@link #start()} to bind the port; {@link #close()} stops HTTP and releases the pool.
+ * Application wiring: owns the {@link Database}, repositories, auth service, and Javalin HTTP
+ * server. Construct, then call {@link #start()} to bind the port; {@link #close()} stops HTTP and
+ * releases the pool.
  */
 public final class GameServerApp implements AutoCloseable {
 
@@ -19,15 +24,42 @@ public final class GameServerApp implements AutoCloseable {
     this.config = config;
     this.db = new Database(config);
     Migrations.run(db.dataSource());
+
+    UserRepository userRepo = new UserRepository(db.dataSource());
+    SessionRepository sessionRepo = new SessionRepository(db.dataSource());
+    AuthService authService = new AuthService(userRepo, sessionRepo);
+    AuthController authController = new AuthController(authService);
+    AuthFilter authFilter = new AuthFilter(authService);
+    MeController meController = new MeController();
+
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
-    }).get("/health", ctx -> {
+    });
+
+    registerErrorHandling();
+
+    app.get("/health", ctx -> {
       boolean dbOk = db.healthCheck();
       ctx.status(dbOk ? 200 : 503);
       ctx.contentType("application/json");
       ctx.result("{\"status\":\"" + (dbOk ? "ok" : "degraded")
           + "\",\"db\":\"" + (dbOk ? "ok" : "down") + "\"}");
     });
+
+    app.post("/auth/register", authController::register);
+    app.post("/auth/login", authController::login);
+
+    app.before("/me", authFilter::handle);
+    app.get("/me", meController::get);
+  }
+
+  private void registerErrorHandling() {
+    app.exception(JsonIo.BadRequestException.class, (e, ctx) ->
+        JsonIo.writeJson(ctx, 400, ApiError.of("invalid_input", e.getMessage())));
+    app.exception(UnauthorizedResponse.class, (e, ctx) ->
+        JsonIo.writeJson(ctx, 401, ApiError.of("unauthorized", e.getMessage())));
+    app.exception(Exception.class, (e, ctx) ->
+        JsonIo.writeJson(ctx, 500, ApiError.of("internal_error", "unexpected server error")));
   }
 
   public GameServerApp start() {
