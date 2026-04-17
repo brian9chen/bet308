@@ -26,7 +26,8 @@ public final class Migrations {
   private static final String MIGRATIONS_DIR = "/db/migrations/";
 
   private static final List<String> SCRIPTS = List.of(
-      "V001__init_users.sql"
+      "V001__init_users.sql",
+      "V002__auth.sql"
   );
 
   private Migrations() {
