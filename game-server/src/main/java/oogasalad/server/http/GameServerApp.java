@@ -7,6 +7,8 @@ import oogasalad.server.auth.AuthService;
 import oogasalad.server.auth.SessionRepository;
 import oogasalad.server.db.Database;
 import oogasalad.server.db.Migrations;
+import oogasalad.server.saves.GameSaveRepository;
+import oogasalad.server.saves.GameSaveService;
 import oogasalad.server.users.ProfileService;
 import oogasalad.server.users.UserRepository;
 
@@ -28,12 +30,15 @@ public final class GameServerApp implements AutoCloseable {
 
     UserRepository userRepo = new UserRepository(db.dataSource());
     SessionRepository sessionRepo = new SessionRepository(db.dataSource());
+    GameSaveRepository saveRepo = new GameSaveRepository(db.dataSource());
     AuthService authService = new AuthService(userRepo, sessionRepo);
     ProfileService profileService = new ProfileService(userRepo);
+    GameSaveService gameSaveService = new GameSaveService(saveRepo);
     AuthController authController = new AuthController(authService);
     AuthFilter authFilter = new AuthFilter(authService);
     MeController meController = new MeController();
     ProfileController profileController = new ProfileController(profileService);
+    GameSaveController gameSaveController = new GameSaveController(gameSaveService);
 
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
@@ -55,6 +60,15 @@ public final class GameServerApp implements AutoCloseable {
     app.before("/me", authFilter::handle);
     app.get("/me", meController::get);
     app.patch("/me", profileController::patch);
+
+    // Authenticate /games and /games/{id}; before() is path-exact, so both entries are needed.
+    app.before("/games", authFilter::handle);
+    app.before("/games/*", authFilter::handle);
+    app.get("/games", gameSaveController::list);
+    app.post("/games", gameSaveController::create);
+    app.get("/games/{id}", gameSaveController::get);
+    app.put("/games/{id}", gameSaveController::update);
+    app.delete("/games/{id}", gameSaveController::delete);
   }
 
   private void registerErrorHandling() {
