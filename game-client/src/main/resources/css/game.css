@@ -1,0 +1,1320 @@
+/* ===================================================================
+   OogaSalad — Dark Casino Theme
+   =================================================================== */
+
+/* --- Palette variables --- */
+.root {
+  -fx-base: #1a1a2e;
+  -fx-accent: #d4af37;
+  -felt-green: #1b5e20;
+  -felt-green-light: #2e7d32;
+  -surface: #16213e;
+  -surface-raised: #1f3050;
+  -text-primary: #eceff1;
+  -text-secondary: #90a4ae;
+  -win-color: #66bb6a;
+  -lose-color: #ef5350;
+  -push-color: #ffa726;
+  -btn-radius: 8px;
+  -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -fx-font-size: 14px;
+}
+
+/* ===================================================================
+   Splash Screen
+   =================================================================== */
+
+/* Splash: photo at src/main/resources/images/splash/splash_background.png — replace file to swap art */
+.splash-screen {
+  -fx-background-color: #0a0818;
+  -fx-background-image: url("/images/splash/splash_background.png");
+  -fx-background-size: cover;
+  -fx-background-position: center center;
+  -fx-background-repeat: no-repeat;
+  -fx-padding: 0;
+  -fx-max-width: infinity;
+  -fx-max-height: infinity;
+}
+
+.splash-language-bar {
+  -fx-background-color: transparent;
+}
+
+/* Bottom strip that holds the splash game grid; padding is set in SplashScreen.java. */
+.splash-grid-bottom {
+  -fx-background-color: transparent;
+}
+
+.splash-data-games-row {
+  -fx-background-color: transparent;
+}
+
+.splash-title {
+  -fx-font-size: 42px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 12, 0.3, 0, 2);
+}
+
+.splash-subtitle {
+  -fx-font-size: 17px;
+  -fx-text-fill: #b0bec5;
+}
+
+.language-selector {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6px;
+  -fx-background-radius: 6px;
+  -fx-padding: 6 12;
+  -fx-pref-width: 200;
+}
+
+.splash-game-grid {
+  -fx-max-width: 1100;
+  -fx-pref-width: 100%;
+  -fx-min-height: 360;
+}
+
+/* Tile height: keep in sync with SplashScreen TILE_PREF_HEIGHT / TILE_MIN_HEIGHT, or set only here. */
+.splash-game-tile {
+  -fx-font-size: 24px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-background-color: rgba(31, 48, 80, 0.92);
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2.5px;
+  -fx-border-radius: 14px;
+  -fx-background-radius: 14px;
+  -fx-padding: 24 28;
+  -fx-cursor: hand;
+  -fx-min-height: 160;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 16, 0.2, 0, 4);
+}
+
+.splash-game-tile:hover {
+  -fx-background-color: rgba(45, 74, 111, 0.95);
+  -fx-border-color: #ffe082;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.25), 20, 0.25, 0, 2);
+}
+
+.splash-game-tile-authoring {
+  -fx-border-style: dashed;
+  -fx-font-size: 20px;
+}
+
+/* Auth gate: prompts only (no labels) — high-contrast placeholder text on dark fields */
+.auth-gate-screen .auth-gate-field {
+  -fx-background-color: rgba(22, 33, 62, 0.92);
+  -fx-border-color: #78909c;
+  -fx-border-width: 1.5px;
+  -fx-border-radius: 8px;
+  -fx-background-radius: 8px;
+  -fx-padding: 12 14;
+  -fx-font-size: 15px;
+  -fx-text-fill: #eceff1;
+  -fx-prompt-text-fill: #eceff1;
+}
+
+.auth-gate-screen .auth-gate-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.auth-gate-screen .auth-gate-status {
+  -fx-text-alignment: center;
+}
+
+/* Authoring entry hub */
+.authoring-entry-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 24 40;
+  -fx-spacing: 14;
+}
+
+.authoring-entry-title {
+  -fx-font-size: 32px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-entry-subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: #b0bec5;
+  -fx-max-width: 560;
+}
+
+.authoring-entry-pick-label {
+  -fx-font-size: 14px;
+  -fx-text-fill: #eceff1;
+  -fx-padding: 12 0 0 0;
+}
+
+.authoring-entry-screen .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-max-width: 560;
+}
+
+.authoring-entry-screen .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+}
+
+.authoring-entry-screen .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
+}
+
+/* Game picker: dark theme + -fx-base makes default list text low-contrast on the gradient */
+.splash-screen .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+}
+
+.splash-screen .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+}
+
+.splash-screen .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
+}
+
+/* ===================================================================
+   Template Picker Screen
+   =================================================================== */
+
+.template-picker-screen {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  -fx-padding: 20 40 40 40;
+}
+
+.template-picker-title {
+  -fx-font-size: 36px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 12, 0.3, 0, 2);
+  -fx-padding: 10 0 0 0;
+}
+
+.template-picker-subtitle {
+  -fx-font-size: 15px;
+  -fx-text-fill: #90a4ae;
+  -fx-padding: 0 0 10 0;
+}
+
+.template-card {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 14;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 14;
+  -fx-border-width: 2;
+  -fx-padding: 20 16;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 10, 0.15, 0, 3);
+}
+
+.template-card:hover {
+  -fx-background-color: #263d5c;
+  -fx-border-color: #d4af37;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.35), 16, 0.25, 0, 2);
+}
+
+.template-card-emoji {
+  -fx-font-size: 40px;
+  -fx-padding: 0 0 4 0;
+}
+
+.template-card-name {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.template-card-players {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+}
+
+.template-card-desc {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
+  -fx-text-alignment: center;
+}
+
+/* ===================================================================
+   Game View (root layout)
+   =================================================================== */
+
+.game-view {
+  -fx-background-color: #1a1a2e;
+}
+
+/* ===================================================================
+   Blackjack Table
+   =================================================================== */
+
+.blackjack-table-view, .table-view {
+  -fx-background-color: radial-gradient(center 50% 50%, radius 80%, #2e7d32, #1b5e20 70%, #0d3311);
+  -fx-background-radius: 20;
+  -fx-border-color: #5d4037;
+  -fx-border-width: 4;
+  -fx-border-radius: 20;
+  -fx-effect: innershadow(gaussian, rgba(0,0,0,0.3), 20, 0.2, 0, 4);
+}
+
+.dealer-title {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 4 16;
+  -fx-background-color: rgba(0,0,0,0.25);
+  -fx-background-radius: 12;
+}
+
+.player-area {
+  -fx-padding: 8 0 0 0;
+}
+
+.player-table-row {
+  -fx-padding: 6 12;
+  -fx-background-color: rgba(0,0,0,0.15);
+  -fx-background-radius: 10;
+}
+
+.player-table-info {
+  -fx-font-size: 13px;
+  -fx-text-fill: #eceff1;
+  -fx-min-width: 180;
+  -fx-padding: 0 8 0 0;
+}
+
+/* ===================================================================
+   Round Result Labels
+   =================================================================== */
+
+.round-result-label {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-padding: 4 14;
+  -fx-background-radius: 8;
+}
+
+.result-win {
+  -fx-text-fill: #e8f5e9;
+  -fx-background-color: rgba(102,187,106,0.3);
+}
+
+.result-lose {
+  -fx-text-fill: #ffcdd2;
+  -fx-background-color: rgba(239,83,80,0.25);
+}
+
+.result-push {
+  -fx-text-fill: #fff3e0;
+  -fx-background-color: rgba(255,167,38,0.25);
+}
+
+/* ===================================================================
+   Pool / Pot Display
+   =================================================================== */
+
+.pool-bar {
+  -fx-padding: 8 20;
+  -fx-alignment: center;
+}
+
+.pool-label {
+  -fx-font-size: 22px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 6 20;
+  -fx-background-color: rgba(0,0,0,0.35);
+  -fx-background-radius: 12;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.3), 8, 0.2, 0, 2);
+}
+
+.poker-pot-block {
+  -fx-alignment: center;
+}
+
+.poker-pot-sub {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffcc80;
+  -fx-padding: 0 20 6 20;
+}
+
+/* Per-seat fold / check / bet indicator (poker) */
+.poker-seat-bet {
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffe082;
+  -fx-padding: 4 10;
+  -fx-alignment: center;
+  -fx-min-width: 72;
+}
+
+/* ===================================================================
+   Turn Indicator
+   =================================================================== */
+
+.turn-indicator {
+  -fx-font-size: 16px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #e0e0e0;
+  -fx-padding: 6 16;
+  -fx-background-color: rgba(0,0,0,0.3);
+  -fx-background-radius: 10;
+}
+
+/* ===================================================================
+   Dealer Button
+   =================================================================== */
+
+.dealer-button {
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #1a1a2e;
+  -fx-background-color: #d4af37;
+  -fx-background-radius: 12;
+  -fx-min-width: 24;
+  -fx-min-height: 24;
+  -fx-max-width: 24;
+  -fx-max-height: 24;
+  -fx-alignment: center;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.5), 4, 0.3, 0, 1);
+}
+
+/* ===================================================================
+   Active Player Highlight
+   =================================================================== */
+
+.active-player-row {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+  -fx-border-radius: 10;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.4), 10, 0.3, 0, 0);
+}
+
+/* ===================================================================
+   Bet Display
+   =================================================================== */
+
+.bet-display {
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #ffa726;
+  -fx-padding: 2 8;
+}
+
+/* ===================================================================
+   Cards
+   =================================================================== */
+
+.card-view {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 6, 0.15, 1, 2);
+  -fx-cursor: hand;
+}
+
+.hand-view {
+  -fx-padding: 4 0;
+}
+
+.poker-hand-active {
+  -fx-border-color: #e53935;
+  -fx-border-width: 3;
+  -fx-border-radius: 10;
+  -fx-background-color: rgba(229, 57, 53, 0.14);
+  -fx-background-radius: 10;
+  -fx-padding: 6 8;
+}
+
+.pile-view {
+  -fx-padding: 2;
+}
+
+/* ===================================================================
+   Action Panel
+   =================================================================== */
+
+.action-scroll {
+  -fx-background: #16213e;
+  -fx-background-color: #16213e;
+  -fx-border-color: #263238;
+  -fx-border-width: 1 0 0 0;
+}
+
+.action-scroll .viewport {
+  -fx-background-color: #16213e;
+}
+
+.action-panel {
+  -fx-background-color: #16213e;
+  -fx-padding: 14 20;
+}
+
+.action-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-padding: 10 22;
+  -fx-background-radius: 8;
+  -fx-border-radius: 8;
+  -fx-cursor: hand;
+  -fx-min-width: 110;
+}
+
+.action-btn:disabled {
+  -fx-background-color: #263238;
+  -fx-text-fill: #546e7a;
+  -fx-opacity: 0.6;
+  -fx-cursor: default;
+}
+
+.action-btn.btn-active {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.action-btn.btn-active:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.action-btn.btn-active:pressed {
+  -fx-background-color: #b8972e;
+}
+
+/* Per-action accent colors when active */
+.btn-hit.btn-active {
+  -fx-background-color: #43a047;
+  -fx-text-fill: white;
+}
+
+.btn-hit.btn-active:hover {
+  -fx-background-color: #66bb6a;
+}
+
+.btn-stand.btn-active {
+  -fx-background-color: #e53935;
+  -fx-text-fill: white;
+}
+
+.btn-stand.btn-active:hover {
+  -fx-background-color: #ef5350;
+}
+
+.btn-double-down.btn-active {
+  -fx-background-color: #fb8c00;
+  -fx-text-fill: white;
+}
+
+.btn-double-down.btn-active:hover {
+  -fx-background-color: #ffa726;
+}
+
+.btn-new-round.btn-active {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.btn-new-round.btn-active:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.btn-place-bet {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+  -fx-font-weight: bold;
+}
+
+.btn-place-bet:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.btn-place-bet:disabled {
+  -fx-background-color: #263238;
+  -fx-text-fill: #546e7a;
+  -fx-opacity: 0.6;
+}
+
+/* ===================================================================
+   Bet Controls
+   =================================================================== */
+
+.bet-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 14px;
+  -fx-padding: 0 6 0 0;
+}
+
+.bet-slider {
+  -fx-control-inner-background: #263238;
+}
+
+.bet-slider .track {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 4;
+  -fx-pref-height: 6;
+}
+
+.bet-slider .thumb {
+  -fx-background-color: #d4af37;
+  -fx-background-radius: 10;
+  -fx-pref-width: 18;
+  -fx-pref-height: 18;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.5), 4, 0.3, 0, 1);
+}
+
+.bet-slider .thumb:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.bet-slider .axis {
+  -fx-tick-label-fill: #78909c;
+}
+
+.bet-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 14px;
+}
+
+.bet-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.field-error {
+  -fx-border-color: #ef5350;
+  -fx-background-color: #3e2723;
+}
+
+/* ===================================================================
+   Chip-Based Betting
+   =================================================================== */
+
+.chip-tray {
+  -fx-padding: 4 0 2 0;
+}
+
+.chip-btn {
+  -fx-min-width: 50;
+  -fx-min-height: 50;
+  -fx-max-width: 50;
+  -fx-max-height: 50;
+  -fx-font-size: 12px;
+  -fx-cursor: hand;
+}
+
+.chip-btn:hover {
+  -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.35), 8, 0.2, 0, 1);
+}
+
+.placed-chip-area {
+  -fx-padding: 2 0 0 0;
+}
+
+.placed-chip {
+  -fx-min-width: 36;
+  -fx-min-height: 36;
+  -fx-alignment: center;
+  -fx-font-size: 11px;
+}
+
+.chip-count-label {
+  -fx-font-size: 12px;
+  -fx-text-fill: #90a4ae;
+}
+
+.btn-undo-chip,
+.btn-clear-bet,
+.btn-exchange-chips {
+  -fx-min-width: 100;
+  -fx-font-size: 12px;
+  -fx-padding: 8 16;
+}
+
+/* ===================================================================
+   Scrollbar & General Overrides
+   =================================================================== */
+
+.scroll-bar {
+  -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 4;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+  -fx-background-color: transparent;
+  -fx-padding: 0;
+}
+
+.label {
+  -fx-text-fill: #eceff1;
+}
+
+.tooltip {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 13px;
+}
+
+/* ===================================================================
+   Authoring Environment
+   =================================================================== */
+
+.authoring-root {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-toolbar {
+  -fx-background-color: #0f0c29;
+  -fx-border-color: #263238;
+  -fx-border-width: 0 0 1 0;
+}
+
+.authoring-toolbar-btn {
+  -fx-min-width: 60;
+  -fx-font-size: 13px;
+}
+
+.game-switcher {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 12;
+  -fx-font-size: 13px;
+}
+
+.game-switcher:hover {
+  -fx-border-color: #d4af37;
+}
+
+.game-switcher .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+  -fx-padding: 4 8;
+}
+
+.game-switcher .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-tabs .tab-header-background {
+  -fx-background-color: #16213e;
+}
+
+.authoring-tabs .tab {
+  -fx-background-color: #1f3050;
+  -fx-padding: 8 16;
+}
+
+.authoring-tabs .tab:selected {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-tabs .tab-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-weight: bold;
+}
+
+.authoring-tabs .tab:selected .tab-label {
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-table-canvas {
+  -fx-background-color: linear-gradient(to bottom, #1e2a38, #162030);
+  -fx-background-radius: 10;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 10;
+  -fx-border-width: 1;
+}
+
+.authoring-palette-chip {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #eceff1;
+  -fx-background-radius: 6;
+  -fx-cursor: hand;
+}
+
+.authoring-palette-chip:hover {
+  -fx-background-color: #2e4a6e;
+}
+
+.authoring-zone-node {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 8, 0, 2, 2);
+}
+
+.authoring-zone-node-selected {
+  -fx-effect: dropshadow(gaussian, #d4af37aa, 12, 0, 0, 0);
+}
+
+.authoring-zone-title {
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 11px;
+}
+
+.authoring-rank-chip {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 10;
+  -fx-padding: 2 6 2 4;
+  -fx-alignment: center-left;
+}
+
+.authoring-rank-chip-label {
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 11px;
+}
+
+.authoring-rank-chip-remove {
+  -fx-background-color: transparent;
+  -fx-text-fill: #b0bec5;
+  -fx-padding: 0 2 0 2;
+  -fx-min-width: 18;
+  -fx-cursor: hand;
+}
+
+.authoring-rank-chip-remove:hover {
+  -fx-text-fill: #ff8a80;
+}
+
+.authoring-panel .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .list-view .list-cell {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #eceff1;
+  -fx-padding: 6 10;
+}
+
+.authoring-panel .list-view .list-cell:odd {
+  -fx-background-color: #1a2a42;
+}
+
+.authoring-panel .list-view .list-cell:selected {
+  -fx-background-color: #263d5c;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .list-view .list-cell:selected:focused {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .list-view .list-cell:empty {
+  -fx-background-color: #1f3050;
+}
+
+.authoring-heading {
+  -fx-font-size: 18px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-hint {
+  -fx-font-size: 12px;
+  -fx-text-fill: #78909c;
+  -fx-padding: 0 0 4 0;
+}
+
+.authoring-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 13px;
+  -fx-min-width: 100;
+}
+
+.authoring-panel .text-field,
+.authoring-panel .text-area {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-padding: 6 8;
+}
+
+.authoring-panel .text-field:focused,
+.authoring-panel .text-area:focused {
+  -fx-border-color: #d4af37;
+}
+
+.authoring-panel .combo-box {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .combo-box .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: transparent;
+}
+
+.authoring-panel .combo-box .arrow-button {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 0 4 4 0;
+}
+
+.authoring-panel .combo-box .arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.authoring-panel .combo-box-popup .list-view {
+  -fx-background-color: #1f3050;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+  -fx-padding: 6 10;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.authoring-panel .combo-box-popup .list-view .list-cell:selected {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
+}
+
+.authoring-panel .spinner {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+.authoring-panel .spinner .text-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: transparent;
+  -fx-border-width: 0;
+}
+
+.authoring-panel .spinner .increment-arrow-button,
+.authoring-panel .spinner .decrement-arrow-button {
+  -fx-background-color: #37474f;
+}
+
+.authoring-panel .spinner .increment-arrow-button:hover,
+.authoring-panel .spinner .decrement-arrow-button:hover {
+  -fx-background-color: #455a64;
+}
+
+.authoring-panel .spinner .increment-arrow-button .increment-arrow,
+.authoring-panel .spinner .decrement-arrow-button .decrement-arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.authoring-panel .check-box {
+  -fx-text-fill: #b0bec5;
+}
+
+.authoring-panel .check-box .box {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 3;
+  -fx-background-radius: 3;
+}
+
+.authoring-panel .check-box:selected .box {
+  -fx-background-color: #d4af37;
+  -fx-border-color: #d4af37;
+}
+
+.authoring-panel .check-box:selected .mark {
+  -fx-background-color: #1a1a2e;
+}
+
+/* --- Authoring: player table & seats --- */
+
+.authoring-player-table-root {
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-player-table {
+  -fx-background-color: linear-gradient(to bottom, #1b5e20, #0d3d12);
+  -fx-background-radius: 160;
+  -fx-border-color: #5d4037;
+  -fx-border-width: 6;
+  -fx-border-radius: 160;
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 12, 0.2, 0, 4);
+}
+
+.authoring-seat-card {
+  -fx-background-color: #263238;
+  -fx-background-radius: 8;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+  -fx-padding: 4;
+  -fx-cursor: hand;
+}
+
+.authoring-seat-card:hover {
+  -fx-border-color: #78909c;
+}
+
+.authoring-seat-selected {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+  -fx-effect: dropshadow(gaussian, rgba(212,175,55,0.35), 8, 0.2, 0, 0);
+}
+
+.authoring-seat-role {
+  -fx-text-fill: #eceff1;
+  -fx-font-weight: bold;
+  -fx-font-size: 11px;
+}
+
+.authoring-seat-type {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 10px;
+}
+
+.authoring-seat-id {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 9px;
+}
+
+.authoring-seat-balance-readout {
+  -fx-text-fill: #d4af37;
+  -fx-font-weight: bold;
+  -fx-font-size: 13px;
+}
+
+.authoring-chip-decorative {
+  -fx-stroke: #1a1a2e;
+  -fx-stroke-width: 1;
+}
+
+.authoring-chip-red {
+  -fx-fill: #c62828;
+}
+
+.authoring-chip-green {
+  -fx-fill: #2e7d32;
+}
+
+.authoring-chip-blue {
+  -fx-fill: #1565c0;
+}
+
+.authoring-chip-gold {
+  -fx-fill: #f9a825;
+}
+
+/* --- Authoring: rule cards & param scroll --- */
+
+.authoring-param-scroll {
+  -fx-background: #1a1a2e;
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-param-scroll .viewport {
+  -fx-background-color: #1a1a2e;
+}
+
+.authoring-rule-card {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 8;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+}
+
+.authoring-rule-card-known {
+  -fx-border-color: #455a64;
+}
+
+.authoring-rule-card-title {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.authoring-rule-value-caption {
+  -fx-text-fill: #d4af37;
+  -fx-font-size: 13px;
+  -fx-font-weight: bold;
+}
+
+/* --- Authoring: pool tiles & chip stack --- */
+
+.authoring-pool-tile {
+  -fx-background-color: #1f3050;
+  -fx-background-radius: 10;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 10;
+  -fx-border-width: 1;
+  -fx-cursor: hand;
+  -fx-min-width: 100;
+}
+
+.authoring-pool-tile:hover {
+  -fx-border-color: #78909c;
+}
+
+.authoring-pool-tile-selected {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2;
+}
+
+.authoring-pool-tile-id {
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 13px;
+}
+
+.authoring-pool-tile-value {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 12px;
+}
+
+.authoring-chip-stack {
+  -fx-padding: 0 0 8 0;
+}
+
+.authoring-pool-chip {
+  -fx-fill: #c62828;
+  -fx-stroke: #3e2723;
+  -fx-stroke-width: 1;
+}
+
+.authoring-chip-stack-layer {
+  -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 2, 0.2, 0, 1);
+}
+
+/* --- Step Editor --- */
+
+.step-editor {
+  -fx-background-color: #1a1a2e;
+}
+
+.step-editor-scroll {
+  -fx-background: #1a1a2e;
+  -fx-background-color: #1a1a2e;
+}
+
+.step-editor-scroll .viewport {
+  -fx-background-color: #1a1a2e;
+}
+
+.step-block {
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-border-width: 2;
+  -fx-padding: 6 10;
+}
+
+.step-action {
+  -fx-background-color: #1b3a26;
+  -fx-border-color: #2e7d32;
+}
+
+.step-if {
+  -fx-background-color: #2a1f3d;
+  -fx-border-color: #7b1fa2;
+}
+
+.step-foreach {
+  -fx-background-color: #1a2a42;
+  -fx-border-color: #1565c0;
+}
+
+.step-while {
+  -fx-background-color: #3e2723;
+  -fx-border-color: #e65100;
+}
+
+.step-call {
+  -fx-background-color: #1a3636;
+  -fx-border-color: #00838f;
+}
+
+.step-block-title {
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
+.step-field {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 3;
+  -fx-background-radius: 3;
+  -fx-padding: 4 6;
+  -fx-font-size: 12px;
+}
+
+.step-field:focused {
+  -fx-border-color: #d4af37;
+}
+
+.step-expression-field {
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-text-fill: #80cbc4;
+}
+
+.step-param-key {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 12px;
+}
+
+.step-small-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 11px;
+  -fx-padding: 2 8;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.step-small-btn:hover {
+  -fx-background-color: #455a64;
+}
+
+.step-delete-btn {
+  -fx-text-fill: #ef5350;
+}
+
+.step-delete-btn:hover {
+  -fx-background-color: #4e342e;
+}
+
+.step-branch-label {
+  -fx-text-fill: #b0bec5;
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+}
+
+.step-branch-pane {
+  -fx-text-fill: #b0bec5;
+}
+
+.step-branch-pane > .title {
+  -fx-background-color: rgba(255,255,255,0.05);
+}
+
+.step-nested {
+  -fx-border-color: rgba(255,255,255,0.1);
+  -fx-border-width: 0 0 0 2;
+}
+
+.step-type-selector {
+  -fx-background-color: #263238;
+  -fx-text-fill: #eceff1;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+}
+
+/* --- Condition Builder --- */
+
+.condition-builder {
+  -fx-padding: 4 0;
+}
+
+.condition-builder .step-field {
+  -fx-font-size: 11px;
+}
+
+/* --- Expression Builder --- */
+
+.expression-builder {
+  -fx-background-color: #1a1a2e;
+}
+
+.expression-input {
+  -fx-background-color: #263238;
+  -fx-text-fill: #80cbc4;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-font-size: 14px;
+  -fx-padding: 8 10;
+}
+
+.expression-input:focused {
+  -fx-border-color: #d4af37;
+}
+
+.expression-preview {
+  -fx-text-fill: #78909c;
+  -fx-font-size: 11px;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+}
+
+.expression-operator-btn {
+  -fx-background-color: #37474f;
+  -fx-text-fill: #ffa726;
+  -fx-font-weight: bold;
+  -fx-font-size: 13px;
+  -fx-padding: 4 10;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.expression-operator-btn:hover {
+  -fx-background-color: #455a64;
+}
+
+.expression-quick-btn {
+  -fx-background-color: #1f3050;
+  -fx-text-fill: #80cbc4;
+  -fx-font-size: 11px;
+  -fx-padding: 4 8;
+  -fx-background-radius: 4;
+  -fx-cursor: hand;
+}
+
+.expression-quick-btn:hover {
+  -fx-background-color: #263d5c;
+}
+
+.function-reference {
+  -fx-padding: 4 0;
+}
+
+.function-sig {
+  -fx-text-fill: #80cbc4;
+  -fx-font-family: "Consolas", "Monaco", monospace;
+  -fx-font-size: 12px;
+}
+
+.function-desc {
+  -fx-text-fill: #78909c;
+  -fx-font-size: 11px;
+}
