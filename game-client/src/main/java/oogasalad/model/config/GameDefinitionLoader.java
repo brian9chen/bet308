@@ -119,6 +119,32 @@ public class GameDefinitionLoader {
     return result;
   }
 
+  /**
+   * Builds {@link CardTemplate}s from a deck source file the same way as loading from JSON, merging
+   * into a new map (authoring-time in-memory definitions use this with {@code deckSource} +
+   * {@code rankValues}).
+   *
+   * @param baseDir directory used to resolve relative {@code deckSource} paths (e.g. game file parent)
+   * @param deckSource path to the deck list JSON, or blank for an empty result
+   * @param rankValues rank → numeric values (e.g. blackjack)
+   */
+  public Map<String, CardTemplate> synthesizeCardTypesFromDeckSource(
+      Path baseDir, String deckSource, Map<String, List<Integer>> rankValues) {
+    Map<String, CardTemplate> result = new LinkedHashMap<>();
+    if (deckSource == null || deckSource.isBlank()) {
+      return result;
+    }
+    if (baseDir == null) {
+      return result;
+    }
+    try {
+      generateCardTypesFromSource(baseDir, deckSource, rankValues, result);
+    } catch (IOException e) {
+      throw new RuntimeException("Failed to load deck source: " + deckSource, e);
+    }
+    return result;
+  }
+
   private Map<String, CardTemplate> parseCardTypes(JsonObject root, Path baseDir) {
     Map<String, CardTemplate> result = new LinkedHashMap<>();
 
