@@ -684,6 +684,24 @@
   -fx-background-color: #1a1a2e;
 }
 
+/* Live preview: bounded table region scrolls; actions stay pinned under the preview toolbar. */
+.authoring-live-preview-scroll {
+  -fx-min-width: 0;
+  -fx-min-height: 0;
+  -fx-background-radius: 8;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-border-width: 1;
+}
+
+.authoring-live-preview-scroll .viewport {
+  -fx-background-color: transparent;
+}
+
+.authoring-live-preview-actions {
+  -fx-padding: 4 4 0 4;
+}
+
 .authoring-toolbar {
   -fx-background-color: #0f0c29;
   -fx-border-color: #263238;

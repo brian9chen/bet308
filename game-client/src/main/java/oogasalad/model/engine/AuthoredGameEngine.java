@@ -70,6 +70,13 @@ public class AuthoredGameEngine implements EventPublisher {
       (decide, apply) -> apply.accept(decide.get());
   private int currentPhaseIndex;
 
+  /** Live preview: pause after a phase completes until the user advances (next phase). */
+  private boolean previewPauseBetweenPhases;
+  /** True when preview is between phases and {@link #previewStepOnce()} should start the next phase. */
+  private boolean previewAwaitingPhaseStart;
+  /** When true, AI players do not auto-act (preview stepping). */
+  private boolean previewDisableAiAuto;
+
   /**
    * Creates a new authored game engine.
    *
@@ -96,8 +103,53 @@ public class AuthoredGameEngine implements EventPublisher {
     if (definition.phaseOrder().isEmpty()) {
       throw new RuntimeException("No phases defined in game definition");
     }
+    previewAwaitingPhaseStart = false;
     currentPhaseIndex = 0;
     startCurrentPhase();
+  }
+
+  public void setPreviewPauseBetweenPhases(boolean previewPauseBetweenPhases) {
+    this.previewPauseBetweenPhases = previewPauseBetweenPhases;
+  }
+
+  public void setPreviewDisableAiAuto(boolean previewDisableAiAuto) {
+    this.previewDisableAiAuto = previewDisableAiAuto;
+  }
+
+  public boolean isPreviewAwaitingPhaseStart() {
+    return previewAwaitingPhaseStart;
+  }
+
+  /** Name of the next phase when {@link #isPreviewAwaitingPhaseStart()} is true, else null. */
+  public String previewUpcomingPhaseName() {
+    if (!previewAwaitingPhaseStart || definition.phaseOrder().isEmpty()) {
+      return null;
+    }
+    if (currentPhaseIndex < 0 || currentPhaseIndex >= definition.phaseOrder().size()) {
+      return null;
+    }
+    return definition.phaseOrder().get(currentPhaseIndex);
+  }
+
+  /**
+   * Advances live preview by one step: resume between-phase pause, continue after a display yield,
+   * or run a single interpreter step.
+   */
+  public void previewStepOnce() {
+    if (previewAwaitingPhaseStart) {
+      previewAwaitingPhaseStart = false;
+      startCurrentPhase();
+      return;
+    }
+    if (interpreter.isYieldingForDisplay()) {
+      continueAfterYield();
+      return;
+    }
+    if (interpreter.isAwaitingInput()) {
+      return;
+    }
+    interpreter.advanceOneExecutionStep();
+    handlePostExecution();
   }
 
   /**
@@ -253,7 +305,7 @@ public class AuthoredGameEngine implements EventPublisher {
   private void handlePostExecution() {
     if (interpreter.isYieldingForDisplay()) {
       actionDelayScheduler.accept(this::continueAfterYield);
-    } else if (interpreter.isAwaitingInput() && isCurrentPlayerAI()) {
+    } else if (interpreter.isAwaitingInput() && isCurrentPlayerAI() && !previewDisableAiAuto) {
       aiDelayScheduler.accept(this::autoResolveAIAction);
     } else {
       advanceIfNeeded();
@@ -411,6 +463,7 @@ public class AuthoredGameEngine implements EventPublisher {
 
   private void advanceIfNeeded() {
     if (interpreter.isPhaseJumpRequested()) {
+      previewAwaitingPhaseStart = false;
       String target = interpreter.jumpToPhase();
       int idx = definition.phaseOrder().indexOf(target);
       if (idx >= 0) {
@@ -426,8 +479,13 @@ public class AuthoredGameEngine implements EventPublisher {
     if (interpreter.isPhaseComplete() && !interpreter.isAwaitingInput()) {
       currentPhaseIndex++;
       if (currentPhaseIndex < definition.phaseOrder().size()) {
-        String nextPhase = definition.phaseOrder().get(currentPhaseIndex);
-        phaseTransitionScheduler.accept(nextPhase, this::startCurrentPhase);
+        if (previewPauseBetweenPhases) {
+          previewAwaitingPhaseStart = true;
+          notifyStateListeners();
+        } else {
+          String nextPhase = definition.phaseOrder().get(currentPhaseIndex);
+          phaseTransitionScheduler.accept(nextPhase, this::startCurrentPhase);
+        }
       } else {
         publish(
             new GameEvent(

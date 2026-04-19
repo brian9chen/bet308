@@ -6,10 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ResourceBundle;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 import java.util.logging.Logger;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -18,6 +23,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.Tooltip;
@@ -28,7 +34,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.Duration;
 import oogasalad.model.authoring.CardEffect;
+import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
@@ -63,6 +72,9 @@ public class AuthoringView extends VBox {
   private final CardEffectsPanel cardEffectsPanel;
   private final PhaseTimelinePanel phaseTimelinePanel;
   private final Consumer<String> onPlayGame;
+  private final BiConsumer<GameDefinition, Path> onQuickPlay;
+  private final PauseTransition debounceRefresh;
+  private final LivePreviewPanel livePreviewPanel;
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
   private Path currentFile;
   private boolean suppressSwitcherEvent;
@@ -72,7 +84,21 @@ public class AuthoringView extends VBox {
   private final Label validationStrip = new Label();
 
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
+    this(null, null, onPlayGame, null, onBack);
+  }
+
+  /**
+   * Authoring with docked live preview, debounced refresh, and quick play from an in-memory
+   * definition.
+   */
+  public AuthoringView(
+      Stage primaryStage,
+      ResourceBundle uiText,
+      Consumer<String> onPlayGame,
+      BiConsumer<GameDefinition, Path> onQuickPlay,
+      Runnable onBack) {
     this.onPlayGame = onPlayGame;
+    this.onQuickPlay = onQuickPlay;
     this.metaPanel = new MetaPanel();
     this.tableCanvasPanel = new TableCanvasPanel();
     this.playerPanel = new PlayerPanel();
@@ -84,16 +110,32 @@ public class AuthoringView extends VBox {
     this.phaseTimelinePanel.setBaseContextSupplier(this::buildEditorContext);
     this.phaseTimelinePanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
     this.playerPanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
-    this.phaseTimelinePanel.setOnPhaseOrderMutated(() -> definitionDirty = true);
-    this.phaseTimelinePanel.setOnStepsMutated(() -> definitionDirty = true);
 
-    Runnable markDirty = () -> definitionDirty = true;
-    metaPanel.installMacros(markDirty);
-    tableCanvasPanel.installMacros(markDirty);
-    playerPanel.installMacros(markDirty);
-    paramPanel.installMacros(markDirty);
-    poolPanel.installMacros(markDirty);
-    cardEffectsPanel.installMacros(markDirty);
+    Runnable markDirtyAndRefresh =
+        () -> {
+          definitionDirty = true;
+          scheduleDebouncedRefresh();
+        };
+    this.phaseTimelinePanel.setOnPhaseOrderMutated(markDirtyAndRefresh);
+    this.phaseTimelinePanel.setOnStepsMutated(markDirtyAndRefresh);
+
+    metaPanel.installMacros(markDirtyAndRefresh);
+    tableCanvasPanel.installMacros(markDirtyAndRefresh);
+    playerPanel.installMacros(markDirtyAndRefresh);
+    paramPanel.installMacros(markDirtyAndRefresh);
+    poolPanel.installMacros(markDirtyAndRefresh);
+    cardEffectsPanel.installMacros(markDirtyAndRefresh);
+
+    if (primaryStage != null && uiText != null && onQuickPlay != null) {
+      this.livePreviewPanel =
+          new LivePreviewPanel(
+              primaryStage, uiText, this::buildDefinition, this::currentLayoutHint, onQuickPlay);
+      this.debounceRefresh = new PauseTransition(Duration.millis(450));
+      this.debounceRefresh.setOnFinished(e -> refreshLivePreviewAfterLoad());
+    } else {
+      this.livePreviewPanel = null;
+      this.debounceRefresh = null;
+    }
 
     getStyleClass().add("authoring-root");
     setSpacing(0);
@@ -102,7 +144,15 @@ public class AuthoringView extends VBox {
     TabPane tabs = buildTabs();
     VBox.setVgrow(tabs, Priority.ALWAYS);
 
-    getChildren().addAll(toolbar, tabs);
+    if (livePreviewPanel != null) {
+      SplitPane split = new SplitPane();
+      split.getItems().addAll(tabs, livePreviewPanel);
+      split.setDividerPositions(0.62);
+      VBox.setVgrow(split, Priority.ALWAYS);
+      getChildren().addAll(toolbar, split);
+    } else {
+      getChildren().addAll(toolbar, tabs);
+    }
 
     validationStrip.setMaxWidth(440);
     validationStrip.setWrapText(true);
@@ -117,7 +167,26 @@ public class AuthoringView extends VBox {
                         () -> performSave(false));
               }
             });
+    refreshLivePreviewAfterLoad();
+  }
+
+  private Path currentLayoutHint() {
+    return currentFile != null ? currentFile : GAMES_DIR.resolve("unsaved_game.json");
+  }
+
+  private void scheduleDebouncedRefresh() {
+    if (debounceRefresh == null) {
+      return;
+    }
+    debounceRefresh.stop();
+    debounceRefresh.playFromStart();
+  }
+
+  private void refreshLivePreviewAfterLoad() {
     refreshValidationStrip();
+    if (livePreviewPanel != null) {
+      livePreviewPanel.rebuildFromEditor();
+    }
   }
 
   /**
@@ -127,7 +196,7 @@ public class AuthoringView extends VBox {
     this.currentFile = file;
     populatePanels(def);
     syncSwitcherSelection();
-    refreshValidationStrip();
+    refreshLivePreviewAfterLoad();
   }
 
   /**
@@ -139,7 +208,7 @@ public class AuthoringView extends VBox {
     this.currentFile = null;
     populatePanels(def);
     syncSwitcherSelection();
-    refreshValidationStrip();
+    refreshLivePreviewAfterLoad();
   }
 
   private void populatePanels(GameDefinition def) {
@@ -183,7 +252,7 @@ public class AuthoringView extends VBox {
     definitionDirty = false;
 
     syncSwitcherSelection();
-    refreshValidationStrip();
+    refreshLivePreviewAfterLoad();
   }
 
   private void syncSwitcherSelection() {
@@ -220,8 +289,18 @@ public class AuthoringView extends VBox {
     Map<String, Phase> phases = phaseTimelinePanel.buildPhases();
     Map<String, Procedure> procedures = phaseTimelinePanel.buildProcedures();
 
+    Path baseDir = currentFile != null ? currentFile.getParent() : GAMES_DIR;
+    Map<String, CardTemplate> cardTypes = new LinkedHashMap<>();
+    try {
+      cardTypes.putAll(
+          new GameDefinitionLoader()
+              .synthesizeCardTypesFromDeckSource(baseDir, deckSource, rankValues));
+    } catch (RuntimeException ex) {
+      LOG.log(Level.WARNING, "Deck card synthesis failed: {0}", ex.getMessage());
+    }
+
     return new GameDefinition(
-        Map.of(), decks, zones, players, template, params, phaseOrder, phases,
+        cardTypes, decks, zones, players, template, params, phaseOrder, phases,
         cardEffects, null, null, procedures, meta, pools, deckSource, rankValues,
         tableCanvasPanel.buildAuthoringZoneLayout());
   }
@@ -272,12 +351,26 @@ public class AuthoringView extends VBox {
 
     Button playBtn = new Button("\u25B6 Play");
     playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
-    playBtn.setOnAction(e -> {
-      if (currentFile != null) {
-        saveGame();
-        onPlayGame.accept(currentFile.toString());
-      }
-    });
+    playBtn.setOnAction(
+        e -> {
+          GameDefinition def = buildDefinition();
+          List<String> issues = new GameValidator().validate(def);
+          if (GameValidator.hasErrors(issues)) {
+            showAlert(Alert.AlertType.WARNING, "Cannot play", String.join("\n", issues));
+            return;
+          }
+          if (currentFile != null) {
+            saveGame();
+            onPlayGame.accept(currentFile.toString());
+          } else if (onQuickPlay != null) {
+            onQuickPlay.accept(def, currentLayoutHint());
+          } else {
+            showAlert(
+                Alert.AlertType.INFORMATION,
+                "Save required",
+                "Save your game to a file before playing.");
+          }
+        });
 
     HBox toolbar = new HBox(10,
         backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, validationStrip, saveBtn, playBtn);
@@ -443,7 +536,7 @@ public class AuthoringView extends VBox {
       definitionDirty = false;
       populateGameSwitcher();
       syncSwitcherSelection();
-      refreshValidationStrip();
+      refreshLivePreviewAfterLoad();
       if (showSuccessDialog) {
         showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
       }

@@ -326,9 +326,13 @@ public class SceneManager {
    * @param templatePath path to the template JSON, or null for a blank custom game
    */
   public void showAuthoringFromTemplate(String templatePath) {
-    AuthoringView authoringView = new AuthoringView(
-        this::showAuthoredGame,
-        this::showSplash);
+    AuthoringView authoringView =
+        new AuthoringView(
+            primaryStage,
+            uiText,
+            this::showAuthoredGame,
+            this::showAuthoredGameFromDefinition,
+            this::showSplash);
 
     if (templatePath != null) {
       try {
@@ -395,9 +399,13 @@ public class SceneManager {
    * @param definitionPath path to existing game JSON, or null to create a new game
    */
   public void showAuthoring(String definitionPath) {
-    AuthoringView authoringView = new AuthoringView(
-        this::showAuthoredGame,
-        this::showSplash);
+    AuthoringView authoringView =
+        new AuthoringView(
+            primaryStage,
+            uiText,
+            this::showAuthoredGame,
+            this::showAuthoredGameFromDefinition,
+            this::showSplash);
 
     if (definitionPath != null) {
       try {
@@ -455,6 +463,60 @@ public class SceneManager {
     } catch (IOException e) {
       throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
     }
+  }
+
+  /**
+   * Plays an in-memory game definition (e.g. quick play from authoring before save). Uses
+   * {@code layoutHintPath} only for layout selection (e.g. poker table) and window title fallback.
+   */
+  public void showAuthoredGameFromDefinition(GameDefinition definition, Path layoutHintPath) {
+    Objects.requireNonNull(definition, "definition");
+    List<String> issues = new GameValidator().validate(definition);
+    if (GameValidator.hasErrors(issues)) {
+      Alert alert = new Alert(Alert.AlertType.WARNING);
+      alert.setTitle("Cannot play");
+      alert.setHeaderText("Fix validation errors before playing.");
+      alert.setContentText(String.join("\n", issues));
+      alert.showAndWait();
+      return;
+    }
+    chipBetting.reset();
+    String playerName = uiText.getString("player.you");
+    AuthoredGameEngine engine =
+        new AuthoredGameEngine(definition, List.of(playerName), new Random());
+    if (!accountSession.isGuest()) {
+      PlayerState human = engine.gameState().player(playerName);
+      if (human != null) {
+        int bal = (int) Math.min(Integer.MAX_VALUE, accountSession.chipBalance());
+        human.setBalance(bal);
+      }
+    }
+    activeGameEngine = engine;
+    activeGamePlayerId = playerName;
+
+    String pathForLayout =
+        layoutHintPath != null ? layoutHintPath.toString() : "memory/game.json";
+    Pane tableView = createAuthoredTableView(pathForLayout, engine, playerName, uiText);
+    VBox actionPanel = createActionPanel();
+    Button backButton = createBackToSplashButton();
+
+    attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
+    configureEngineDelays(engine);
+
+    GameView root = new GameView(tableView, actionPanel, backButton);
+    Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+    applySharedStyling(gameScene);
+
+    String title =
+        definition.meta() != null
+                && definition.meta().name() != null
+                && !definition.meta().name().isBlank()
+            ? definition.meta().name()
+            : fileNameFromPath(pathForLayout);
+    primaryStage.setTitle(title);
+    primaryStage.setScene(gameScene);
+
+    engine.start();
   }
 
   private static VBox createActionPanel() {

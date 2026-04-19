@@ -47,6 +47,8 @@ public class GameflowInterpreter {
   private boolean phaseJumpRequested;
   private String jumpToPhase;
   private boolean yieldingForDisplay;
+  /** When true, {@link #startPhase(String)} only initializes the phase; execution advances via {@link #advanceOneExecutionStep()}. */
+  private boolean singleStepMode;
 
   public GameflowInterpreter(
       GameState state, ExpressionEvaluator evaluator, ActionExecutor executor) {
@@ -77,7 +79,49 @@ public class GameflowInterpreter {
     phaseJumpRequested = false;
     yieldingForDisplay = false;
     emit(new InterpreterEvent(InterpreterEvent.Type.PHASE_STARTED, phaseName));
-    runUntilBlocked();
+    if (!singleStepMode) {
+      runUntilBlocked();
+    }
+  }
+
+  /**
+   * When enabled, {@link #startPhase(String)} sets up the phase stack without running steps until
+   * {@link #advanceOneExecutionStep()} (live preview stepping).
+   */
+  public void setSingleStepMode(boolean singleStepMode) {
+    this.singleStepMode = singleStepMode;
+  }
+
+  public boolean isSingleStepMode() {
+    return singleStepMode;
+  }
+
+  /**
+   * Runs at most one {@code Step} (after draining completed frames). Does nothing while awaiting
+   * input, yielding for display, or when a phase jump is pending.
+   */
+  public void advanceOneExecutionStep() {
+    if (awaitingInput || yieldingForDisplay || phaseJumpRequested) {
+      return;
+    }
+    boolean executed = false;
+    while (!stack.isEmpty() && !awaitingInput && !phaseJumpRequested && !yieldingForDisplay
+        && !executed) {
+      Frame frame = stack.peek();
+      if (frame.isDone()) {
+        stack.pop();
+        if (!stack.isEmpty()) {
+          handleFrameCompletion();
+        }
+        continue;
+      }
+      Step step = frame.current();
+      executeStep(step, frame);
+      executed = true;
+    }
+    if (stack.isEmpty() && !phaseJumpRequested && !yieldingForDisplay) {
+      emit(new InterpreterEvent(InterpreterEvent.Type.PHASE_COMPLETE, state.currentPhase()));
+    }
   }
 
   /**

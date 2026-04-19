@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.ResourceBundle;
+import oogasalad.util.ResourcePaths;
 import javafx.scene.control.ComboBox;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -124,9 +126,9 @@ class SplashScreenTest {
     GridPane grid = splashGameGrid(scene);
     Button firstTile = (Button) grid.getChildren().getFirst();
     firstTile.fire();
-    assertEquals(
-        "data/games/default/blackjack.json",
-        path.get().replace('\\', '/'));
+    Path expected =
+        ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json").normalize();
+    assertEquals(expected, Path.of(path.get()).normalize());
   }
 
   @Test
@@ -161,8 +163,8 @@ class SplashScreenTest {
     Button play = (Button) dataRow.getChildren().get(2);
     combo.getSelectionModel().select("default/blackjack.json");
     play.fire();
-    assertEquals(
-        "data/games/default/blackjack.json",
-        path.get().replace('\\', '/'));
+    Path expected =
+        ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json").normalize();
+    assertEquals(expected, Path.of(path.get()).normalize());
   }
 }

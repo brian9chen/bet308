@@ -91,6 +91,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
             </plugin>
+            <!--
+              If javafx:run throws java.lang.Error: Unresolved compilation problems, target/classes
+              likely has stale classes (e.g. from an IDE compile). Run: mvn clean compile javafx:run
+              or: mvn -Pfresh javafx:run
+            -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
@@ -118,4 +123,28 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Cleans target/ before the build so javafx:run never picks up broken IDE-stub classes. -->
+    <profiles>
+        <profile>
+            <id>fresh</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-clean-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>clean-before-javafx</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
