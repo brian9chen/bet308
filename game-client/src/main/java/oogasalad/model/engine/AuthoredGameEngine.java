@@ -39,6 +39,8 @@ import org.apache.logging.log4j.Logger;
  *
  * <p>Implements {@link StatePublisher} and {@link EventPublisher} so the existing
  * {@link oogasalad.controller.GameController} can observe it without changes.
+ *
+ * @author Michael Lei
  */
 public class AuthoredGameEngine implements EventPublisher {
 

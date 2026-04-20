@@ -15,6 +15,7 @@ import java.util.Map;
  * @param winCondition condition that ends the game with a winner
  * @param bustCondition condition that busts a player on their turn
  * @param dealerPhase if non-null, describes automated dealer behavior after player turns
+ * @author Michael Lei
  */
 public record TurnStructure(
     String order,

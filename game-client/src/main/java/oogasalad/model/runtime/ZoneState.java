@@ -11,6 +11,8 @@ import java.util.Random;
 /**
  * Mutable ordered collection of card instances in a zone. Index 0 is the bottom of a stack or the
  * first card in a sequence; the last index is the top.
+ *
+ * @author Michael Lei
  */
 public class ZoneState {
 

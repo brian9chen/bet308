@@ -29,6 +29,8 @@ import oogasalad.model.authoring.ZoneDefinition;
 /**
  * Serializes a {@link GameDefinition} back to JSON. This is the inverse of
  * {@link GameDefinitionLoader} and is essential for the authoring environment to save games.
+ *
+ * @author Michael Lei
  */
 public class GameDefinitionWriter {
 

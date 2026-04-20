@@ -27,6 +27,8 @@ import oogasalad.model.runtime.PlayerState;
  *   <li>{@link #provideAction(String, Map)} supplies the response and continues</li>
  *   <li>When the phase completes, a {@link InterpreterEvent.Type#PHASE_COMPLETE} is emitted</li>
  * </ol>
+ *
+ * @author Michael Lei
  */
 public class GameflowInterpreter {
 

@@ -10,6 +10,7 @@ import java.util.Map;
  *
  * @param trigger when the effect fires (e.g. "onPlay")
  * @param effects ordered list of effect descriptors to apply
+ * @author Michael Lei
  */
 public record CardEffect(
     String trigger,

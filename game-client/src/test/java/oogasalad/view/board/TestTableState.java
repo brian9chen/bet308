@@ -14,6 +14,8 @@ import oogasalad.model.rules.RoundResult;
 
 /**
  * Lightweight mutable {@link GameTable} for view tests only.
+ *
+ * @author Michael Lei
  */
 class TestTableState implements GameTable {
 

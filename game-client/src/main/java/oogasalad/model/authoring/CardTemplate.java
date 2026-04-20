@@ -15,6 +15,7 @@ import java.util.List;
  * @param tags arbitrary tags for rule logic, e.g. {@code ["ace", "face"]}
  * @param frontImage asset path for face-up display
  * @param backImage asset path for face-down display
+ * @author Michael Lei
  */
 public record CardTemplate(
     String id,

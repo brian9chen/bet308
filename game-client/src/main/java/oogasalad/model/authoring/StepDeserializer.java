@@ -16,6 +16,8 @@ import java.util.Map;
 /**
  * Gson deserializer for the {@link Step} sealed hierarchy. Dispatches on the {@code "type"} field
  * to create the appropriate record implementation.
+ *
+ * @author Michael Lei
  */
 public class StepDeserializer implements JsonDeserializer<Step> {
 

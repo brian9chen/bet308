@@ -6,6 +6,8 @@ import java.util.Map;
 /**
  * A single gameflow step. Each concrete step type maps 1:1 to a JSON block type in the gameflow
  * definition.
+ *
+ * @author Michael Lei
  */
 public sealed interface Step {
 

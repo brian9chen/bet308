@@ -9,6 +9,7 @@ package oogasalad.model.authoring;
  * @param maxPlayers maximum number of human players
  * @param category game category (e.g. "casino", "shedding", "matching")
  * @param icon icon file name or path
+ * @author Michael Lei
  */
 public record GameMeta(
     String name,

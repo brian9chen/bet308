@@ -15,6 +15,8 @@ import oogasalad.model.runtime.ZoneState;
 /**
  * Executes built-in game actions against the runtime {@link GameState}. Each action is dispatched
  * by name and reads its parameters from a resolved parameter map.
+ *
+ * @author Michael Lei
  */
 public class ActionExecutor {
 

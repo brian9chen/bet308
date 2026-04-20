@@ -26,6 +26,8 @@ import oogasalad.model.runtime.ZoneState;
  *   <li>{@code dealerHand} → {@link #dealerHand()}</li>
  *   <li>{@code hand_<playerId>} → {@link #playerHand(String)}</li>
  * </ul>
+ *
+ * @author Michael Lei
  */
 public class GameTableAdapter implements GameTable {
 

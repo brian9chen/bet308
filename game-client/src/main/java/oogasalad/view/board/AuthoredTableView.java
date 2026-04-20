@@ -24,6 +24,8 @@ import oogasalad.model.runtime.ZoneState;
  * Shared zones appear at the top; per-player zones are grouped by player at the bottom.
  * Supports poker-style features: pool display, active player highlighting, turn indicator,
  * dealer button, and fold indication.
+ *
+ * @author Michael Lei
  */
 public class AuthoredTableView extends VBox {
 

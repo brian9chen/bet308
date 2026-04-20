@@ -28,6 +28,8 @@ import oogasalad.model.authoring.CardEffect.EffectDescriptor;
  * Authoring panel for card effects. Lets users attach declarative effects to card ranks (e.g.
  * "Skip" → skipNext, "DrawTwo" → penaltyDraw with amount 2). These fire automatically when a card
  * of that rank is played.
+ *
+ * @author Michael Lei
  */
 public class CardEffectsPanel extends VBox {
 
