@@ -1,0 +1,42 @@
+package oogasalad.model.authoring.llm;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * @author Michael Lei
+ */
+class AuthoringRequestTest {
+
+  @Test
+  void fromScratch_hasNoBaseGame() {
+    AuthoringRequest req = AuthoringRequest.fromScratch("make a card game");
+    assertFalse(req.hasBaseGame());
+    assertNull(req.baseGameJson());
+    assertEquals("make a card game", req.userPrompt());
+  }
+
+  @Test
+  void variation_hasBaseGame() {
+    AuthoringRequest req = AuthoringRequest.variation("6 players", "{\"meta\":{}}");
+    assertTrue(req.hasBaseGame());
+    assertEquals("{\"meta\":{}}", req.baseGameJson());
+  }
+
+  @Test
+  void blankPrompt_rejected() {
+    assertThrows(IllegalArgumentException.class,
+        () -> AuthoringRequest.fromScratch("   "));
+  }
+
+  @Test
+  void nullBaseGame_rejectedInVariation() {
+    assertThrows(NullPointerException.class,
+        () -> AuthoringRequest.variation("prompt", null));
+  }
+}
