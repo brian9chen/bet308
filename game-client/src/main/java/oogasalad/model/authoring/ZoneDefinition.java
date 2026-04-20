@@ -12,6 +12,7 @@ import java.util.Map;
  * @param ordering structural ordering: {@code "stack"}, {@code "list"}, etc.
  * @param perPlayer if true, one instance of this zone is created per non-dealer player at runtime
  *                  with the id pattern {@code <id>_<playerId>}
+ * @author Michael Lei
  */
 public record ZoneDefinition(
     String id,

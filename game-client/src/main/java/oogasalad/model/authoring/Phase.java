@@ -9,6 +9,8 @@ import java.util.List;
  *
  * <p>Phase 4: this type changed from an immutable record to a mutable class so steps can be
  * updated in place during sentence-card editing.
+ *
+ * @author Michael Lei
  */
 public final class Phase {
 

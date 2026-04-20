@@ -10,6 +10,7 @@ package oogasalad.model.authoring;
  *
  * @param id unique pool identifier used in actions and expressions
  * @param initialValue starting value of the pool each round (typically 0)
+ * @author Michael Lei
  */
 public record PoolDefinition(
     String id,

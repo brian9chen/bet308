@@ -37,7 +37,7 @@ class AuthoringEntryScreenTest {
   @Test
   void buildScene_returnsSceneWithRequestedDimensions() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
-    Scene scene = screen.buildScene(() -> {}, s -> {}, () -> {}, 640, 480);
+    Scene scene = screen.buildScene(() -> {}, s -> {}, () -> {}, () -> {}, 640, 480);
     assertEquals(640, scene.getWidth());
     assertEquals(480, scene.getHeight());
   }
@@ -45,7 +45,8 @@ class AuthoringEntryScreenTest {
   @Test
   void buildScene_rootHasAuthoringEntryStyleClass() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
-    Scene scene = screen.buildScene(() -> {}, s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
+    Scene scene =
+        screen.buildScene(() -> {}, s -> {}, () -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     assertTrue(root.getStyleClass().contains("authoring-entry-screen"));
   }
@@ -55,7 +56,7 @@ class AuthoringEntryScreenTest {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> screen.buildScene(null, s -> {}, () -> {}, 100, 100));
+        () -> screen.buildScene(null, s -> {}, () -> {}, () -> {}, 100, 100));
   }
 
   @Test
@@ -63,7 +64,15 @@ class AuthoringEntryScreenTest {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> screen.buildScene(() -> {}, null, () -> {}, 100, 100));
+        () -> screen.buildScene(() -> {}, null, () -> {}, () -> {}, 100, 100));
+  }
+
+  @Test
+  void buildScene_nullLlmHandler_throws() {
+    AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
+    assertThrows(
+        NullPointerException.class,
+        () -> screen.buildScene(() -> {}, s -> {}, null, () -> {}, 100, 100));
   }
 
   @Test
@@ -71,14 +80,15 @@ class AuthoringEntryScreenTest {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
-        () -> screen.buildScene(() -> {}, s -> {}, null, 100, 100));
+        () -> screen.buildScene(() -> {}, s -> {}, () -> {}, null, 100, 100));
   }
 
   @Test
   void createButton_invokesCallback() {
     AtomicBoolean fired = new AtomicBoolean(false);
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
-    Scene scene = screen.buildScene(() -> fired.set(true), s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
+    Scene scene = screen.buildScene(
+        () -> fired.set(true), s -> {}, () -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     Button create = (Button) root.getChildren().get(2);
     create.fire();
@@ -86,13 +96,26 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
+  void llmButton_invokesCallback() {
+    AtomicBoolean fired = new AtomicBoolean(false);
+    AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
+    Scene scene = screen.buildScene(
+        () -> {}, s -> {}, () -> fired.set(true), () -> {}, TEST_WIDTH, TEST_HEIGHT);
+    VBox root = (VBox) scene.getRoot();
+    Button llm = (Button) root.getChildren().get(3);
+    llm.fire();
+    assertTrue(fired.get());
+  }
+
+  @Test
   void editButton_invokesCallbackWithResolvedPath() {
     AtomicReference<String> path = new AtomicReference<>();
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
-    Scene scene = screen.buildScene(() -> {}, path::set, () -> {}, TEST_WIDTH, TEST_HEIGHT);
+    Scene scene =
+        screen.buildScene(() -> {}, path::set, () -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     @SuppressWarnings("unchecked")
-    ListView<String> list = (ListView<String>) root.getChildren().get(4);
+    ListView<String> list = (ListView<String>) root.getChildren().get(5);
     List<String> items = list.getItems();
     int idx =
         IntStream.range(0, items.size())
@@ -101,7 +124,7 @@ class AuthoringEntryScreenTest {
             .orElse(-1);
     assertTrue(idx >= 0, "expected default/blackjack.json in game list");
     list.getSelectionModel().select(idx);
-    Button edit = (Button) root.getChildren().get(5);
+    Button edit = (Button) root.getChildren().get(6);
     edit.fire();
     assertTrue(path.get().replace('\\', '/').endsWith("data/games/default/blackjack.json"));
   }
@@ -110,9 +133,10 @@ class AuthoringEntryScreenTest {
   void backButton_invokesCallback() {
     AtomicBoolean fired = new AtomicBoolean(false);
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
-    Scene scene = screen.buildScene(() -> {}, s -> {}, () -> fired.set(true), TEST_WIDTH, TEST_HEIGHT);
+    Scene scene = screen.buildScene(
+        () -> {}, s -> {}, () -> {}, () -> fired.set(true), TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
-    Button back = (Button) root.getChildren().get(6);
+    Button back = (Button) root.getChildren().get(7);
     back.fire();
     assertTrue(fired.get());
   }

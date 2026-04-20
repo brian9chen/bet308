@@ -5,6 +5,8 @@ import java.util.Objects;
 /**
  * Mutable runtime state for a single player. Tracks balance, current bet, active status, and
  * descriptive metadata.
+ *
+ * @author Michael Lei
  */
 public class PlayerState {
 

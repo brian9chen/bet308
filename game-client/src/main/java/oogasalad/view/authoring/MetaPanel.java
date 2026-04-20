@@ -16,6 +16,8 @@ import oogasalad.model.authoring.MacroScopes;
 
 /**
  * Authoring panel for game metadata (name, description, player counts, category).
+ *
+ * @author Michael Lei
  */
 public class MetaPanel extends VBox {
 

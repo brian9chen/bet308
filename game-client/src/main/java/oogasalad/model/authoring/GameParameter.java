@@ -6,6 +6,7 @@ package oogasalad.model.authoring;
  *
  * @param type value type: {@code "number"}, {@code "string"}, or {@code "boolean"}
  * @param defaultValue initial value (boxed as {@link Number}, {@link String}, or {@link Boolean})
+ * @author Michael Lei
  */
 public record GameParameter(
     String type,

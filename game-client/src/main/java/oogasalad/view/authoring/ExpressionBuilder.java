@@ -27,6 +27,8 @@ import javafx.scene.layout.VBox;
 /**
  * Expression builder with autocomplete support for game expression syntax. Loads the function
  * catalog from resources and provides contextual suggestions as the user types.
+ *
+ * @author Michael Lei
  */
 public class ExpressionBuilder extends VBox {
 

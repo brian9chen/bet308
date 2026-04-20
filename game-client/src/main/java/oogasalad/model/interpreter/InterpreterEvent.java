@@ -10,6 +10,7 @@ import java.util.List;
  * @param detail context string (phase name, action name, player id, etc.)
  * @param playerId relevant player, or null
  * @param allowedActions for AWAITING_ACTION events, the set of legal responses
+ * @author Michael Lei
  */
 public record InterpreterEvent(
     Type type, String detail, String playerId, List<String> allowedActions) {

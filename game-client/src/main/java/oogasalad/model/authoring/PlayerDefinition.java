@@ -8,6 +8,7 @@ package oogasalad.model.authoring;
  * @param role descriptive role name (e.g. {@code "Dealer"}, {@code "Player"})
  * @param type player type: {@code "human"}, {@code "ai"}, or {@code "llm"}
  * @param balance starting chip balance
+ * @author Michael Lei
  */
 public record PlayerDefinition(
     String id,

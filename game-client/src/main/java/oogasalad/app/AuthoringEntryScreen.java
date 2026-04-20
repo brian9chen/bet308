@@ -33,17 +33,20 @@ public class AuthoringEntryScreen {
   /**
    * @param createNewGameHandler          opens the template picker
    * @param editExistingGameWithPathHandler receives absolute normalized path to a JSON file
+   * @param generateWithLlmHandler        opens the LLM-assisted authoring dialog
    * @param returnToSplashHandler         returns to the splash screen
    */
   public Scene buildScene(
       Runnable createNewGameHandler,
       Consumer<String> editExistingGameWithPathHandler,
+      Runnable generateWithLlmHandler,
       Runnable returnToSplashHandler,
       double requestedWidth,
       double requestedHeight
   ) {
     Objects.requireNonNull(createNewGameHandler, "createNewGameHandler");
     Objects.requireNonNull(editExistingGameWithPathHandler, "editExistingGameWithPathHandler");
+    Objects.requireNonNull(generateWithLlmHandler, "generateWithLlmHandler");
     Objects.requireNonNull(returnToSplashHandler, "returnToSplashHandler");
 
     Label title = new Label(uiText.getString("authoringEntry.title"));
@@ -57,6 +60,14 @@ public class AuthoringEntryScreen {
     createButton.getStyleClass().addAll("action-btn", "btn-active");
     createButton.setMaxWidth(Double.MAX_VALUE);
     createButton.setOnAction(e -> createNewGameHandler.run());
+
+    Button llmButton = new Button(
+        uiText.containsKey("authoringEntry.llmButton")
+            ? uiText.getString("authoringEntry.llmButton")
+            : "Generate with AI\u2026");
+    llmButton.getStyleClass().addAll("action-btn", "btn-active");
+    llmButton.setMaxWidth(Double.MAX_VALUE);
+    llmButton.setOnAction(e -> generateWithLlmHandler.run());
 
     Label pickLabel = new Label(uiText.getString("authoringEntry.pickLabel"));
     pickLabel.getStyleClass().add("authoring-entry-pick-label");
@@ -96,7 +107,7 @@ public class AuthoringEntryScreen {
     VBox.setVgrow(fileList, Priority.ALWAYS);
 
     root.getChildren().addAll(
-        title, subtitle, createButton, pickLabel, fileList, editButton, backButton);
+        title, subtitle, createButton, llmButton, pickLabel, fileList, editButton, backButton);
 
     return new Scene(root, requestedWidth, requestedHeight);
   }

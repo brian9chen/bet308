@@ -19,6 +19,8 @@ import javafx.scene.control.TextField;
 /**
  * Lightweight autocomplete helper for expression fields. Loads the function catalog and provides
  * contextual suggestions when attached to a {@link TextField}.
+ *
+ * @author Michael Lei
  */
 public class ExpressionAutocomplete {
 

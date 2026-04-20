@@ -9,6 +9,7 @@ import java.util.Map;
  *
  * @param type strategy algorithm name (e.g. "thresholdHit", "handScoreThreshold", "priorityMatch")
  * @param params strategy-specific parameters
+ * @author Michael Lei
  */
 public record AiStrategy(
     String type,

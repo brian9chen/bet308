@@ -56,6 +56,8 @@ import oogasalad.util.ResourcePaths;
 /**
  * Main authoring environment view. Contains tabbed panels for each section of a game definition and
  * a toolbar for save/validate/preview actions.
+ *
+ * @author Michael Lei
  */
 public class AuthoringView extends VBox {
 

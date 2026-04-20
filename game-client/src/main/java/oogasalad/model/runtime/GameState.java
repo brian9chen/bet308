@@ -18,6 +18,7 @@ import oogasalad.model.authoring.ZoneDefinition;
  * Complete mutable runtime state for an authored game session. Holds all zones, players,
  * parameters, and runtime variables. This is the single source of truth during gameplay.
  *
+ * @author Michael Lei
  * @author Brian Chen
  */
 public class GameState {

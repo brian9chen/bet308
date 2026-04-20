@@ -11,6 +11,7 @@ import java.util.List;
  * @param shuffle shuffle configuration
  * @param draw draw configuration
  * @param reshuffle auto-reshuffle policy
+ * @author Michael Lei
  */
 public record DeckDefinition(
     String id,

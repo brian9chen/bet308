@@ -39,6 +39,8 @@ import oogasalad.model.authoring.ZoneDefinition;
 /**
  * Loads a {@link GameDefinition} from a JSON file. Handles the custom {@link Step} deserialization
  * and optional card type generation from deck source files.
+ *
+ * @author Michael Lei
  */
 public class GameDefinitionLoader {
 

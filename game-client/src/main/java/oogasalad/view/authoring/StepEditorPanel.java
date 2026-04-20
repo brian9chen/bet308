@@ -32,6 +32,8 @@ import oogasalad.model.authoring.Step;
  * Block-based visual editor for game steps. Each {@link Step} subtype renders as a draggable,
  * nestable block. Uses the action schema to present typed dropdowns for action names and
  * parameters.
+ *
+ * @author Michael Lei
  */
 public class StepEditorPanel extends VBox {
 

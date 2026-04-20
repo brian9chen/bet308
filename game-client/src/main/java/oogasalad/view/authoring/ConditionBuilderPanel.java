@@ -23,6 +23,8 @@ import javafx.scene.layout.VBox;
  * Visual condition builder: each row is {@code Subject} (catalog) + optional slot controls +
  * {@code Operator} (friendly labels) + {@code Value} (typed by subject). Rows join with AND/OR.
  * A "Raw" toggle edits the expression string directly when structured parsing is not possible.
+ *
+ * @author Michael Lei
  */
 public class ConditionBuilderPanel extends VBox {
 

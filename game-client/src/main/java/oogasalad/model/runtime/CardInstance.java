@@ -5,6 +5,8 @@ import java.util.Objects;
 /**
  * A runtime card instance. Each instance has a unique id (even if multiple instances share the same
  * card type) and tracks its face-up/face-down orientation independently.
+ *
+ * @author Michael Lei
  */
 public class CardInstance {
 

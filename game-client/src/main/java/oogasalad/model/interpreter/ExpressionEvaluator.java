@@ -26,6 +26,8 @@ import oogasalad.model.runtime.ZoneState;
  *   unary       → '!' unary | primary
  *   primary     → NUMBER | STRING | 'true' | 'false' | func_call | property | '(' expr ')'
  * </pre>
+ *
+ * @author Michael Lei
  */
 public class ExpressionEvaluator {
 

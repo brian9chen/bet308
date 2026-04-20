@@ -24,6 +24,8 @@ import oogasalad.model.authoring.ZoneDefinition;
 /**
  * Validates a {@link GameDefinition} for structural correctness. Reports warnings and errors that
  * would otherwise only surface at runtime.
+ *
+ * @author Michael Lei
  */
 public class GameValidator {
 

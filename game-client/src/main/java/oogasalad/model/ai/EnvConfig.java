@@ -23,7 +23,13 @@ public final class EnvConfig {
   private static final Map<String, String> ENV = new HashMap<>();
 
   static {
-    loadEnvFile(Path.of(".env"));
+    Path envPath = Path.of(".env");
+    if (Files.exists(envPath)) {
+      loadEnvFile(envPath);
+    } else {
+      LOG.debug(".env file not found at {}, relying on system environment",
+          envPath.toAbsolutePath());
+    }
   }
 
   private EnvConfig() {
@@ -53,10 +59,6 @@ public final class EnvConfig {
   }
 
   private static void loadEnvFile(Path path) {
-    if (!Files.exists(path)) {
-      LOG.debug(".env file not found at {}, relying on system environment", path.toAbsolutePath());
-      return;
-    }
     try (BufferedReader reader = Files.newBufferedReader(path)) {
       String line;
       while ((line = reader.readLine()) != null) {
@@ -77,7 +79,7 @@ public final class EnvConfig {
           ENV.put(key, value);
         }
       }
-      LOG.info("Loaded {} key(s) from .env file", ENV.size());
+      LOG.info("Loaded {} key(s) from .env file at {}", ENV.size(), path.toAbsolutePath());
     } catch (IOException e) {
       LOG.warn("Failed to read .env file: {}", e.getMessage());
     }

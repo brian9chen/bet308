@@ -20,6 +20,8 @@ import oogasalad.model.runtime.ZoneState;
  * <p>This class is stateless relative to the game — all mutable state lives in {@link GameState}.
  * The engine calls methods here to determine what happens next, and the results are expressed as
  * mutations to the game state and signals back to the engine.
+ *
+ * @author Michael Lei
  */
 public class TurnStructureExecutor {
 

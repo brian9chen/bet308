@@ -35,6 +35,8 @@ import java.util.Map;
  * (authoring-only normalized x/y per zone id for the table canvas). Built-in procedures are
  * loaded from classpath ({@code /procedures/builtins.json}) and merged with file-defined {@code
  * procedures}.
+ *
+ * @author Michael Lei
  */
 public record GameDefinition(
     Map<String, CardTemplate> cardTypes,

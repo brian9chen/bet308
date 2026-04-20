@@ -37,6 +37,8 @@ import oogasalad.model.authoring.PlayerDefinition;
 /**
  * Authoring panel for player definitions and the player template. Seats are shown around a table
  * metaphor; order in the ring is the authored static play order (LinkedHashMap iteration order).
+ *
+ * @author Michael Lei
  */
 public class PlayerPanel extends VBox {
 
