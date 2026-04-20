@@ -284,6 +284,7 @@ public class SceneManager {
     Scene scene = hub.buildScene(
         () -> showTemplatePicker(this::showAuthoringEntry),
         this::showAuthoring,
+        this::showLLMAuthoringDialog,
         this::showSplash,
         SCENE_WIDTH,
         SCENE_HEIGHT
@@ -291,6 +292,10 @@ public class SceneManager {
     applySharedStyling(scene);
     primaryStage.setTitle(uiText.getString("authoringEntry.windowTitle"));
     primaryStage.setScene(scene);
+  }
+
+  private void showLLMAuthoringDialog() {
+    LLMAuthoringDialog.show(primaryStage, uiText, this::showAuthoring);
   }
 
   /**
