@@ -58,7 +58,7 @@ import oogasalad.view.authoring.AuthoringView;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.PokerTableView;
-import oogasalad.view.board.RoundEndOverlay;
+import oogasalad.view.board.TableRoundEndPopup;
 
 /**
  * Owns the Stage; swaps scenes (splash -> game).
@@ -559,7 +559,7 @@ public class SceneManager {
   private void exitFromGameToSplash() {
     authoredRoundEndOverlayKey = null;
     if (activeAuthoredGameView != null) {
-      activeAuthoredGameView.getRoundEndOverlay().hide();
+      activeAuthoredGameView.getTableRoundEndPopup().hide();
       activeAuthoredGameView = null;
     }
     final AuthoredGameEngine engine = activeGameEngine;
@@ -631,7 +631,7 @@ public class SceneManager {
   }
 
   private void syncTableRoundEndOverlay(GameView gameView, GameState gs, String playerName) {
-    RoundEndOverlay overlay = gameView.getRoundEndOverlay();
+    TableRoundEndPopup overlay = gameView.getTableRoundEndPopup();
     String r = gs.roundResults().get(playerName);
     if (r == null) {
       if (!overlay.isAwaitingUserDismiss()) {
@@ -659,7 +659,7 @@ public class SceneManager {
   private void dismissRoundEndOverlayAfterPlayerChoice() {
     authoredRoundEndOverlayKey = null;
     if (activeAuthoredGameView != null) {
-      activeAuthoredGameView.getRoundEndOverlay().hide();
+      activeAuthoredGameView.getTableRoundEndPopup().hide();
     }
   }
 

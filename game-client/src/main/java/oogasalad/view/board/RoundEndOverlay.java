@@ -28,7 +28,7 @@ import javafx.util.Duration;
  * round) or exits; it is not tied to roundResults being cleared in the engine. Covers only the
  * center stack in GameView so the action rail stays usable.
  */
-public final class RoundEndOverlay extends StackPane {
+public final class RoundEndOverlay extends StackPane implements TableRoundEndPopup {
 
   /** Long enough to read clearly; short enough that it still feels responsive. */
   private static final Duration POP_DURATION = Duration.millis(780);
@@ -117,6 +117,7 @@ public final class RoundEndOverlay extends StackPane {
    * True while an outcome popup is showing and the player has not yet continued or exited via the
    * controller.
    */
+  @Override
   public boolean isAwaitingUserDismiss() {
     return awaitingUserDismiss;
   }
@@ -125,6 +126,7 @@ public final class RoundEndOverlay extends StackPane {
    * Whether this overlay animates for the given engine round-result token (same catalog as
    * showResult).
    */
+  @Override
   public boolean supportsResultToken(String engineToken) {
     return outcomeCatalog.isOverlayResult(engineToken);
   }
@@ -135,6 +137,7 @@ public final class RoundEndOverlay extends StackPane {
    *
    * @param result engine round result token from setResult
    */
+  @Override
   public void showResult(String result) {
     if (!supportsResultToken(result)) {
       if (!awaitingUserDismiss) {
@@ -222,6 +225,7 @@ public final class RoundEndOverlay extends StackPane {
   }
 
   /** Hides the overlay after the player continues, exits, or the game scene is torn down. */
+  @Override
   public void hide() {
     stopPlaying();
     popSeq++;

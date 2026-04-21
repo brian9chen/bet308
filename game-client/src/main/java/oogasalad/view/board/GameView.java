@@ -98,11 +98,13 @@ public class GameView extends BorderPane {
   }
 
   /**
-   * Banner overlay stacked on the table region only (not over the action rail).
+   * Round-end banner behavior on the table region only (not over the action rail). Use this type
+   * when syncing or dismissing the popup; the concrete node remains an internal child of the
+   * center stack.
    *
-   * @return the round-end overlay; not null
+   * @return table round-end popup; not null
    */
-  public RoundEndOverlay getRoundEndOverlay() {
+  public TableRoundEndPopup getTableRoundEndPopup() {
     return roundEndOverlay;
   }
 }
