@@ -4,9 +4,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.Step;
+import oogasalad.model.engine.effects.CardEffectContext;
+import oogasalad.model.engine.effects.CardEffectEngine;
+import oogasalad.model.engine.effects.CardEffectRegistry;
+import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -20,12 +27,40 @@ import oogasalad.model.runtime.ZoneState;
  */
 public class ActionExecutor {
 
+  private static final Consumer<Step> NO_OP_ENQUEUER = step -> {};
+
   private final GameState state;
   private final ExpressionEvaluator evaluator;
+  private final CardEffectEngine cardEffectEngine;
+  private Consumer<Step> stepEnqueuer;
 
+  /**
+   * Convenience constructor that installs a default {@link CardEffectEngine} populated with the
+   * built-in handlers and a no-op step enqueuer. Retained for existing callers and tests; the
+   * engine is wired explicitly in production.
+   */
   public ActionExecutor(GameState state, ExpressionEvaluator evaluator) {
-    this.state = state;
-    this.evaluator = evaluator;
+    this(state, evaluator, new CardEffectEngine(CardEffectRegistry.withBuiltins()), NO_OP_ENQUEUER);
+  }
+
+  public ActionExecutor(
+      GameState state,
+      ExpressionEvaluator evaluator,
+      CardEffectEngine cardEffectEngine,
+      Consumer<Step> stepEnqueuer) {
+    this.state = Objects.requireNonNull(state, "state");
+    this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
+    this.cardEffectEngine = Objects.requireNonNull(cardEffectEngine, "cardEffectEngine");
+    this.stepEnqueuer = stepEnqueuer == null ? NO_OP_ENQUEUER : stepEnqueuer;
+  }
+
+  /**
+   * Replaces the step enqueuer used when dispatching card effects. Invoked by {@code
+   * AuthoredGameEngine} after the interpreter is constructed so handlers can push follow-up
+   * steps (e.g. an {@code askAction} for color choice) onto the live interpreter stack.
+   */
+  public void setStepEnqueuer(Consumer<Step> stepEnqueuer) {
+    this.stepEnqueuer = stepEnqueuer == null ? NO_OP_ENQUEUER : stepEnqueuer;
   }
 
   /**
@@ -448,12 +483,53 @@ public class ActionExecutor {
   }
 
   /**
-   * Resolves card effects for the top card of a zone. Currently a no-op placeholder for
-   * future card-effect-driven logic.
+   * Resolves {@code onPlay} effects for the top card of {@code zoneId} by dispatching through the
+   * {@link CardEffectEngine}. Intended as a post-move hook for {@code TurnStructureExecutor} and
+   * the {@code triggerEffect} action; individual handlers (skip, reverse, penaltyDraw, …) own the
+   * actual semantics.
+   *
+   * <p>No-op when the zone is missing/empty, the card has no template, or the game definition
+   * declares no effect for the card's rank.
    */
   public void resolveCardEffects(String zoneId) {
-    // Card effects are resolved through the CardEffect definitions in GameDefinition.
-    // This is a hook for TurnStructureExecutor; specific effect logic would be added here.
+    ZoneState zs = state.zone(zoneId);
+    if (zs == null || zs.isEmpty()) {
+      return;
+    }
+    fireCardEffect(zs.peekTop(), CardEffectTrigger.ON_PLAY, null, zoneId);
+  }
+
+  /**
+   * Dispatches the effect (if any) declared for {@code card}'s rank through the {@link
+   * CardEffectEngine}. Caller supplies the trigger and the zones involved in the move; the
+   * {@link CardEffectContext} handed to each handler bundles those along with runtime hooks.
+   */
+  public void fireCardEffect(
+      CardInstance card,
+      CardEffectTrigger trigger,
+      String sourceZoneId,
+      String targetZoneId) {
+    if (card == null) {
+      return;
+    }
+    CardTemplate template = state.getCardTemplate(card.cardTypeId());
+    if (template == null) {
+      return;
+    }
+    Map<String, CardEffect> effectsByRank = state.definition().cardEffects();
+    if (effectsByRank == null || effectsByRank.isEmpty()) {
+      return;
+    }
+    CardEffect effect = effectsByRank.get(template.rank());
+    if (effect == null) {
+      return;
+    }
+    String actor = state.activePlayerId();
+    CardEffectEngine.EffectContextBuilder builder = (firedTrigger, effectParams) ->
+        new CardEffectContext(
+            firedTrigger, card, actor, sourceZoneId, targetZoneId, effectParams,
+            state, evaluator, this, stepEnqueuer);
+    cardEffectEngine.fire(effect, trigger, builder);
   }
 
   private String resolveString(Object value) {

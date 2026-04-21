@@ -24,6 +24,8 @@ import oogasalad.model.ai.OpenAIClient;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.engine.effects.CardEffectEngine;
+import oogasalad.model.engine.effects.CardEffectRegistry;
 import oogasalad.model.interpreter.ActionExecutor;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.interpreter.GameflowInterpreter;
@@ -91,7 +93,9 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
     this.definition = Objects.requireNonNull(definition, "definition");
     this.gameState = new GameState(definition, playerNames, random);
     this.evaluator = new ExpressionEvaluator(gameState);
-    ActionExecutor actionExecutor = new ActionExecutor(gameState, evaluator);
+    CardEffectEngine cardEffectEngine = new CardEffectEngine(CardEffectRegistry.withBuiltins());
+    ActionExecutor actionExecutor =
+        new ActionExecutor(gameState, evaluator, cardEffectEngine, step -> {});
     this.interpreter = new GameflowInterpreter(gameState, evaluator, actionExecutor);
     this.aiHandler = hasAnyAIPlayers() ? new AIPlayerHandler() : null;
     this.llmAdviceService = createLLMAdviceService();
