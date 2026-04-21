@@ -1,0 +1,1134 @@
+{
+  "meta": {
+    "name": "UNO v2",
+    "description": "UNO authored with the new card-effects system: Skip/Reverse/DrawTwo/Wild/WildDrawFour behavior comes entirely from the cardEffects block, fired automatically when a card lands on the PLAY-role discardPile.",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "category": "shedding",
+    "icon": "uno.png"
+  },
+  "deckSource": "data/cards/uno_cards.json",
+  "rankValues": {
+    "0": [
+      0
+    ],
+    "1": [
+      1
+    ],
+    "2": [
+      2
+    ],
+    "3": [
+      3
+    ],
+    "4": [
+      4
+    ],
+    "5": [
+      5
+    ],
+    "6": [
+      6
+    ],
+    "7": [
+      7
+    ],
+    "8": [
+      8
+    ],
+    "9": [
+      9
+    ],
+    "Skip": [
+      20
+    ],
+    "Reverse": [
+      20
+    ],
+    "DrawTwo": [
+      20
+    ],
+    "Wild": [
+      50
+    ],
+    "WildDrawFour": [
+      50
+    ]
+  },
+  "authoringZoneLayout": {
+    "drawPile": [
+      0.05,
+      0.08
+    ],
+    "discardPile": [
+      0.33,
+      0.08
+    ],
+    "hand": [
+      0.6100000000000001,
+      0.08
+    ]
+  },
+  "decks": {
+    "unoDeck": {
+      "id": "unoDeck",
+      "cards": [
+        {
+          "cardTypeId": "0_of_red",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_red",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_yellow",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_yellow",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_green",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_green",
+          "count": 2
+        },
+        {
+          "cardTypeId": "0_of_blue",
+          "count": 1
+        },
+        {
+          "cardTypeId": "1_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "2_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "3_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "4_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "5_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "6_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "7_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "8_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "9_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "skip_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "reverse_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "drawtwo_of_blue",
+          "count": 2
+        },
+        {
+          "cardTypeId": "wild_of_wild",
+          "count": 4
+        },
+        {
+          "cardTypeId": "wilddrawfour_of_wild",
+          "count": 4
+        }
+      ],
+      "shuffle": {
+        "strategy": "random"
+      },
+      "draw": {
+        "from": "top"
+      },
+      "reshuffle": {
+        "whenEmpty": false
+      }
+    }
+  },
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "visibility": {
+        "default": "faceDown"
+      },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "discardPile": {
+      "id": "discardPile",
+      "visibility": {
+        "default": "faceUp"
+      },
+      "ordering": "stack",
+      "perPlayer": false,
+      "effectRole": "PLAY"
+    },
+    "hand": {
+      "id": "hand",
+      "visibility": {
+        "default": "faceUp"
+      },
+      "ordering": "list",
+      "perPlayer": true
+    }
+  },
+  "players": {
+    "AI_1": {
+      "id": "AI_1",
+      "role": "Player",
+      "type": "ai",
+      "balance": 0
+    },
+    "AI_2": {
+      "id": "AI_2",
+      "role": "Player",
+      "type": "ai",
+      "balance": 0
+    }
+  },
+  "playerTemplate": {
+    "role": "Player",
+    "type": "human",
+    "balance": 0
+  },
+  "params": {
+    "cardsPerPlayer": {
+      "type": "number",
+      "default": 7
+    }
+  },
+  "cardEffects": {
+    "Skip": {
+      "trigger": "onPlay",
+      "effects": [
+        {
+          "type": "skipNext"
+        }
+      ]
+    },
+    "Reverse": {
+      "trigger": "onPlay",
+      "effects": [
+        {
+          "type": "reverseDirection"
+        }
+      ]
+    },
+    "DrawTwo": {
+      "trigger": "onPlay",
+      "effects": [
+        {
+          "type": "penaltyDraw",
+          "amount": 2
+        }
+      ]
+    },
+    "Wild": {
+      "trigger": "onPlay",
+      "effects": [
+        {
+          "type": "chooseColor"
+        }
+      ]
+    },
+    "WildDrawFour": {
+      "trigger": "onPlay",
+      "effects": [
+        {
+          "type": "chooseColor"
+        },
+        {
+          "type": "penaltyDraw",
+          "amount": 4
+        }
+      ]
+    }
+  },
+  "procedures": {
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "clearAllZones"
+        },
+        {
+          "type": "action",
+          "action": "clearResults"
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type \u003d\u003d \u0027human\u0027",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "playAgain",
+                "exit"
+              ],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "setup"
+            }
+          ]
+        }
+      ]
+    },
+    "bettingRound": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "someoneRaised",
+          "value": false
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.active \u003d\u003d true",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "player.type \u003d\u003d \u0027human\u0027",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "askAction",
+                  "player": "$player.id",
+                  "actions": [
+                    "fold",
+                    "call",
+                    "raise",
+                    "check"
+                  ],
+                  "actionInputs": {
+                    "raise": [
+                      {
+                        "name": "raiseAmount",
+                        "type": "number",
+                        "label": "Raise to:",
+                        "min": 40,
+                        "max": 1000,
+                        "default": 40
+                      }
+                    ]
+                  },
+                  "variable": "pokerAction"
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction \u003d\u003d \u0027fold\u0027",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setActive",
+                      "player": "$player.id",
+                      "active": false
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction \u003d\u003d \u0027check\u0027",
+                  "then": []
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction \u003d\u003d \u0027call\u0027",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "callCost",
+                      "expression": "currentBet - player.currentBet"
+                    },
+                    {
+                      "type": "action",
+                      "action": "depositToPool",
+                      "pool": "pot",
+                      "player": "$player.id",
+                      "amount": "$callCost"
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction \u003d\u003d \u0027raise\u0027",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "raiseCost",
+                      "expression": "raiseAmount - player.currentBet"
+                    },
+                    {
+                      "type": "action",
+                      "action": "depositToPool",
+                      "pool": "pot",
+                      "player": "$player.id",
+                      "amount": "$raiseCost"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "currentBet",
+                      "value": "$raiseAmount"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "someoneRaised",
+                      "value": true
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "aiHandScore",
+                  "expression": "bestPokerHand(\u0027hand_$player.id\u0027, \u0027communityCards\u0027)"
+                },
+                {
+                  "type": "if",
+                  "condition": "aiHandScore \u003c 100000000",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setActive",
+                      "player": "$player.id",
+                      "active": false
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "aiCallCost",
+                      "expression": "currentBet - player.currentBet"
+                    },
+                    {
+                      "type": "if",
+                      "condition": "aiCallCost \u003e 0",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "depositToPool",
+                          "pool": "pot",
+                          "player": "$player.id",
+                          "amount": "$aiCallCost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "someoneRaised \u003d\u003d true",
+          "then": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active \u003d\u003d true",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "player.currentBet \u003c currentBet",
+                  "then": [
+                    {
+                      "type": "if",
+                      "condition": "player.type \u003d\u003d \u0027human\u0027",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "askAction",
+                          "player": "$player.id",
+                          "actions": [
+                            "fold",
+                            "call"
+                          ],
+                          "variable": "respondAction"
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction \u003d\u003d \u0027fold\u0027",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "setActive",
+                              "player": "$player.id",
+                              "active": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction \u003d\u003d \u0027call\u0027",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "compute",
+                              "variable": "matchCost",
+                              "expression": "currentBet - player.currentBet"
+                            },
+                            {
+                              "type": "action",
+                              "action": "depositToPool",
+                              "pool": "pot",
+                              "player": "$player.id",
+                              "amount": "$matchCost"
+                            }
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "action",
+                          "action": "compute",
+                          "variable": "aiScore2",
+                          "expression": "bestPokerHand(\u0027hand_$player.id\u0027, \u0027communityCards\u0027)"
+                        },
+                        {
+                          "type": "if",
+                          "condition": "aiScore2 \u003c 100000000",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "setActive",
+                              "player": "$player.id",
+                              "active": false
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "action",
+                              "action": "compute",
+                              "variable": "aiMatchCost",
+                              "expression": "currentBet - player.currentBet"
+                            },
+                            {
+                              "type": "action",
+                              "action": "depositToPool",
+                              "pool": "pot",
+                              "player": "$player.id",
+                              "amount": "$aiMatchCost"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "checkSoleWinner": {
+      "params": [],
+      "steps": [
+        {
+          "type": "if",
+          "condition": "activePlayers() \u003d\u003d 1",
+          "then": [
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "earlyWin",
+              "value": true
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active \u003d\u003d true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "winnerPlayer",
+                  "value": "$player.id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "newStreet": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "currentBet",
+          "value": 0
+        }
+      ]
+    },
+    "runStreet": {
+      "params": [
+        "cardsToDeal"
+      ],
+      "steps": [
+        {
+          "type": "if",
+          "condition": "cardsToDeal \u003e 0",
+          "then": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "communityCards",
+              "amount": "$cardsToDeal",
+              "face": "up"
+            },
+            {
+              "type": "call",
+              "procedure": "newStreet"
+            },
+            {
+              "type": "call",
+              "procedure": "bettingRound"
+            },
+            {
+              "type": "call",
+              "procedure": "checkSoleWinner"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "phaseOrder": [
+    "setup",
+    "initialDeal",
+    "playRound",
+    "resolution",
+    "cleanup"
+  ],
+  "phases": {
+    "setup": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "buildDeck",
+          "deck": "unoDeck",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "shuffle",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "gameOver",
+          "value": false
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "turnIndex",
+          "value": 0
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "direction",
+          "value": 1
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "skipNext",
+          "value": false
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "drawPenalty",
+          "value": 0
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "winnerPlayer",
+          "value": ""
+        }
+      ]
+    },
+    "initialDeal": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range($params.cardsPerPlayer)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "discardPile",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "currentColor",
+          "expression": "topCardProp(\u0027discardPile\u0027, \u0027suit\u0027)"
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "skipNext",
+          "value": false
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "drawPenalty",
+          "value": 0
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "direction",
+          "value": 1
+        }
+      ]
+    },
+    "playRound": {
+      "steps": [
+        {
+          "type": "while",
+          "condition": "gameOver \u003d\u003d false",
+          "steps": [
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "currentPlayer",
+              "expression": "playerAt(turnIndex)"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "currentPlayerType",
+              "expression": "playerProp(currentPlayer, \u0027type\u0027)"
+            },
+            {
+              "type": "if",
+              "condition": "skipNext \u003d\u003d true",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "skipNext",
+                  "value": false
+                },
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "turnIndex",
+                  "expression": "turnIndex + direction"
+                }
+              ],
+              "else": [
+                {
+                  "type": "if",
+                  "condition": "drawPenalty \u003e 0",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "deal",
+                      "from": "drawPile",
+                      "to": "hand_$currentPlayer",
+                      "amount": "$drawPenalty",
+                      "face": "up"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "drawPenalty",
+                      "value": 0
+                    },
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "turnIndex",
+                      "expression": "turnIndex + direction"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "if",
+                      "condition": "hasMatch(\u0027hand_$currentPlayer\u0027, \u0027suit\u0027, currentColor) || hasMatch(\u0027hand_$currentPlayer\u0027, \u0027rank\u0027, topCardProp(\u0027discardPile\u0027, \u0027rank\u0027)) || hasMatch(\u0027hand_$currentPlayer\u0027, \u0027suit\u0027, \u0027Wild\u0027)",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "askAction",
+                          "player": "$currentPlayer",
+                          "actions": [
+                            "playCard",
+                            "drawCard"
+                          ],
+                          "actionInputs": {
+                            "playCard": [
+                              {
+                                "name": "cardId",
+                                "type": "card",
+                                "zone": "hand_$currentPlayer",
+                                "label": "Which card do you want to play?",
+                                "filter": "_cardSuit \u003d\u003d currentColor || _cardRank \u003d\u003d topCardProp(\u0027discardPile\u0027, \u0027rank\u0027) || _cardSuit \u003d\u003d \u0027Wild\u0027"
+                              }
+                            ]
+                          },
+                          "variable": "unoAction"
+                        },
+                        {
+                          "type": "if",
+                          "condition": "unoAction \u003d\u003d \u0027playCard\u0027",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "move",
+                              "from": "hand_$currentPlayer",
+                              "to": "discardPile",
+                              "cardId": "$cardId"
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "action",
+                              "action": "deal",
+                              "from": "drawPile",
+                              "to": "hand_$currentPlayer",
+                              "amount": 1,
+                              "face": "up"
+                            },
+                            {
+                              "type": "action",
+                              "action": "setVar",
+                              "variable": "unoAction",
+                              "value": "drawCard"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "if",
+                          "condition": "unoAction \u003d\u003d \u0027playCard\u0027",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "compute",
+                              "variable": "playedSuit",
+                              "expression": "topCardProp(\u0027discardPile\u0027, \u0027suit\u0027)"
+                            },
+                            {
+                              "type": "if",
+                              "condition": "playedSuit !\u003d \u0027Wild\u0027",
+                              "then": [
+                                {
+                                  "type": "action",
+                                  "action": "setVar",
+                                  "variable": "currentColor",
+                                  "value": "$playedSuit"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "if",
+                              "condition": "count(\u0027hand_$currentPlayer\u0027) \u003d\u003d 0",
+                              "then": [
+                                {
+                                  "type": "action",
+                                  "action": "setVar",
+                                  "variable": "gameOver",
+                                  "value": true
+                                },
+                                {
+                                  "type": "action",
+                                  "action": "setVar",
+                                  "variable": "winnerPlayer",
+                                  "value": "$currentPlayer"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "action",
+                          "action": "deal",
+                          "from": "drawPile",
+                          "to": "hand_$currentPlayer",
+                          "amount": 1,
+                          "face": "up"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "turnIndex",
+                      "expression": "turnIndex + direction"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "$player.id \u003d\u003d winnerPlayer",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "WIN"
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "LOSE"
+                },
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "handPoints",
+                  "expression": "handTotal(\u0027hand_$player.id\u0027)"
+                },
+                {
+                  "type": "action",
+                  "action": "addScore",
+                  "player": "$player.id",
+                  "amount": "$handPoints"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cleanup": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "standardCleanup"
+        }
+      ]
+    }
+  }
+}
