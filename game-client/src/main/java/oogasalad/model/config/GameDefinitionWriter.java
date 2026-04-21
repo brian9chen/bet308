@@ -189,6 +189,9 @@ public class GameDefinitionWriter {
       }
       zoneObj.addProperty("ordering", z.ordering());
       zoneObj.addProperty("perPlayer", z.perPlayer());
+      if (z.effectRole() != null && z.effectRole() != ZoneDefinition.EffectRole.NONE) {
+        zoneObj.addProperty("effectRole", z.effectRole().name());
+      }
       obj.add(entry.getKey(), zoneObj);
     }
     root.add("zones", obj);

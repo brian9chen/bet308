@@ -1,5 +1,6 @@
 package oogasalad.model.authoring;
 
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -12,6 +13,8 @@ import java.util.Map;
  * @param ordering structural ordering: {@code "stack"}, {@code "list"}, etc.
  * @param perPlayer if true, one instance of this zone is created per non-dealer player at runtime
  *                  with the id pattern {@code <id>_<playerId>}
+ * @param effectRole opt-in role for automatic card-effect firing when cards arrive in this zone;
+ *                   defaults to {@link EffectRole#NONE NONE}
  * @author Michael Lei
  */
 public record ZoneDefinition(
@@ -19,5 +22,61 @@ public record ZoneDefinition(
     String owner,
     Map<String, String> visibility,
     String ordering,
-    boolean perPlayer
-) {}
+    boolean perPlayer,
+    EffectRole effectRole
+) {
+
+  public ZoneDefinition {
+    if (effectRole == null) {
+      effectRole = EffectRole.NONE;
+    }
+  }
+
+  /**
+   * Backward-compatible constructor for callers that pre-date the {@link EffectRole} field.
+   * Defaults {@code effectRole} to {@link EffectRole#NONE NONE} — i.e. no automatic card-effect
+   * firing on this zone.
+   */
+  public ZoneDefinition(
+      String id,
+      String owner,
+      Map<String, String> visibility,
+      String ordering,
+      boolean perPlayer) {
+    this(id, owner, visibility, ordering, perPlayer, EffectRole.NONE);
+  }
+
+  /**
+   * Declares what (if anything) should happen automatically when a card arrives in this zone.
+   *
+   * <ul>
+   *   <li>{@link #NONE} — no automatic firing. Effects only run when explicitly invoked via the
+   *       {@code triggerEffect} action or the {@code triggerCardEffects} turn-action flag.
+   *   <li>{@link #HAND} — adding a card fires {@code onDraw} for that card.
+   *   <li>{@link #DISCARD} — adding a card fires {@code onDiscard} for that card.
+   * </ul>
+   *
+   * <p>Kept deliberately small: games that want both play and discard semantics on the same zone
+   * should use the explicit {@code triggerEffect} action rather than combining roles.
+   */
+  public enum EffectRole {
+    NONE,
+    HAND,
+    DISCARD;
+
+    /**
+     * Parses a JSON string (case-insensitive). {@code null}, blank, or unrecognized values map to
+     * {@link #NONE} so older game definitions (and hand-authored JSON) load without errors.
+     */
+    public static EffectRole fromJson(String value) {
+      if (value == null || value.isBlank()) {
+        return NONE;
+      }
+      try {
+        return EffectRole.valueOf(value.trim().toUpperCase(Locale.ROOT));
+      } catch (IllegalArgumentException e) {
+        return NONE;
+      }
+    }
+  }
+}

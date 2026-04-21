@@ -10,6 +10,7 @@ import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.Step;
+import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.engine.effects.CardEffectContext;
 import oogasalad.model.engine.effects.CardEffectEngine;
 import oogasalad.model.engine.effects.CardEffectRegistry;
@@ -116,6 +117,7 @@ public class ActionExecutor {
       CardInstance card = source.drawFromTop();
       card.setFaceUp(faceUp);
       target.addToTop(card);
+      fireAutoTriggerForArrival(card, from, to);
     }
   }
 
@@ -137,6 +139,7 @@ public class ActionExecutor {
     if (toMove != null) {
       source.remove(toMove);
       target.addToTop(toMove);
+      fireAutoTriggerForArrival(toMove, from, to);
     }
   }
 
@@ -322,6 +325,7 @@ public class ActionExecutor {
       CardInstance card = source.drawRandom(state.random());
       card.setFaceUp(faceUp);
       target.addToTop(card);
+      fireAutoTriggerForArrival(card, from, to);
     }
   }
 
@@ -574,6 +578,60 @@ public class ActionExecutor {
       return;
     }
     fireCardEffect(zs.peekTop(), CardEffectTrigger.ON_PLAY, null, zoneId);
+  }
+
+  /**
+   * Fires the trigger associated with the target zone's {@link ZoneDefinition#effectRole()
+   * effectRole} after a card has just landed there. No-op when the zone has {@link
+   * ZoneDefinition.EffectRole#NONE NONE} (the default), when the zone is unknown, or when no
+   * effect is declared for the card's rank.
+   *
+   * <p>Called from {@link #executeDeal}, {@link #executeDrawRandom}, and {@link #executeMove}
+   * so authored games opt into auto-firing purely through zone metadata without touching phase
+   * JSON — while games that prefer to stay in control can leave {@code effectRole} on
+   * {@code NONE} and invoke effects explicitly via the {@code triggerEffect} action.
+   */
+  private void fireAutoTriggerForArrival(CardInstance card, String sourceZoneId, String targetZoneId) {
+    ZoneDefinition zd = zoneDefinitionFor(targetZoneId);
+    if (zd == null) {
+      return;
+    }
+    CardEffectTrigger trigger = switch (zd.effectRole()) {
+      case HAND -> CardEffectTrigger.ON_DRAW;
+      case DISCARD -> CardEffectTrigger.ON_DISCARD;
+      case NONE -> null;
+    };
+    if (trigger == null) {
+      return;
+    }
+    fireCardEffect(card, trigger, sourceZoneId, targetZoneId);
+  }
+
+  /**
+   * Looks up the {@link ZoneDefinition} that produced {@code runtimeZoneId}. For {@code perPlayer}
+   * zones the runtime id has the pattern {@code <defId>_<playerId>}; we fall back to the prefix
+   * before the first underscore when an exact match isn't found.
+   */
+  private ZoneDefinition zoneDefinitionFor(String runtimeZoneId) {
+    if (runtimeZoneId == null) {
+      return null;
+    }
+    Map<String, ZoneDefinition> defs = state.definition().zones();
+    if (defs == null) {
+      return null;
+    }
+    ZoneDefinition exact = defs.get(runtimeZoneId);
+    if (exact != null) {
+      return exact;
+    }
+    int underscore = runtimeZoneId.indexOf('_');
+    if (underscore > 0) {
+      ZoneDefinition prefix = defs.get(runtimeZoneId.substring(0, underscore));
+      if (prefix != null && prefix.perPlayer()) {
+        return prefix;
+      }
+    }
+    return null;
   }
 
   /**
