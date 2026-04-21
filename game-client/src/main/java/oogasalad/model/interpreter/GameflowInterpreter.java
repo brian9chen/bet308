@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import oogasalad.model.authoring.Phase;
@@ -365,6 +366,22 @@ public class GameflowInterpreter {
 
   public ExpressionEvaluator expressionEvaluator() {
     return evaluator;
+  }
+
+  /**
+   * Pushes a single-step frame onto the top of the execution stack so {@code step} runs next,
+   * before execution returns to the current frame's remaining steps.
+   *
+   * <p>Exposed for {@link oogasalad.model.engine.effects.CardEffectHandler card effect handlers}
+   * (via {@code CardEffectContext#enqueue}) that need to inject follow-up steps — e.g. an
+   * {@code askAction} for the UNO wild-card color prompt — without reaching into interpreter
+   * internals. Because the new frame lands on top of the stack, the caller's {@code frame.advance()}
+   * happens against its own frame untouched, so execution resumes at the correct position once the
+   * injected step finishes.
+   */
+  public void enqueueStep(Step step) {
+    Objects.requireNonNull(step, "step");
+    stack.push(new Frame(List.of(step)));
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

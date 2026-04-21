@@ -28,7 +28,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -74,8 +73,8 @@ public class TableCanvasPanel extends VBox {
 
   private static final Path CARDS_DIR = ResourcePaths.cardsRoot();
   private static final String PALETTE_PREFIX = "PALETTE:";
-  private static final double NODE_W = 132;
-  private static final double NODE_H = 108;
+  private static final double NODE_W = 180;
+  private static final double NODE_H = 150;
   private static final double CANVAS_MIN_W = 420;
   private static final double CANVAS_MIN_H = 320;
 
@@ -796,35 +795,20 @@ public class TableCanvasPanel extends VBox {
           }
         });
 
-    HBox tools = new HBox(4);
-    tools.setAlignment(Pos.CENTER);
-    Label visState = new Label(visibilityShort(z.visibility().getOrDefault("default", "faceDown")));
-    visState.getStyleClass().add("authoring-hint");
-    visState.setMinWidth(44);
-    Button visBtn = new Button("Eye");
-    visBtn.setTooltip(new Tooltip("Cycle visibility: faceDown → faceUp → ownerOnly"));
-    visBtn.setOnAction(
-        e -> {
-          ZoneDefinition cur = zones.get(zoneId);
-          if (cur == null) {
-            return;
-          }
-          String v = nextVisibility(cur.visibility().getOrDefault("default", "faceDown"));
-          zones.put(
-              zoneId,
-              new ZoneDefinition(
-                  cur.id(),
-                  cur.owner(),
-                  Map.of("default", v),
-                  cur.ordering(),
-                  cur.perPlayer()));
-          visState.setText(visibilityShort(v));
-        });
+    MenuButton visBtn = buildVisibilityMenu(zoneId, z.visibility().getOrDefault("default",
+        "faceDown"));
+    MenuButton ordBtn = buildOrderingMenu(zoneId, z.ordering());
+    MenuButton roleBtn = buildEffectRoleMenu(zoneId, z.effectRole());
 
-    ToggleButton perBtn = new ToggleButton("\u26F9");
-    perBtn.setTooltip(new Tooltip("Per-player zone"));
-    perBtn.setSelected(z.perPlayer());
-    perBtn.setOnAction(
+    HBox row1 = new HBox(6, visBtn, ordBtn);
+    row1.setAlignment(Pos.CENTER);
+
+    CheckBox perChk = new CheckBox("Per-player");
+    perChk.setSelected(z.perPlayer());
+    perChk.setTooltip(
+        new Tooltip("When on, one instance of this zone is created per non-dealer player."));
+    perChk.getStyleClass().add("authoring-hint");
+    perChk.setOnAction(
         e -> {
           ZoneDefinition cur = zones.get(zoneId);
           if (cur == null) {
@@ -837,28 +821,14 @@ public class TableCanvasPanel extends VBox {
                   cur.owner(),
                   cur.visibility(),
                   cur.ordering(),
-                  perBtn.isSelected()));
+                  perChk.isSelected(),
+                  cur.effectRole()));
         });
 
-    ToggleButton ordBtn = new ToggleButton("\u2261");
-    ordBtn.setTooltip(new Tooltip("Ordering: stack vs list"));
-    ordBtn.setSelected(!"stack".equals(z.ordering()));
-    ordBtn.setOnAction(
-        e -> {
-          ZoneDefinition cur = zones.get(zoneId);
-          if (cur == null) {
-            return;
-          }
-          String ord = ordBtn.isSelected() ? "list" : "stack";
-          zones.put(
-              zoneId,
-              new ZoneDefinition(
-                  cur.id(), cur.owner(), cur.visibility(), ord, cur.perPlayer()));
-        });
+    HBox row2 = new HBox(6, roleBtn, perChk);
+    row2.setAlignment(Pos.CENTER);
 
-    tools.getChildren().addAll(visBtn, visState, perBtn, ordBtn);
-
-    VBox top = new VBox(4, title, tools);
+    VBox top = new VBox(4, title, row1, row2);
     top.setPadding(new Insets(6, 8, 4, 8));
     shell.setTop(top);
 
@@ -926,20 +896,136 @@ public class TableCanvasPanel extends VBox {
     canvasPane.getChildren().add(root);
   }
 
-  private static String visibilityShort(String v) {
+  private MenuButton buildEffectRoleMenu(String zoneId, ZoneDefinition.EffectRole initial) {
+    MenuButton btn = new MenuButton(effectRoleShort(initial));
+    btn.setTooltip(new Tooltip(effectRoleTooltip()));
+    btn.getStyleClass().add("authoring-role-menu");
+    btn.setMinWidth(30);
+    for (ZoneDefinition.EffectRole role : ZoneDefinition.EffectRole.values()) {
+      MenuItem mi = new MenuItem(effectRoleLabel(role));
+      mi.setOnAction(
+          e -> {
+            ZoneDefinition cur = zones.get(zoneId);
+            if (cur == null) {
+              return;
+            }
+            zones.put(
+                zoneId,
+                new ZoneDefinition(
+                    cur.id(),
+                    cur.owner(),
+                    cur.visibility(),
+                    cur.ordering(),
+                    cur.perPlayer(),
+                    role));
+            btn.setText(effectRoleShort(role));
+          });
+      btn.getItems().add(mi);
+    }
+    return btn;
+  }
+
+  private static String effectRoleShort(ZoneDefinition.EffectRole role) {
+    if (role == null) {
+      return "∅";
+    }
+    return switch (role) {
+      case NONE -> "∅";
+      case HAND -> "H";
+      case PLAY -> "P";
+      case DISCARD -> "D";
+    };
+  }
+
+  private static String effectRoleLabel(ZoneDefinition.EffectRole role) {
+    return switch (role) {
+      case NONE -> "None (no auto-fire)";
+      case HAND -> "Hand — fire onDraw on arrival";
+      case PLAY -> "Play — fire onPlay on arrival";
+      case DISCARD -> "Discard — fire onDiscard on arrival";
+    };
+  }
+
+  private static String effectRoleTooltip() {
+    return "Effect role: controls which card-effect trigger auto-fires"
+        + " when a card arrives in this zone (None / Hand=onDraw / Play=onPlay / Discard=onDiscard).";
+  }
+
+  private MenuButton buildVisibilityMenu(String zoneId, String initial) {
+    MenuButton btn = new MenuButton(visibilityLabel(initial));
+    btn.setTooltip(new Tooltip(
+        "Default visibility of cards in this zone. Owner-only shows cards only to the zone owner."));
+    btn.getStyleClass().add("authoring-role-menu");
+    btn.setMinWidth(90);
+    for (String v : new String[] {"faceDown", "faceUp", "ownerOnly"}) {
+      MenuItem mi = new MenuItem(visibilityLabel(v));
+      mi.setOnAction(
+          e -> {
+            ZoneDefinition cur = zones.get(zoneId);
+            if (cur == null) {
+              return;
+            }
+            zones.put(
+                zoneId,
+                new ZoneDefinition(
+                    cur.id(),
+                    cur.owner(),
+                    Map.of("default", v),
+                    cur.ordering(),
+                    cur.perPlayer(),
+                    cur.effectRole()));
+            btn.setText(visibilityLabel(v));
+          });
+      btn.getItems().add(mi);
+    }
+    return btn;
+  }
+
+  private static String visibilityLabel(String v) {
     return switch (v) {
-      case "faceDown" -> "down";
-      case "faceUp" -> "up";
-      case "ownerOnly" -> "owner";
+      case "faceDown" -> "Face down";
+      case "faceUp" -> "Face up";
+      case "ownerOnly" -> "Owner only";
       default -> v;
     };
   }
 
-  private static String nextVisibility(String current) {
-    return switch (current) {
-      case "faceDown" -> "faceUp";
-      case "faceUp" -> "ownerOnly";
-      default -> "faceDown";
+  private MenuButton buildOrderingMenu(String zoneId, String initial) {
+    MenuButton btn = new MenuButton(orderingLabel(initial));
+    btn.setTooltip(new Tooltip(
+        "Pile = LIFO stack (e.g. draw/discard piles, only top card is touched)."
+            + " Hand = ordered list (cards have positions, e.g. player hands)."));
+    btn.getStyleClass().add("authoring-role-menu");
+    btn.setMinWidth(70);
+    for (String o : new String[] {"stack", "list"}) {
+      MenuItem mi = new MenuItem(orderingLabel(o));
+      mi.setOnAction(
+          e -> {
+            ZoneDefinition cur = zones.get(zoneId);
+            if (cur == null) {
+              return;
+            }
+            zones.put(
+                zoneId,
+                new ZoneDefinition(
+                    cur.id(),
+                    cur.owner(),
+                    cur.visibility(),
+                    o,
+                    cur.perPlayer(),
+                    cur.effectRole()));
+            btn.setText(orderingLabel(o));
+          });
+      btn.getItems().add(mi);
+    }
+    return btn;
+  }
+
+  private static String orderingLabel(String o) {
+    return switch (o) {
+      case "stack" -> "Pile";
+      case "list" -> "Hand";
+      default -> o;
     };
   }
 
@@ -954,7 +1040,15 @@ public class TableCanvasPanel extends VBox {
             return;
           }
           ZoneDefinition z = zones.remove(zoneId);
-          zones.put(nid, new ZoneDefinition(nid, z.owner(), z.visibility(), z.ordering(), z.perPlayer()));
+          zones.put(
+              nid,
+              new ZoneDefinition(
+                  nid,
+                  z.owner(),
+                  z.visibility(),
+                  z.ordering(),
+                  z.perPlayer(),
+                  z.effectRole()));
           PaletteKind k = zoneKindById.remove(zoneId);
           if (k != null) {
             zoneKindById.put(nid, k);

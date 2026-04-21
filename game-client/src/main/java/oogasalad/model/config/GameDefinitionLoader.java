@@ -294,7 +294,16 @@ public class GameDefinitionLoader {
     if (root.has("zones") && root.get("zones").isJsonObject()) {
       JsonObject obj = root.getAsJsonObject("zones");
       for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-        result.put(entry.getKey(), GSON.fromJson(entry.getValue(), ZoneDefinition.class));
+        ZoneDefinition base = GSON.fromJson(entry.getValue(), ZoneDefinition.class);
+        ZoneDefinition.EffectRole role = ZoneDefinition.EffectRole.NONE;
+        if (entry.getValue().isJsonObject()) {
+          JsonObject zoneObj = entry.getValue().getAsJsonObject();
+          if (zoneObj.has("effectRole") && !zoneObj.get("effectRole").isJsonNull()) {
+            role = ZoneDefinition.EffectRole.fromJson(zoneObj.get("effectRole").getAsString());
+          }
+        }
+        result.put(entry.getKey(), new ZoneDefinition(
+            base.id(), base.owner(), base.visibility(), base.ordering(), base.perPlayer(), role));
       }
     }
     return result;

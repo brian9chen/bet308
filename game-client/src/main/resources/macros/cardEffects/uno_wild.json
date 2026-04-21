@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "Wild": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" }
+      ]
+    }
+  }
+}

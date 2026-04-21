@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.ZoneDefinition;
+import oogasalad.model.authoring.ZoneDefinition.EffectRole;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -121,6 +122,86 @@ class TableCanvasPanelTest {
             Map<String, List<Double>> out = panel.buildAuthoringZoneLayout();
             assertEquals(0.2, out.get("drawPile").get(0), 1e-9);
             assertEquals(0.4, out.get("drawPile").get(1), 1e-9);
+          } catch (Throwable t) {
+            err.set(t);
+          } finally {
+            done.countDown();
+          }
+        });
+    assertTrue(done.await(5, TimeUnit.SECONDS));
+    assertNull(err.get());
+  }
+
+  @Test
+  void loadZonesWithEffectRole_roundTripsThroughBuild() throws Exception {
+    CountDownLatch done = new CountDownLatch(1);
+    AtomicReference<Throwable> err = new AtomicReference<>();
+    Platform.runLater(
+        () -> {
+          try {
+            ZoneDefinition discard =
+                new ZoneDefinition(
+                    "discardPile",
+                    null,
+                    Map.of("default", "faceUp"),
+                    "stack",
+                    false,
+                    EffectRole.PLAY);
+            ZoneDefinition hand =
+                new ZoneDefinition(
+                    "hand",
+                    null,
+                    Map.of("default", "faceUp"),
+                    "list",
+                    true,
+                    EffectRole.HAND);
+            ZoneDefinition draw =
+                new ZoneDefinition(
+                    "drawPile",
+                    null,
+                    Map.of("default", "faceDown"),
+                    "stack",
+                    false,
+                    EffectRole.NONE);
+
+            Map<String, ZoneDefinition> zoneMap = new LinkedHashMap<>();
+            zoneMap.put("drawPile", draw);
+            zoneMap.put("discardPile", discard);
+            zoneMap.put("hand", hand);
+
+            TableCanvasPanel panel = new TableCanvasPanel();
+            panel.load(zoneMap, Map.of(), null, Map.of(), Map.of());
+
+            Map<String, ZoneDefinition> built = panel.buildZones();
+            assertEquals(EffectRole.PLAY, built.get("discardPile").effectRole());
+            assertEquals(EffectRole.HAND, built.get("hand").effectRole());
+            assertEquals(EffectRole.NONE, built.get("drawPile").effectRole());
+          } catch (Throwable t) {
+            err.set(t);
+          } finally {
+            done.countDown();
+          }
+        });
+    assertTrue(done.await(5, TimeUnit.SECONDS));
+    assertNull(err.get());
+  }
+
+  @Test
+  void loadZoneWithoutEffectRole_defaultsToNone() throws Exception {
+    CountDownLatch done = new CountDownLatch(1);
+    AtomicReference<Throwable> err = new AtomicReference<>();
+    Platform.runLater(
+        () -> {
+          try {
+            ZoneDefinition legacy =
+                new ZoneDefinition(
+                    "hand", null, Map.of("default", "faceUp"), "list", true);
+
+            TableCanvasPanel panel = new TableCanvasPanel();
+            panel.load(
+                Map.of("hand", legacy), Map.of(), null, Map.of(), Map.of());
+
+            assertEquals(EffectRole.NONE, panel.buildZones().get("hand").effectRole());
           } catch (Throwable t) {
             err.set(t);
           } finally {

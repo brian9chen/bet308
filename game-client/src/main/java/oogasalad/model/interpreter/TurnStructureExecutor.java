@@ -112,11 +112,29 @@ public class TurnStructureExecutor {
   }
 
   /**
-   * Checks and handles draw penalty for the current player.
+   * Checks and handles draw penalty for the current player, drawing from {@code "drawPile"} into
+   * {@code "hand_" + playerId}. Retained for callers that follow the UNO zone-id convention.
    *
    * @return true if a penalty was applied (turn is consumed)
    */
   public boolean checkAndHandleDrawPenalty(TurnStructure ts, String playerId) {
+    return checkAndHandleDrawPenalty(ts, "drawPile", "hand_" + playerId);
+  }
+
+  /**
+   * Generalized variant of {@link #checkAndHandleDrawPenalty(TurnStructure, String)} that takes
+   * explicit zone ids, so games that don't follow the UNO {@code hand_<playerId>} / {@code
+   * drawPile} convention can still use the engine's auto-consumption helpers.
+   *
+   * @param ts turn-structure declaration (only {@code drawPenaltyVariable} and {@code
+   *     directionVariable} are read here)
+   * @param drawSourceZone runtime id of the zone to pull penalty cards from
+   * @param handZone runtime id of the zone to deposit penalty cards into (typically the current
+   *     player's hand)
+   * @return true if a penalty was applied (turn is consumed)
+   */
+  public boolean checkAndHandleDrawPenalty(TurnStructure ts, String drawSourceZone,
+      String handZone) {
     if (ts.drawPenaltyVariable() == null) {
       return false;
     }
@@ -125,8 +143,7 @@ public class TurnStructureExecutor {
     if (penalty <= 0) {
       return false;
     }
-    String handZone = "hand_" + playerId;
-    ZoneState source = state.zone("drawPile");
+    ZoneState source = state.zone(drawSourceZone);
     ZoneState target = state.zone(handZone);
     for (int i = 0; i < penalty && !source.isEmpty(); i++) {
       CardInstance card = source.drawFromTop();

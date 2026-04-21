@@ -4,9 +4,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.Step;
+import oogasalad.model.authoring.TurnStructure;
+import oogasalad.model.authoring.ZoneDefinition;
+import oogasalad.model.engine.effects.CardEffectContext;
+import oogasalad.model.engine.effects.CardEffectEngine;
+import oogasalad.model.engine.effects.CardEffectRegistry;
+import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -20,12 +29,40 @@ import oogasalad.model.runtime.ZoneState;
  */
 public class ActionExecutor {
 
+  private static final Consumer<Step> NO_OP_ENQUEUER = step -> {};
+
   private final GameState state;
   private final ExpressionEvaluator evaluator;
+  private final CardEffectEngine cardEffectEngine;
+  private Consumer<Step> stepEnqueuer;
 
+  /**
+   * Convenience constructor that installs a default {@link CardEffectEngine} populated with the
+   * built-in handlers and a no-op step enqueuer. Retained for existing callers and tests; the
+   * engine is wired explicitly in production.
+   */
   public ActionExecutor(GameState state, ExpressionEvaluator evaluator) {
-    this.state = state;
-    this.evaluator = evaluator;
+    this(state, evaluator, new CardEffectEngine(CardEffectRegistry.withBuiltins()), NO_OP_ENQUEUER);
+  }
+
+  public ActionExecutor(
+      GameState state,
+      ExpressionEvaluator evaluator,
+      CardEffectEngine cardEffectEngine,
+      Consumer<Step> stepEnqueuer) {
+    this.state = Objects.requireNonNull(state, "state");
+    this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
+    this.cardEffectEngine = Objects.requireNonNull(cardEffectEngine, "cardEffectEngine");
+    this.stepEnqueuer = stepEnqueuer == null ? NO_OP_ENQUEUER : stepEnqueuer;
+  }
+
+  /**
+   * Replaces the step enqueuer used when dispatching card effects. Invoked by {@code
+   * AuthoredGameEngine} after the interpreter is constructed so handlers can push follow-up
+   * steps (e.g. an {@code askAction} for color choice) onto the live interpreter stack.
+   */
+  public void setStepEnqueuer(Consumer<Step> stepEnqueuer) {
+    this.stepEnqueuer = stepEnqueuer == null ? NO_OP_ENQUEUER : stepEnqueuer;
   }
 
   /**
@@ -63,6 +100,8 @@ public class ActionExecutor {
       case "resetPool" -> executeResetPool(raw);
       case "collectBetsToPool" -> executeCollectBetsToPool(raw);
       case "clearZone" -> executeClearZone(raw);
+      case "triggerEffect" -> executeTriggerEffect(raw);
+      case "consumeTurnEffects" -> executeConsumeTurnEffects(raw);
       default -> throw new RuntimeException("Unknown action: " + action);
     }
   }
@@ -80,6 +119,7 @@ public class ActionExecutor {
       CardInstance card = source.drawFromTop();
       card.setFaceUp(faceUp);
       target.addToTop(card);
+      fireAutoTriggerForArrival(card, from, to);
     }
   }
 
@@ -101,6 +141,7 @@ public class ActionExecutor {
     if (toMove != null) {
       source.remove(toMove);
       target.addToTop(toMove);
+      fireAutoTriggerForArrival(toMove, from, to);
     }
   }
 
@@ -286,6 +327,7 @@ public class ActionExecutor {
       CardInstance card = source.drawRandom(state.random());
       card.setFaceUp(faceUp);
       target.addToTop(card);
+      fireAutoTriggerForArrival(card, from, to);
     }
   }
 
@@ -448,12 +490,241 @@ public class ActionExecutor {
   }
 
   /**
-   * Resolves card effects for the top card of a zone. Currently a no-op placeholder for
-   * future card-effect-driven logic.
+   * Fires a card effect declared on an authored {@code cardEffects} block, explicitly requested
+   * from phase JSON. Parameters:
+   *
+   * <ul>
+   *   <li>{@code trigger} — trigger name matching {@link CardEffectTrigger#jsonName()} (default
+   *       {@code onPlay}). Unknown values are a no-op.
+   *   <li>{@code zone} — when present, the top card of this zone is used. Convenient for
+   *       post-play dispatch right after a {@code move}/{@code deal} into a discard pile.
+   *   <li>{@code cardId} — alternatively, a card instance or type id to search for across all
+   *       zones.
+   *   <li>{@code rank} — alternatively, fire the effect for a rank string directly with no
+   *       associated card instance.
+   * </ul>
+   *
+   * <p>Exactly one of {@code zone}, {@code cardId}, {@code rank} should be provided. When multiple
+   * are present, {@code zone} wins, then {@code cardId}, then {@code rank}. Missing effect
+   * declarations (e.g. no entry for the rank in {@code cardEffects}) silently no-op so authors
+   * can safely invoke this on every played card.
+   */
+  /**
+   * Consumes effect-written turn flags (skip, draw penalty) so card authors don't have to
+   * reimplement the "did someone set skipNext? okay advance past them" block in every game's
+   * phase JSON. Delegates the actual semantics to {@link TurnStructureExecutor#checkAndHandleSkip}
+   * and {@link TurnStructureExecutor#checkAndHandleDrawPenalty(TurnStructure, String, String)},
+   * looping until neither consumer fires so chained effects (e.g. skip followed by a penalty on
+   * the new current player) all settle before returning.
+   *
+   * <p>Accepts inline params rather than requiring a {@code turnStructure} block on the game
+   * definition:
+   * <ul>
+   *   <li>{@code skipVariable} — runtime variable holding the skip flag (optional, no-op if
+   *       absent)</li>
+   *   <li>{@code drawPenaltyVariable} — runtime variable holding the pending penalty count
+   *       (optional, no-op if absent)</li>
+   *   <li>{@code directionVariable} — runtime variable holding the turn direction (optional,
+   *       defaults to +1)</li>
+   *   <li>{@code drawSource} — zone id to pull penalty cards from (defaults to
+   *       {@code "drawPile"})</li>
+   *   <li>{@code handZone} — zone id that receives penalty cards; use {@code "{player}"} as a
+   *       placeholder for the current player's id (defaults to {@code "hand_{player}"})</li>
+   * </ul>
+   */
+  private void executeConsumeTurnEffects(Map<String, Object> p) {
+    String skipVar = resolveString(p.get("skipVariable"));
+    String penaltyVar = resolveString(p.get("drawPenaltyVariable"));
+    String directionVar = resolveString(p.get("directionVariable"));
+    String drawSource = resolveString(p.get("drawSource"));
+    if (drawSource == null || drawSource.isBlank()) {
+      drawSource = "drawPile";
+    }
+    String handTemplate = resolveString(p.get("handZone"));
+    if (handTemplate == null || handTemplate.isBlank()) {
+      handTemplate = "hand_{player}";
+    }
+
+    TurnStructure ephemeral = new TurnStructure(
+        null, directionVar, skipVar, penaltyVar, null, null, null, null);
+    TurnStructureExecutor tse = new TurnStructureExecutor(state, evaluator, this);
+
+    int safety = 64;
+    while (safety-- > 0) {
+      if (tse.checkAndHandleSkip(ephemeral)) {
+        continue;
+      }
+      String currentPlayer = tse.currentPlayerId();
+      String handZone = handTemplate.replace("{player}", currentPlayer);
+      if (tse.checkAndHandleDrawPenalty(ephemeral, drawSource, handZone)) {
+        continue;
+      }
+      return;
+    }
+    throw new RuntimeException(
+        "consumeTurnEffects: runaway loop — check that skip/penalty variables are not being "
+            + "re-set by a trigger fired during consumption");
+  }
+
+  private void executeTriggerEffect(Map<String, Object> p) {
+    CardEffectTrigger trigger = CardEffectTrigger.fromJsonName(resolveString(p.get("trigger")))
+        .orElse(CardEffectTrigger.ON_PLAY);
+
+    String zoneId = resolveString(p.get("zone"));
+    if (zoneId != null && !zoneId.isBlank()) {
+      ZoneState zs = state.zone(zoneId);
+      if (zs != null && !zs.isEmpty()) {
+        fireCardEffect(zs.peekTop(), trigger, null, zoneId);
+      }
+      return;
+    }
+
+    String cardId = resolveString(p.get("cardId"));
+    if (cardId != null && !cardId.isBlank()) {
+      CardInstance found = findCardAcrossZones(cardId);
+      if (found != null) {
+        fireCardEffect(found, trigger, null, null);
+      }
+      return;
+    }
+
+    String rank = resolveString(p.get("rank"));
+    if (rank != null && !rank.isBlank()) {
+      fireEffectForRank(rank, trigger);
+    }
+  }
+
+  private CardInstance findCardAcrossZones(String cardId) {
+    for (ZoneState zs : state.zones().values()) {
+      for (CardInstance ci : zs.cards()) {
+        if (ci.instanceId().equals(cardId) || ci.cardTypeId().equals(cardId)) {
+          return ci;
+        }
+      }
+    }
+    return null;
+  }
+
+  private void fireEffectForRank(String rank, CardEffectTrigger trigger) {
+    Map<String, CardEffect> effectsByRank = state.definition().cardEffects();
+    if (effectsByRank == null) {
+      return;
+    }
+    CardEffect effect = effectsByRank.get(rank);
+    if (effect == null) {
+      return;
+    }
+    String actor = state.activePlayerId();
+    CardEffectEngine.EffectContextBuilder builder = (firedTrigger, effectParams) ->
+        new CardEffectContext(
+            firedTrigger, null, actor, null, null, effectParams,
+            state, evaluator, this, stepEnqueuer);
+    cardEffectEngine.fire(effect, trigger, builder);
+  }
+
+  /**
+   * Resolves {@code onPlay} effects for the top card of {@code zoneId} by dispatching through the
+   * {@link CardEffectEngine}. Intended as a post-move hook for {@code TurnStructureExecutor} and
+   * the {@code triggerEffect} action; individual handlers (skip, reverse, penaltyDraw, …) own the
+   * actual semantics.
+   *
+   * <p>No-op when the zone is missing/empty, the card has no template, or the game definition
+   * declares no effect for the card's rank.
    */
   public void resolveCardEffects(String zoneId) {
-    // Card effects are resolved through the CardEffect definitions in GameDefinition.
-    // This is a hook for TurnStructureExecutor; specific effect logic would be added here.
+    ZoneState zs = state.zone(zoneId);
+    if (zs == null || zs.isEmpty()) {
+      return;
+    }
+    fireCardEffect(zs.peekTop(), CardEffectTrigger.ON_PLAY, null, zoneId);
+  }
+
+  /**
+   * Fires the trigger associated with the target zone's {@link ZoneDefinition#effectRole()
+   * effectRole} after a card has just landed there. No-op when the zone has {@link
+   * ZoneDefinition.EffectRole#NONE NONE} (the default), when the zone is unknown, or when no
+   * effect is declared for the card's rank.
+   *
+   * <p>Called from {@link #executeDeal}, {@link #executeDrawRandom}, and {@link #executeMove}
+   * so authored games opt into auto-firing purely through zone metadata without touching phase
+   * JSON — while games that prefer to stay in control can leave {@code effectRole} on
+   * {@code NONE} and invoke effects explicitly via the {@code triggerEffect} action.
+   */
+  private void fireAutoTriggerForArrival(CardInstance card, String sourceZoneId, String targetZoneId) {
+    ZoneDefinition zd = zoneDefinitionFor(targetZoneId);
+    if (zd == null) {
+      return;
+    }
+    CardEffectTrigger trigger = switch (zd.effectRole()) {
+      case HAND -> CardEffectTrigger.ON_DRAW;
+      case PLAY -> CardEffectTrigger.ON_PLAY;
+      case DISCARD -> CardEffectTrigger.ON_DISCARD;
+      case NONE -> null;
+    };
+    if (trigger == null) {
+      return;
+    }
+    fireCardEffect(card, trigger, sourceZoneId, targetZoneId);
+  }
+
+  /**
+   * Looks up the {@link ZoneDefinition} that produced {@code runtimeZoneId}. For {@code perPlayer}
+   * zones the runtime id has the pattern {@code <defId>_<playerId>}; we fall back to the prefix
+   * before the first underscore when an exact match isn't found.
+   */
+  private ZoneDefinition zoneDefinitionFor(String runtimeZoneId) {
+    if (runtimeZoneId == null) {
+      return null;
+    }
+    Map<String, ZoneDefinition> defs = state.definition().zones();
+    if (defs == null) {
+      return null;
+    }
+    ZoneDefinition exact = defs.get(runtimeZoneId);
+    if (exact != null) {
+      return exact;
+    }
+    int underscore = runtimeZoneId.indexOf('_');
+    if (underscore > 0) {
+      ZoneDefinition prefix = defs.get(runtimeZoneId.substring(0, underscore));
+      if (prefix != null && prefix.perPlayer()) {
+        return prefix;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Dispatches the effect (if any) declared for {@code card}'s rank through the {@link
+   * CardEffectEngine}. Caller supplies the trigger and the zones involved in the move; the
+   * {@link CardEffectContext} handed to each handler bundles those along with runtime hooks.
+   */
+  public void fireCardEffect(
+      CardInstance card,
+      CardEffectTrigger trigger,
+      String sourceZoneId,
+      String targetZoneId) {
+    if (card == null) {
+      return;
+    }
+    CardTemplate template = state.getCardTemplate(card.cardTypeId());
+    if (template == null) {
+      return;
+    }
+    Map<String, CardEffect> effectsByRank = state.definition().cardEffects();
+    if (effectsByRank == null || effectsByRank.isEmpty()) {
+      return;
+    }
+    CardEffect effect = effectsByRank.get(template.rank());
+    if (effect == null) {
+      return;
+    }
+    String actor = state.activePlayerId();
+    CardEffectEngine.EffectContextBuilder builder = (firedTrigger, effectParams) ->
+        new CardEffectContext(
+            firedTrigger, card, actor, sourceZoneId, targetZoneId, effectParams,
+            state, evaluator, this, stepEnqueuer);
+    cardEffectEngine.fire(effect, trigger, builder);
   }
 
   private String resolveString(Object value) {

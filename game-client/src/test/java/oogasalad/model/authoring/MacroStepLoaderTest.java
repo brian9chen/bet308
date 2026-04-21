@@ -132,7 +132,7 @@ class MacroStepLoaderTest {
   void unoInitialDealLoadsFromGameShape() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/uno_initial_deal.json"));
-    assertEquals(3, steps.size());
+    assertEquals(6, steps.size());
     assertInstanceOf(Step.ForEach.class, steps.get(0));
   }
 

@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "Ace": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "extraTurn" }
+      ]
+    }
+  }
+}
