@@ -2,6 +2,7 @@ package oogasalad.util;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 
 /**
  * Resolves bundled {@code data/} files regardless of JVM working directory (e.g. IntelliJ may use
@@ -57,6 +58,14 @@ public final class ResourcePaths {
 
   static void clearCacheForTests() {
     cachedDataRoot = null;
+  }
+
+  /**
+   * Forces bundled game data resolution (e.g. game server process that should read
+   * {@code game-client/data} regardless of working directory).
+   */
+  public static void setDataRootOverride(Path dataRootDirectory) {
+    cachedDataRoot = Objects.requireNonNull(dataRootDirectory, "dataRootDirectory").normalize();
   }
 
   private static Path computeDataRoot() {

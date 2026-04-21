@@ -156,6 +156,40 @@ public class GameState {
     return new CardInstance(instanceId, cardTypeId, faceUp);
   }
 
+  /** Used when mirroring authoritative server state (e.g. network play). */
+  public int cardInstanceCounter() {
+    return cardInstanceCounter;
+  }
+
+  /** Aligns with server so new instances do not collide after snapshot apply. */
+  public void setCardInstanceCounter(int value) {
+    this.cardInstanceCounter = Math.max(0, value);
+  }
+
+  /** Replaces runtime variables from a network snapshot (full map). */
+  public void replaceVariables(Map<String, Object> next) {
+    variables.clear();
+    if (next != null) {
+      variables.putAll(next);
+    }
+  }
+
+  /** Replaces round result labels from a snapshot. */
+  public void replaceRoundResults(Map<String, String> next) {
+    roundResults.clear();
+    if (next != null) {
+      roundResults.putAll(next);
+    }
+  }
+
+  /** Replaces seat betting display metadata from a snapshot. */
+  public void replaceSeatBettingDisplays(Map<String, SeatBettingDisplay> next) {
+    seatBettingDisplays.clear();
+    if (next != null) {
+      seatBettingDisplays.putAll(next);
+    }
+  }
+
   public ZoneState zone(String zoneId) {
     ZoneState z = zones.get(zoneId);
     if (z == null) {

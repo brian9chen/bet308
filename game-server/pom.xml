@@ -54,6 +54,11 @@
             <artifactId>gson</artifactId>
             <version>${gson.version}</version>
         </dependency>
+        <dependency>
+            <groupId>CompSci308_2026Spring</groupId>
+            <artifactId>game-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -92,6 +97,19 @@
                             <mainClass>oogasalad.server.GameServerMain</mainClass>
                         </manifest>
                     </archive>
+                </configuration>
+            </plugin>
+            <!-- Run the server from repo root in two steps — do NOT use `mvn exec:java` on the parent POM:
+                 Maven runs exec on the aggregator first, which has no mainClass and fails.
+                 1) mvn -pl game-server -am package -DskipTests
+                 2) mvn -pl game-server exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>oogasalad.server.GameServerMain</mainClass>
+                    <skip>false</skip>
                 </configuration>
             </plugin>
         </plugins>

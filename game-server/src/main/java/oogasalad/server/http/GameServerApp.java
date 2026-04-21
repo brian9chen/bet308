@@ -2,7 +2,13 @@ package oogasalad.server.http;
 
 import io.javalin.Javalin;
 import io.javalin.http.UnauthorizedResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import oogasalad.server.ServerConfig;
+import oogasalad.server.EnvFile;
+import oogasalad.server.poker.PokerRoom;
+import oogasalad.server.poker.PokerRoomManager;
+import oogasalad.util.ResourcePaths;
 import oogasalad.server.auth.AuthService;
 import oogasalad.server.auth.SessionRepository;
 import oogasalad.server.db.Database;
@@ -24,6 +30,7 @@ public final class GameServerApp implements AutoCloseable {
   private final Javalin app;
 
   public GameServerApp(ServerConfig config) {
+    configureBundledGameData();
     this.config = config;
     this.db = new Database(config);
     Migrations.run(db.dataSource());
@@ -39,6 +46,8 @@ public final class GameServerApp implements AutoCloseable {
     MeController meController = new MeController();
     ProfileController profileController = new ProfileController(profileService);
     GameSaveController gameSaveController = new GameSaveController(gameSaveService);
+    PokerRoomController pokerRoomController = new PokerRoomController();
+    PokerRoomManager pokerRoomManager = new PokerRoomManager();
 
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
@@ -69,6 +78,39 @@ public final class GameServerApp implements AutoCloseable {
     app.get("/games/{id}", gameSaveController::get);
     app.put("/games/{id}", gameSaveController::update);
     app.delete("/games/{id}", gameSaveController::delete);
+
+    app.post("/poker/rooms", pokerRoomController::createRoom);
+
+    app.ws("/ws/poker/{roomId}", ws -> {
+      ws.onConnect(ctx ->
+          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onOpen(ctx));
+      ws.onMessage(ctx ->
+          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onMessage(ctx, ctx.message()));
+      ws.onClose(ctx -> {
+        PokerRoom room = pokerRoomManager.getExisting(ctx.pathParam("roomId"));
+        if (room != null) {
+          room.onClose(ctx);
+        }
+      });
+    });
+  }
+
+  private static void configureBundledGameData() {
+    String env = EnvFile.get("OOGASALAD_DATA_ROOT");
+    if (env != null && !env.isBlank()) {
+      ResourcePaths.setDataRootOverride(Path.of(env.trim()));
+      return;
+    }
+    Path cwd = Path.of("").toAbsolutePath().normalize();
+    Path nested = cwd.resolve("game-client").resolve("data");
+    if (Files.isDirectory(nested.resolve("games"))) {
+      ResourcePaths.setDataRootOverride(nested);
+      return;
+    }
+    Path flat = cwd.resolve("data");
+    if (Files.isDirectory(flat.resolve("games"))) {
+      ResourcePaths.setDataRootOverride(flat);
+    }
   }
 
   private void registerErrorHandling() {

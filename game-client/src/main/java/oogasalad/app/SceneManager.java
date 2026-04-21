@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,19 +29,25 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.MeResponse;
 import oogasalad.net.ApiModels.PatchMeRequest;
+import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
+import oogasalad.net.poker.RemotePokerGameplaySession;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
 import oogasalad.model.advice.LLMAdviceResult;
@@ -51,6 +58,7 @@ import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
 import oogasalad.util.ResourcePaths;
 import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -81,7 +89,7 @@ public class SceneManager {
   private GameServerClient apiClient = GameServerClient.fromSettings();
   private AccountSession accountSession = AccountSession.guestSession();
 
-  private AuthoredGameEngine activeGameEngine;
+  private GameplaySession activeGameplaySession;
   private String activeGamePlayerId;
 
   private final ChipBettingModel chipBetting = new ChipBettingModel();
@@ -177,7 +185,10 @@ public class SceneManager {
    * Shows the splash scene where the user picks a game definition to play.
    */
   public void showSplash() {
-    activeGameEngine = null;
+    if (activeGameplaySession != null) {
+      activeGameplaySession.closeSession();
+    }
+    activeGameplaySession = null;
     activeGamePlayerId = null;
     showSplashInternal();
   }
@@ -223,6 +234,7 @@ public class SceneManager {
         dataGameFiles,
         bar,
         this::showAuthoring,
+        this::openNetworkPokerDialog,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -446,7 +458,7 @@ public class SceneManager {
           human.setBalance(bal);
         }
       }
-      activeGameEngine = engine;
+      activeGameplaySession = engine;
       activeGamePlayerId = playerName;
 
       Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
@@ -496,7 +508,7 @@ public class SceneManager {
         human.setBalance(bal);
       }
     }
-    activeGameEngine = engine;
+    activeGameplaySession = engine;
     activeGamePlayerId = playerName;
 
     String pathForLayout =
@@ -548,33 +560,166 @@ public class SceneManager {
    * returns to the splash screen.
    */
   private void exitFromGameToSplash() {
-    final AuthoredGameEngine engine = activeGameEngine;
+    final GameplaySession session = activeGameplaySession;
     final String playerId = activeGamePlayerId;
-    activeGameEngine = null;
+    activeGameplaySession = null;
     activeGamePlayerId = null;
 
-    if (engine != null && !accountSession.isGuest() && accountSession.token() != null) {
-      PlayerState ps = engine.gameState().player(playerId);
-      if (ps != null) {
-        long bal = Math.max(0L, ps.balance());
-        CompletableFuture.runAsync(() -> {
-          try {
-            MeResponse me = apiClient.patchMe(
-                accountSession.token(),
-                new PatchMeRequest(null, null, bal));
-            Platform.runLater(() -> {
-              accountSession = accountSession.withProfile(me);
-              showSplashInternal();
-            });
-          } catch (ApiException ex) {
-            LOG.log(Level.FINE, "Could not sync chips: " + ex.getMessage());
-            Platform.runLater(this::showSplashInternal);
-          }
-        });
-        return;
+    PlayerState ps = null;
+    if (session != null && !(session instanceof RemotePokerGameplaySession)) {
+      try {
+        ps = session.gameState().player(playerId);
+      } catch (RuntimeException ignored) {
       }
     }
+    if (session != null) {
+      session.closeSession();
+    }
+
+    if (ps != null && !accountSession.isGuest() && accountSession.token() != null) {
+      long bal = Math.max(0L, ps.balance());
+      CompletableFuture.runAsync(
+          () -> {
+            try {
+              MeResponse me =
+                  apiClient.patchMe(
+                      accountSession.token(), new PatchMeRequest(null, null, bal));
+              Platform.runLater(
+                  () -> {
+                    accountSession = accountSession.withProfile(me);
+                    showSplashInternal();
+                  });
+            } catch (ApiException ex) {
+              LOG.log(Level.FINE, "Could not sync chips: " + ex.getMessage());
+              Platform.runLater(this::showSplashInternal);
+            }
+          });
+      return;
+    }
     showSplashInternal();
+  }
+
+  private void openNetworkPokerDialog() {
+    Dialog<ButtonType> dialog = new Dialog<>();
+    dialog.setTitle(uiText.getString("network.poker.title"));
+    dialog.initOwner(primaryStage);
+    DialogPane pane = dialog.getDialogPane();
+    pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(10);
+    TextField roomField = new TextField();
+    roomField.setPromptText(uiText.getString("network.poker.roomPrompt"));
+    TextField nameField = new TextField();
+    if (!accountSession.isGuest()) {
+      nameField.setText(accountSession.email());
+    }
+    nameField.setPromptText(uiText.getString("network.poker.namePrompt"));
+    Button createRoom = new Button(uiText.getString("network.poker.createRoom"));
+    createRoom.setOnAction(
+        e -> {
+          createRoom.setDisable(true);
+          CompletableFuture.runAsync(
+              () -> {
+                try {
+                  GameServerClient.CreatePokerRoomResponse res = apiClient.createPokerRoom();
+                  Platform.runLater(
+                      () -> {
+                        roomField.setText(res.roomId());
+                        createRoom.setDisable(false);
+                      });
+                } catch (ApiException ex) {
+                  LOG.log(
+                      Level.WARNING,
+                      "Create poker room failed (server {0}): {1}",
+                      new Object[] {apiClient.baseUrl(), ex.getMessage()});
+                  Platform.runLater(
+                      () -> {
+                        createRoom.setDisable(false);
+                        Alert err =
+                            new Alert(
+                                Alert.AlertType.ERROR,
+                                uiText.getString("network.poker.createRoomFailedDetail")
+                                    + "\n\n"
+                                    + apiClient.baseUrl()
+                                    + "\n\n"
+                                    + ex.getMessage());
+                        err.setHeaderText(uiText.getString("network.poker.createRoomFailed"));
+                        styleDialog(err);
+                        err.showAndWait();
+                      });
+                } catch (RuntimeException ex) {
+                  LOG.log(Level.WARNING, "Create poker room failed", ex);
+                  Platform.runLater(
+                      () -> {
+                        createRoom.setDisable(false);
+                        Alert err =
+                            new Alert(
+                                Alert.AlertType.ERROR,
+                                ex.getMessage() != null ? ex.getMessage() : ex.toString());
+                        err.setHeaderText(uiText.getString("network.poker.createRoomFailed"));
+                        styleDialog(err);
+                        err.showAndWait();
+                      });
+                }
+              });
+        });
+    grid.add(new Label(uiText.getString("network.poker.roomPrompt")), 0, 0);
+    grid.add(roomField, 1, 0);
+    grid.add(createRoom, 2, 0);
+    grid.add(new Label(uiText.getString("network.poker.namePrompt")), 0, 1);
+    grid.add(nameField, 1, 1);
+    pane.setContent(grid);
+    styleDialog(dialog);
+    Optional<ButtonType> result = dialog.showAndWait();
+    if (result.isPresent() && result.get() == ButtonType.OK) {
+      String room = roomField.getText().trim();
+      String name = nameField.getText().trim();
+      if (!room.isEmpty() && !name.isEmpty()) {
+        showNetworkHeadsUp(room, name);
+      }
+    }
+  }
+
+  private void showNetworkHeadsUp(String roomId, String displayName) {
+    try {
+      chipBetting.reset();
+      GameDefinition definition =
+          getDefinitionFromPath("data/games/default/poker_network_heads_up.json");
+      String token = accountSession.isGuest() ? null : accountSession.token();
+      URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/poker/" + roomId);
+      RemotePokerGameplaySession session =
+          new RemotePokerGameplaySession(
+              definition,
+              wsUri,
+              token,
+              displayName,
+              msg ->
+                  Platform.runLater(
+                      () -> {
+                        Alert a = new Alert(Alert.AlertType.ERROR, msg);
+                        styleDialog(a);
+                        a.showAndWait();
+                      }));
+      activeGameplaySession = session;
+      StackPane tableHolder = new StackPane();
+      Label waitLabel = new Label(uiText.getString("network.poker.waitingConnection"));
+      waitLabel.getStyleClass().add("splash-subtitle");
+      tableHolder.getChildren().add(waitLabel);
+
+      VBox actionPanel = createActionPanel();
+      Button backButton = createBackToSplashButton();
+      attachAuthoredGameStateHandling(session, tableHolder, actionPanel, displayName);
+
+      GameView root = new GameView(tableHolder, actionPanel, backButton);
+      Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+      applySharedStyling(gameScene);
+      primaryStage.setTitle(uiText.getString("network.poker.title"));
+      primaryStage.setScene(gameScene);
+      session.start();
+    } catch (IOException e) {
+      throw new RuntimeException("Network poker failed to start", e);
+    }
   }
 
   private static Pane createAuthoredTableView(
@@ -598,20 +743,55 @@ public class SceneManager {
   }
 
   private void attachAuthoredGameStateHandling(
-      AuthoredGameEngine engine,
-      Pane tableView,
+      GameplaySession session,
+      Node tableRegion,
       VBox actionPanel,
       String playerName) {
-    engine.addStateListener(gs -> {
-      var playerState = gs.player(playerName);
-      chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
-      if (tableView instanceof AuthoredTableView atv) {
-        atv.refresh(gs);
-      } else if (tableView instanceof PokerTableView ptv) {
-        ptv.refresh(gs);
+    session.addStateListener(
+        gs -> {
+          String seatId =
+              session instanceof RemotePokerGameplaySession r
+                  ? r.localPlayerId()
+                  : playerName;
+          if (seatId == null) {
+            return;
+          }
+          activeGamePlayerId = seatId;
+          var playerState = gs.player(seatId);
+          chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
+          if (tableRegion instanceof StackPane sp
+              && session instanceof RemotePokerGameplaySession
+              && sp.getChildren().stream().noneMatch(n -> n instanceof PokerTableView)) {
+            sp.getChildren()
+                .setAll(new PokerTableView(gs, CARD_WIDTH, uiText, seatId));
+          } else {
+            refreshTableRegion(tableRegion, gs);
+          }
+          updateDynamicPanel(session, actionPanel, seatId);
+        });
+  }
+
+  private static void refreshTableRegion(Node tableRegion, GameState gs) {
+    if (tableRegion instanceof PokerTableView ptv) {
+      ptv.refresh(gs);
+      return;
+    }
+    if (tableRegion instanceof AuthoredTableView atv) {
+      atv.refresh(gs);
+      return;
+    }
+    if (tableRegion instanceof Pane pane) {
+      for (Node n : pane.getChildren()) {
+        if (n instanceof PokerTableView p) {
+          p.refresh(gs);
+          return;
+        }
+        if (n instanceof AuthoredTableView a) {
+          a.refresh(gs);
+          return;
+        }
       }
-      updateDynamicPanel(engine, actionPanel, playerName);
-    });
+    }
   }
 
   private void configureEngineDelays(AuthoredGameEngine engine) {
@@ -655,18 +835,21 @@ public class SceneManager {
   }
 
   @SuppressWarnings("unchecked")
-  private void updateDynamicPanel(
-      AuthoredGameEngine engine, VBox actionPanel, String playerId) {
+  private void updateDynamicPanel(GameplaySession session, VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
-    if (!engine.isAwaitingInput()) {
+    if (session instanceof RemotePokerGameplaySession r && !r.hasRenderableState()) {
       return;
     }
 
-    String pending = engine.pendingPlayerId();
+    if (!session.isAwaitingInput()) {
+      return;
+    }
+
+    String pending = session.pendingPlayerId();
     if (!playerId.equals(pending)) {
       if (pending != null) {
-        PlayerState ps = engine.gameState().players().get(pending);
+        PlayerState ps = session.gameState().players().get(pending);
         if (ps != null && AIPlayerHandler.isAIPlayer(ps.type())) {
           showAiThinking(actionPanel);
         }
@@ -674,12 +857,12 @@ public class SceneManager {
       return;
     }
 
-    List<String> actions = engine.allowedActions();
+    List<String> actions = session.allowedActions();
     if (actions == null || actions.isEmpty()) {
       return;
     }
 
-    Map<String, Object> inputsMeta = engine.pendingActionInputs();
+    Map<String, Object> inputsMeta = session.pendingActionInputs();
 
     List<String> plainActions = new ArrayList<>();
     List<String> chipActions = new ArrayList<>();
@@ -723,16 +906,18 @@ public class SceneManager {
             return;
           }
           if (dialogInputs != null) {
-            handleActionWithDialogs(engine, actionName, dialogInputs);
+            handleActionWithDialogs(session, actionName, dialogInputs);
           } else {
-            engine.handleAction(actionName, null);
+            session.handleAction(actionName, null);
           }
         });
 
         buttonColumn.getChildren().add(btn);
       }
-      Button adviceBtn = createAskAIButton(engine, playerId, colW);
-      buttonColumn.getChildren().add(adviceBtn);
+      if (session instanceof AuthoredGameEngine localEngine) {
+        Button adviceBtn = createAskAIButton(localEngine, playerId, colW);
+        buttonColumn.getChildren().add(adviceBtn);
+      }
       actionPanel.getChildren().add(buttonColumn);
     }
 
@@ -741,7 +926,7 @@ public class SceneManager {
           (List<Map<String, Object>>) inputsMeta.get(actionName);
       Node chipPanel =
           ChipBettingPanel.build(
-              engine, chipBetting, uiText, primaryStage, actionName, inputs,
+              session, chipBetting, uiText, primaryStage, actionName, inputs,
               this::formatActionLabel);
       VBox.setMargin(chipPanel, new Insets(10, 0, 0, 0));
       actionPanel.getChildren().add(chipPanel);
@@ -853,7 +1038,7 @@ public class SceneManager {
   }
 
   private void handleActionWithDialogs(
-      AuthoredGameEngine engine, String actionName, List<Map<String, Object>> inputs) {
+      GameplaySession session, String actionName, List<Map<String, Object>> inputs) {
     Map<String, Object> data = new HashMap<>();
     String title = formatActionLabel(actionName);
 
@@ -863,10 +1048,10 @@ public class SceneManager {
       String label = inputDef.containsKey("label") ? String.valueOf(inputDef.get("label")) : name;
 
       if ("card".equals(type)) {
-        String zoneId = resolveZone(engine, inputDef);
+        String zoneId = resolveZone(session, inputDef);
         String filter = inputDef.containsKey("filter")
             ? String.valueOf(inputDef.get("filter")) : null;
-        Map<String, String> cardChoices = buildCardChoices(engine, zoneId, filter);
+        Map<String, String> cardChoices = buildCardChoices(session, zoneId, filter);
         if (cardChoices.isEmpty()) {
           continue;
         }
@@ -877,7 +1062,7 @@ public class SceneManager {
         }
         data.put(name, cardChoices.get(result.get()));
       } else {
-        List<String> choices = resolveInputChoices(engine, type);
+        List<String> choices = resolveInputChoices(session, type);
         if (choices.isEmpty()) {
           continue;
         }
@@ -889,7 +1074,7 @@ public class SceneManager {
       }
     }
 
-    engine.handleAction(actionName, data);
+    session.handleAction(actionName, data);
   }
 
   private Optional<String> promptStringChoice(String title, String header, List<String> choices) {
@@ -901,22 +1086,22 @@ public class SceneManager {
     return dialog.showAndWait();
   }
 
-  private String resolveZone(AuthoredGameEngine engine, Map<String, Object> inputDef) {
+  private String resolveZone(GameplaySession session, Map<String, Object> inputDef) {
     String zone = String.valueOf(inputDef.getOrDefault("zone", "hand"));
-    String playerId = engine.pendingPlayerId();
+    String playerId = session.pendingPlayerId();
     zone = zone.replace("$player.id", playerId);
     zone = zone.replace("$currentPlayer", playerId);
     return zone;
   }
 
   private Map<String, String> buildCardChoices(
-      AuthoredGameEngine engine, String zoneId, String filter) {
+      GameplaySession session, String zoneId, String filter) {
     Map<String, String> choices = new LinkedHashMap<>();
-    if (!engine.gameState().hasZone(zoneId)) {
+    if (!session.gameState().hasZone(zoneId)) {
       return choices;
     }
-    GameState gs = engine.gameState();
-    ExpressionEvaluator eval = engine.evaluator();
+    GameState gs = session.gameState();
+    ExpressionEvaluator eval = session.expressionEvaluator();
 
     for (var ci : gs.zone(zoneId).cards()) {
       var template = gs.getCardTemplate(ci.cardTypeId());
@@ -941,16 +1126,16 @@ public class SceneManager {
     return choices;
   }
 
-  private List<String> resolveInputChoices(AuthoredGameEngine engine, String type) {
+  private List<String> resolveInputChoices(GameplaySession session, String type) {
     return switch (type) {
-      case "player" -> engine.gameState().turnOrder().stream()
-          .filter(id -> !id.equals(engine.pendingPlayerId()))
+      case "player" -> session.gameState().turnOrder().stream()
+          .filter(id -> !id.equals(session.pendingPlayerId()))
           .toList();
-      case "rank" -> engine.gameState().definition().cardTypes().values().stream()
+      case "rank" -> session.gameState().definition().cardTypes().values().stream()
           .map(ct -> ct.rank())
           .distinct()
           .toList();
-      case "color" -> engine.gameState().definition().cardTypes().values().stream()
+      case "color" -> session.gameState().definition().cardTypes().values().stream()
           .map(ct -> ct.suit())
           .filter(s -> !"Wild".equals(s))
           .distinct()
