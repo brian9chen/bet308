@@ -20,9 +20,9 @@
                   "name": "amount",
                   "type": "number",
                   "label": "Your bet:",
-                  "min": 10,
-                  "max": 500,
-                  "default": 50
+                  "min": "$params.minBet",
+                  "max": "$params.maxBet",
+                  "default": "$params.minBet"
                 }
               ]
             },
@@ -40,7 +40,7 @@
             "type": "action",
             "action": "bet",
             "player": "$player.id",
-            "amount": 50
+            "amount": "$params.minBet"
           }
         ]
       }

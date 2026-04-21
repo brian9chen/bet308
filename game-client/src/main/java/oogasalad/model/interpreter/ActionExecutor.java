@@ -126,9 +126,44 @@ public class ActionExecutor {
   private void executeBet(Map<String, Object> p) {
     String playerId = resolveString(p.get("player"));
     int amount = resolveInt(p.get("amount"), 0);
+    amount = clampToBetLimits(amount);
     PlayerState ps = state.player(playerId);
     ps.setCurrentBet(amount);
     ps.addBalance(-amount);
+  }
+
+  /**
+   * Clamps a bet amount to the inclusive range {@code [minBet, maxBet]} when either param is
+   * defined on the current {@link GameState}. Missing params behave as "no limit" on that side.
+   * Acts as a safety net behind authoring-time {@code actionInputs} bounds, protecting against
+   * stale data, AI-supplied amounts, or direct engine calls.
+   */
+  private int clampToBetLimits(int amount) {
+    Integer minBet = paramAsIntOrNull("minBet");
+    Integer maxBet = paramAsIntOrNull("maxBet");
+    int result = amount;
+    if (minBet != null && result < minBet) {
+      result = minBet;
+    }
+    if (maxBet != null && result > maxBet) {
+      result = maxBet;
+    }
+    return result;
+  }
+
+  private Integer paramAsIntOrNull(String key) {
+    Object raw = state.getParam(key);
+    if (raw instanceof Number n) {
+      return n.intValue();
+    }
+    if (raw instanceof String s) {
+      try {
+        return (int) Double.parseDouble(evaluator.interpolate(s).trim());
+      } catch (NumberFormatException ignored) {
+        return null;
+      }
+    }
+    return null;
   }
 
   private void executeDoubleBet(Map<String, Object> p) {

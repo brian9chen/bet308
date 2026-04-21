@@ -28,6 +28,13 @@ public final class ChipBettingPanel {
   /** Body width inside the action rail; keep plain action buttons in SceneManager aligned to this. */
   public static final double ACTION_COLUMN_WIDTH_PX = 350;
 
+  /**
+   * Sentinel returned by {@link #resolveNumericMeta} when an {@code actionInputs} entry omits
+   * its {@code max}. Interpreted as "no upper bound"; player balance / chip inventory still cap
+   * practical bet totals.
+   */
+  static final int NO_MAX = Integer.MAX_VALUE;
+
   private static final double PANEL_COLUMN_WIDTH = ACTION_COLUMN_WIDTH_PX;
 
   private static final double CHIP_FLOW_HGAP = 6;
@@ -59,7 +66,7 @@ public final class ChipBettingPanel {
 
     String inputName = String.valueOf(numberInput.get("name"));
     int minResolved = resolveNumericMeta(engine, numberInput.get("min"), 1);
-    int maxResolved = resolveNumericMeta(engine, numberInput.get("max"), 1000);
+    int maxResolved = resolveNumericMeta(engine, numberInput.get("max"), NO_MAX);
     if ("raise".equalsIgnoreCase(actionName)) {
       minResolved = Math.max(minResolved, minimumRaiseToTotal(engine));
     }
@@ -348,7 +355,7 @@ public final class ChipBettingPanel {
   }
 
   /** Resolves {@code min}/{@code max} from JSON: number, numeric string, or {@code $}-interpolated. */
-  private static int resolveNumericMeta(AuthoredGameEngine engine, Object raw, int fallback) {
+  static int resolveNumericMeta(AuthoredGameEngine engine, Object raw, int fallback) {
     if (raw == null) {
       return fallback;
     }

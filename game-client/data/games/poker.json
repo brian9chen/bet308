@@ -314,10 +314,6 @@
     "ante": {
       "type": "number",
       "default": 20
-    },
-    "maxRaise": {
-      "type": "number",
-      "default": 200
     }
   },
   "pools": {
@@ -398,9 +394,8 @@
                     "name": "raiseAmount",
                     "type": "number",
                     "label": "Raise to:",
-                    "min": 40,
-                    "max": 200,
-                    "default": 40
+                    "min": "$params.ante",
+                    "default": "$params.ante"
                   }
                 ]
               },
