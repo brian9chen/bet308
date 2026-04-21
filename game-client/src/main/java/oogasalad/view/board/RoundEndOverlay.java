@@ -12,6 +12,7 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -23,23 +24,31 @@ import oogasalad.util.ResourcePaths;
 
 /**
  * Table-area overlay for round outcomes (win, lose, push, bust) with a small-to-large pop-out
- * entrance using a cubic ease-out curve.
+ * entrance (quint ease-out for a smooth deceleration into full size).
  * SceneManager keeps this visible after a result until the player submits a rail action (next
  * round) or exits; it is not tied to roundResults being cleared in the engine.
  * Covers only the center stack in GameView so the action rail stays usable.
  */
 public final class RoundEndOverlay extends StackPane {
 
-  /** Duration of the pop-out scale and fade (cubic ease-out). */
-  private static final Duration POP_DURATION = Duration.millis(400);
+  /** Long enough to read clearly; short enough that it still feels responsive. */
+  private static final Duration POP_DURATION = Duration.millis(780);
 
   /**
-   * Cubic ease-out (similar to CSS ease-out): fast start, slows into rest. Control points for a
-   * Bezier from (0,0) to (1,1).
+   * Quint ease-out: one minus (one minus t) to the fifth power. Strong early motion, very soft
+   * finish (smoother than cubic over the last part of the motion).
    */
-  private static final Interpolator CUBIC_EASE_OUT = Interpolator.SPLINE(0.33, 1.0, 0.68, 1.0);
+  private static final Interpolator POP_EASE =
+      new Interpolator() {
+        @Override
+        protected double curve(double t) {
+          double u = 1.0 - t;
+          return 1.0 - u * u * u * u * u;
+        }
+      };
 
-  private static final double POP_FROM_SCALE = 0.35;
+  /** Tiny starting scale so the grow-in reads as an obvious pop. */
+  private static final double POP_FROM_SCALE = 0.06;
   private static final double POPUP_IMAGE_FIT_WIDTH = 420;
 
   private final ResourceBundle uiText;
@@ -52,6 +61,8 @@ public final class RoundEndOverlay extends StackPane {
   private final Image imagePush;
   private final Image imageBust;
   private Animation playing;
+  /** Bumps when a new show or hide invalidates a deferred pop-in; avoids stale Platform.runLater. */
+  private int popSeq;
   private boolean awaitingUserDismiss;
 
   /**
@@ -142,38 +153,58 @@ public final class RoundEndOverlay extends StackPane {
       return;
     }
     stopPlaying();
+    final int mySeq = ++popSeq;
     awaitingUserDismiss = true;
     applyOutcomeVisual(result);
 
     setVisible(true);
     setMouseTransparent(false);
 
-    backdrop.setOpacity(0);
-    outcomeStack.setOpacity(0);
-    outcomeStack.setScaleX(POP_FROM_SCALE);
-    outcomeStack.setScaleY(POP_FROM_SCALE);
+    /*
+     * Start the transition after this pulse so layout has real bounds. Animating immediately
+     * after setVisible(true) often runs while width/height are still 0, so scale and fade snap
+     * to their end values with no visible motion.
+     */
+    Platform.runLater(
+        () -> {
+          if (mySeq != popSeq || !awaitingUserDismiss) {
+            return;
+          }
+          outcomeStack.applyCss();
+          outcomeStack.layout();
 
-    FadeTransition fadeBackdrop = new FadeTransition(POP_DURATION, backdrop);
-    fadeBackdrop.setFromValue(0);
-    fadeBackdrop.setToValue(1);
-    fadeBackdrop.setInterpolator(CUBIC_EASE_OUT);
+          backdrop.setOpacity(0);
+          outcomeStack.setOpacity(0);
+          outcomeStack.setScaleX(POP_FROM_SCALE);
+          outcomeStack.setScaleY(POP_FROM_SCALE);
 
-    FadeTransition fadeContent = new FadeTransition(POP_DURATION, outcomeStack);
-    fadeContent.setFromValue(0);
-    fadeContent.setToValue(1);
-    fadeContent.setInterpolator(CUBIC_EASE_OUT);
+          FadeTransition fadeBackdrop = new FadeTransition(POP_DURATION, backdrop);
+          fadeBackdrop.setFromValue(0);
+          fadeBackdrop.setToValue(1);
+          fadeBackdrop.setInterpolator(POP_EASE);
 
-    ScaleTransition scalePop = new ScaleTransition(POP_DURATION, outcomeStack);
-    scalePop.setFromX(POP_FROM_SCALE);
-    scalePop.setFromY(POP_FROM_SCALE);
-    scalePop.setToX(1.0);
-    scalePop.setToY(1.0);
-    scalePop.setInterpolator(CUBIC_EASE_OUT);
+          FadeTransition fadeContent = new FadeTransition(POP_DURATION, outcomeStack);
+          fadeContent.setFromValue(0);
+          fadeContent.setToValue(1);
+          fadeContent.setInterpolator(POP_EASE);
 
-    ParallelTransition pop = new ParallelTransition(fadeBackdrop, fadeContent, scalePop);
-    playing = pop;
-    pop.setOnFinished(e -> playing = null);
-    pop.play();
+          ScaleTransition scalePop = new ScaleTransition(POP_DURATION, outcomeStack);
+          scalePop.setFromX(POP_FROM_SCALE);
+          scalePop.setFromY(POP_FROM_SCALE);
+          scalePop.setToX(1.0);
+          scalePop.setToY(1.0);
+          scalePop.setInterpolator(POP_EASE);
+
+          ParallelTransition pop = new ParallelTransition(fadeBackdrop, fadeContent, scalePop);
+          playing = pop;
+          pop.setOnFinished(
+              e -> {
+                if (mySeq == popSeq) {
+                  playing = null;
+                }
+              });
+          pop.play();
+        });
   }
 
   private void applyOutcomeVisual(String result) {
@@ -229,6 +260,7 @@ public final class RoundEndOverlay extends StackPane {
   /** Hides the overlay after the player continues, exits, or the game scene is torn down. */
   public void hide() {
     stopPlaying();
+    popSeq++;
     awaitingUserDismiss = false;
     setVisible(false);
     setMouseTransparent(true);
