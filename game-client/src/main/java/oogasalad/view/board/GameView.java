@@ -1,6 +1,7 @@
 package oogasalad.view.board;
 
 import java.util.Objects;
+import java.util.ResourceBundle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -9,6 +10,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 /**
  * Root layout for one game session: table view in the center and a scrollable action panel on the
@@ -22,20 +24,38 @@ public class GameView extends BorderPane {
   /** Fixed width for the authored-game action rail on the right; table uses remaining width. */
   private static final double ACTION_SIDE_WIDTH = 400;
   private static final String STYLE_CLASS_GAME_VIEW = "game-view";
+  private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Node tableView;
   private final Node actionPanel;
   private final Node bottomRightControl;
+  private final RoundEndOverlay roundEndOverlay;
 
   /**
+   * Same as four-argument constructor using the default English UI bundle for the table overlay.
+   *
    * @param tableView          the table/board region; must not be null
    * @param actionPanel        the player controls region; must not be null
    * @param bottomRightControl control anchored bottom-right; must not be null
    */
   public GameView(Node tableView, Node actionPanel, Node bottomRightControl) {
+    this(tableView, actionPanel, bottomRightControl, ResourceBundle.getBundle(DEFAULT_UI_BUNDLE));
+  }
+
+  /**
+   * @param tableView          the table/board region; must not be null
+   * @param actionPanel        the player controls region; must not be null
+   * @param bottomRightControl control anchored bottom-right; must not be null
+   * @param uiText             resource bundle for localized overlay text; must not be null
+   */
+  public GameView(Node tableView, Node actionPanel, Node bottomRightControl, ResourceBundle uiText) {
     this.tableView = Objects.requireNonNull(tableView, "tableView");
     this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");
     this.bottomRightControl = Objects.requireNonNull(bottomRightControl, "bottomRightControl");
+    Objects.requireNonNull(uiText, "uiText");
+    this.roundEndOverlay = new RoundEndOverlay(uiText);
+
+    StackPane centerStack = new StackPane(this.tableView, this.roundEndOverlay);
 
     ScrollPane actionScroll = new ScrollPane(this.actionPanel);
     actionScroll.setFitToWidth(true);
@@ -47,7 +67,7 @@ public class GameView extends BorderPane {
     actionScroll.getStyleClass().add("action-scroll");
     BorderPane.setAlignment(actionScroll, Pos.TOP_RIGHT);
 
-    setCenter(this.tableView);
+    setCenter(centerStack);
     setRight(actionScroll);
     setBottom(createBottomControlBar());
 
@@ -75,5 +95,14 @@ public class GameView extends BorderPane {
 
   public Node getBottomRightControl() {
     return bottomRightControl;
+  }
+
+  /**
+   * Banner overlay stacked on the table region only (not over the action rail).
+   *
+   * @return the round-end overlay; not null
+   */
+  public RoundEndOverlay getRoundEndOverlay() {
+    return roundEndOverlay;
   }
 }

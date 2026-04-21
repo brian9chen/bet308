@@ -322,6 +322,60 @@
 }
 
 /* ===================================================================
+   Table round-end overlay (center stack only; action rail stays active)
+   =================================================================== */
+
+.table-round-end-overlay {
+  -fx-max-width: infinity;
+  -fx-max-height: infinity;
+}
+
+.table-round-end-backdrop {
+  -fx-background-color: rgba(0, 0, 0, 0.45);
+}
+
+.table-round-end-content {
+  -fx-padding: 24 32;
+}
+
+.table-round-end-popup-image {
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 24, 0.2, 0, 4);
+}
+
+.table-round-end-popup-card {
+  -fx-alignment: center;
+  -fx-padding: 8 12 12 12;
+}
+
+.table-round-end-banner {
+  -fx-font-size: 42px;
+  -fx-font-weight: bold;
+  -fx-text-alignment: center;
+  -fx-padding: 18 36;
+  -fx-background-radius: 14;
+}
+
+.table-round-end-win {
+  -fx-text-fill: #e8f5e9;
+  -fx-background-color: rgba(46, 125, 50, 0.55);
+}
+
+.table-round-end-lose {
+  -fx-text-fill: #ffcdd2;
+  -fx-background-color: rgba(198, 40, 40, 0.5);
+}
+
+.table-round-end-push {
+  -fx-text-fill: #fff3e0;
+  -fx-background-color: rgba(255, 167, 38, 0.45);
+}
+
+.table-round-end-bust {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: rgba(84, 110, 122, 0.55);
+}
+
+/* ===================================================================
    Pool / Pot Display
    =================================================================== */
 

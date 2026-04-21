@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.ResourceBundle;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.StackPane;
 import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.view.controls.ActionPanel;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,8 +38,11 @@ class GameViewTest {
     BlackJackTableView bj = new BlackJackTableView(table, 40);
     ActionPanel panel = new ActionPanel(ActionPanelConfigs.forBlackjack());
     Button bottomRight = new Button();
-    GameView game = new GameView(bj, panel, bottomRight);
-    assertSame(bj, game.getCenter());
+    ResourceBundle ui = ResourceBundle.getBundle("i18n.English");
+    GameView game = new GameView(bj, panel, bottomRight, ui);
+    assertTrue(game.getCenter() instanceof StackPane);
+    StackPane centerStack = (StackPane) game.getCenter();
+    assertSame(bj, centerStack.getChildren().get(0));
     assertTrue(game.getRight() instanceof ScrollPane);
     ScrollPane actionScroll = (ScrollPane) game.getRight();
     assertSame(panel, actionScroll.getContent());

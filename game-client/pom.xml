@@ -85,6 +85,10 @@
                 <directory>data/images/standarduno</directory>
                 <targetPath>images/standarduno</targetPath>
             </resource>
+            <resource>
+                <directory>data/images/popups</directory>
+                <targetPath>images/popups</targetPath>
+            </resource>
         </resources>
         <plugins>
             <plugin>

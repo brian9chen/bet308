@@ -58,6 +58,7 @@ import oogasalad.view.authoring.AuthoringView;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.PokerTableView;
+import oogasalad.view.board.RoundEndOverlay;
 
 /**
  * Owns the Stage; swaps scenes (splash -> game).
@@ -83,6 +84,12 @@ public class SceneManager {
 
   private AuthoredGameEngine activeGameEngine;
   private String activeGamePlayerId;
+
+  /** Dedupes table round-end overlay when the state listener fires repeatedly for the same outcome. */
+  private String authoredRoundEndOverlayKey;
+
+  /** Current authored session root; used to dismiss the round-end overlay on player action or exit. */
+  private GameView activeAuthoredGameView;
 
   private final ChipBettingModel chipBetting = new ChipBettingModel();
   private volatile boolean adviceRequestInFlight;
@@ -448,15 +455,16 @@ public class SceneManager {
       }
       activeGameEngine = engine;
       activeGamePlayerId = playerName;
+      authoredRoundEndOverlayKey = null;
 
       Pane tableView = createAuthoredTableView(definitionPath, engine, playerName, uiText);
       VBox actionPanel = createActionPanel();
       Button backButton = createBackToSplashButton();
 
-      attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
+      GameView root = new GameView(tableView, actionPanel, backButton, uiText);
+      activeAuthoredGameView = root;
+      attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName, root);
       configureEngineDelays(engine);
-
-      GameView root = new GameView(tableView, actionPanel, backButton);
       Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
       applySharedStyling(gameScene);
 
@@ -498,6 +506,7 @@ public class SceneManager {
     }
     activeGameEngine = engine;
     activeGamePlayerId = playerName;
+    authoredRoundEndOverlayKey = null;
 
     String pathForLayout =
         layoutHintPath != null ? layoutHintPath.toString() : "memory/game.json";
@@ -505,10 +514,10 @@ public class SceneManager {
     VBox actionPanel = createActionPanel();
     Button backButton = createBackToSplashButton();
 
-    attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName);
+    GameView root = new GameView(tableView, actionPanel, backButton, uiText);
+    activeAuthoredGameView = root;
+    attachAuthoredGameStateHandling(engine, tableView, actionPanel, playerName, root);
     configureEngineDelays(engine);
-
-    GameView root = new GameView(tableView, actionPanel, backButton);
     Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(gameScene);
 
@@ -548,6 +557,11 @@ public class SceneManager {
    * returns to the splash screen.
    */
   private void exitFromGameToSplash() {
+    authoredRoundEndOverlayKey = null;
+    if (activeAuthoredGameView != null) {
+      activeAuthoredGameView.getRoundEndOverlay().hide();
+      activeAuthoredGameView = null;
+    }
     final AuthoredGameEngine engine = activeGameEngine;
     final String playerId = activeGamePlayerId;
     activeGameEngine = null;
@@ -601,7 +615,8 @@ public class SceneManager {
       AuthoredGameEngine engine,
       Pane tableView,
       VBox actionPanel,
-      String playerName) {
+      String playerName,
+      GameView gameView) {
     engine.addStateListener(gs -> {
       var playerState = gs.player(playerName);
       chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
@@ -610,14 +625,48 @@ public class SceneManager {
       } else if (tableView instanceof PokerTableView ptv) {
         ptv.refresh(gs);
       }
+      syncTableRoundEndOverlay(gameView, gs, playerName);
       updateDynamicPanel(engine, actionPanel, playerName);
     });
   }
 
+  private void syncTableRoundEndOverlay(GameView gameView, GameState gs, String playerName) {
+    RoundEndOverlay overlay = gameView.getRoundEndOverlay();
+    String r = gs.roundResults().get(playerName);
+    if (r == null) {
+      if (!overlay.isAwaitingUserDismiss()) {
+        authoredRoundEndOverlayKey = null;
+        overlay.hide();
+      }
+      return;
+    }
+    if (!RoundEndOverlay.isRoundEndOverlayResult(r)) {
+      if (!overlay.isAwaitingUserDismiss()) {
+        authoredRoundEndOverlayKey = null;
+        overlay.hide();
+      }
+      return;
+    }
+    String key = playerName + "|" + r;
+    if (key.equals(authoredRoundEndOverlayKey) && overlay.isAwaitingUserDismiss()) {
+      return;
+    }
+    authoredRoundEndOverlayKey = key;
+    overlay.showResult(r);
+  }
+
+  /** Called when the human commits an engine action from the rail (next round) or equivalent. */
+  private void dismissRoundEndOverlayAfterPlayerChoice() {
+    authoredRoundEndOverlayKey = null;
+    if (activeAuthoredGameView != null) {
+      activeAuthoredGameView.getRoundEndOverlay().hide();
+    }
+  }
+
   private void configureEngineDelays(AuthoredGameEngine engine) {
     engine.setPhaseTransitionScheduler((phaseName, startPhase) -> {
-      long delay = "resolution".equals(phaseName) ? 1200L
-          : "cleanup".equals(phaseName) ? 2500L : 0L;
+      long delay = "resolution".equals(phaseName) ? 350L
+          : "cleanup".equals(phaseName) ? 900L : 0L;
       if (delay > 0) {
         PauseTransition pause = new PauseTransition(Duration.millis(delay));
         pause.setOnFinished(e -> startPhase.run());
@@ -628,7 +677,7 @@ public class SceneManager {
     });
 
     engine.setActionDelayScheduler(continuation -> {
-      PauseTransition pause = new PauseTransition(Duration.millis(400));
+      PauseTransition pause = new PauseTransition(Duration.millis(220));
       pause.setOnFinished(e -> continuation.run());
       pause.play();
     });
@@ -726,6 +775,7 @@ public class SceneManager {
             handleActionWithDialogs(engine, actionName, dialogInputs);
           } else {
             engine.handleAction(actionName, null);
+            dismissRoundEndOverlayAfterPlayerChoice();
           }
         });
 
@@ -741,8 +791,14 @@ public class SceneManager {
           (List<Map<String, Object>>) inputsMeta.get(actionName);
       Node chipPanel =
           ChipBettingPanel.build(
-              engine, chipBetting, uiText, primaryStage, actionName, inputs,
-              this::formatActionLabel);
+              engine,
+              chipBetting,
+              uiText,
+              primaryStage,
+              actionName,
+              inputs,
+              this::formatActionLabel,
+              this::dismissRoundEndOverlayAfterPlayerChoice);
       VBox.setMargin(chipPanel, new Insets(10, 0, 0, 0));
       actionPanel.getChildren().add(chipPanel);
     }
@@ -848,6 +904,7 @@ public class SceneManager {
         handleActionWithDialogs(engine, suggestedAction, inputs);
       } else {
         engine.handleAction(suggestedAction, data);
+        dismissRoundEndOverlayAfterPlayerChoice();
       }
     }
   }
@@ -890,6 +947,7 @@ public class SceneManager {
     }
 
     engine.handleAction(actionName, data);
+    dismissRoundEndOverlayAfterPlayerChoice();
   }
 
   private Optional<String> promptStringChoice(String title, String header, List<String> choices) {
