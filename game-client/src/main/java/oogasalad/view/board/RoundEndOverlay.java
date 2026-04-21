@@ -23,7 +23,7 @@ import javafx.util.Duration;
 import oogasalad.util.ResourcePaths;
 
 /**
- * Table-area overlay for round outcomes (win, lose, push, bust) with a small-to-large pop-out
+ * Table-area overlay for round outcomes (win, lose, push, bust, fold) with a small-to-large pop-out
  * entrance (quint ease-out for a smooth deceleration into full size).
  * SceneManager keeps this visible after a result until the player submits a rail action (next
  * round) or exits; it is not tied to roundResults being cleared in the engine.
@@ -60,6 +60,7 @@ public final class RoundEndOverlay extends StackPane {
   private final Image imageLose;
   private final Image imagePush;
   private final Image imageBust;
+  private final Image imageFold;
   private Animation playing;
   /** Bumps when a new show or hide invalidates a deferred pop-in; avoids stale Platform.runLater. */
   private int popSeq;
@@ -80,6 +81,7 @@ public final class RoundEndOverlay extends StackPane {
     imageLose = loadPopupImage("lose.png");
     imagePush = loadPopupImage("push.png");
     imageBust = loadPopupImage("bust.png");
+    imageFold = loadPopupImage("fold.png");
 
     bannerImage = new ImageView();
     bannerImage.setPreserveRatio(true);
@@ -117,7 +119,8 @@ public final class RoundEndOverlay extends StackPane {
     return "WIN".equals(result)
         || "LOSE".equals(result)
         || "PUSH".equals(result)
-        || "BUST".equals(result);
+        || "BUST".equals(result)
+        || "FOLD".equals(result);
   }
 
   private static Image loadPopupImage(String fileName) {
@@ -141,7 +144,7 @@ public final class RoundEndOverlay extends StackPane {
   }
 
   /**
-   * Shows an animated popup for WIN, LOSE, PUSH, or BUST; hides for any other value.
+   * Shows an animated popup for WIN, LOSE, PUSH, BUST, or FOLD; hides for any other value.
    *
    * @param result engine round result token from setResult
    */
@@ -214,6 +217,7 @@ public final class RoundEndOverlay extends StackPane {
           case "LOSE" -> imageLose;
           case "PUSH" -> imagePush;
           case "BUST" -> imageBust;
+          case "FOLD" -> imageFold;
           default -> null;
         };
     String textKey =
@@ -222,6 +226,7 @@ public final class RoundEndOverlay extends StackPane {
           case "LOSE" -> "outcome.lose";
           case "PUSH" -> "outcome.push";
           case "BUST" -> "outcome.bust";
+          case "FOLD" -> "outcome.fold";
           default -> "outcome.lose";
         };
     String bannerStyle =
@@ -230,6 +235,7 @@ public final class RoundEndOverlay extends StackPane {
           case "LOSE" -> "table-round-end-lose";
           case "PUSH" -> "table-round-end-push";
           case "BUST" -> "table-round-end-bust";
+          case "FOLD" -> "table-round-end-fold";
           default -> "table-round-end-lose";
         };
 
@@ -249,7 +255,8 @@ public final class RoundEndOverlay extends StackPane {
             "table-round-end-win",
             "table-round-end-lose",
             "table-round-end-push",
-            "table-round-end-bust");
+            "table-round-end-bust",
+            "table-round-end-fold");
     textFallback.getStyleClass().add(bannerStyle);
     textFallback.setVisible(true);
     textFallback.setManaged(true);
