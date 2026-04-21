@@ -513,9 +513,9 @@ public class ActionExecutor {
    * Consumes effect-written turn flags (skip, draw penalty) so card authors don't have to
    * reimplement the "did someone set skipNext? okay advance past them" block in every game's
    * phase JSON. Delegates the actual semantics to {@link TurnStructureExecutor#checkAndHandleSkip}
-   * and {@link TurnStructureExecutor#checkAndHandleDrawPenalty(TurnStructure, String, String)},
-   * looping until neither consumer fires so chained effects (e.g. skip followed by a penalty on
-   * the new current player) all settle before returning.
+   * and {@link TurnStructureExecutor#checkAndHandleDrawPenalty(TurnStructure, String, String,
+   * boolean)}, looping until neither consumer fires so chained effects (e.g. skip followed by a
+   * penalty on the new current player) all settle before returning.
    *
    * <p>Accepts inline params rather than requiring a {@code turnStructure} block on the game
    * definition:
@@ -529,7 +529,9 @@ public class ActionExecutor {
    *   <li>{@code drawSource} — zone id to pull penalty cards from (defaults to
    *       {@code "drawPile"})</li>
    *   <li>{@code handZone} — zone id that receives penalty cards; use {@code "{player}"} as a
-   *       placeholder for the current player's id (defaults to {@code "hand_{player}"})</li>
+   *       placeholder for the current player's id (defaults to {@code "hand_{player}"}). If the
+   *       template contains {@code "{player}"}, paying the penalty advances {@code turnIndex}
+   *       (UNO-style). A fixed zone like {@code dealerHand} does not advance the seat.</li>
    * </ul>
    */
   private void executeConsumeTurnEffects(Map<String, Object> p) {
@@ -556,7 +558,8 @@ public class ActionExecutor {
       }
       String currentPlayer = tse.currentPlayerId();
       String handZone = handTemplate.replace("{player}", currentPlayer);
-      if (tse.checkAndHandleDrawPenalty(ephemeral, drawSource, handZone)) {
+      boolean advanceSeatAfterPenalty = handTemplate.contains("{player}");
+      if (tse.checkAndHandleDrawPenalty(ephemeral, drawSource, handZone, advanceSeatAfterPenalty)) {
         continue;
       }
       return;

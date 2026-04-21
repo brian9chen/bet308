@@ -15,7 +15,7 @@ import oogasalad.model.runtime.ZoneState;
 
 /**
  * Swaps the contents of two players' per-player zones (e.g. their hands). Useful for "swap hand"
- * cards in shedding-style games.
+ * cards in shedding-style games ({@code onPlay}).
  *
  * <p>Zone resolution: this handler operates on per-player zones whose runtime ids follow the
  * {@code <prefix>_<playerId>} convention used throughout the engine (see

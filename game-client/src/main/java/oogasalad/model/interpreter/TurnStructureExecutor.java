@@ -118,13 +118,19 @@ public class TurnStructureExecutor {
    * @return true if a penalty was applied (turn is consumed)
    */
   public boolean checkAndHandleDrawPenalty(TurnStructure ts, String playerId) {
-    return checkAndHandleDrawPenalty(ts, "drawPile", "hand_" + playerId);
+    return checkAndHandleDrawPenalty(ts, "drawPile", "hand_" + playerId, true);
   }
 
   /**
    * Generalized variant of {@link #checkAndHandleDrawPenalty(TurnStructure, String)} that takes
    * explicit zone ids, so games that don't follow the UNO {@code hand_<playerId>} / {@code
    * drawPile} convention can still use the engine's auto-consumption helpers.
+   *
+   * <p>By default the current seat is advanced after paying a penalty (UNO-style: the penalized
+   * player drew into their own hand and their action turn is consumed). When penalty cards are
+   * redirected to another zone (e.g. {@code dealerHand} with no {@code {player}} placeholder),
+   * callers should pass {@code advanceSeatAfterPenalty == false} so the active seat is not
+   * skipped.
    *
    * @param ts turn-structure declaration (only {@code drawPenaltyVariable} and {@code
    *     directionVariable} are read here)
@@ -135,6 +141,15 @@ public class TurnStructureExecutor {
    */
   public boolean checkAndHandleDrawPenalty(TurnStructure ts, String drawSourceZone,
       String handZone) {
+    return checkAndHandleDrawPenalty(ts, drawSourceZone, handZone, true);
+  }
+
+  /**
+   * Same as {@link #checkAndHandleDrawPenalty(TurnStructure, String, String)} with explicit control
+   * over whether {@link #advanceTurn} runs after the penalty cards are dealt.
+   */
+  public boolean checkAndHandleDrawPenalty(TurnStructure ts, String drawSourceZone,
+      String handZone, boolean advanceSeatAfterPenalty) {
     if (ts.drawPenaltyVariable() == null) {
       return false;
     }
@@ -151,7 +166,9 @@ public class TurnStructureExecutor {
       target.addToTop(card);
     }
     state.setVariable(ts.drawPenaltyVariable(), 0);
-    advanceTurn(ts);
+    if (advanceSeatAfterPenalty) {
+      advanceTurn(ts);
+    }
     return true;
   }
 

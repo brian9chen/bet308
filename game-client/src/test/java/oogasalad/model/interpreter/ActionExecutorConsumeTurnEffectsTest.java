@@ -162,6 +162,54 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
+  void consumeTurnEffects_drawPenalty_toDealerHand_doesNotAdvanceTurn() {
+    Map<String, CardTemplate> cardTypes = new LinkedHashMap<>();
+    cardTypes.put(PLAIN_TYPE,
+        new CardTemplate(PLAIN_TYPE, "Plain", "red", "Plain", "red", List.of(), List.of(), "", ""));
+
+    Map<String, ZoneDefinition> zones = new LinkedHashMap<>();
+    zones.put("drawPile", new ZoneDefinition("drawPile", null, Map.of(), "stack", false));
+    zones.put("hand", new ZoneDefinition("hand", null, Map.of(), "stack", true));
+    zones.put("dealerHand", new ZoneDefinition("dealerHand", null, Map.of(), "stack", false));
+
+    GameDefinition def = new GameDefinition(
+        cardTypes,
+        Map.of(),
+        zones,
+        Map.of(),
+        new PlayerDefinition(null, "Player", "human", 0),
+        new LinkedHashMap<>(),
+        List.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        null,
+        Map.of(),
+        null,
+        Map.of());
+
+    GameState st = new GameState(def, List.of("Alice", "Bob"), new Random(0));
+    st.setVariable("turnIndex", 0);
+    st.setVariable("direction", 1);
+    st.setVariable("drawPenalty", 2);
+    for (int i = 0; i < 5; i++) {
+      st.zone("drawPile").addToTop(st.createCardInstance(PLAIN_TYPE, false));
+    }
+
+    ActionExecutor ex = new ActionExecutor(st, new ExpressionEvaluator(st));
+    ex.execute(new Step.Action("consumeTurnEffects", Map.of(
+        "drawPenaltyVariable", "drawPenalty",
+        "directionVariable", "direction",
+        "handZone", "dealerHand")));
+
+    assertEquals(0, st.getVariable("turnIndex"),
+        "penalty redirected to dealer must not skip the current seat");
+    assertEquals(2, st.zone("dealerHand").size());
+    assertEquals(0, st.getVariable("drawPenalty"));
+    assertEquals(0, st.zone("hand_Alice").size());
+  }
+
+  @Test
   void consumeTurnEffects_customDrawSourceAndHandTemplate_usesProvidedZones() {
     // Swap in bespoke zone names to verify the action isn't hardcoded to UNO's conventions.
     Map<String, ZoneDefinition> zones = new LinkedHashMap<>();
