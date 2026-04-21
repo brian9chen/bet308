@@ -1,5 +1,7 @@
 package oogasalad.view.authoring;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -12,6 +14,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -31,6 +34,7 @@ import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardEffect.EffectDescriptor;
 import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.MacroSelection;
 import oogasalad.model.engine.effects.CardEffectRegistry;
 import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.engine.effects.CardEffectTypeDescriptor;
@@ -101,9 +105,50 @@ public class CardEffectsPanel extends VBox {
 
   /** Tab-scoped macros from {@code macros/cardEffects/}. */
   public void installMacros(Runnable markDirty) {
-    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.CARD_EFFECTS, p -> {}));
+    Runnable safeDirty = markDirty != null ? markDirty : () -> {};
+    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.CARD_EFFECTS,
+        sel -> applyMacro(sel, safeDirty)));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
+  }
+
+  private void applyMacro(MacroSelection selection, Runnable markDirty) {
+    try (InputStream in = getClass().getResourceAsStream(selection.fullClasspath())) {
+      if (in == null) {
+        throw new IOException("Resource not found: " + selection.fullClasspath());
+      }
+      CardEffectMacroApplier.apply(in, this);
+      markDirty.run();
+    } catch (IOException ex) {
+      Alert alert = new Alert(Alert.AlertType.ERROR);
+      alert.setTitle("Macro failed");
+      alert.setHeaderText(null);
+      alert.setContentText(ex.getMessage());
+      alert.showAndWait();
+    }
+  }
+
+  /**
+   * Adds (or replaces by rank) every entry in {@code more} into the panel's current effects map
+   * without clearing existing entries. The selected rank's detail view is refreshed when its
+   * effects are touched.
+   */
+  public void merge(Map<String, CardEffect> more) {
+    if (more == null || more.isEmpty()) {
+      return;
+    }
+    String selected = rankList.getSelectionModel().getSelectedItem();
+    for (Map.Entry<String, CardEffect> entry : more.entrySet()) {
+      String rank = entry.getKey();
+      boolean isNew = !effects.containsKey(rank);
+      effects.put(rank, entry.getValue());
+      if (isNew) {
+        rankList.getItems().add(rank);
+      }
+    }
+    if (selected != null && more.containsKey(selected)) {
+      showEffectsForRank(selected);
+    }
   }
 
   public void setRankSupplier(Supplier<List<String>> supplier) {
