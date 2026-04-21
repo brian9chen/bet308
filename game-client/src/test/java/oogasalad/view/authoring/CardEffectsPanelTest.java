@@ -116,4 +116,26 @@ class CardEffectsPanelTest {
     CardEffectsPanel p = new CardEffectsPanel();
     assertNotNull(p, "default ctor must produce a panel using builtin registry");
   }
+
+  @Test
+  void merge_addsNewRanksAndOverwritesExisting(FxRobot robot) {
+    Map<String, CardEffect> initial = Map.of(
+        "Skip", new CardEffect("onPlay", List.of(new EffectDescriptor("skipNext", Map.of()))));
+    robot.interact(() -> panel.load(initial));
+
+    Map<String, CardEffect> incoming = Map.of(
+        "Reverse", new CardEffect("onPlay",
+            List.of(new EffectDescriptor("reverseDirection", Map.of()))),
+        "Skip", new CardEffect("onPlay", List.of(
+            new EffectDescriptor("skipNext", Map.of("variable", "skipFlag")))));
+
+    robot.interact(() -> panel.merge(incoming));
+
+    Map<String, CardEffect> result = panel.build();
+    assertTrue(result.containsKey("Skip"));
+    assertTrue(result.containsKey("Reverse"));
+    assertEquals("skipFlag",
+        result.get("Skip").effects().get(0).params().get("variable"),
+        "merge should overwrite existing rank entries");
+  }
 }
