@@ -640,7 +640,7 @@ public class SceneManager {
       }
       return;
     }
-    if (!RoundEndOverlay.isRoundEndOverlayResult(r)) {
+    if (!overlay.supportsResultToken(r)) {
       if (!overlay.isAwaitingUserDismiss()) {
         authoredRoundEndOverlayKey = null;
         overlay.hide();

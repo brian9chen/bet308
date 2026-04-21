@@ -1,10 +1,7 @@
 package oogasalad.view.board;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import javafx.animation.Animation;
@@ -20,14 +17,16 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
-import oogasalad.util.ResourcePaths;
 
 /**
- * Table-area overlay for round outcomes (win, lose, push, bust, fold) with a small-to-large pop-out
- * entrance (quint ease-out for a smooth deceleration into full size).
- * SceneManager keeps this visible after a result until the player submits a rail action (next
- * round) or exits; it is not tied to roundResults being cleared in the engine.
- * Covers only the center stack in GameView so the action rail stays usable.
+ * Table-area overlay for round outcomes with a small-to-large pop-out entrance (quint ease-out
+ * for a smooth deceleration into full size). Which tokens are shown and how they map to art is
+ * defined by RoundEndOutcomeCatalog (extend by registering new specs, not by editing switches
+ * here).
+ *
+ * <p>SceneManager keeps this visible after a result until the player submits a rail action (next
+ * round) or exits; it is not tied to roundResults being cleared in the engine. Covers only the
+ * center stack in GameView so the action rail stays usable.
  */
 public final class RoundEndOverlay extends StackPane {
 
@@ -52,36 +51,44 @@ public final class RoundEndOverlay extends StackPane {
   private static final double POPUP_IMAGE_FIT_WIDTH = 420;
 
   private final ResourceBundle uiText;
+  private final RoundEndOutcomeCatalog outcomeCatalog;
+  private final Map<String, Image> imagesByToken;
   private final Region backdrop;
   private final ImageView bannerImage;
   private final Label textFallback;
   private final StackPane outcomeStack;
-  private final Image imageWin;
-  private final Image imageLose;
-  private final Image imagePush;
-  private final Image imageBust;
-  private final Image imageFold;
   private Animation playing;
   /** Bumps when a new show or hide invalidates a deferred pop-in; avoids stale Platform.runLater. */
   private int popSeq;
   private boolean awaitingUserDismiss;
 
   /**
+   * Same as two-argument constructor using RoundEndOutcomeCatalog.defaults().
+   *
    * @param uiText bundle for labels and text fallback if images fail to load
    */
   public RoundEndOverlay(ResourceBundle uiText) {
+    this(uiText, RoundEndOutcomeCatalog.defaults());
+  }
+
+  /**
+   * @param uiText          bundle for labels and text fallback if images fail to load
+   * @param outcomeCatalog  which engine tokens show popups and how they resolve; must not be null
+   */
+  public RoundEndOverlay(ResourceBundle uiText, RoundEndOutcomeCatalog outcomeCatalog) {
     this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.outcomeCatalog = Objects.requireNonNull(outcomeCatalog, "outcomeCatalog");
     getStyleClass().add("table-round-end-overlay");
+
+    Map<String, Image> loaded = new HashMap<>();
+    for (RoundEndOutcomeSpec spec : outcomeCatalog.specs()) {
+      loaded.put(spec.engineToken(), RoundEndPopupImageLoader.load(spec.popupImageFileName()));
+    }
+    this.imagesByToken = Map.copyOf(loaded);
 
     backdrop = new Region();
     backdrop.getStyleClass().add("table-round-end-backdrop");
     backdrop.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-
-    imageWin = loadPopupImage("win.png");
-    imageLose = loadPopupImage("lose.png");
-    imagePush = loadPopupImage("push.png");
-    imageBust = loadPopupImage("bust.png");
-    imageFold = loadPopupImage("fold.png");
 
     bannerImage = new ImageView();
     bannerImage.setPreserveRatio(true);
@@ -114,42 +121,22 @@ public final class RoundEndOverlay extends StackPane {
     return awaitingUserDismiss;
   }
 
-  /** Engine tokens that show the table round-end overlay art. */
-  public static boolean isRoundEndOverlayResult(String result) {
-    return "WIN".equals(result)
-        || "LOSE".equals(result)
-        || "PUSH".equals(result)
-        || "BUST".equals(result)
-        || "FOLD".equals(result);
-  }
-
-  private static Image loadPopupImage(String fileName) {
-    URL url = RoundEndOverlay.class.getResource("/images/popups/" + fileName);
-    if (url != null) {
-      try (InputStream is = url.openStream()) {
-        return new Image(is);
-      } catch (IOException ignored) {
-        return null;
-      }
-    }
-    Path p = ResourcePaths.dataRoot().resolve("images/popups").resolve(fileName);
-    if (Files.isRegularFile(p)) {
-      try (InputStream is = Files.newInputStream(p)) {
-        return new Image(is);
-      } catch (IOException ignored) {
-        return null;
-      }
-    }
-    return null;
+  /**
+   * Whether this overlay animates for the given engine round-result token (same catalog as
+   * showResult).
+   */
+  public boolean supportsResultToken(String engineToken) {
+    return outcomeCatalog.isOverlayResult(engineToken);
   }
 
   /**
-   * Shows an animated popup for WIN, LOSE, PUSH, BUST, or FOLD; hides for any other value.
+   * Shows an animated popup for tokens registered in the outcome catalog; hides for any other
+   * value.
    *
    * @param result engine round result token from setResult
    */
   public void showResult(String result) {
-    if (!isRoundEndOverlayResult(result)) {
+    if (!supportsResultToken(result)) {
       if (!awaitingUserDismiss) {
         hide();
       }
@@ -211,33 +198,9 @@ public final class RoundEndOverlay extends StackPane {
   }
 
   private void applyOutcomeVisual(String result) {
-    Image pic =
-        switch (result) {
-          case "WIN" -> imageWin;
-          case "LOSE" -> imageLose;
-          case "PUSH" -> imagePush;
-          case "BUST" -> imageBust;
-          case "FOLD" -> imageFold;
-          default -> null;
-        };
-    String textKey =
-        switch (result) {
-          case "WIN" -> "outcome.win";
-          case "LOSE" -> "outcome.lose";
-          case "PUSH" -> "outcome.push";
-          case "BUST" -> "outcome.bust";
-          case "FOLD" -> "outcome.fold";
-          default -> "outcome.lose";
-        };
-    String bannerStyle =
-        switch (result) {
-          case "WIN" -> "table-round-end-win";
-          case "LOSE" -> "table-round-end-lose";
-          case "PUSH" -> "table-round-end-push";
-          case "BUST" -> "table-round-end-bust";
-          case "FOLD" -> "table-round-end-fold";
-          default -> "table-round-end-lose";
-        };
+    RoundEndOutcomeSpec spec =
+        outcomeCatalog.spec(result).orElseThrow(() -> new IllegalStateException("missing spec"));
+    Image pic = imagesByToken.get(result);
 
     if (pic != null && !pic.isError()) {
       bannerImage.setImage(pic);
@@ -247,17 +210,11 @@ public final class RoundEndOverlay extends StackPane {
       textFallback.setManaged(false);
       return;
     }
+    String textKey = spec.messageBundleKey();
     String text = uiText.containsKey(textKey) ? uiText.getString(textKey) : result;
     textFallback.setText(text);
-    textFallback
-        .getStyleClass()
-        .removeAll(
-            "table-round-end-win",
-            "table-round-end-lose",
-            "table-round-end-push",
-            "table-round-end-bust",
-            "table-round-end-fold");
-    textFallback.getStyleClass().add(bannerStyle);
+    textFallback.getStyleClass().removeAll(outcomeCatalog.bannerStyleClasses());
+    textFallback.getStyleClass().add(spec.bannerStyleClass());
     textFallback.setVisible(true);
     textFallback.setManaged(true);
     bannerImage.setVisible(false);
