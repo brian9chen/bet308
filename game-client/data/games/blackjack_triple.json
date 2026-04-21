@@ -121,7 +121,7 @@
                   "actions": ["bet"],
                   "actionInputs": {
                     "bet": [
-                      {"name": "amount", "type": "number", "label": "Your bet:", "min": 10, "max": 500, "default": 50}
+                      {"name": "amount", "type": "number", "label": "Your bet:", "min": "$params.minBet", "max": "$params.maxBet", "default": "$params.minBet"}
                     ]
                   },
                   "variable": "betResponse"
@@ -138,7 +138,7 @@
                   "type": "action",
                   "action": "bet",
                   "player": "$player.id",
-                  "amount": 50
+                  "amount": "$params.minBet"
                 }
               ]
             }
