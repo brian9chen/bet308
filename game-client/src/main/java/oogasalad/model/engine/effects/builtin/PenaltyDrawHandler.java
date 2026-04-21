@@ -36,7 +36,7 @@ public final class PenaltyDrawHandler implements CardEffectHandler {
       ID,
       "Force Penalty Draw",
       "Forces the next player to draw N cards before playing.",
-      Set.of(CardEffectTrigger.ON_PLAY),
+      Set.of(CardEffectTrigger.ON_PLAY, CardEffectTrigger.ON_DRAW),
       List.of(AMOUNT, VARIABLE));
 
   @Override

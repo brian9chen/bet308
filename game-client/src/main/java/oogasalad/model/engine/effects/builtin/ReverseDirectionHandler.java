@@ -30,7 +30,7 @@ public final class ReverseDirectionHandler implements CardEffectHandler {
       ID,
       "Reverse Direction",
       "Flips the turn order direction (+1 ↔ −1).",
-      Set.of(CardEffectTrigger.ON_PLAY),
+      Set.of(CardEffectTrigger.ON_PLAY, CardEffectTrigger.ON_DRAW),
       List.of(VARIABLE));
 
   @Override

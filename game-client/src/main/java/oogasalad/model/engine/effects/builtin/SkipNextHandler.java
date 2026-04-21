@@ -31,7 +31,7 @@ public final class SkipNextHandler implements CardEffectHandler {
       ID,
       "Skip Next Player",
       "Causes the next player in turn order to lose their turn.",
-      Set.of(CardEffectTrigger.ON_PLAY),
+      Set.of(CardEffectTrigger.ON_PLAY, CardEffectTrigger.ON_DRAW),
       List.of(VARIABLE));
 
   @Override
