@@ -263,5 +263,18 @@
       {"name": "phase", "type": "phase", "required": true, "description": "Target phase name to jump to"}
     ],
     "visual": false
+  },
+  "consumeTurnEffects": {
+    "description": "Apply skip and draw-penalty flags set by card effects so phase JSON doesn't have to branch on them by hand. Loops internally until no flag applies, so chained effects all settle before the next step runs.",
+    "category": "flow",
+    "interpreterOnly": true,
+    "params": [
+      {"name": "skipVariable",        "type": "variable", "required": false, "description": "Variable holding the skip flag (omit to disable skip handling)"},
+      {"name": "drawPenaltyVariable", "type": "variable", "required": false, "description": "Variable holding the pending penalty count (omit to disable penalty handling)"},
+      {"name": "directionVariable",   "type": "variable", "required": false, "description": "Variable holding the turn direction (defaults to +1 when omitted)"},
+      {"name": "drawSource",          "type": "zone",     "required": false, "default": "drawPile", "description": "Zone to pull penalty cards from"},
+      {"name": "handZone",            "type": "string",   "required": false, "default": "hand_{player}", "description": "Zone id that receives penalty cards; use {player} as a placeholder for the current player's id"}
+    ],
+    "visual": false
   }
 }
