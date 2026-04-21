@@ -78,7 +78,8 @@
       "owner": null,
       "visibility": { "default": "faceUp" },
       "ordering": "stack",
-      "perPlayer": false
+      "perPlayer": false,
+      "effectRole": "PLAY"
     },
     "hand": {
       "id": "hand",
@@ -183,7 +184,10 @@
           "action": "compute",
           "variable": "currentColor",
           "expression": "topCardProp('discardPile', 'suit')"
-        }
+        },
+        { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
+        { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "direction", "value": 1 }
       ]
     },
 
@@ -278,63 +282,14 @@
                             {
                               "type": "action",
                               "action": "compute",
-                              "variable": "playedRank",
-                              "expression": "topCardProp('discardPile', 'rank')"
-                            },
-                            {
-                              "type": "action",
-                              "action": "compute",
                               "variable": "playedSuit",
                               "expression": "topCardProp('discardPile', 'suit')"
                             },
                             {
                               "type": "if",
-                              "condition": "playedSuit == 'Wild'",
+                              "condition": "playedSuit != 'Wild'",
                               "then": [
-                                {
-                                  "type": "action",
-                                  "action": "askAction",
-                                  "player": "$currentPlayer",
-                                  "actions": ["chooseColor"],
-                                  "actionInputs": {
-                                    "chooseColor": [
-                                      {"name": "chosenColor", "type": "color", "label": "Choose a color:"}
-                                    ]
-                                  },
-                                  "variable": "colorChoice"
-                                },
-                                { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$chosenColor" }
-                              ],
-                              "else": [
                                 { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "playedRank == 'Skip'",
-                              "then": [
-                                { "type": "action", "action": "setVar", "variable": "skipNext", "value": true }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "playedRank == 'Reverse'",
-                              "then": [
-                                { "type": "action", "action": "compute", "variable": "direction", "expression": "0 - direction" }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "playedRank == 'DrawTwo'",
-                              "then": [
-                                { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 2 }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "playedRank == 'WildDrawFour'",
-                              "then": [
-                                { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 4 }
                               ]
                             },
                             {

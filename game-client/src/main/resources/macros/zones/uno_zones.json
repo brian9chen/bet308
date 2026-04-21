@@ -16,7 +16,8 @@
         "default": "faceUp"
       },
       "ordering": "stack",
-      "perPlayer": false
+      "perPlayer": false,
+      "effectRole": "PLAY"
     },
     "hand": {
       "id": "hand",
