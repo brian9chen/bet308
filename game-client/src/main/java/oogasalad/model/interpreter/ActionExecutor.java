@@ -598,6 +598,7 @@ public class ActionExecutor {
     }
     CardEffectTrigger trigger = switch (zd.effectRole()) {
       case HAND -> CardEffectTrigger.ON_DRAW;
+      case PLAY -> CardEffectTrigger.ON_PLAY;
       case DISCARD -> CardEffectTrigger.ON_DISCARD;
       case NONE -> null;
     };

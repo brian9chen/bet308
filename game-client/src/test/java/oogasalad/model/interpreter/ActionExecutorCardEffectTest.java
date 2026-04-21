@@ -68,6 +68,8 @@ class ActionExecutorCardEffectTest {
     Map<String, ZoneDefinition> zones = new LinkedHashMap<>();
     zones.put("hand",
         new ZoneDefinition("hand", null, Map.of(), "stack", true, EffectRole.HAND));
+    zones.put("playArea",
+        new ZoneDefinition("playArea", null, Map.of(), "stack", false, EffectRole.PLAY));
     zones.put("discardPile",
         new ZoneDefinition("discardPile", null, Map.of(), "stack", false, EffectRole.DISCARD));
     zones.put("drawPile",
@@ -167,6 +169,17 @@ class ActionExecutorCardEffectTest {
         Map.of("zone", "quietZone", "trigger", "onSomethingWeird")));
 
     assertEquals(List.of(CardEffectTrigger.ON_PLAY), recorder.triggers);
+  }
+
+  @Test
+  void executeMove_intoPlayRoleZone_autoFiresOnPlay() {
+    CardInstance skip = placeIn("quietZone", SKIP_TYPE);
+
+    executor.execute(new Step.Action("move",
+        Map.of("from", "quietZone", "to", "playArea", "cardId", skip.instanceId())));
+
+    assertEquals(List.of(CardEffectTrigger.ON_PLAY), recorder.triggers);
+    assertEquals(List.of(skip.instanceId()), recorder.cardInstanceIds);
   }
 
   @Test

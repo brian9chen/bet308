@@ -53,15 +53,21 @@ public record ZoneDefinition(
    *   <li>{@link #NONE} — no automatic firing. Effects only run when explicitly invoked via the
    *       {@code triggerEffect} action or the {@code triggerCardEffects} turn-action flag.
    *   <li>{@link #HAND} — adding a card fires {@code onDraw} for that card.
-   *   <li>{@link #DISCARD} — adding a card fires {@code onDiscard} for that card.
+   *   <li>{@link #PLAY} — adding a card fires {@code onPlay} for that card. Use this for
+   *       designated play zones (e.g. UNO's discard pile, which is also the play area) where the
+   *       act of moving a card in <em>is</em> playing it.
+   *   <li>{@link #DISCARD} — adding a card fires {@code onDiscard} for that card. Use this for
+   *       genuine "throw it away" zones — e.g. an end-of-turn mandatory discard pile in a draw
+   *       game — where the card is being removed from play rather than activated.
    * </ul>
    *
-   * <p>Kept deliberately small: games that want both play and discard semantics on the same zone
-   * should use the explicit {@code triggerEffect} action rather than combining roles.
+   * <p>Kept deliberately small: games that want multiple semantics on the same zone should use
+   * the explicit {@code triggerEffect} action rather than combining roles.
    */
   public enum EffectRole {
     NONE,
     HAND,
+    PLAY,
     DISCARD;
 
     /**
