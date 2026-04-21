@@ -322,6 +322,65 @@
 }
 
 /* ===================================================================
+   Table round-end overlay (center stack only; action rail stays active)
+   =================================================================== */
+
+.table-round-end-overlay {
+  -fx-max-width: infinity;
+  -fx-max-height: infinity;
+}
+
+.table-round-end-backdrop {
+  -fx-background-color: rgba(0, 0, 0, 0.45);
+}
+
+.table-round-end-content {
+  -fx-padding: 24 32;
+}
+
+.table-round-end-popup-image {
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 24, 0.2, 0, 4);
+}
+
+.table-round-end-popup-card {
+  -fx-alignment: center;
+  -fx-padding: 8 12 12 12;
+}
+
+.table-round-end-banner {
+  -fx-font-size: 42px;
+  -fx-font-weight: bold;
+  -fx-text-alignment: center;
+  -fx-padding: 18 36;
+  -fx-background-radius: 14;
+}
+
+.table-round-end-win {
+  -fx-text-fill: #e8f5e9;
+  -fx-background-color: rgba(46, 125, 50, 0.55);
+}
+
+.table-round-end-lose {
+  -fx-text-fill: #ffcdd2;
+  -fx-background-color: rgba(198, 40, 40, 0.5);
+}
+
+.table-round-end-push {
+  -fx-text-fill: #fff3e0;
+  -fx-background-color: rgba(255, 167, 38, 0.45);
+}
+
+.table-round-end-bust {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: rgba(84, 110, 122, 0.55);
+}
+
+.table-round-end-fold {
+  -fx-text-fill: #ede7f6;
+  -fx-background-color: rgba(81, 45, 168, 0.45);
+}
+
+/* ===================================================================
    Pool / Pot Display
    =================================================================== */
 
@@ -490,6 +549,19 @@
 
 .action-btn.btn-active:pressed {
   -fx-background-color: #b8972e;
+}
+
+.sound-effects-toggle {
+  -fx-min-width: 130;
+}
+
+.sound-effects-toggle:selected {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.sound-effects-toggle:selected:hover {
+  -fx-background-color: #e6c84a;
 }
 
 /* Per-action accent colors when active */
@@ -674,6 +746,64 @@
   -fx-background-radius: 6;
   -fx-padding: 6 10;
   -fx-font-size: 13px;
+}
+
+/* ===================================================================
+   Dialogs (ChoiceDialog — e.g. pick a card to play)
+   Default Modena popup is light while the app theme can leave list text
+   low-contrast; force popup + cells to match the dark theme.
+   =================================================================== */
+
+.dialog-pane {
+  -fx-background-color: #1f3050;
+}
+
+.dialog-pane > *.header-panel {
+  -fx-background-color: #1f3050;
+}
+
+.dialog-pane > *.button-bar > .container {
+  -fx-background-color: #1f3050;
+}
+
+.dialog-pane .combo-box {
+  -fx-background-color: #263238;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+}
+
+.dialog-pane .combo-box .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: transparent;
+}
+
+.dialog-pane .combo-box .arrow-button {
+  -fx-background-color: #37474f;
+  -fx-background-radius: 0 6 6 0;
+}
+
+.dialog-pane .combo-box .arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.dialog-pane .combo-box-popup .list-view {
+  -fx-background-color: #1f3050;
+}
+
+.dialog-pane .combo-box-popup .list-view .list-cell {
+  -fx-text-fill: #eceff1;
+  -fx-background-color: #1f3050;
+  -fx-padding: 8 12;
+}
+
+.dialog-pane .combo-box-popup .list-view .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.dialog-pane .combo-box-popup .list-view .list-cell:selected {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
 }
 
 /* ===================================================================

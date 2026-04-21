@@ -62,6 +62,29 @@ public final class ChipBettingPanel {
       String actionName,
       List<Map<String, Object>> inputs,
       Function<String, String> formatActionLabel) {
+    return build(
+        session,
+        chipBetting,
+        uiText,
+        primaryStage,
+        actionName,
+        inputs,
+        formatActionLabel,
+        null);
+  }
+
+  /**
+   * @param afterSuccessfulSubmit optional callback after a valid bet is submitted to the engine
+   */
+  public static VBox build(
+      GameplaySession session,
+      ChipBettingModel chipBetting,
+      ResourceBundle uiText,
+      Stage primaryStage,
+      String actionName,
+      List<Map<String, Object>> inputs,
+      Function<String, String> formatActionLabel,
+      Runnable afterSuccessfulSubmit) {
 
     Map<String, Object> numberInput = Objects.requireNonNull(findFirstNumberInput(inputs));
 
@@ -202,6 +225,9 @@ public final class ChipBettingPanel {
       }
       int betAmount = chipBetting.commitPendingToFeltAndClear();
       session.handleAction(actionName, Map.of(inputName, betAmount));
+      if (afterSuccessfulSubmit != null) {
+        afterSuccessfulSubmit.run();
+      }
     });
 
     Label yourBetLabel = new Label(uiText.getString("action.yourBet"));

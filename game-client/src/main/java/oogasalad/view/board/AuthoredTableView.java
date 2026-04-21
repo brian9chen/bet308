@@ -11,6 +11,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import oogasalad.app.audio.CardMovementSoundTracker;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
@@ -50,6 +51,7 @@ public class AuthoredTableView extends VBox {
   private final Map<String, Label> poolLabels = new LinkedHashMap<>();
   private Label drawPileLabel;
   private Label turnIndicatorLabel;
+  private final CardMovementSoundTracker cardMovementSounds = new CardMovementSoundTracker();
 
   /**
    * @param gameState   current game state
@@ -190,6 +192,8 @@ public class AuthoredTableView extends VBox {
         label.setManaged(false);
       }
     }
+
+    cardMovementSounds.onStateRendered(gameState);
   }
 
   private void buildLayout(GameState gameState) {

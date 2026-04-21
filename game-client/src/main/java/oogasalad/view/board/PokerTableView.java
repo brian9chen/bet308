@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import oogasalad.app.audio.CardMovementSoundTracker;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
@@ -73,6 +74,7 @@ public class PokerTableView extends VBox {
   private final Map<String, Label> playerResultLabels = new LinkedHashMap<>();
   private final Map<String, Label> dealerButtons = new LinkedHashMap<>();
   private final Map<String, Label> playerBetLabels = new LinkedHashMap<>();
+  private final CardMovementSoundTracker cardMovementSounds = new CardMovementSoundTracker();
 
   /**
    * @param gameState initial snapshot (for layout; call {@link #refresh(GameState)} on updates)
@@ -192,6 +194,8 @@ public class PokerTableView extends VBox {
     }
 
     refreshTurnIndicator(gameState);
+
+    cardMovementSounds.onStateRendered(gameState);
   }
 
   private void refreshTurnIndicator(GameState gameState) {
