@@ -199,6 +199,13 @@
           "steps": [
             {
               "type": "action",
+              "action": "consumeTurnEffects",
+              "skipVariable": "skipNext",
+              "drawPenaltyVariable": "drawPenalty",
+              "directionVariable": "direction"
+            },
+            {
+              "type": "action",
               "action": "compute",
               "variable": "currentPlayer",
               "expression": "playerAt(turnIndex)"
@@ -212,113 +219,85 @@
 
             {
               "type": "if",
-              "condition": "skipNext == true",
+              "condition": "hasMatch('hand_$currentPlayer', 'suit', currentColor) || hasMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank')) || hasMatch('hand_$currentPlayer', 'suit', 'Wild')",
               "then": [
-                { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
-                { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
-              ],
-              "else": [
+                {
+                  "type": "action",
+                  "action": "askAction",
+                  "player": "$currentPlayer",
+                  "actions": ["playCard", "drawCard"],
+                  "actionInputs": {
+                    "playCard": [
+                      {"name": "cardId", "type": "card", "zone": "hand_$currentPlayer", "label": "Which card do you want to play?", "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardSuit == 'Wild'"}
+                    ]
+                  },
+                  "variable": "unoAction"
+                },
                 {
                   "type": "if",
-                  "condition": "drawPenalty > 0",
+                  "condition": "unoAction == 'playCard'",
                   "then": [
+                    {
+                      "type": "action",
+                      "action": "move",
+                      "from": "hand_$currentPlayer",
+                      "to": "discardPile",
+                      "cardId": "$cardId"
+                    }
+                  ],
+                  "else": [
                     {
                       "type": "action",
                       "action": "deal",
                       "from": "drawPile",
                       "to": "hand_$currentPlayer",
-                      "amount": "$drawPenalty",
+                      "amount": 1,
                       "face": "up"
                     },
-                    { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
-                    { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
-                  ],
-                  "else": [
+                    { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
+                  ]
+                },
+
+                {
+                  "type": "if",
+                  "condition": "unoAction == 'playCard'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "playedSuit",
+                      "expression": "topCardProp('discardPile', 'suit')"
+                    },
                     {
                       "type": "if",
-                      "condition": "hasMatch('hand_$currentPlayer', 'suit', currentColor) || hasMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank')) || hasMatch('hand_$currentPlayer', 'suit', 'Wild')",
+                      "condition": "playedSuit != 'Wild'",
                       "then": [
-                        {
-                          "type": "action",
-                          "action": "askAction",
-                          "player": "$currentPlayer",
-                          "actions": ["playCard", "drawCard"],
-                          "actionInputs": {
-                            "playCard": [
-                              {"name": "cardId", "type": "card", "zone": "hand_$currentPlayer", "label": "Which card do you want to play?", "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardSuit == 'Wild'"}
-                            ]
-                          },
-                          "variable": "unoAction"
-                        },
-                        {
-                          "type": "if",
-                          "condition": "unoAction == 'playCard'",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "move",
-                              "from": "hand_$currentPlayer",
-                              "to": "discardPile",
-                              "cardId": "$cardId"
-                            }
-                          ],
-                          "else": [
-                            {
-                              "type": "action",
-                              "action": "deal",
-                              "from": "drawPile",
-                              "to": "hand_$currentPlayer",
-                              "amount": 1,
-                              "face": "up"
-                            },
-                            { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
-                          ]
-                        },
-
-                        {
-                          "type": "if",
-                          "condition": "unoAction == 'playCard'",
-                          "then": [
-                            {
-                              "type": "action",
-                              "action": "compute",
-                              "variable": "playedSuit",
-                              "expression": "topCardProp('discardPile', 'suit')"
-                            },
-                            {
-                              "type": "if",
-                              "condition": "playedSuit != 'Wild'",
-                              "then": [
-                                { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" }
-                              ]
-                            },
-                            {
-                              "type": "if",
-                              "condition": "count('hand_$currentPlayer') == 0",
-                              "then": [
-                                { "type": "action", "action": "setVar", "variable": "gameOver", "value": true },
-                                { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$currentPlayer" }
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "else": [
-                        {
-                          "type": "action",
-                          "action": "deal",
-                          "from": "drawPile",
-                          "to": "hand_$currentPlayer",
-                          "amount": 1,
-                          "face": "up"
-                        }
+                        { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" }
                       ]
                     },
-                    { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
+                    {
+                      "type": "if",
+                      "condition": "count('hand_$currentPlayer') == 0",
+                      "then": [
+                        { "type": "action", "action": "setVar", "variable": "gameOver", "value": true },
+                        { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$currentPlayer" }
+                      ]
+                    }
                   ]
                 }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$currentPlayer",
+                  "amount": 1,
+                  "face": "up"
+                }
               ]
-            }
+            },
+            { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
           ]
         }
       ]
