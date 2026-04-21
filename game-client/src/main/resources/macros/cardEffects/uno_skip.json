@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "Skip": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "skipNext" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "cardEffects": {
+    "Skip": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "skipNext" }
+      ]
+    },
+    "Reverse": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "reverseDirection" }
+      ]
+    },
+    "DrawTwo": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "penaltyDraw", "amount": 2 }
+      ]
+    },
+    "Wild": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" }
+      ]
+    },
+    "WildDrawFour": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" },
+        { "type": "penaltyDraw", "amount": 4 }
+      ]
+    }
+  }
+}

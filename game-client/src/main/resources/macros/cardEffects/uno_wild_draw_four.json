@@ -1,0 +1,11 @@
+{
+  "cardEffects": {
+    "WildDrawFour": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" },
+        { "type": "penaltyDraw", "amount": 4 }
+      ]
+    }
+  }
+}

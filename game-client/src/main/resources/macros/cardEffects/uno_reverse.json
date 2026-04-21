@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "Reverse": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "reverseDirection" }
+      ]
+    }
+  }
+}

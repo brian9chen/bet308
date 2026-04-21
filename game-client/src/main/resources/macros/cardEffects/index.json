@@ -1,1 +1,44 @@
-{ "items": [] }
+{
+  "items": [
+    {
+      "label": "UNO Skip (skipNext)",
+      "file": "uno_skip.json",
+      "game": "UNO"
+    },
+    {
+      "label": "UNO Reverse (reverseDirection)",
+      "file": "uno_reverse.json",
+      "game": "UNO"
+    },
+    {
+      "label": "UNO Draw Two (penaltyDraw 2)",
+      "file": "uno_draw_two.json",
+      "game": "UNO"
+    },
+    {
+      "label": "UNO Wild (chooseColor)",
+      "file": "uno_wild.json",
+      "game": "UNO"
+    },
+    {
+      "label": "UNO Wild Draw Four (chooseColor + penaltyDraw 4)",
+      "file": "uno_wild_draw_four.json",
+      "game": "UNO"
+    },
+    {
+      "label": "UNO action-card bundle (Skip + Reverse + DrawTwo + Wild + WildDrawFour)",
+      "file": "uno_action_card_bundle.json",
+      "game": "UNO"
+    },
+    {
+      "label": "Extra turn on Ace",
+      "file": "extra_turn_on_ace.json",
+      "game": "Generic"
+    },
+    {
+      "label": "Swap hands on Jack",
+      "file": "swap_hands_on_jack.json",
+      "game": "Generic"
+    }
+  ]
+}

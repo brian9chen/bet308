@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "Jack": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "forceSwap" }
+      ]
+    }
+  }
+}

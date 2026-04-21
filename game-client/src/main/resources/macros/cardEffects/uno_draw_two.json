@@ -1,0 +1,10 @@
+{
+  "cardEffects": {
+    "DrawTwo": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "penaltyDraw", "amount": 2 }
+      ]
+    }
+  }
+}
