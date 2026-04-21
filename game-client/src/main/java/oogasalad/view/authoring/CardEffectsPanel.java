@@ -14,10 +14,13 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -518,7 +521,22 @@ public class CardEffectsPanel extends VBox {
         combo.valueProperty().addListener((obs, o, n) -> onChange.accept(n));
         yield combo;
       }
-      case TEXT, VARIABLE_REF, ZONE_REF, EXPRESSION -> {
+      case EXPRESSION -> {
+        String strVal = currentVal != null ? String.valueOf(currentVal)
+            : (spec.defaultValue() != null ? String.valueOf(spec.defaultValue()) : "");
+        TextField field = new TextField(strVal);
+        field.getStyleClass().add("step-field");
+        field.setPrefWidth(160);
+        field.textProperty().addListener((obs, o, n) -> onChange.accept(n));
+        Button fxButton = new Button("fx");
+        fxButton.getStyleClass().add("step-small-btn");
+        fxButton.setTooltip(new Tooltip("Open expression builder"));
+        fxButton.setOnAction(e -> openExpressionBuilder(field));
+        HBox row = new HBox(6, field, fxButton);
+        row.setAlignment(Pos.CENTER_LEFT);
+        yield row;
+      }
+      case TEXT, VARIABLE_REF, ZONE_REF -> {
         String strVal = currentVal != null ? String.valueOf(currentVal)
             : (spec.defaultValue() != null ? String.valueOf(spec.defaultValue()) : "");
         TextField field = new TextField(strVal);
@@ -528,6 +546,29 @@ public class CardEffectsPanel extends VBox {
         yield field;
       }
     };
+  }
+
+  private void openExpressionBuilder(TextField targetField) {
+    ExpressionBuilder builder = new ExpressionBuilder();
+    builder.setExpression(targetField.getText());
+    Dialog<String> dialog = new Dialog<>();
+    dialog.setTitle("Expression Builder");
+    dialog.setHeaderText(null);
+    dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+    ScrollPane scroll = new ScrollPane(builder);
+    scroll.setFitToWidth(true);
+    scroll.setPrefSize(640, 480);
+    dialog.getDialogPane().setContent(scroll);
+    Scene ownerScene = getScene();
+    if (ownerScene != null) {
+      dialog.initOwner(ownerScene.getWindow());
+    }
+    dialog.setResultConverter(bt -> bt == ButtonType.OK ? builder.getExpression() : null);
+    dialog.showAndWait().ifPresent(expr -> {
+      if (expr != null) {
+        targetField.setText(expr);
+      }
+    });
   }
 
   private static int coerceInt(Object value, int fallback) {
