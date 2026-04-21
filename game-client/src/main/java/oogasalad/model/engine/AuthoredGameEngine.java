@@ -42,7 +42,7 @@ import org.apache.logging.log4j.Logger;
  *
  * @author Michael Lei
  */
-public class AuthoredGameEngine implements EventPublisher {
+public class AuthoredGameEngine implements EventPublisher, GameplaySession {
 
   /**
    * Runs {@code decide} (optionally on a worker thread), then invokes {@code apply} with the result
@@ -188,6 +188,11 @@ public class AuthoredGameEngine implements EventPublisher {
   }
 
   public ExpressionEvaluator evaluator() {
+    return evaluator;
+  }
+
+  @Override
+  public ExpressionEvaluator expressionEvaluator() {
     return evaluator;
   }
 

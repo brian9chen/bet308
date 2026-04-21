@@ -14,6 +14,20 @@ public final class ClientSettings {
   private ClientSettings() {
   }
 
+  /**
+   * WebSocket origin derived from {@link #serverBaseUrl()} ({@code http}→{@code ws}, {@code https}→{@code wss}).
+   */
+  public static String serverWebSocketBaseUrl() {
+    String http = serverBaseUrl();
+    if (http.startsWith("https://")) {
+      return "wss://" + http.substring("https://".length());
+    }
+    if (http.startsWith("http://")) {
+      return "ws://" + http.substring("http://".length());
+    }
+    return "ws://" + http;
+  }
+
   public static String serverBaseUrl() {
     String prop = System.getProperty(PROP);
     if (prop != null && !prop.isBlank()) {

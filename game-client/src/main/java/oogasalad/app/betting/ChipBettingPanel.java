@@ -14,7 +14,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.engine.GameplaySession;
+import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 
 /**
@@ -54,7 +55,7 @@ public final class ChipBettingPanel {
    * @param formatActionLabel turns engine action names into button labels (e.g. camelCase → words)
    */
   public static VBox build(
-      AuthoredGameEngine engine,
+      GameplaySession session,
       ChipBettingModel chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
@@ -65,10 +66,12 @@ public final class ChipBettingPanel {
     Map<String, Object> numberInput = Objects.requireNonNull(findFirstNumberInput(inputs));
 
     String inputName = String.valueOf(numberInput.get("name"));
-    int minResolved = resolveNumericMeta(engine, numberInput.get("min"), 1);
-    int maxResolved = resolveNumericMeta(engine, numberInput.get("max"), NO_MAX);
+    int minResolved =
+        resolveNumericMeta(session.expressionEvaluator(), numberInput.get("min"), 1);
+    int maxResolved =
+        resolveNumericMeta(session.expressionEvaluator(), numberInput.get("max"), NO_MAX);
     if ("raise".equalsIgnoreCase(actionName)) {
-      minResolved = Math.max(minResolved, minimumRaiseToTotal(engine));
+      minResolved = Math.max(minResolved, minimumRaiseToTotal(session.gameState()));
     }
     if (minResolved > maxResolved) {
       maxResolved = minResolved;
@@ -198,7 +201,7 @@ public final class ChipBettingPanel {
         return;
       }
       int betAmount = chipBetting.commitPendingToFeltAndClear();
-      engine.handleAction(actionName, Map.of(inputName, betAmount));
+      session.handleAction(actionName, Map.of(inputName, betAmount));
     });
 
     Label yourBetLabel = new Label(uiText.getString("action.yourBet"));
@@ -315,9 +318,9 @@ public final class ChipBettingPanel {
    * Smallest legal "raise to" total: one big blind to open, or current table bet plus one big
    * blind when facing a bet (standard NLHE: at least one BB increment; not full re-raise sizing).
    */
-  private static int minimumRaiseToTotal(AuthoredGameEngine engine) {
-    int bb = paramAsPositiveInt(engine.gameState(), "bigBlind", 1);
-    int tableBet = variableAsNonNegativeInt(engine.gameState(), "tableBet");
+  private static int minimumRaiseToTotal(GameState state) {
+    int bb = paramAsPositiveInt(state, "bigBlind", 1);
+    int tableBet = variableAsNonNegativeInt(state, "tableBet");
     if (tableBet <= 0) {
       return bb;
     }
@@ -355,7 +358,7 @@ public final class ChipBettingPanel {
   }
 
   /** Resolves {@code min}/{@code max} from JSON: number, numeric string, or {@code $}-interpolated. */
-  static int resolveNumericMeta(AuthoredGameEngine engine, Object raw, int fallback) {
+  static int resolveNumericMeta(ExpressionEvaluator evaluator, Object raw, int fallback) {
     if (raw == null) {
       return fallback;
     }
@@ -368,13 +371,13 @@ public final class ChipBettingPanel {
         return fallback;
       }
       if (t.contains("$")) {
-        t = engine.evaluator().interpolate(t).trim();
+        t = evaluator.interpolate(t).trim();
       }
       try {
         return (int) Double.parseDouble(t);
       } catch (NumberFormatException e) {
         try {
-          return (int) engine.evaluator().evaluateNumber(s.trim());
+          return (int) evaluator.evaluateNumber(s.trim());
         } catch (RuntimeException e2) {
           return fallback;
         }

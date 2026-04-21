@@ -91,6 +91,40 @@ public final class GameServerClient {
     delete("/games/" + id, bearerToken, 204);
   }
 
+  /** Allocates a new multiplayer poker room id (no auth required). */
+  public CreatePokerRoomResponse createPokerRoom() {
+    HttpRequest req =
+        HttpRequest.newBuilder()
+            .uri(URI.create(baseUrl + "/poker/rooms"))
+            .timeout(Duration.ofSeconds(15))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{}", StandardCharsets.UTF_8))
+            .build();
+    try {
+      HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+      if (res.statusCode() != 201) {
+        throw parseError(res.statusCode(), res.body());
+      }
+      String raw = res.body() == null ? "" : res.body();
+      JsonObject o;
+      try {
+        o = JsonParser.parseString(raw).getAsJsonObject();
+      } catch (RuntimeException parseEx) {
+        throw new ApiException(
+            201, "invalid_response", "expected JSON with roomId, got: " + abbreviate(raw));
+      }
+      if (!o.has("roomId") || o.get("roomId").isJsonNull()) {
+        throw new ApiException(201, "invalid_response", "missing roomId in response");
+      }
+      return new CreatePokerRoomResponse(o.get("roomId").getAsString());
+    } catch (IOException | InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(-1, "io_error", e.getMessage());
+    }
+  }
+
+  public record CreatePokerRoomResponse(String roomId) {}
+
   private <T> T postJson(String path, Object body, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
@@ -175,6 +209,13 @@ public final class GameServerClient {
       Thread.currentThread().interrupt();
       throw new ApiException(-1, "io_error", e.getMessage());
     }
+  }
+
+  private static String abbreviate(String s) {
+    if (s.length() <= 200) {
+      return s;
+    }
+    return s.substring(0, 200) + "...";
   }
 
   private static ApiException parseError(int status, String body) {

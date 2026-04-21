@@ -51,7 +51,7 @@ class ChipBettingPanelTest {
   void resolveNumericMeta_nullRaw_returnsFallback() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
-    assertEquals(77, ChipBettingPanel.resolveNumericMeta(engine, null, 77));
+    assertEquals(77, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), null, 77));
   }
 
   @Test
@@ -59,8 +59,8 @@ class ChipBettingPanelTest {
     AuthoredGameEngine engine = engineWithParams(Map.of());
     Map<String, Object> input = Map.of("name", "raiseAmount", "type", "number", "min", 10);
 
-    int resolvedMax = ChipBettingPanel.resolveNumericMeta(engine, input.get("max"),
-        ChipBettingPanel.NO_MAX);
+    int resolvedMax = ChipBettingPanel.resolveNumericMeta(
+        engine.expressionEvaluator(), input.get("max"), ChipBettingPanel.NO_MAX);
 
     assertEquals(ChipBettingPanel.NO_MAX, resolvedMax,
         "missing max should fall back to NO_MAX (unbounded)");
@@ -70,14 +70,14 @@ class ChipBettingPanelTest {
   void resolveNumericMeta_integerValue_returnsInt() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
-    assertEquals(42, ChipBettingPanel.resolveNumericMeta(engine, 42, 0));
+    assertEquals(42, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), 42, 0));
   }
 
   @Test
   void resolveNumericMeta_numericString_returnsInt() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
-    assertEquals(250, ChipBettingPanel.resolveNumericMeta(engine, "250", 0));
+    assertEquals(250, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), "250", 0));
   }
 
   @Test
@@ -87,9 +87,9 @@ class ChipBettingPanelTest {
         "maxBet", new GameParameter("number", 750)));
 
     assertEquals(25,
-        ChipBettingPanel.resolveNumericMeta(engine, "$params.minBet", 1));
+        ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), "$params.minBet", 1));
     assertEquals(750,
-        ChipBettingPanel.resolveNumericMeta(engine, "$params.maxBet", 1));
+        ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), "$params.maxBet", 1));
   }
 
   @Test
@@ -98,7 +98,7 @@ class ChipBettingPanelTest {
         "bigBlind", new GameParameter("number", 20)));
 
     assertEquals(20,
-        ChipBettingPanel.resolveNumericMeta(engine, "$params.bigBlind", 1));
+        ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), "$params.bigBlind", 1));
   }
 
   @Test
@@ -106,7 +106,8 @@ class ChipBettingPanelTest {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
     int resolved =
-        ChipBettingPanel.resolveNumericMeta(engine, "$params.nonexistent", 99);
+        ChipBettingPanel.resolveNumericMeta(
+            engine.expressionEvaluator(), "$params.nonexistent", 99);
 
     assertEquals(99, resolved,
         "reference to an undefined param should fall back gracefully");

@@ -93,6 +93,7 @@ public class SplashScreen {
         dataGamesRelativeToGamesRoot,
         null,
         null,
+        null,
         requestedWidth,
         requestedHeight);
   }
@@ -102,6 +103,7 @@ public class SplashScreen {
    *                   wires server-backed actions).
    * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
    *                                      next to the data-games Play button.
+   * @param onNetworkPoker when non-null, adds a splash control to open networked heads-up poker.
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
@@ -111,6 +113,7 @@ public class SplashScreen {
       List<String> dataGamesRelativeToGamesRoot,
       SplashAccountBar accountBar,
       Consumer<String> onDataGameLoadedIntoAuthoring,
+      Runnable onNetworkPoker,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -280,9 +283,19 @@ public class SplashScreen {
     dataGamesRow.setAlignment(Pos.CENTER);
     dataGamesRow.getStyleClass().add("splash-data-games-row");
 
-    VBox bottomStack = new VBox(GRID_GAP, dataGamesRow, grid);
+    Button networkPokerButton = null;
+    VBox bottomStack = new VBox(GRID_GAP);
     bottomStack.setAlignment(Pos.CENTER);
     bottomStack.setMaxWidth(Double.MAX_VALUE);
+    bottomStack.getChildren().add(dataGamesRow);
+    if (onNetworkPoker != null) {
+      networkPokerButton = new Button(uiText.getString("splash.networkPoker"));
+      networkPokerButton.getStyleClass().addAll("action-btn", "btn-active");
+      networkPokerButton.setMaxWidth(Double.MAX_VALUE);
+      networkPokerButton.setOnAction(e -> onNetworkPoker.run());
+      bottomStack.getChildren().add(networkPokerButton);
+    }
+    bottomStack.getChildren().add(grid);
 
     HBox bottomBar = new HBox(bottomStack);
     bottomBar.setAlignment(Pos.CENTER);
@@ -307,6 +320,7 @@ public class SplashScreen {
         playDataGameButton,
         loadAuthoringButton,
         accountRefs,
+        networkPokerButton,
         onLanguageBundleChanged);
 
     return new Scene(root, requestedWidth, requestedHeight);
@@ -370,6 +384,7 @@ public class SplashScreen {
       Button playDataGameButton,
       Button loadAuthoringButton,
       AccountBarRefs accountRefs,
+      Button networkPokerButton,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -389,6 +404,9 @@ public class SplashScreen {
       if (loadAuthoringButton != null) {
         loadAuthoringButton.setText(
             selectedBundle.getString("splash.dataGamesLoadAuthoringButton"));
+      }
+      if (networkPokerButton != null) {
+        networkPokerButton.setText(selectedBundle.getString("splash.networkPoker"));
       }
       refreshAccountBar(accountRefs, selectedBundle);
       refreshLanguageOptions(languageSelector, selectedBundle);
