@@ -98,6 +98,7 @@ public class ActionExecutor {
       case "resetPool" -> executeResetPool(raw);
       case "collectBetsToPool" -> executeCollectBetsToPool(raw);
       case "clearZone" -> executeClearZone(raw);
+      case "triggerEffect" -> executeTriggerEffect(raw);
       default -> throw new RuntimeException("Unknown action: " + action);
     }
   }
@@ -480,6 +481,82 @@ public class ActionExecutor {
       card.setFaceUp(faceUp);
       target.addToTop(card);
     }
+  }
+
+  /**
+   * Fires a card effect declared on an authored {@code cardEffects} block, explicitly requested
+   * from phase JSON. Parameters:
+   *
+   * <ul>
+   *   <li>{@code trigger} — trigger name matching {@link CardEffectTrigger#jsonName()} (default
+   *       {@code onPlay}). Unknown values are a no-op.
+   *   <li>{@code zone} — when present, the top card of this zone is used. Convenient for
+   *       post-play dispatch right after a {@code move}/{@code deal} into a discard pile.
+   *   <li>{@code cardId} — alternatively, a card instance or type id to search for across all
+   *       zones.
+   *   <li>{@code rank} — alternatively, fire the effect for a rank string directly with no
+   *       associated card instance.
+   * </ul>
+   *
+   * <p>Exactly one of {@code zone}, {@code cardId}, {@code rank} should be provided. When multiple
+   * are present, {@code zone} wins, then {@code cardId}, then {@code rank}. Missing effect
+   * declarations (e.g. no entry for the rank in {@code cardEffects}) silently no-op so authors
+   * can safely invoke this on every played card.
+   */
+  private void executeTriggerEffect(Map<String, Object> p) {
+    CardEffectTrigger trigger = CardEffectTrigger.fromJsonName(resolveString(p.get("trigger")))
+        .orElse(CardEffectTrigger.ON_PLAY);
+
+    String zoneId = resolveString(p.get("zone"));
+    if (zoneId != null && !zoneId.isBlank()) {
+      ZoneState zs = state.zone(zoneId);
+      if (zs != null && !zs.isEmpty()) {
+        fireCardEffect(zs.peekTop(), trigger, null, zoneId);
+      }
+      return;
+    }
+
+    String cardId = resolveString(p.get("cardId"));
+    if (cardId != null && !cardId.isBlank()) {
+      CardInstance found = findCardAcrossZones(cardId);
+      if (found != null) {
+        fireCardEffect(found, trigger, null, null);
+      }
+      return;
+    }
+
+    String rank = resolveString(p.get("rank"));
+    if (rank != null && !rank.isBlank()) {
+      fireEffectForRank(rank, trigger);
+    }
+  }
+
+  private CardInstance findCardAcrossZones(String cardId) {
+    for (ZoneState zs : state.zones().values()) {
+      for (CardInstance ci : zs.cards()) {
+        if (ci.instanceId().equals(cardId) || ci.cardTypeId().equals(cardId)) {
+          return ci;
+        }
+      }
+    }
+    return null;
+  }
+
+  private void fireEffectForRank(String rank, CardEffectTrigger trigger) {
+    Map<String, CardEffect> effectsByRank = state.definition().cardEffects();
+    if (effectsByRank == null) {
+      return;
+    }
+    CardEffect effect = effectsByRank.get(rank);
+    if (effect == null) {
+      return;
+    }
+    String actor = state.activePlayerId();
+    CardEffectEngine.EffectContextBuilder builder = (firedTrigger, effectParams) ->
+        new CardEffectContext(
+            firedTrigger, null, actor, null, null, effectParams,
+            state, evaluator, this, stepEnqueuer);
+    cardEffectEngine.fire(effect, trigger, builder);
   }
 
   /**
