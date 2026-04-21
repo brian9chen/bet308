@@ -1,49 +1,61 @@
 package oogasalad.view.authoring;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.CardEffect;
-import oogasalad.model.authoring.MacroScopes;
 import oogasalad.model.authoring.CardEffect.EffectDescriptor;
+import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.engine.effects.CardEffectRegistry;
+import oogasalad.model.engine.effects.CardEffectTrigger;
+import oogasalad.model.engine.effects.CardEffectTypeDescriptor;
+import oogasalad.model.engine.effects.CardEffectValidator;
+import oogasalad.model.engine.effects.ParamSpec;
+import oogasalad.model.engine.effects.ParamType;
 
 /**
  * Authoring panel for card effects. Lets users attach declarative effects to card ranks (e.g.
  * "Skip" → skipNext, "DrawTwo" → penaltyDraw with amount 2). These fire automatically when a card
- * of that rank is played.
+ * of that rank is played / drawn / discarded depending on the chosen trigger.
+ *
+ * <p>Phase D refactor: the panel no longer hardcodes the list of effect types or their parameters.
+ * Both come from a {@link CardEffectRegistry} and the {@link CardEffectTypeDescriptor}s its
+ * handlers expose, so adding a new built-in handler automatically makes it available in the
+ * authoring UI without further code changes here. Authored descriptors are validated through
+ * {@link CardEffectValidator} and any errors are surfaced inline.
  *
  * @author Michael Lei
  */
 public class CardEffectsPanel extends VBox {
 
-  private static final List<String> TRIGGER_OPTIONS = List.of("onPlay", "onDraw", "onDiscard");
-  private static final List<String> EFFECT_TYPES = List.of(
-      "skipNext", "reverseDirection", "penaltyDraw", "chooseColor",
-      "setVar", "forceSwap", "addScore", "extraTurn");
-
-  private static final Map<String, List<ParamSpec>> EFFECT_PARAMS = Map.of(
-      "penaltyDraw", List.of(new ParamSpec("amount", "number", "2")),
-      "setVar", List.of(
-          new ParamSpec("variable", "text", ""),
-          new ParamSpec("value", "text", "")),
-      "addScore", List.of(new ParamSpec("amount", "number", "0")));
+  private final CardEffectRegistry registry;
+  private final CardEffectValidator validator;
+  private final List<CardEffectTypeDescriptor> descriptors;
 
   private final Map<String, CardEffect> effects = new LinkedHashMap<>();
   private final ListView<String> rankList = new ListView<>();
@@ -52,7 +64,21 @@ public class CardEffectsPanel extends VBox {
   private Supplier<List<String>> rankSupplier = List::of;
   private boolean suppressWriteBack;
 
+  /** Convenience constructor using {@link CardEffectRegistry#withBuiltins()}. */
   public CardEffectsPanel() {
+    this(CardEffectRegistry.withBuiltins());
+  }
+
+  /**
+   * @param registry catalog of available effect handlers; the UI exposes exactly these types and
+   *     uses their {@link ParamSpec}s to render parameter inputs and validate values.
+   */
+  public CardEffectsPanel(CardEffectRegistry registry) {
+    this.registry = Objects.requireNonNull(registry, "registry");
+    this.validator = new CardEffectValidator(registry);
+    this.descriptors = new ArrayList<>(registry.descriptors());
+    this.descriptors.sort(Comparator.comparing(CardEffectTypeDescriptor::displayName));
+
     getStyleClass().add("authoring-panel");
     setPadding(new Insets(20));
     setSpacing(12);
@@ -61,7 +87,7 @@ public class CardEffectsPanel extends VBox {
     heading.getStyleClass().add("authoring-heading");
 
     Label hint = new Label(
-        "Attach effects to card ranks. When a card of that rank is played, "
+        "Attach effects to card ranks. When a card of that rank is played/drawn/discarded, "
             + "its effects fire automatically (e.g. Skip → skip the next player).");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
@@ -99,6 +125,40 @@ public class CardEffectsPanel extends VBox {
 
   public Map<String, CardEffect> build() {
     return new LinkedHashMap<>(effects);
+  }
+
+  /**
+   * Returns all validation errors across every authored rank, prefixed with the rank name. Empty
+   * when every descriptor passes {@link CardEffectValidator}. Useful for tab-level "save guards"
+   * and for tests.
+   */
+  public List<String> validationErrors() {
+    List<String> all = new ArrayList<>();
+    for (Map.Entry<String, CardEffect> e : effects.entrySet()) {
+      String rank = e.getKey();
+      CardEffect ce = e.getValue();
+      Optional<CardEffectTrigger> trigger = CardEffectTrigger.fromJsonName(
+          ce.trigger() == null ? "" : ce.trigger());
+      if (ce.trigger() != null && !ce.trigger().isBlank() && trigger.isEmpty()) {
+        all.add("[" + rank + "] unknown trigger '" + ce.trigger() + "'");
+      }
+      List<EffectDescriptor> descs = ce.effects() == null ? List.of() : ce.effects();
+      for (int i = 0; i < descs.size(); i++) {
+        EffectDescriptor d = descs.get(i);
+        for (String err : validator.errors(d)) {
+          all.add("[" + rank + " #" + (i + 1) + "] " + err);
+        }
+        trigger.ifPresent(t -> {
+          CardEffectTypeDescriptor td = registry.find(d.type())
+              .map(h -> h.describe()).orElse(null);
+          if (td != null && !td.supports(t)) {
+            all.add("[" + rank + "] effect '" + d.type() + "' does not support trigger '"
+                + t.jsonName() + "'");
+          }
+        });
+      }
+    }
+    return all;
   }
 
   // ── UI Construction ────────────────────────────────────
@@ -159,7 +219,7 @@ public class CardEffectsPanel extends VBox {
     if (rank.isEmpty() || effects.containsKey(rank)) {
       return;
     }
-    CardEffect ce = new CardEffect("onPlay", new ArrayList<>());
+    CardEffect ce = new CardEffect(CardEffectTrigger.ON_PLAY.jsonName(), new ArrayList<>());
     effects.put(rank, ce);
     rankList.getItems().add(rank);
     rankList.getSelectionModel().select(rank);
@@ -187,12 +247,17 @@ public class CardEffectsPanel extends VBox {
     Label title = new Label("Effects for: " + rank);
     title.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #d4af37;");
 
+    String currentTriggerName = ce.trigger() != null ? ce.trigger()
+        : CardEffectTrigger.ON_PLAY.jsonName();
     ComboBox<String> triggerBox = new ComboBox<>();
-    triggerBox.getItems().addAll(TRIGGER_OPTIONS);
-    triggerBox.setValue(ce.trigger() != null ? ce.trigger() : "onPlay");
+    for (CardEffectTrigger t : CardEffectTrigger.values()) {
+      triggerBox.getItems().add(t.jsonName());
+    }
+    triggerBox.setValue(currentTriggerName);
     triggerBox.valueProperty().addListener((obs, o, n) -> {
       if (!suppressWriteBack) {
         rebuildEffect(rank, n);
+        showEffectsForRank(rank);
       }
     });
 
@@ -201,36 +266,44 @@ public class CardEffectsPanel extends VBox {
 
     detailPane.getChildren().addAll(title, triggerRow, new Separator());
 
-    List<EffectDescriptor> descriptors = ce.effects() != null
+    List<EffectDescriptor> descriptorList = ce.effects() != null
         ? new ArrayList<>(ce.effects()) : new ArrayList<>();
 
-    for (int i = 0; i < descriptors.size(); i++) {
-      detailPane.getChildren().add(buildEffectRow(rank, descriptors, i));
+    CardEffectTrigger currentTrigger = CardEffectTrigger.fromJsonName(currentTriggerName)
+        .orElse(CardEffectTrigger.ON_PLAY);
+
+    for (int i = 0; i < descriptorList.size(); i++) {
+      detailPane.getChildren().add(
+          buildEffectRow(rank, descriptorList, i, currentTrigger));
     }
 
     Button addEffectBtn = new Button("+ Add Effect");
     addEffectBtn.getStyleClass().addAll("action-btn", "btn-active");
     addEffectBtn.setOnAction(e -> {
-      descriptors.add(new EffectDescriptor("skipNext", Map.of()));
-      effects.put(rank, new CardEffect(triggerBox.getValue(), new ArrayList<>(descriptors)));
+      CardEffectTypeDescriptor first = firstCompatibleDescriptor(currentTrigger)
+          .orElseGet(() -> descriptors.isEmpty() ? null : descriptors.get(0));
+      if (first == null) {
+        return;
+      }
+      descriptorList.add(new EffectDescriptor(first.id(), defaultParamsFor(first)));
+      effects.put(rank, new CardEffect(triggerBox.getValue(), new ArrayList<>(descriptorList)));
       showEffectsForRank(rank);
     });
 
     detailPane.getChildren().add(addEffectBtn);
   }
 
-  private VBox buildEffectRow(String rank, List<EffectDescriptor> descriptors, int index) {
-    EffectDescriptor ed = descriptors.get(index);
+  private VBox buildEffectRow(String rank, List<EffectDescriptor> descriptorList, int index,
+      CardEffectTrigger trigger) {
+    EffectDescriptor ed = descriptorList.get(index);
     VBox card = new VBox(6);
     card.setPadding(new Insets(8));
     card.setStyle(
         "-fx-background-color: #1f3050; -fx-background-radius: 6; "
             + "-fx-border-color: #37474f; -fx-border-radius: 6;");
 
-    ComboBox<String> typeBox = new ComboBox<>();
-    typeBox.getItems().addAll(EFFECT_TYPES);
-    typeBox.setValue(ed.type());
-    typeBox.setPrefWidth(200);
+    ComboBox<String> typeBox = buildTypeBox(trigger, ed.type());
+    typeBox.setPrefWidth(220);
 
     Label indexLabel = new Label("#" + (index + 1));
     indexLabel.setStyle("-fx-text-fill: #78909c; -fx-font-size: 12px;");
@@ -239,8 +312,8 @@ public class CardEffectsPanel extends VBox {
     removeBtn.getStyleClass().add("action-btn");
     removeBtn.setStyle("-fx-text-fill: #ef5350; -fx-font-size: 12px;");
     removeBtn.setOnAction(e -> {
-      descriptors.remove(index);
-      saveDescriptors(rank, descriptors);
+      descriptorList.remove(index);
+      saveDescriptors(rank, descriptorList);
       showEffectsForRank(rank);
     });
 
@@ -248,28 +321,99 @@ public class CardEffectsPanel extends VBox {
     header.setAlignment(Pos.CENTER_LEFT);
 
     VBox paramsBox = new VBox(4);
-    buildParamFields(paramsBox, ed, descriptors, index, rank);
+    Label errorLabel = new Label();
+    errorLabel.setWrapText(true);
+    errorLabel.getStyleClass().add("authoring-error");
+    errorLabel.setStyle("-fx-text-fill: #ef5350; -fx-font-size: 11px;");
+    errorLabel.setVisible(false);
+    errorLabel.setManaged(false);
+
+    buildParamFields(paramsBox, ed, descriptorList, index, rank, errorLabel, trigger);
+    refreshErrorLabel(errorLabel, descriptorList.get(index), trigger);
 
     typeBox.valueProperty().addListener((obs, oldType, newType) -> {
-      Map<String, Object> defaultParams = new LinkedHashMap<>();
-      List<ParamSpec> specs = EFFECT_PARAMS.getOrDefault(newType, List.of());
-      for (ParamSpec spec : specs) {
-        defaultParams.put(spec.name, spec.defaultVal);
+      if (newType == null || newType.equals(oldType)) {
+        return;
       }
-      descriptors.set(index, new EffectDescriptor(newType, defaultParams));
-      saveDescriptors(rank, descriptors);
+      CardEffectTypeDescriptor td = registry.require(newType).describe();
+      descriptorList.set(index, new EffectDescriptor(newType, defaultParamsFor(td)));
+      saveDescriptors(rank, descriptorList);
       paramsBox.getChildren().clear();
-      buildParamFields(paramsBox, descriptors.get(index), descriptors, index, rank);
+      buildParamFields(paramsBox, descriptorList.get(index), descriptorList, index, rank,
+          errorLabel, trigger);
+      refreshErrorLabel(errorLabel, descriptorList.get(index), trigger);
     });
 
-    card.getChildren().addAll(header, paramsBox);
+    card.getChildren().addAll(header, paramsBox, errorLabel);
     return card;
   }
 
+  private ComboBox<String> buildTypeBox(CardEffectTrigger trigger, String currentValue) {
+    ObservableList<String> ids = FXCollections.observableArrayList();
+    for (CardEffectTypeDescriptor td : descriptors) {
+      if (td.supports(trigger)) {
+        ids.add(td.id());
+      }
+    }
+    if (currentValue != null && !ids.contains(currentValue)) {
+      ids.add(0, currentValue); // keep stale/incompatible value visible so the error is obvious
+    }
+    ComboBox<String> box = new ComboBox<>(ids);
+    box.setValue(currentValue);
+    box.setCellFactory(lv -> typeListCell());
+    box.setButtonCell(typeListCell());
+    return box;
+  }
+
+  private ListCell<String> typeListCell() {
+    return new ListCell<>() {
+      @Override
+      protected void updateItem(String id, boolean empty) {
+        super.updateItem(id, empty);
+        if (empty || id == null) {
+          setText(null);
+          setTooltip(null);
+          return;
+        }
+        Optional<CardEffectTypeDescriptor> td = registry.find(id).map(h -> h.describe());
+        setText(td.map(CardEffectTypeDescriptor::displayName).orElse(id));
+        td.ifPresent(d -> setTooltip(new Tooltip(d.description())));
+      }
+    };
+  }
+
+  private Optional<CardEffectTypeDescriptor> firstCompatibleDescriptor(CardEffectTrigger trigger) {
+    for (CardEffectTypeDescriptor td : descriptors) {
+      if (td.supports(trigger)) {
+        return Optional.of(td);
+      }
+    }
+    return Optional.empty();
+  }
+
+  private static Map<String, Object> defaultParamsFor(CardEffectTypeDescriptor td) {
+    Map<String, Object> params = new LinkedHashMap<>();
+    for (ParamSpec spec : td.params()) {
+      if (spec.defaultValue() != null) {
+        params.put(spec.name(), spec.defaultValue());
+      }
+    }
+    return params;
+  }
+
   private void buildParamFields(VBox container, EffectDescriptor ed,
-      List<EffectDescriptor> descriptors, int index, String rank) {
-    List<ParamSpec> specs = EFFECT_PARAMS.getOrDefault(ed.type(), List.of());
-    if (specs.isEmpty() && (ed.params() == null || ed.params().isEmpty())) {
+      List<EffectDescriptor> descriptorList, int index, String rank, Label errorLabel,
+      CardEffectTrigger trigger) {
+    container.getChildren().clear();
+
+    CardEffectTypeDescriptor td = registry.find(ed.type()).map(h -> h.describe()).orElse(null);
+    if (td == null) {
+      Label unknown = new Label("Unknown effect type — pick a valid type above.");
+      unknown.setStyle("-fx-text-fill: #ef5350; -fx-font-size: 11px;");
+      container.getChildren().add(unknown);
+      return;
+    }
+    if (td.params().isEmpty()) {
       Label noParams = new Label("No parameters needed");
       noParams.setStyle("-fx-text-fill: #78909c; -fx-font-size: 11px;");
       container.getChildren().add(noParams);
@@ -280,77 +424,135 @@ public class CardEffectsPanel extends VBox {
     grid.setHgap(10);
     grid.setVgap(6);
 
-    if (!specs.isEmpty()) {
-      int row = 0;
-      for (ParamSpec spec : specs) {
-        Label label = propLabel(spec.name + ":");
-        Object currentVal = ed.params() != null ? ed.params().get(spec.name) : null;
-
-        if ("number".equals(spec.type)) {
-          int numVal = 0;
-          if (currentVal instanceof Number n) {
-            numVal = n.intValue();
-          } else {
-            try {
-              numVal = Integer.parseInt(spec.defaultVal);
-            } catch (NumberFormatException ignored) {
-              // keep 0
-            }
-          }
-          Spinner<Integer> spinner = new Spinner<>();
-          spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 99, numVal));
-          spinner.setEditable(true);
-          spinner.setPrefWidth(100);
-          spinner.valueProperty().addListener((obs, o, n) -> {
-            updateParam(descriptors, index, rank, spec.name, n);
-          });
-          grid.addRow(row++, label, spinner);
-        } else {
-          String strVal = currentVal != null ? String.valueOf(currentVal) : spec.defaultVal;
-          TextField field = new TextField(strVal);
-          field.getStyleClass().add("step-field");
-          field.setPrefWidth(160);
-          field.textProperty().addListener((obs, o, n) -> {
-            updateParam(descriptors, index, rank, spec.name, n);
-          });
-          grid.addRow(row++, label, field);
-        }
+    int row = 0;
+    for (ParamSpec spec : td.params()) {
+      Label label = propLabel(spec.name() + (spec.required() ? " *" : "") + ":");
+      if (!spec.description().isBlank()) {
+        label.setTooltip(new Tooltip(spec.description()));
       }
-    } else if (ed.params() != null) {
-      int row = 0;
-      for (Map.Entry<String, Object> pe : ed.params().entrySet()) {
-        Label label = propLabel(pe.getKey() + ":");
-        TextField field = new TextField(String.valueOf(pe.getValue()));
-        field.getStyleClass().add("step-field");
-        field.setPrefWidth(160);
-        String key = pe.getKey();
-        field.textProperty().addListener((obs, o, n) -> {
-          updateParam(descriptors, index, rank, key, n);
-        });
-        grid.addRow(row++, label, field);
-      }
+      Object currentVal = ed.params() != null ? ed.params().get(spec.name()) : null;
+      javafx.scene.Node control = buildControlFor(spec, currentVal,
+          newValue -> updateParam(descriptorList, index, rank, spec.name(), newValue,
+              errorLabel, trigger));
+      grid.addRow(row++, label, control);
     }
 
     container.getChildren().add(grid);
   }
 
-  private void updateParam(List<EffectDescriptor> descriptors, int index,
-      String rank, String key, Object value) {
+  private javafx.scene.Node buildControlFor(ParamSpec spec, Object currentVal,
+      java.util.function.Consumer<Object> onChange) {
+    return switch (spec.type()) {
+      case NUMBER -> {
+        int numVal = coerceInt(currentVal, coerceInt(spec.defaultValue(), 0));
+        Spinner<Integer> spinner = new Spinner<>();
+        spinner.setValueFactory(
+            new SpinnerValueFactory.IntegerSpinnerValueFactory(-999, 999, numVal));
+        spinner.setEditable(true);
+        spinner.setPrefWidth(110);
+        spinner.valueProperty().addListener((obs, o, n) -> onChange.accept(n));
+        yield spinner;
+      }
+      case BOOLEAN -> {
+        boolean boolVal = coerceBoolean(currentVal,
+            coerceBoolean(spec.defaultValue(), false));
+        CheckBox cb = new CheckBox();
+        cb.setSelected(boolVal);
+        cb.selectedProperty().addListener((obs, o, n) -> onChange.accept(n));
+        yield cb;
+      }
+      case ENUM -> {
+        ComboBox<String> combo = new ComboBox<>();
+        combo.getItems().addAll(spec.enumValues());
+        String strVal = currentVal != null ? String.valueOf(currentVal)
+            : (spec.defaultValue() != null ? String.valueOf(spec.defaultValue()) : null);
+        if (strVal != null && !combo.getItems().contains(strVal)) {
+          combo.getItems().add(0, strVal);
+        }
+        combo.setValue(strVal);
+        combo.valueProperty().addListener((obs, o, n) -> onChange.accept(n));
+        yield combo;
+      }
+      case TEXT, VARIABLE_REF, ZONE_REF, EXPRESSION -> {
+        String strVal = currentVal != null ? String.valueOf(currentVal)
+            : (spec.defaultValue() != null ? String.valueOf(spec.defaultValue()) : "");
+        TextField field = new TextField(strVal);
+        field.getStyleClass().add("step-field");
+        field.setPrefWidth(180);
+        field.textProperty().addListener((obs, o, n) -> onChange.accept(n));
+        yield field;
+      }
+    };
+  }
+
+  private static int coerceInt(Object value, int fallback) {
+    if (value instanceof Number n) {
+      return n.intValue();
+    }
+    if (value instanceof String s) {
+      try {
+        return Integer.parseInt(s.trim());
+      } catch (NumberFormatException e) {
+        return fallback;
+      }
+    }
+    return fallback;
+  }
+
+  private static boolean coerceBoolean(Object value, boolean fallback) {
+    if (value instanceof Boolean b) {
+      return b;
+    }
+    if (value instanceof String s) {
+      return Boolean.parseBoolean(s.trim());
+    }
+    return fallback;
+  }
+
+  private void updateParam(List<EffectDescriptor> descriptorList, int index,
+      String rank, String key, Object value, Label errorLabel, CardEffectTrigger trigger) {
     if (suppressWriteBack) {
       return;
     }
-    EffectDescriptor old = descriptors.get(index);
+    EffectDescriptor old = descriptorList.get(index);
     Map<String, Object> newParams = new LinkedHashMap<>(
         old.params() != null ? old.params() : Map.of());
-    newParams.put(key, value);
-    descriptors.set(index, new EffectDescriptor(old.type(), newParams));
-    saveDescriptors(rank, descriptors);
+    if (value == null) {
+      newParams.remove(key);
+    } else {
+      newParams.put(key, value);
+    }
+    EffectDescriptor updated = new EffectDescriptor(old.type(), newParams);
+    descriptorList.set(index, updated);
+    saveDescriptors(rank, descriptorList);
+    refreshErrorLabel(errorLabel, updated, trigger);
   }
 
-  private void saveDescriptors(String rank, List<EffectDescriptor> descriptors) {
+  private void refreshErrorLabel(Label errorLabel, EffectDescriptor descriptor,
+      CardEffectTrigger trigger) {
+    List<String> errs = new ArrayList<>(validator.errors(descriptor));
+    CardEffectTypeDescriptor td = registry.find(descriptor.type())
+        .map(h -> h.describe()).orElse(null);
+    if (td != null && !td.supports(trigger)) {
+      errs.add("'" + descriptor.type() + "' does not support trigger '"
+          + trigger.jsonName() + "'");
+    }
+    if (errs.isEmpty()) {
+      errorLabel.setText("");
+      errorLabel.setVisible(false);
+      errorLabel.setManaged(false);
+    } else {
+      errorLabel.setText(String.join("\n", errs));
+      errorLabel.setVisible(true);
+      errorLabel.setManaged(true);
+    }
+  }
+
+  private void saveDescriptors(String rank, List<EffectDescriptor> descriptorList) {
     CardEffect existing = effects.get(rank);
-    String trigger = existing != null && existing.trigger() != null ? existing.trigger() : "onPlay";
-    effects.put(rank, new CardEffect(trigger, new ArrayList<>(descriptors)));
+    String trigger = existing != null && existing.trigger() != null
+        ? existing.trigger() : CardEffectTrigger.ON_PLAY.jsonName();
+    effects.put(rank, new CardEffect(trigger, new ArrayList<>(descriptorList)));
   }
 
   private void rebuildEffect(String rank, String newTrigger) {
@@ -368,6 +570,4 @@ public class CardEffectsPanel extends VBox {
     l.setMinWidth(70);
     return l;
   }
-
-  private record ParamSpec(String name, String type, String defaultVal) {}
 }
