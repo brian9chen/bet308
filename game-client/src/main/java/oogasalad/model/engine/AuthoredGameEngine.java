@@ -97,6 +97,7 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
     ActionExecutor actionExecutor =
         new ActionExecutor(gameState, evaluator, cardEffectEngine, step -> {});
     this.interpreter = new GameflowInterpreter(gameState, evaluator, actionExecutor);
+    actionExecutor.setStepEnqueuer(interpreter::enqueueStep);
     this.aiHandler = hasAnyAIPlayers() ? new AIPlayerHandler() : null;
     this.llmAdviceService = createLLMAdviceService();
     this.currentPhaseIndex = 0;
