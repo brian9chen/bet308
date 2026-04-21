@@ -92,7 +92,7 @@ class CardEffectsPanelTest {
   @Test
   void validationErrors_flagsTriggerIncompatibility(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
-        "Skip", new CardEffect(CardEffectTrigger.ON_DRAW.jsonName(),
+        "Skip", new CardEffect(CardEffectTrigger.ON_DISCARD.jsonName(),
             List.of(new EffectDescriptor("skipNext", Map.of()))));
     robot.interact(() -> panel.load(effects));
     List<String> errs = panel.validationErrors();
