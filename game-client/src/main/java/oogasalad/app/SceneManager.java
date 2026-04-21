@@ -41,6 +41,7 @@ import oogasalad.net.ApiModels.PatchMeRequest;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
+import oogasalad.app.audio.ButtonClickSound;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
 import oogasalad.model.advice.LLMAdviceResult;
@@ -234,6 +235,7 @@ public class SceneManager {
         SCENE_HEIGHT
     );
     applySharedStyling(splashScene);
+    ButtonClickSound.install(splashScene.getRoot());
     primaryStage.setTitle(uiText.getString("window.title.app"));
     primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);

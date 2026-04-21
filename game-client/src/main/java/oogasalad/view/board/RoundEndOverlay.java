@@ -17,6 +17,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import oogasalad.app.audio.GameSoundEffects;
 
 /**
  * Table-area overlay for round outcomes with a small-to-large pop-out entrance (quint ease-out
@@ -148,6 +149,7 @@ public final class RoundEndOverlay extends StackPane implements TableRoundEndPop
     stopPlaying();
     final int mySeq = ++popSeq;
     awaitingUserDismiss = true;
+    playPopupSoundForResult(result);
     applyOutcomeVisual(result);
 
     setVisible(true);
@@ -198,6 +200,14 @@ public final class RoundEndOverlay extends StackPane implements TableRoundEndPop
               });
           pop.play();
         });
+  }
+
+  private static void playPopupSoundForResult(String result) {
+    if ("WIN".equals(result)) {
+      GameSoundEffects.playWin();
+    } else if ("LOSE".equals(result) || "BUST".equals(result) || "FOLD".equals(result)) {
+      GameSoundEffects.playLose();
+    }
   }
 
   private void applyOutcomeVisual(String result) {

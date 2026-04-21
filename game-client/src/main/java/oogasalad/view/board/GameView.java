@@ -6,11 +6,15 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import oogasalad.app.audio.ButtonClickSound;
+import oogasalad.app.audio.GameSoundEffects;
 
 /**
  * Root layout for one game session: table view in the center and a scrollable action panel on the
@@ -29,6 +33,7 @@ public class GameView extends BorderPane {
   private final Node tableView;
   private final Node actionPanel;
   private final Node bottomRightControl;
+  private final ResourceBundle uiText;
   private final RoundEndOverlay roundEndOverlay;
 
   /**
@@ -52,8 +57,8 @@ public class GameView extends BorderPane {
     this.tableView = Objects.requireNonNull(tableView, "tableView");
     this.actionPanel = Objects.requireNonNull(actionPanel, "actionPanel");
     this.bottomRightControl = Objects.requireNonNull(bottomRightControl, "bottomRightControl");
-    Objects.requireNonNull(uiText, "uiText");
-    this.roundEndOverlay = new RoundEndOverlay(uiText);
+    this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.roundEndOverlay = new RoundEndOverlay(this.uiText);
 
     StackPane centerStack = new StackPane(this.tableView, this.roundEndOverlay);
 
@@ -73,16 +78,36 @@ public class GameView extends BorderPane {
 
     setPadding(new Insets(EDGE_PADDING));
     getStyleClass().add(STYLE_CLASS_GAME_VIEW);
+    ButtonClickSound.install(this);
   }
 
   private HBox createBottomControlBar() {
     Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
 
-    HBox bottomBar = new HBox(spacer, bottomRightControl);
+    ToggleButton soundToggle = new ToggleButton(soundEffectsToggleLabel());
+    soundToggle.getStyleClass().addAll("action-btn", "sound-effects-toggle");
+    soundToggle.setSelected(GameSoundEffects.isSoundEffectsEnabled());
+    soundToggle
+        .selectedProperty()
+        .addListener((obs, was, now) -> GameSoundEffects.setSoundEffectsEnabled(now));
+    String tipKey = "game.soundEffects.tooltip";
+    if (uiText.containsKey(tipKey)) {
+      soundToggle.setTooltip(new Tooltip(uiText.getString(tipKey)));
+    }
+
+    HBox bottomBar = new HBox(10, spacer, soundToggle, bottomRightControl);
     bottomBar.setAlignment(Pos.CENTER_RIGHT);
     bottomBar.setPadding(new Insets(8, 0, 0, 0));
     return bottomBar;
+  }
+
+  private String soundEffectsToggleLabel() {
+    String key = "game.soundEffects";
+    if (uiText.containsKey(key)) {
+      return uiText.getString(key);
+    }
+    return "Sound effects";
   }
 
   public Node getTableView() {

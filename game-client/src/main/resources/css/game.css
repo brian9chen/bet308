@@ -551,6 +551,19 @@
   -fx-background-color: #b8972e;
 }
 
+.sound-effects-toggle {
+  -fx-min-width: 130;
+}
+
+.sound-effects-toggle:selected {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.sound-effects-toggle:selected:hover {
+  -fx-background-color: #e6c84a;
+}
+
 /* Per-action accent colors when active */
 .btn-hit.btn-active {
   -fx-background-color: #43a047;
