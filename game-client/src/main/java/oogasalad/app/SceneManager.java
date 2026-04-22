@@ -272,6 +272,8 @@ public class SceneManager {
         GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
     String profileFabAvatarId =
         accountSession.isGuest() ? null : accountSession.avatarId();
+    Long splashChipBalance =
+        accountSession.isGuest() ? null : Long.valueOf(accountSession.chipBalance());
     Scene splashScene = splash.buildScene(
         this::showAuthoredGame,
         this::setLanguageBundle,
@@ -283,6 +285,7 @@ public class SceneManager {
         this::openJoinMultiplayerRoomDialog,
         this::showAccountProfile,
         profileFabAvatarId,
+        splashChipBalance,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );

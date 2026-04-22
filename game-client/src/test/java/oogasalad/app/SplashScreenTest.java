@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -193,6 +194,47 @@ class SplashScreenTest {
   }
 
   @Test
+  void buildScene_withSignedInChipBalance_showsChipsInTopBar() {
+    SplashScreen splash = new SplashScreen(englishBundle());
+    Scene scene =
+        splash.buildScene(
+            s -> {},
+            b -> {},
+            () -> {},
+            defaultGames(),
+            List.of(),
+            null,
+            null,
+            null,
+            () -> {},
+            "fox",
+            7L,
+            TEST_WIDTH,
+            TEST_HEIGHT);
+    BorderPane inner = splashBorderPane(scene);
+    HBox topRow = (HBox) inner.getTop();
+    long chipLabels =
+        topRow.getChildren().stream()
+            .filter(
+                n ->
+                    n instanceof Label l
+                        && l.getStyleClass().contains("splash-chip-balance"))
+            .count();
+    assertEquals(1, chipLabels);
+    Label chip =
+        (Label)
+            topRow.getChildren().stream()
+                .filter(
+                    n ->
+                        n instanceof Label l
+                            && l.getStyleClass().contains("splash-chip-balance"))
+                .findFirst()
+                .orElseThrow();
+    String expected = englishBundle().getString("splash.chipsPrefix") + ": 7";
+    assertEquals(expected, chip.getText());
+  }
+
+  @Test
   void buildScene_withOnOpenProfile_wrapsSplashInStackPaneWithFab() {
     AtomicBoolean profileOpened = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
@@ -208,6 +250,7 @@ class SplashScreenTest {
             null,
             () -> profileOpened.set(true),
             "fox",
+            null,
             TEST_WIDTH,
             TEST_HEIGHT);
     assertTrue(scene.getRoot() instanceof StackPane);

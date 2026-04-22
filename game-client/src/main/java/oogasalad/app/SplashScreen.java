@@ -21,6 +21,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
@@ -94,6 +95,7 @@ public class SplashScreen {
         null,
         null,
         null,
+        null,
         requestedWidth,
         requestedHeight);
   }
@@ -107,6 +109,7 @@ public class SplashScreen {
    * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
    * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
    *                           the FAB shows that image; otherwise the generic person glyph is used.
+   * @param accountChipBalance when non-null, shows this balance in the top bar (signed-in accounts).
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
@@ -119,6 +122,7 @@ public class SplashScreen {
       Runnable onJoinMultiplayerRoom,
       Runnable onOpenProfile,
       String profileFabAvatarId,
+      Long accountChipBalance,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -183,7 +187,14 @@ public class SplashScreen {
       b.setMaxWidth(Double.MAX_VALUE);
     }
 
-    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector);
+    Label chipBalanceLabel = null;
+    if (accountChipBalance != null) {
+      chipBalanceLabel = new Label();
+      chipBalanceLabel.getStyleClass().add("splash-chip-balance");
+      chipBalanceLabel.setText(
+          formatChipBalanceText(uiText, accountChipBalance.longValue()));
+    }
+    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector, chipBalanceLabel);
 
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
@@ -305,6 +316,8 @@ public class SplashScreen {
         createMultiplayerButton,
         joinMultiplayerButton,
         profileFab,
+        chipBalanceLabel,
+        accountChipBalance,
         onLanguageBundleChanged);
 
     if (profileFab != null) {
@@ -321,12 +334,22 @@ public class SplashScreen {
     return new Scene(root, requestedWidth, requestedHeight);
   }
 
-  private HBox buildTopLanguageBar(Label languageLabel, ComboBox<LanguageOption> languageSelector) {
+  private HBox buildTopLanguageBar(
+      Label languageLabel, ComboBox<LanguageOption> languageSelector, Label chipBalanceLabel) {
     HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
     topBar.setAlignment(Pos.CENTER_LEFT);
+    if (chipBalanceLabel != null) {
+      Region spacer = new Region();
+      HBox.setHgrow(spacer, Priority.ALWAYS);
+      topBar.getChildren().addAll(spacer, chipBalanceLabel);
+    }
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
     return topBar;
+  }
+
+  private static String formatChipBalanceText(ResourceBundle bundle, long balance) {
+    return bundle.getString("splash.chipsPrefix") + ": " + String.format("%,d", balance);
   }
 
   private Button createProfileFabButton(Runnable onOpenProfile, String profileFabAvatarId) {
@@ -412,6 +435,8 @@ public class SplashScreen {
       Button createMultiplayerButton,
       Button joinMultiplayerButton,
       Button profileFab,
+      Label chipBalanceLabel,
+      Long accountChipBalance,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -444,6 +469,10 @@ public class SplashScreen {
         if (tip != null) {
           tip.setText(selectedBundle.getString("splash.profileFab.tooltip"));
         }
+      }
+      if (chipBalanceLabel != null && accountChipBalance != null) {
+        chipBalanceLabel.setText(
+            formatChipBalanceText(selectedBundle, accountChipBalance.longValue()));
       }
       refreshLanguageOptions(languageSelector, selectedBundle);
       onLanguageBundleChanged.accept(selected.bundleName());
