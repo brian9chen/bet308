@@ -8,8 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import oogasalad.server.ServerConfig;
 import oogasalad.server.EnvFile;
-import oogasalad.server.poker.PokerRoom;
-import oogasalad.server.poker.PokerRoomManager;
+import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.util.ResourcePaths;
 import oogasalad.server.auth.AuthService;
 import oogasalad.server.auth.SessionRepository;
@@ -48,8 +47,8 @@ public final class GameServerApp implements AutoCloseable {
     MeController meController = new MeController();
     ProfileController profileController = new ProfileController(profileService);
     GameSaveController gameSaveController = new GameSaveController(gameSaveService);
-    RoomController roomController = new RoomController();
-    PokerRoomManager pokerRoomManager = new PokerRoomManager();
+    GameRoomManager gameRoomManager = new GameRoomManager();
+    RoomController roomController = new RoomController(gameRoomManager);
 
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
@@ -85,16 +84,10 @@ public final class GameServerApp implements AutoCloseable {
     app.post("/poker/rooms", roomController::createRoom);
 
     Consumer<WsConfig> multiplayerWs = ws -> {
-      ws.onConnect(ctx ->
-          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onOpen(ctx));
+      ws.onConnect(ctx -> {});
       ws.onMessage(ctx ->
-          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onMessage(ctx, ctx.message()));
-      ws.onClose(ctx -> {
-        PokerRoom room = pokerRoomManager.getExisting(ctx.pathParam("roomId"));
-        if (room != null) {
-          room.onClose(ctx);
-        }
-      });
+          gameRoomManager.onMessage(ctx, ctx.pathParam("roomId"), ctx.message()));
+      ws.onClose(ctx -> gameRoomManager.onClose(ctx, ctx.pathParam("roomId")));
     };
     app.ws("/ws/game/{roomId}", multiplayerWs);
     app.ws("/ws/poker/{roomId}", multiplayerWs);

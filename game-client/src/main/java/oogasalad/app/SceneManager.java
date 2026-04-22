@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +49,7 @@ import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
+import oogasalad.net.NetworkGameDefinitions;
 import oogasalad.net.RemoteGameplaySession;
 import oogasalad.app.audio.ButtonClickSound;
 import oogasalad.app.betting.ChipBettingModel;
@@ -702,6 +704,8 @@ public class SceneManager {
       nameField.setText(accountSession.email());
     }
     nameField.setPromptText(uiText.getString("network.poker.namePrompt"));
+    AtomicReference<GameServerClient.CreateRoomResponse> createdRoom =
+        new AtomicReference<>();
     Button createRoom = new Button(uiText.getString("network.poker.createRoom"));
     createRoom.setOnAction(
         e -> {
@@ -711,6 +715,7 @@ public class SceneManager {
                 try {
                   GameServerClient.CreateRoomResponse res =
                       apiClient.createRoom("poker", 2, Map.of());
+                  createdRoom.set(res);
                   Platform.runLater(
                       () -> {
                         roomField.setText(res.roomId());
@@ -764,25 +769,30 @@ public class SceneManager {
       String room = roomField.getText().trim();
       String name = nameField.getText().trim();
       if (!room.isEmpty() && !name.isEmpty()) {
-        showNetworkHeadsUp(room, name);
+        showNetworkGame(room, name, createdRoom.get());
       }
     }
   }
 
-  private void showNetworkHeadsUp(String roomId, String displayName) {
+  private void showNetworkGame(
+      String roomId, String displayName, GameServerClient.CreateRoomResponse createdRoomMeta) {
     try {
       chipBetting.reset();
-      GameDefinition definition =
-          getDefinitionFromPath("data/games/default/poker_network_heads_up.json");
+      GameDefinition preloaded = null;
+      String gameTypeHint = "poker";
+      if (createdRoomMeta != null) {
+        gameTypeHint = createdRoomMeta.gameType();
+        preloaded = NetworkGameDefinitions.load(createdRoomMeta.gameType());
+      }
       String token = accountSession.isGuest() ? null : accountSession.token();
       URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/game/" + roomId);
       RemoteGameplaySession session =
           new RemoteGameplaySession(
-              definition,
+              preloaded,
               wsUri,
               token,
               displayName,
-              "poker",
+              gameTypeHint,
               msg ->
                   Platform.runLater(
                       () -> {
@@ -808,7 +818,7 @@ public class SceneManager {
       primaryStage.setScene(gameScene);
       session.start();
     } catch (IOException e) {
-      throw new RuntimeException("Network poker failed to start", e);
+      throw new RuntimeException("Network game failed to start", e);
     }
   }
 
@@ -850,11 +860,20 @@ public class SceneManager {
           activeGamePlayerId = seatId;
           var playerState = gs.player(seatId);
           chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
-          if (tableRegion instanceof StackPane sp
-              && session instanceof RemoteGameplaySession
-              && sp.getChildren().stream().noneMatch(n -> n instanceof PokerTableView)) {
-            sp.getChildren()
-                .setAll(new PokerTableView(gs, CARD_WIDTH, uiText, seatId));
+          if (tableRegion instanceof StackPane sp && session instanceof RemoteGameplaySession r) {
+            boolean hasTable =
+                sp.getChildren().stream()
+                    .anyMatch(
+                        n -> n instanceof PokerTableView || n instanceof AuthoredTableView);
+            if (!hasTable) {
+              if ("poker".equals(r.gameType())) {
+                sp.getChildren().setAll(new PokerTableView(gs, CARD_WIDTH, uiText, seatId));
+              } else {
+                sp.getChildren().setAll(new AuthoredTableView(gs, CARD_WIDTH, seatId));
+              }
+            } else {
+              refreshTableRegion(tableRegion, gs);
+            }
           } else {
             refreshTableRegion(tableRegion, gs);
           }

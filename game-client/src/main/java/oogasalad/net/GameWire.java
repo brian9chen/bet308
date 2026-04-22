@@ -13,6 +13,10 @@ public final class GameWire {
   public static final String SNAPSHOT = "snapshot";
   public static final String PLAYER_ACTION = "player_action";
   public static final String ERROR = "error";
+  /** Lobby / seating updates before {@link #GAME_STARTED}. */
+  public static final String LOBBY = "lobby";
+  /** Host closed the room (e.g. a player disconnected). */
+  public static final String ROOM_CLOSED = "room_closed";
 
   private GameWire() {}
 }

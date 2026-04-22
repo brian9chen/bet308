@@ -1,6 +1,7 @@
-package oogasalad.server.poker;
+package oogasalad.server.multiplayer;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -15,41 +16,44 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.net.GameTableSnapshot;
 import oogasalad.net.GameWire;
 
 /**
- * One heads-up table: waits for two WebSocket clients, runs a single {@link AuthoredGameEngine},
- * and broadcasts per-viewer snapshots.
+ * One multiplayer table: waits for {@link RoomConfig#maxPlayers()} WebSocket clients, runs a single
+ * {@link AuthoredGameEngine}, and broadcasts per-viewer snapshots. If any seated player
+ * disconnects, the room closes for everyone.
+ *
+ * @author Brian Chen
  */
-public final class PokerRoom {
+public final class GameRoom {
 
   private static final Gson GSON = new Gson();
   private static final Type MAP_TYPE = new TypeToken<Map<String, Object>>() {}.getType();
 
   private final String roomId;
-  private final PokerRoomManager manager;
+  private final GameRoomManager manager;
+  private final RoomConfig config;
 
   private final List<Seat> seats = new ArrayList<>();
   private final Map<WsContext, Seat> ctxToSeat = new ConcurrentHashMap<>();
 
+  private final AtomicBoolean roomShutDown = new AtomicBoolean(false);
+
   private AuthoredGameEngine engine;
   private List<String> playerOrder;
 
-  PokerRoom(String roomId, PokerRoomManager manager) {
-    this.roomId = roomId;
-    this.manager = manager;
-  }
-
-  boolean isAbandoned() {
-    synchronized (seats) {
-      return seats.isEmpty();
-    }
+  GameRoom(String roomId, GameRoomManager manager, RoomConfig config) {
+    this.roomId = Objects.requireNonNull(roomId, "roomId");
+    this.manager = Objects.requireNonNull(manager, "manager");
+    this.config = Objects.requireNonNull(config, "config");
   }
 
   public void onOpen(WsContext ctx) {
-    // Handshake only; client must send join.
+    // Join is message-driven.
   }
 
   public void onMessage(WsMessageContext ctx, String message) {
@@ -74,18 +78,18 @@ public final class PokerRoom {
 
   public void onClose(WsContext ctx) {
     Seat removed;
-    boolean notifyOthers;
     synchronized (seats) {
       removed = ctxToSeat.remove(ctx);
       if (removed != null) {
         seats.remove(removed);
       }
-      notifyOthers = removed != null && !seats.isEmpty();
     }
-    if (notifyOthers) {
-      broadcastLobby("Player left the table.");
+    if (removed == null) {
+      return;
     }
-    manager.removeIfEmpty(roomId);
+    if (roomShutDown.compareAndSet(false, true)) {
+      shutdownEntireRoom("player_left");
+    }
   }
 
   private void handleJoin(WsContext ctx, JsonObject body) {
@@ -103,7 +107,7 @@ public final class PokerRoom {
         sendError(ctx, "already_joined");
         return;
       }
-      if (seats.size() >= 2) {
+      if (seats.size() >= config.maxPlayers()) {
         sendError(ctx, "room_full");
         return;
       }
@@ -115,20 +119,29 @@ public final class PokerRoom {
       JsonObject joined = new JsonObject();
       joined.addProperty("type", GameWire.JOINED);
       joined.addProperty("roomId", roomId);
+      joined.addProperty("gameType", config.gameType());
+      joined.addProperty("maxPlayers", config.maxPlayers());
       joined.addProperty("playerId", playerId);
       joined.addProperty("slot", seats.size() - 1);
       ctx.send(GSON.toJson(joined));
 
-      if (seats.size() < 2) {
+      broadcastLobby();
+      if (seats.size() < config.maxPlayers()) {
         JsonObject waiting = new JsonObject();
         waiting.addProperty("type", "waiting");
-        waiting.addProperty("message", "Waiting for second player...");
+        waiting.addProperty(
+            "message",
+            "Waiting for players (" + seats.size() + "/" + config.maxPlayers() + ")...");
         ctx.send(GSON.toJson(waiting));
         return;
       }
 
-      playerOrder = List.of(seats.get(0).playerId, seats.get(1).playerId);
-      engine = new AuthoredGameEngine(manager.pokerDefinition(), playerOrder, new SecureRandom());
+      playerOrder = new ArrayList<>();
+      for (Seat s : seats) {
+        playerOrder.add(s.playerId);
+      }
+      GameDefinition def = manager.definitionForRoom(config);
+      engine = new AuthoredGameEngine(def, playerOrder, new SecureRandom());
       engine.start();
 
       JsonObject started = new JsonObject();
@@ -193,8 +206,7 @@ public final class PokerRoom {
     }
   }
 
-  private void broadcastJson(JsonObject msg) {
-    String raw = GSON.toJson(msg);
+  private void broadcastJson(String raw) {
     List<Seat> copy;
     synchronized (seats) {
       copy = List.copyOf(seats);
@@ -204,11 +216,66 @@ public final class PokerRoom {
     }
   }
 
-  private void broadcastLobby(String text) {
+  private void broadcastJson(JsonObject msg) {
+    broadcastJson(GSON.toJson(msg));
+  }
+
+  private void broadcastLobby() {
     JsonObject o = new JsonObject();
-    o.addProperty("type", "lobby");
-    o.addProperty("message", text);
+    o.addProperty("type", GameWire.LOBBY);
+    o.addProperty("roomId", roomId);
+    o.addProperty("gameType", config.gameType());
+    o.addProperty("maxPlayers", config.maxPlayers());
+    List<Seat> copy;
+    synchronized (seats) {
+      o.addProperty("currentPlayers", seats.size());
+      copy = List.copyOf(seats);
+    }
+    JsonArray arr = new JsonArray();
+    for (Seat s : copy) {
+      JsonObject p = new JsonObject();
+      p.addProperty("playerId", s.playerId);
+      p.addProperty("displayName", s.displayName);
+      arr.add(p);
+    }
+    o.add("players", arr);
     broadcastJson(o);
+  }
+
+  private void shutdownEntireRoom(String reason) {
+    List<Seat> snapshot;
+    synchronized (seats) {
+      snapshot = List.copyOf(seats);
+    }
+    JsonObject msg = new JsonObject();
+    msg.addProperty("type", GameWire.ROOM_CLOSED);
+    msg.addProperty("reason", reason);
+    String raw = GSON.toJson(msg);
+    for (Seat s : snapshot) {
+      try {
+        s.ctx.send(raw);
+      } catch (RuntimeException ignored) {
+      }
+    }
+    for (Seat s : snapshot) {
+      try {
+        s.ctx.closeSession();
+      } catch (RuntimeException ignored) {
+      }
+    }
+    synchronized (seats) {
+      seats.clear();
+      ctxToSeat.clear();
+      engine = null;
+    }
+    manager.removeRoom(roomId);
+  }
+
+  static void sendUnknownRoom(WsContext ctx) {
+    JsonObject o = new JsonObject();
+    o.addProperty("type", GameWire.ERROR);
+    o.addProperty("code", "unknown_room");
+    ctx.send(GSON.toJson(o));
   }
 
   private static void sendError(WsContext ctx, String code) {

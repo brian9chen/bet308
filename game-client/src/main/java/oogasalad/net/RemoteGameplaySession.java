@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +33,15 @@ public final class RemoteGameplaySession implements GameplaySession {
 
   private static final Gson GSON = new Gson();
 
-  private final GameDefinition definition;
-  /** Logical game kind agreed with the server (e.g. {@code poker}, {@code uno}). */
-  private final String gameType;
+  /**
+   * May be null until {@link GameWire#JOINED} if the client only knows the room id (join flow).
+   * Otherwise the host can preload the matching file from {@link NetworkGameDefinitions}.
+   */
+  private volatile GameDefinition definition;
+
+  /** Authoritative game kind from the server; updated on {@link GameWire#JOINED}. */
+  private volatile String gameType;
+
   private final CopyOnWriteArrayList<Consumer<GameState>> listeners =
       new CopyOnWriteArrayList<>();
   private final Consumer<String> onError;
@@ -50,23 +57,25 @@ public final class RemoteGameplaySession implements GameplaySession {
   private String displayName;
 
   /**
-   * @param definition same JSON the server uses for this room
-   * @param webSocketUri server {@code /ws/game/{roomId}} (or legacy path)
+   * @param definitionOrNull preloaded definition when the client already knows {@code gameType}
+   *     (e.g. host); otherwise null and the definition is loaded from {@link
+   *     NetworkGameDefinitions} using the server's {@code gameType} in {@link GameWire#JOINED}
+   * @param webSocketUri server {@code /ws/game/{roomId}}
    * @param bearerToken optional auth header
    * @param displayName shown to other players; used to derive a seat id on the server
-   * @param gameType server room kind ({@code poker}, {@code uno}); stored for UI / diagnostics
+   * @param gameTypeHint used for {@link #gameType()} until JOINED (e.g. {@code poker})
    * @param onError invoked on protocol or transport errors
    */
   public RemoteGameplaySession(
-      GameDefinition definition,
+      GameDefinition definitionOrNull,
       URI webSocketUri,
       String bearerToken,
       String displayName,
-      String gameType,
+      String gameTypeHint,
       Consumer<String> onError) {
-    this.definition = Objects.requireNonNull(definition, "definition");
+    this.definition = definitionOrNull;
     this.displayName = Objects.requireNonNull(displayName, "displayName").trim();
-    String gt = gameType == null ? "" : gameType.trim();
+    String gt = gameTypeHint == null ? "" : gameTypeHint.trim();
     this.gameType = gt.isEmpty() ? "poker" : gt;
     this.onError = onError != null ? onError : m -> {};
     this.socket =
@@ -74,7 +83,7 @@ public final class RemoteGameplaySession implements GameplaySession {
             webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
   }
 
-  /** Same as full constructor with {@code gameType = "poker"}. */
+  /** Convenience: non-null definition and {@code gameType} hint {@code poker}. */
   public RemoteGameplaySession(
       GameDefinition definition,
       URI webSocketUri,
@@ -84,7 +93,7 @@ public final class RemoteGameplaySession implements GameplaySession {
     this(definition, webSocketUri, bearerToken, displayName, "poker", onError);
   }
 
-  /** @return logical game kind for this session */
+  /** @return server-confirmed game kind after JOINED, else the constructor hint */
   public String gameType() {
     return gameType;
   }
@@ -99,7 +108,7 @@ public final class RemoteGameplaySession implements GameplaySession {
       JsonObject msg = JsonParser.parseString(raw).getAsJsonObject();
       String type = msg.get("type").getAsString();
       switch (type) {
-        case GameWire.JOINED -> localPlayerId.set(msg.get("playerId").getAsString());
+        case GameWire.JOINED -> handleJoined(msg);
         case GameWire.GAME_STARTED -> {
           List<String> order = new ArrayList<>();
           for (JsonElement e : msg.getAsJsonArray("playerOrder")) {
@@ -118,17 +127,45 @@ public final class RemoteGameplaySession implements GameplaySession {
           String code = msg.has("code") ? msg.get("code").getAsString() : "error";
           onError.accept(code);
         }
-        default -> { /* waiting, lobby — ignore for table sync */ }
+        case GameWire.ROOM_CLOSED -> {
+          String reason =
+              msg.has("reason") ? msg.get("reason").getAsString() : GameWire.ROOM_CLOSED;
+          onError.accept(reason);
+        }
+        default -> { /* waiting, lobby */ }
       }
     } catch (RuntimeException ex) {
       onError.accept(ex.getMessage() != null ? ex.getMessage() : "parse_error");
     }
   }
 
+  private void handleJoined(JsonObject msg) {
+    if (!msg.has("gameType")) {
+      onError.accept("missing_gameType");
+      return;
+    }
+    String serverGt = msg.get("gameType").getAsString();
+    gameType = serverGt;
+    if (definition == null) {
+      try {
+        definition = NetworkGameDefinitions.load(serverGt);
+      } catch (IOException e) {
+        onError.accept("load_definition_failed");
+        return;
+      }
+    }
+    localPlayerId.set(msg.get("playerId").getAsString());
+  }
+
   private void ensureGameState(List<String> playerOrder) {
+    GameDefinition def = definition;
+    if (def == null) {
+      onError.accept("definition_not_ready");
+      return;
+    }
     synchronized (this) {
       if (gameState == null) {
-        gameState = new GameState(definition, playerOrder, new Random());
+        gameState = new GameState(def, playerOrder, new Random());
         evaluator = new ExpressionEvaluator(gameState);
       }
     }
