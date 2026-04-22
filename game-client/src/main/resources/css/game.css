@@ -37,7 +37,8 @@
 }
 
 .splash-language-bar {
-  -fx-background-color: transparent;
+  -fx-background-color: rgba(22, 33, 62, 0.78);
+  -fx-background-radius: 12px;
 }
 
 /* Bottom strip that holds the splash game grid; padding is set in SplashScreen.java. */
@@ -123,6 +124,47 @@
 
 .auth-gate-screen .auth-gate-status {
   -fx-text-alignment: center;
+}
+
+.splash-profile-fab {
+  -fx-background-radius: 36px;
+  -fx-border-radius: 36px;
+  -fx-border-width: 2px;
+  -fx-border-color: #d4af37;
+  -fx-background-color: #16213e;
+  -fx-padding: 0;
+  -fx-cursor: hand;
+}
+
+.splash-profile-fab:hover {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #ffe082;
+}
+
+.splash-profile-fab-icon {
+  -fx-fill: #eceff1;
+}
+
+.splash-profile-fab-photo {
+  -fx-opacity: 1;
+}
+
+.account-profile-content-panel {
+  -fx-background-color: rgba(22, 33, 62, 0.94);
+  -fx-background-radius: 18px;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 28, 0.2, 0, 6);
+}
+
+.account-profile-avatar-choice {
+  -fx-background-color: rgba(31, 48, 80, 0.85);
+  -fx-background-radius: 10px;
+  -fx-padding: 4;
+}
+
+.account-profile-avatar-choice:selected {
+  -fx-border-color: #d4af37;
+  -fx-border-width: 2px;
+  -fx-border-radius: 10px;
 }
 
 /* Authoring entry hub */

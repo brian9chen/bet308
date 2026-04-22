@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -26,8 +27,19 @@ class SplashScreenTest {
   private static final double TEST_WIDTH = 800;
   private static final double TEST_HEIGHT = 600;
 
+  private static BorderPane splashBorderPane(Scene scene) {
+    javafx.scene.Node root = scene.getRoot();
+    if (root instanceof StackPane sp && !sp.getChildren().isEmpty()) {
+      javafx.scene.Node inner = sp.getChildren().getFirst();
+      if (inner instanceof BorderPane bp) {
+        return bp;
+      }
+    }
+    return (BorderPane) root;
+  }
+
   private static GridPane splashGameGrid(Scene scene) {
-    BorderPane root = (BorderPane) scene.getRoot();
+    BorderPane root = splashBorderPane(scene);
     HBox bottom = (HBox) root.getBottom();
     VBox stack = (VBox) bottom.getChildren().getFirst();
     return (GridPane) stack.getChildren().getLast();
@@ -73,8 +85,20 @@ class SplashScreenTest {
   @Test
   void buildScene_rootHasSplashScreenStyleClass() {
     Scene scene = buildDefaultScene();
-    BorderPane root = (BorderPane) scene.getRoot();
-    assertTrue(root.getStyleClass().contains("splash-screen"));
+    BorderPane inner = splashBorderPane(scene);
+    assertTrue(inner.getStyleClass().contains("splash-screen"));
+  }
+
+  @Test
+  void buildScene_topRegionIsLanguageBarWithoutAccountStrip() {
+    Scene scene = buildDefaultScene();
+    BorderPane inner = splashBorderPane(scene);
+    javafx.scene.Node top = inner.getTop();
+    assertTrue(top instanceof HBox);
+    HBox topRow = (HBox) top;
+    assertTrue(topRow.getStyleClass().contains("splash-language-bar"));
+    assertTrue(
+        topRow.getChildren().stream().noneMatch(n -> n.getStyleClass().contains("splash-account-bar")));
   }
 
   @Test
@@ -155,7 +179,7 @@ class SplashScreenTest {
         List.of("default/blackjack.json"),
         TEST_WIDTH,
         TEST_HEIGHT);
-    BorderPane root = (BorderPane) scene.getRoot();
+    BorderPane root = splashBorderPane(scene);
     HBox bottom = (HBox) root.getBottom();
     VBox stack = (VBox) bottom.getChildren().getFirst();
     HBox dataRow = (HBox) stack.getChildren().getFirst();
@@ -166,5 +190,30 @@ class SplashScreenTest {
     Path expected =
         ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json").normalize();
     assertEquals(expected, Path.of(path.get()).normalize());
+  }
+
+  @Test
+  void buildScene_withOnOpenProfile_wrapsSplashInStackPaneWithFab() {
+    AtomicBoolean profileOpened = new AtomicBoolean(false);
+    SplashScreen splash = new SplashScreen(englishBundle());
+    Scene scene =
+        splash.buildScene(
+            s -> {},
+            b -> {},
+            () -> {},
+            defaultGames(),
+            List.of(),
+            null,
+            null,
+            () -> profileOpened.set(true),
+            "fox",
+            TEST_WIDTH,
+            TEST_HEIGHT);
+    assertTrue(scene.getRoot() instanceof StackPane);
+    StackPane stack = (StackPane) scene.getRoot();
+    assertTrue(stack.getChildren().size() >= 2);
+    Button fab = (Button) stack.getChildren().getLast();
+    fab.fire();
+    assertTrue(profileOpened.get());
   }
 }
