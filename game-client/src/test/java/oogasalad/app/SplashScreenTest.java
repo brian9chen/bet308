@@ -205,6 +205,7 @@ class SplashScreenTest {
             List.of(),
             null,
             null,
+            null,
             () -> profileOpened.set(true),
             "fox",
             TEST_WIDTH,

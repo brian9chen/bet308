@@ -44,6 +44,8 @@ public final class RemoteGameplaySession implements GameplaySession {
 
   private final CopyOnWriteArrayList<Consumer<GameState>> listeners =
       new CopyOnWriteArrayList<>();
+  private final CopyOnWriteArrayList<Consumer<JsonObject>> lobbyListeners =
+      new CopyOnWriteArrayList<>();
   private final Consumer<String> onError;
 
   private volatile GameState gameState;
@@ -132,7 +134,8 @@ public final class RemoteGameplaySession implements GameplaySession {
               msg.has("reason") ? msg.get("reason").getAsString() : GameWire.ROOM_CLOSED;
           onError.accept(reason);
         }
-        default -> { /* waiting, lobby */ }
+        case GameWire.LOBBY -> notifyLobby(msg);
+        default -> { /* waiting */ }
       }
     } catch (RuntimeException ex) {
       onError.accept(ex.getMessage() != null ? ex.getMessage() : "parse_error");
@@ -182,6 +185,22 @@ public final class RemoteGameplaySession implements GameplaySession {
             c.accept(gs);
           }
         });
+  }
+
+  private void notifyLobby(JsonObject lobbyMsg) {
+    Platform.runLater(
+        () -> {
+          for (Consumer<JsonObject> c : lobbyListeners) {
+            c.accept(lobbyMsg);
+          }
+        });
+  }
+
+  /**
+   * Receives {@link GameWire#LOBBY} payloads (seating counts, player list) on the JavaFX thread.
+   */
+  public void addLobbyListener(Consumer<JsonObject> listener) {
+    lobbyListeners.add(Objects.requireNonNull(listener, "listener"));
   }
 
   /** Non-null after the server acknowledges {@link GameWire#JOINED}. */

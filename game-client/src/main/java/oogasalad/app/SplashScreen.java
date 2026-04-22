@@ -91,6 +91,7 @@ public class SplashScreen {
         null,
         null,
         null,
+        null,
         requestedWidth,
         requestedHeight);
   }
@@ -98,7 +99,9 @@ public class SplashScreen {
   /**
    * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
    *                                      next to the data-games Play button.
-   * @param onNetworkPoker when non-null, adds a splash control to open networked heads-up poker.
+   * @param onCreateMultiplayerRoom when non-null with {@code onJoinMultiplayerRoom}, adds splash
+   *                                controls for hosted and join-by-id multiplayer.
+   * @param onJoinMultiplayerRoom join-by-room-id flow
    * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
    * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
    *                           the FAB shows that image; otherwise the generic person glyph is used.
@@ -110,7 +113,8 @@ public class SplashScreen {
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       List<String> dataGamesRelativeToGamesRoot,
       Consumer<String> onDataGameLoadedIntoAuthoring,
-      Runnable onNetworkPoker,
+      Runnable onCreateMultiplayerRoom,
+      Runnable onJoinMultiplayerRoom,
       Runnable onOpenProfile,
       String profileFabAvatarId,
       double requestedWidth,
@@ -246,17 +250,25 @@ public class SplashScreen {
     dataGamesRow.setAlignment(Pos.CENTER);
     dataGamesRow.getStyleClass().add("splash-data-games-row");
 
-    Button networkPokerButton = null;
+    Button createMultiplayerButton = null;
+    Button joinMultiplayerButton = null;
     VBox bottomStack = new VBox(GRID_GAP);
     bottomStack.setAlignment(Pos.CENTER);
     bottomStack.setMaxWidth(Double.MAX_VALUE);
     bottomStack.getChildren().add(dataGamesRow);
-    if (onNetworkPoker != null) {
-      networkPokerButton = new Button(uiText.getString("splash.networkPoker"));
-      networkPokerButton.getStyleClass().addAll("action-btn", "btn-active");
-      networkPokerButton.setMaxWidth(Double.MAX_VALUE);
-      networkPokerButton.setOnAction(e -> onNetworkPoker.run());
-      bottomStack.getChildren().add(networkPokerButton);
+    if (onCreateMultiplayerRoom != null && onJoinMultiplayerRoom != null) {
+      createMultiplayerButton = new Button(uiText.getString("splash.multiplayer.createRoom"));
+      createMultiplayerButton.getStyleClass().addAll("action-btn", "btn-active");
+      createMultiplayerButton.setMaxWidth(Double.MAX_VALUE);
+      createMultiplayerButton.setOnAction(e -> onCreateMultiplayerRoom.run());
+      joinMultiplayerButton = new Button(uiText.getString("splash.multiplayer.joinRoom"));
+      joinMultiplayerButton.getStyleClass().addAll("action-btn", "btn-active");
+      joinMultiplayerButton.setMaxWidth(Double.MAX_VALUE);
+      joinMultiplayerButton.setOnAction(e -> onJoinMultiplayerRoom.run());
+      HBox multiplayerRow = new HBox(ROOT_SPACING, createMultiplayerButton, joinMultiplayerButton);
+      multiplayerRow.setAlignment(Pos.CENTER);
+      multiplayerRow.setMaxWidth(Double.MAX_VALUE);
+      bottomStack.getChildren().add(multiplayerRow);
     }
     bottomStack.getChildren().add(grid);
 
@@ -288,7 +300,8 @@ public class SplashScreen {
         dataGamePicker,
         playDataGameButton,
         loadAuthoringButton,
-        networkPokerButton,
+        createMultiplayerButton,
+        joinMultiplayerButton,
         profileFab,
         onLanguageBundleChanged);
 
@@ -394,7 +407,8 @@ public class SplashScreen {
       ComboBox<String> dataGamePicker,
       Button playDataGameButton,
       Button loadAuthoringButton,
-      Button networkPokerButton,
+      Button createMultiplayerButton,
+      Button joinMultiplayerButton,
       Button profileFab,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
@@ -416,8 +430,12 @@ public class SplashScreen {
         loadAuthoringButton.setText(
             selectedBundle.getString("splash.dataGamesLoadAuthoringButton"));
       }
-      if (networkPokerButton != null) {
-        networkPokerButton.setText(selectedBundle.getString("splash.networkPoker"));
+      if (createMultiplayerButton != null) {
+        createMultiplayerButton.setText(
+            selectedBundle.getString("splash.multiplayer.createRoom"));
+      }
+      if (joinMultiplayerButton != null) {
+        joinMultiplayerButton.setText(selectedBundle.getString("splash.multiplayer.joinRoom"));
       }
       if (profileFab != null) {
         Tooltip tip = profileFab.getTooltip();

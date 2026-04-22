@@ -123,6 +123,14 @@ public final class GameRoom {
       joined.addProperty("maxPlayers", config.maxPlayers());
       joined.addProperty("playerId", playerId);
       joined.addProperty("slot", seats.size() - 1);
+      JsonArray playersSoFar = new JsonArray();
+      for (Seat s : seats) {
+        JsonObject p = new JsonObject();
+        p.addProperty("playerId", s.playerId);
+        p.addProperty("displayName", s.displayName);
+        playersSoFar.add(p);
+      }
+      joined.add("players", playersSoFar);
       ctx.send(GSON.toJson(joined));
 
       broadcastLobby();

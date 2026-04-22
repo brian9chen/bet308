@@ -34,7 +34,14 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -42,6 +49,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import com.google.gson.JsonObject;
 import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.MeResponse;
 import oogasalad.net.ApiModels.PatchMeRequest;
@@ -263,7 +271,8 @@ public class SceneManager {
         gameFileProvider.getDefaultPlayableGames(),
         dataGameFiles,
         this::showAuthoring,
-        this::openNetworkPokerDialog,
+        this::openCreateMultiplayerRoomDialog,
+        this::openJoinMultiplayerRoomDialog,
         this::showAccountProfile,
         profileFabAvatarId,
         SCENE_WIDTH,
@@ -688,9 +697,9 @@ public class SceneManager {
     showSplashInternal();
   }
 
-  private void openNetworkPokerDialog() {
+  private void openJoinMultiplayerRoomDialog() {
     Dialog<ButtonType> dialog = new Dialog<>();
-    dialog.setTitle(uiText.getString("network.poker.title"));
+    dialog.setTitle(uiText.getString("multiplayer.joinTitle"));
     dialog.initOwner(primaryStage);
     DialogPane pane = dialog.getDialogPane();
     pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -698,37 +707,140 @@ public class SceneManager {
     grid.setHgap(10);
     grid.setVgap(10);
     TextField roomField = new TextField();
-    roomField.setPromptText(uiText.getString("network.poker.roomPrompt"));
+    roomField.setPromptText(uiText.getString("multiplayer.joinRoomIdPrompt"));
     TextField nameField = new TextField();
     if (!accountSession.isGuest()) {
       nameField.setText(accountSession.email());
     }
     nameField.setPromptText(uiText.getString("network.poker.namePrompt"));
-    AtomicReference<GameServerClient.CreateRoomResponse> createdRoom =
-        new AtomicReference<>();
-    Button createRoom = new Button(uiText.getString("network.poker.createRoom"));
-    createRoom.setOnAction(
+    grid.add(new Label(uiText.getString("multiplayer.joinRoomIdPrompt")), 0, 0);
+    grid.add(roomField, 1, 0);
+    grid.add(new Label(uiText.getString("network.poker.namePrompt")), 0, 1);
+    grid.add(nameField, 1, 1);
+    pane.setContent(grid);
+    styleDialog(dialog);
+    Optional<ButtonType> result = dialog.showAndWait();
+    if (result.isPresent() && result.get() == ButtonType.OK) {
+      String room = roomField.getText().trim();
+      String name = nameField.getText().trim();
+      if (!room.isEmpty() && !name.isEmpty()) {
+        showNetworkGame(room, name, null);
+      }
+    }
+  }
+
+  private void openCreateMultiplayerRoomDialog() {
+    Dialog<ButtonType> dialog = new Dialog<>();
+    dialog.setTitle(uiText.getString("multiplayer.createTitle"));
+    dialog.initOwner(primaryStage);
+    DialogPane pane = dialog.getDialogPane();
+    pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(10);
+    int row = 0;
+
+    ToggleGroup gameGroup = new ToggleGroup();
+    RadioButton pokerRb = new RadioButton(uiText.getString("multiplayer.game.poker"));
+    RadioButton unoRb = new RadioButton(uiText.getString("multiplayer.game.uno"));
+    pokerRb.setToggleGroup(gameGroup);
+    unoRb.setToggleGroup(gameGroup);
+    pokerRb.setSelected(true);
+    HBox gameTypeRow = new HBox(16, pokerRb, unoRb);
+    grid.add(new Label(uiText.getString("multiplayer.gameType")), 0, row);
+    grid.add(gameTypeRow, 1, row);
+    row++;
+
+    Spinner<Integer> maxPlayers =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(2, 8, 2));
+    grid.add(new Label(uiText.getString("multiplayer.maxPlayers")), 0, row);
+    grid.add(maxPlayers, 1, row);
+    row++;
+
+    Spinner<Integer> smallBlind =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 500, 5));
+    Spinner<Integer> bigBlind =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 1000, 10));
+    Label smallBlindLabel = new Label(uiText.getString("multiplayer.smallBlind"));
+    Label bigBlindLabel = new Label(uiText.getString("multiplayer.bigBlind"));
+    grid.add(smallBlindLabel, 0, row);
+    grid.add(smallBlind, 1, row);
+    row++;
+    grid.add(bigBlindLabel, 0, row);
+    grid.add(bigBlind, 1, row);
+    row++;
+
+    Spinner<Integer> cardsPerPlayer =
+        new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 20, 7));
+    Label cardsPerLabel = new Label(uiText.getString("multiplayer.cardsPerPlayer"));
+    grid.add(cardsPerLabel, 0, row);
+    grid.add(cardsPerPlayer, 1, row);
+    row++;
+
+    Runnable refreshGameOptions =
+        () -> {
+          boolean poker = pokerRb.isSelected();
+          smallBlindLabel.setVisible(poker);
+          smallBlindLabel.setManaged(poker);
+          smallBlind.setVisible(poker);
+          smallBlind.setManaged(poker);
+          bigBlindLabel.setVisible(poker);
+          bigBlindLabel.setManaged(poker);
+          bigBlind.setVisible(poker);
+          bigBlind.setManaged(poker);
+          cardsPerLabel.setVisible(!poker);
+          cardsPerLabel.setManaged(!poker);
+          cardsPerPlayer.setVisible(!poker);
+          cardsPerPlayer.setManaged(!poker);
+        };
+    gameGroup.selectedToggleProperty().addListener((o, a, b) -> refreshGameOptions.run());
+    refreshGameOptions.run();
+
+    TextField nameField = new TextField();
+    if (!accountSession.isGuest()) {
+      nameField.setText(accountSession.email());
+    }
+    nameField.setPromptText(uiText.getString("network.poker.namePrompt"));
+    grid.add(new Label(uiText.getString("multiplayer.displayName")), 0, row);
+    grid.add(nameField, 1, row);
+    row++;
+
+    TextField roomField = new TextField();
+    roomField.setEditable(false);
+    roomField.setPromptText(uiText.getString("multiplayer.roomIdAfterCreate"));
+    AtomicReference<GameServerClient.CreateRoomResponse> createdRoom = new AtomicReference<>();
+    Button requestRoomButton = new Button(uiText.getString("multiplayer.requestRoomOnServer"));
+    requestRoomButton.setOnAction(
         e -> {
-          createRoom.setDisable(true);
+          requestRoomButton.setDisable(true);
+          String gameType = pokerRb.isSelected() ? "poker" : "uno";
+          Map<String, Object> params = new LinkedHashMap<>();
+          if ("poker".equals(gameType)) {
+            params.put("smallBlind", smallBlind.getValue());
+            params.put("bigBlind", bigBlind.getValue());
+          } else {
+            params.put("cardsPerPlayer", cardsPerPlayer.getValue());
+          }
+          int cap = maxPlayers.getValue();
           CompletableFuture.runAsync(
               () -> {
                 try {
                   GameServerClient.CreateRoomResponse res =
-                      apiClient.createRoom("poker", 2, Map.of());
+                      apiClient.createRoom(gameType, cap, params);
                   createdRoom.set(res);
                   Platform.runLater(
                       () -> {
                         roomField.setText(res.roomId());
-                        createRoom.setDisable(false);
+                        requestRoomButton.setDisable(false);
                       });
                 } catch (ApiException ex) {
                   LOG.log(
                       Level.WARNING,
-                      "Create poker room failed (server {0}): {1}",
+                      "Create room failed (server {0}): {1}",
                       new Object[] {apiClient.baseUrl(), ex.getMessage()});
                   Platform.runLater(
                       () -> {
-                        createRoom.setDisable(false);
+                        requestRoomButton.setDisable(false);
                         Alert err =
                             new Alert(
                                 Alert.AlertType.ERROR,
@@ -742,10 +854,10 @@ public class SceneManager {
                         err.showAndWait();
                       });
                 } catch (RuntimeException ex) {
-                  LOG.log(Level.WARNING, "Create poker room failed", ex);
+                  LOG.log(Level.WARNING, "Create room failed", ex);
                   Platform.runLater(
                       () -> {
-                        createRoom.setDisable(false);
+                        requestRoomButton.setDisable(false);
                         Alert err =
                             new Alert(
                                 Alert.AlertType.ERROR,
@@ -757,20 +869,29 @@ public class SceneManager {
                 }
               });
         });
-    grid.add(new Label(uiText.getString("network.poker.roomPrompt")), 0, 0);
-    grid.add(roomField, 1, 0);
-    grid.add(createRoom, 2, 0);
-    grid.add(new Label(uiText.getString("network.poker.namePrompt")), 0, 1);
-    grid.add(nameField, 1, 1);
+    grid.add(new Label(uiText.getString("multiplayer.roomIdLabel")), 0, row);
+    HBox roomRow = new HBox(8, roomField, requestRoomButton);
+    grid.add(roomRow, 1, row);
+
     pane.setContent(grid);
     styleDialog(dialog);
     Optional<ButtonType> result = dialog.showAndWait();
     if (result.isPresent() && result.get() == ButtonType.OK) {
       String room = roomField.getText().trim();
       String name = nameField.getText().trim();
-      if (!room.isEmpty() && !name.isEmpty()) {
-        showNetworkGame(room, name, createdRoom.get());
+      if (name.isEmpty()) {
+        return;
       }
+      if (room.isEmpty() || createdRoom.get() == null) {
+        Alert needRoom =
+            new Alert(
+                Alert.AlertType.INFORMATION, uiText.getString("multiplayer.needRoomFirstDetail"));
+        needRoom.setHeaderText(uiText.getString("multiplayer.needRoomFirst"));
+        styleDialog(needRoom);
+        needRoom.showAndWait();
+        return;
+      }
+      showNetworkGame(room, name, createdRoom.get());
     }
   }
 
@@ -802,19 +923,56 @@ public class SceneManager {
                       }));
       activeGameplaySession = session;
       StackPane tableHolder = new StackPane();
-      Label waitLabel = new Label(uiText.getString("network.poker.waitingConnection"));
+      Label waitLabel = new Label(uiText.getString("multiplayer.waitingInLobby"));
       waitLabel.getStyleClass().add("splash-subtitle");
       tableHolder.getChildren().add(waitLabel);
 
       VBox actionPanel = createActionPanel();
       Button backButton = createBackToSplashButton();
 
-      GameView root = new GameView(tableHolder, actionPanel, backButton, uiText);
-      activeAuthoredGameView = root;
-      attachAuthoredGameStateHandling(session, tableHolder, actionPanel, displayName, root);
-      Scene gameScene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+      GameView gameView = new GameView(tableHolder, actionPanel, backButton, uiText);
+      activeAuthoredGameView = gameView;
+
+      Label lobbyStatusLabel = new Label(uiText.getString("multiplayer.connecting"));
+      lobbyStatusLabel.getStyleClass().add("splash-subtitle");
+      session.addLobbyListener(
+          (JsonObject lobby) -> {
+            int cur = lobby.get("currentPlayers").getAsInt();
+            int max = lobby.get("maxPlayers").getAsInt();
+            lobbyStatusLabel.setText(
+                String.format(uiText.getString("multiplayer.lobbyStatus"), cur, max));
+          });
+
+      TextField roomIdField = new TextField(roomId);
+      roomIdField.setEditable(false);
+      roomIdField.setPrefWidth(280);
+      Button copyRoomId = new Button(uiText.getString("multiplayer.copyRoomId"));
+      copyRoomId.setOnAction(
+          e -> {
+            Clipboard cb = Clipboard.getSystemClipboard();
+            ClipboardContent content = new ClipboardContent();
+            content.putString(roomId);
+            cb.setContent(content);
+          });
+      HBox multiplayerBar = new HBox(12);
+      multiplayerBar.setAlignment(Pos.CENTER_LEFT);
+      multiplayerBar.setPadding(new Insets(8, 12, 8, 12));
+      multiplayerBar
+          .getChildren()
+          .addAll(
+              new Label(uiText.getString("multiplayer.roomIdLabel")),
+              roomIdField,
+              copyRoomId,
+              lobbyStatusLabel);
+
+      BorderPane shell = new BorderPane();
+      shell.setTop(multiplayerBar);
+      shell.setCenter(gameView);
+
+      attachAuthoredGameStateHandling(session, tableHolder, actionPanel, displayName, gameView);
+      Scene gameScene = new Scene(shell, SCENE_WIDTH, SCENE_HEIGHT);
       applySharedStyling(gameScene);
-      primaryStage.setTitle(uiText.getString("network.poker.title"));
+      primaryStage.setTitle(uiText.getString("multiplayer.sessionTitle"));
       primaryStage.setScene(gameScene);
       session.start();
     } catch (IOException e) {

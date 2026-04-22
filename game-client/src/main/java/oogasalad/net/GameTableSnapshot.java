@@ -32,10 +32,11 @@ public final class GameTableSnapshot {
   private static final Type MAP_STRING_STRING = new TypeToken<Map<String, String>>() {}.getType();
   private static final String HAND_PREFIX = "hand_";
   /**
-   * Stand-in card type when the server omits {@code t} for redacted face-down cards in another
-   * player's hand.
+   * Stand-in {@code cardTypeId} when the server omits {@code t} for redacted face-down cards in
+   * another player's hand. Game-agnostic (not a real deck id); views should show a card back when
+   * {@code u} is false.
    */
-  private static final String REDACTED_TYPE = "2_of_clubs";
+  public static final String REDACTED_CARD_TYPE_ID = "__redacted__";
 
   private GameTableSnapshot() {}
 
@@ -227,7 +228,9 @@ public final class GameTableSnapshot {
         JsonObject c = el.getAsJsonObject();
         String iid = c.get("i").getAsString();
         String tid =
-            c.has("t") && !c.get("t").isJsonNull() ? c.get("t").getAsString() : REDACTED_TYPE;
+            c.has("t") && !c.get("t").isJsonNull()
+                ? c.get("t").getAsString()
+                : REDACTED_CARD_TYPE_ID;
         boolean up = c.get("u").getAsBoolean();
         z.addToBottom(new CardInstance(iid, tid, up));
       }
