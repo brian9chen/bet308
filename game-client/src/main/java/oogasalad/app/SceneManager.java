@@ -102,6 +102,9 @@ public class SceneManager {
 
   private final SessionStore sessionStore = new SessionStore();
   private GameServerClient apiClient = GameServerClient.fromSettings();
+  /** Dedicated client for {@code POST /rooms} — may point at a different host than auth. */
+  private final GameServerClient multiplayerClient =
+      new GameServerClient(ClientSettings.multiplayerBaseUrl());
   private AccountSession accountSession = AccountSession.guestSession();
 
   private GameplaySession activeGameplaySession;
@@ -140,6 +143,8 @@ public class SceneManager {
    * guest), then the main splash.
    */
   public void showEntry() {
+    LOG.info("Auth server URL: " + apiClient.baseUrl());
+    LOG.info("Multiplayer URL: " + multiplayerClient.baseUrl());
     try {
       String savedUrl = sessionStore.loadSavedBaseUrlOrNull();
       if (savedUrl != null && !savedUrl.isBlank()) {
@@ -828,7 +833,7 @@ public class SceneManager {
               () -> {
                 try {
                   GameServerClient.CreateRoomResponse res =
-                      apiClient.createRoom(gameType, cap, params);
+                      multiplayerClient.createRoom(gameType, cap, params);
                   createdRoom.set(res);
                   Platform.runLater(
                       () -> {
@@ -839,7 +844,7 @@ public class SceneManager {
                   LOG.log(
                       Level.WARNING,
                       "Create room failed (server {0}): {1}",
-                      new Object[] {apiClient.baseUrl(), ex.getMessage()});
+                      new Object[] {multiplayerClient.baseUrl(), ex.getMessage()});
                   Platform.runLater(
                       () -> {
                         requestRoomButton.setDisable(false);
@@ -848,7 +853,7 @@ public class SceneManager {
                                 Alert.AlertType.ERROR,
                                 uiText.getString("network.poker.createRoomFailedDetail")
                                     + "\n\n"
-                                    + apiClient.baseUrl()
+                                    + multiplayerClient.baseUrl()
                                     + "\n\n"
                                     + ex.getMessage());
                         err.setHeaderText(uiText.getString("network.poker.createRoomFailed"));

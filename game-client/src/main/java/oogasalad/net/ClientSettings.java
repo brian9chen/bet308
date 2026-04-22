@@ -1,33 +1,36 @@
 package oogasalad.net;
 
 /**
- * Resolves the game server base URL. Override with {@code -Doogasalad.server.url=...}, the
- * {@code OOGASALAD_SERVER_URL} environment variable, or a matching entry in the repo's
- * {@code .env} file.
+ * Resolves game-server base URLs. Two separate origins are supported so the remote VM can handle
+ * auth/profile/saves while a local (or different) server handles multiplayer rooms and WebSockets.
+ *
+ * <ul>
+ *   <li>{@link #serverBaseUrl()} — auth, profile, cloud saves ({@code OOGASALAD_SERVER_URL})</li>
+ *   <li>{@link #multiplayerBaseUrl()} — {@code POST /rooms} and WebSocket
+ *       ({@code OOGASALAD_MULTIPLAYER_URL}, falls back to {@code OOGASALAD_SERVER_URL})</li>
+ * </ul>
+ *
+ * @author Brian Chen
  */
 public final class ClientSettings {
 
   private static final String PROP = "oogasalad.server.url";
   private static final String ENV = "OOGASALAD_SERVER_URL";
+  private static final String MP_ENV = "OOGASALAD_MULTIPLAYER_URL";
   private static final String DEFAULT = "http://localhost:7070";
 
   private ClientSettings() {
   }
 
   /**
-   * WebSocket origin derived from {@link #serverBaseUrl()} ({@code http}→{@code ws}, {@code https}→{@code wss}).
+   * WebSocket origin for multiplayer ({@code http}→{@code ws}, {@code https}→{@code wss}),
+   * derived from {@link #multiplayerBaseUrl()}.
    */
   public static String serverWebSocketBaseUrl() {
-    String http = serverBaseUrl();
-    if (http.startsWith("https://")) {
-      return "wss://" + http.substring("https://".length());
-    }
-    if (http.startsWith("http://")) {
-      return "ws://" + http.substring("http://".length());
-    }
-    return "ws://" + http;
+    return toWs(multiplayerBaseUrl());
   }
 
+  /** Base URL for auth, profile, and cloud saves. */
   public static String serverBaseUrl() {
     String prop = System.getProperty(PROP);
     if (prop != null && !prop.isBlank()) {
@@ -38,6 +41,28 @@ public final class ClientSettings {
       return stripTrailingSlash(env.trim());
     }
     return DEFAULT;
+  }
+
+  /**
+   * Base URL for multiplayer HTTP ({@code POST /rooms}) and WebSocket connections. Checks
+   * {@code OOGASALAD_MULTIPLAYER_URL} first, then falls back to {@link #serverBaseUrl()}.
+   */
+  public static String multiplayerBaseUrl() {
+    String mp = EnvFile.get(MP_ENV);
+    if (mp != null && !mp.isBlank()) {
+      return stripTrailingSlash(mp.trim());
+    }
+    return serverBaseUrl();
+  }
+
+  private static String toWs(String http) {
+    if (http.startsWith("https://")) {
+      return "wss://" + http.substring("https://".length());
+    }
+    if (http.startsWith("http://")) {
+      return "ws://" + http.substring("http://".length());
+    }
+    return "ws://" + http;
   }
 
   private static String stripTrailingSlash(String u) {

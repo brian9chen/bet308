@@ -149,8 +149,15 @@ public final class GameServerClient {
               : maxPlayers;
       return new CreateRoomResponse(rid, gt, mp);
     } catch (IOException | InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(-1, "io_error", e.getMessage());
+      if (e instanceof InterruptedException) {
+        Thread.currentThread().interrupt();
+      }
+      String detail = e.getClass().getSimpleName() + ": " + e.getMessage();
+      Throwable cause = e.getCause();
+      if (cause != null) {
+        detail += " caused by " + cause.getClass().getSimpleName() + ": " + cause.getMessage();
+      }
+      throw new ApiException(-1, "io_error", detail);
     }
   }
 
