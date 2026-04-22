@@ -1,0 +1,338 @@
+{
+  "meta": {
+    "name": "UNO (Online)",
+    "description": "Match cards by color or number — first player to empty their hand wins. Network play with hidden hands.",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "category": "shedding",
+    "icon": "uno.png"
+  },
+
+  "deckSource": "data/cards/uno_cards.json",
+  "rankValues": {
+    "0": [0], "1": [1], "2": [2], "3": [3], "4": [4],
+    "5": [5], "6": [6], "7": [7], "8": [8], "9": [9],
+    "Skip": [20], "Reverse": [20], "DrawTwo": [20],
+    "Wild": [50], "WildDrawFour": [50]
+  },
+
+  "decks": {
+    "unoDeck": {
+      "id": "unoDeck",
+      "cards": [
+        {"cardTypeId": "0_of_red", "count": 1},
+        {"cardTypeId": "1_of_red", "count": 2}, {"cardTypeId": "2_of_red", "count": 2},
+        {"cardTypeId": "3_of_red", "count": 2}, {"cardTypeId": "4_of_red", "count": 2},
+        {"cardTypeId": "5_of_red", "count": 2}, {"cardTypeId": "6_of_red", "count": 2},
+        {"cardTypeId": "7_of_red", "count": 2}, {"cardTypeId": "8_of_red", "count": 2},
+        {"cardTypeId": "9_of_red", "count": 2},
+        {"cardTypeId": "skip_of_red", "count": 2},
+        {"cardTypeId": "reverse_of_red", "count": 2},
+        {"cardTypeId": "drawtwo_of_red", "count": 2},
+        {"cardTypeId": "0_of_yellow", "count": 1},
+        {"cardTypeId": "1_of_yellow", "count": 2}, {"cardTypeId": "2_of_yellow", "count": 2},
+        {"cardTypeId": "3_of_yellow", "count": 2}, {"cardTypeId": "4_of_yellow", "count": 2},
+        {"cardTypeId": "5_of_yellow", "count": 2}, {"cardTypeId": "6_of_yellow", "count": 2},
+        {"cardTypeId": "7_of_yellow", "count": 2}, {"cardTypeId": "8_of_yellow", "count": 2},
+        {"cardTypeId": "9_of_yellow", "count": 2},
+        {"cardTypeId": "skip_of_yellow", "count": 2},
+        {"cardTypeId": "reverse_of_yellow", "count": 2},
+        {"cardTypeId": "drawtwo_of_yellow", "count": 2},
+        {"cardTypeId": "0_of_green", "count": 1},
+        {"cardTypeId": "1_of_green", "count": 2}, {"cardTypeId": "2_of_green", "count": 2},
+        {"cardTypeId": "3_of_green", "count": 2}, {"cardTypeId": "4_of_green", "count": 2},
+        {"cardTypeId": "5_of_green", "count": 2}, {"cardTypeId": "6_of_green", "count": 2},
+        {"cardTypeId": "7_of_green", "count": 2}, {"cardTypeId": "8_of_green", "count": 2},
+        {"cardTypeId": "9_of_green", "count": 2},
+        {"cardTypeId": "skip_of_green", "count": 2},
+        {"cardTypeId": "reverse_of_green", "count": 2},
+        {"cardTypeId": "drawtwo_of_green", "count": 2},
+        {"cardTypeId": "0_of_blue", "count": 1},
+        {"cardTypeId": "1_of_blue", "count": 2}, {"cardTypeId": "2_of_blue", "count": 2},
+        {"cardTypeId": "3_of_blue", "count": 2}, {"cardTypeId": "4_of_blue", "count": 2},
+        {"cardTypeId": "5_of_blue", "count": 2}, {"cardTypeId": "6_of_blue", "count": 2},
+        {"cardTypeId": "7_of_blue", "count": 2}, {"cardTypeId": "8_of_blue", "count": 2},
+        {"cardTypeId": "9_of_blue", "count": 2},
+        {"cardTypeId": "skip_of_blue", "count": 2},
+        {"cardTypeId": "reverse_of_blue", "count": 2},
+        {"cardTypeId": "drawtwo_of_blue", "count": 2},
+        {"cardTypeId": "wild_of_wild", "count": 4},
+        {"cardTypeId": "wilddrawfour_of_wild", "count": 4}
+      ],
+      "shuffle": { "strategy": "random" },
+      "draw": { "from": "top" },
+      "reshuffle": { "whenEmpty": false }
+    }
+  },
+
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "owner": null,
+      "visibility": { "default": "faceDown" },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "discardPile": {
+      "id": "discardPile",
+      "owner": null,
+      "visibility": { "default": "faceUp" },
+      "ordering": "stack",
+      "perPlayer": false,
+      "effectRole": "PLAY"
+    },
+    "hand": {
+      "id": "hand",
+      "owner": null,
+      "visibility": { "default": "ownerOnly" },
+      "ordering": "list",
+      "perPlayer": true
+    }
+  },
+
+  "players": {},
+  "playerTemplate": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 0
+  },
+
+  "cardEffects": {
+    "Skip": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "skipNext" }]
+    },
+    "Reverse": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "reverseDirection" }]
+    },
+    "DrawTwo": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "penaltyDraw", "amount": 2 }]
+    },
+    "Wild": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "chooseColor" }]
+    },
+    "WildDrawFour": {
+      "trigger": "onPlay",
+      "effects": [
+        { "type": "chooseColor" },
+        { "type": "penaltyDraw", "amount": 4 }
+      ]
+    }
+  },
+
+  "params": {
+    "cardsPerPlayer": { "type": "number", "default": 7 }
+  },
+
+  "phaseOrder": ["setup", "initialDeal", "playRound", "resolution", "cleanup"],
+
+  "phases": {
+    "setup": {
+      "steps": [
+        { "type": "action", "action": "buildDeck", "deck": "unoDeck", "zone": "drawPile" },
+        { "type": "action", "action": "shuffle", "zone": "drawPile" },
+        { "type": "action", "action": "setVar", "variable": "gameOver", "value": false },
+        { "type": "action", "action": "setVar", "variable": "turnIndex", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "direction", "value": 1 },
+        { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
+        { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "" }
+      ]
+    },
+
+    "initialDeal": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range($params.cardsPerPlayer)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "discardPile",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "currentColor",
+          "expression": "topCardProp('discardPile', 'suit')"
+        },
+        { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
+        { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "direction", "value": 1 }
+      ]
+    },
+
+    "playRound": {
+      "steps": [
+        {
+          "type": "while",
+          "condition": "gameOver == false",
+          "steps": [
+            {
+              "type": "action",
+              "action": "consumeTurnEffects",
+              "skipVariable": "skipNext",
+              "drawPenaltyVariable": "drawPenalty",
+              "directionVariable": "direction"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "currentPlayer",
+              "expression": "playerAt(turnIndex)"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "currentPlayerType",
+              "expression": "playerProp(currentPlayer, 'type')"
+            },
+
+            {
+              "type": "if",
+              "condition": "hasMatch('hand_$currentPlayer', 'suit', currentColor) || hasMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank')) || hasMatch('hand_$currentPlayer', 'suit', 'Wild')",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "askAction",
+                  "player": "$currentPlayer",
+                  "actions": ["playCard", "drawCard"],
+                  "actionInputs": {
+                    "playCard": [
+                      {"name": "cardId", "type": "card", "zone": "hand_$currentPlayer", "label": "Which card do you want to play?", "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardSuit == 'Wild'"}
+                    ]
+                  },
+                  "variable": "unoAction"
+                },
+                {
+                  "type": "if",
+                  "condition": "unoAction == 'playCard'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "move",
+                      "from": "hand_$currentPlayer",
+                      "to": "discardPile",
+                      "cardId": "$cardId"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "deal",
+                      "from": "drawPile",
+                      "to": "hand_$currentPlayer",
+                      "amount": 1,
+                      "face": "down"
+                    },
+                    { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
+                  ]
+                },
+
+                {
+                  "type": "if",
+                  "condition": "unoAction == 'playCard'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "playedSuit",
+                      "expression": "topCardProp('discardPile', 'suit')"
+                    },
+                    {
+                      "type": "if",
+                      "condition": "playedSuit != 'Wild'",
+                      "then": [
+                        { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" }
+                      ]
+                    },
+                    {
+                      "type": "if",
+                      "condition": "count('hand_$currentPlayer') == 0",
+                      "then": [
+                        { "type": "action", "action": "setVar", "variable": "gameOver", "value": true },
+                        { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$currentPlayer" }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$currentPlayer",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ]
+            },
+            { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
+          ]
+        }
+      ]
+    },
+
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "$player.id == winnerPlayer",
+              "then": [
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" }
+              ],
+              "else": [
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "LOSE" },
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "handPoints",
+                  "expression": "handTotal('hand_$player.id')"
+                },
+                { "type": "action", "action": "addScore", "player": "$player.id", "amount": "$handPoints" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "cleanup": {
+      "steps": [
+        { "type": "call", "procedure": "standardCleanup" }
+      ]
+    }
+  }
+}
