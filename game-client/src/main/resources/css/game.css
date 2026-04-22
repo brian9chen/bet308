@@ -12,6 +12,10 @@
   -surface-raised: #1f3050;
   -text-primary: #eceff1;
   -text-secondary: #90a4ae;
+  -theme-control-bg: #263238;
+  -theme-control-border: #37474f;
+  -theme-control-focus-border: #d4af37;
+  -theme-prompt-fill: #90a4ae;
   -win-color: #66bb6a;
   -lose-color: #ef5350;
   -push-color: #ffa726;
@@ -696,9 +700,9 @@
 }
 
 .bet-field {
-  -fx-background-color: #263238;
-  -fx-text-fill: #eceff1;
-  -fx-border-color: #37474f;
+  -fx-background-color: -theme-control-bg;
+  -fx-text-fill: -text-primary;
+  -fx-border-color: -theme-control-border;
   -fx-border-radius: 6;
   -fx-background-radius: 6;
   -fx-padding: 6 10;
@@ -706,7 +710,7 @@
 }
 
 .bet-field:focused {
-  -fx-border-color: #d4af37;
+  -fx-border-color: -theme-control-focus-border;
 }
 
 .field-error {
@@ -808,44 +812,169 @@
   -fx-background-color: #1f3050;
 }
 
-.dialog-pane .combo-box {
-  -fx-background-color: #263238;
-  -fx-border-color: #37474f;
+.dialog-pane > *.header-panel .label {
+  -fx-text-fill: -text-primary;
+}
+
+.dialog-pane .text-field,
+.dialog-pane .text-area,
+.dialog-pane .password-field,
+.action-panel .text-field,
+.action-panel .text-area,
+.action-panel .password-field {
+  -fx-background-color: -theme-control-bg;
+  -fx-text-fill: -text-primary;
+  -fx-prompt-text-fill: -theme-prompt-fill;
+  -fx-border-color: -theme-control-border;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 14px;
+}
+
+.dialog-pane .text-field:focused,
+.dialog-pane .text-area:focused,
+.dialog-pane .password-field:focused,
+.action-panel .text-field:focused,
+.action-panel .text-area:focused,
+.action-panel .password-field:focused {
+  -fx-border-color: -theme-control-focus-border;
+}
+
+.bet-field.field-error,
+.action-panel .text-field.field-error,
+.dialog-pane .text-field.field-error {
+  -fx-border-color: #ef5350;
+  -fx-background-color: #3e2723;
+}
+
+.bet-field.field-error:focused,
+.action-panel .text-field.field-error:focused,
+.dialog-pane .text-field.field-error:focused {
+  -fx-border-color: #ef5350;
+}
+
+.dialog-pane .spinner,
+.action-panel .spinner {
+  -fx-background-color: -theme-control-bg;
+  -fx-border-color: -theme-control-border;
   -fx-border-radius: 6;
   -fx-background-radius: 6;
 }
 
-.dialog-pane .combo-box .list-cell {
-  -fx-text-fill: #eceff1;
+.dialog-pane .spinner .text-field,
+.action-panel .spinner .text-field {
+  -fx-background-color: -theme-control-bg;
+  -fx-text-fill: -text-primary;
+  -fx-border-color: transparent;
+  -fx-border-width: 0;
+}
+
+.dialog-pane .spinner .increment-arrow-button,
+.dialog-pane .spinner .decrement-arrow-button,
+.action-panel .spinner .increment-arrow-button,
+.action-panel .spinner .decrement-arrow-button {
+  -fx-background-color: #37474f;
+}
+
+.dialog-pane .spinner .increment-arrow-button:hover,
+.dialog-pane .spinner .decrement-arrow-button:hover,
+.action-panel .spinner .increment-arrow-button:hover,
+.action-panel .spinner .decrement-arrow-button:hover {
+  -fx-background-color: #455a64;
+}
+
+.dialog-pane .spinner .increment-arrow-button .increment-arrow,
+.dialog-pane .spinner .decrement-arrow-button .decrement-arrow,
+.action-panel .spinner .increment-arrow-button .increment-arrow,
+.action-panel .spinner .decrement-arrow-button .decrement-arrow {
+  -fx-background-color: #b0bec5;
+}
+
+.dialog-pane .combo-box,
+.action-panel .combo-box {
+  -fx-background-color: -theme-control-bg;
+  -fx-border-color: -theme-control-border;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+}
+
+.dialog-pane .combo-box .list-cell,
+.action-panel .combo-box .list-cell {
+  -fx-text-fill: -text-primary;
   -fx-background-color: transparent;
 }
 
-.dialog-pane .combo-box .arrow-button {
+.dialog-pane .combo-box .arrow-button,
+.action-panel .combo-box .arrow-button {
   -fx-background-color: #37474f;
   -fx-background-radius: 0 6 6 0;
 }
 
-.dialog-pane .combo-box .arrow {
+.dialog-pane .combo-box .arrow,
+.action-panel .combo-box .arrow {
   -fx-background-color: #b0bec5;
 }
 
-.dialog-pane .combo-box-popup .list-view {
+.dialog-pane .combo-box-popup .list-view,
+.action-panel .combo-box-popup .list-view {
   -fx-background-color: #1f3050;
 }
 
-.dialog-pane .combo-box-popup .list-view .list-cell {
-  -fx-text-fill: #eceff1;
+.dialog-pane .combo-box-popup .list-view .list-cell,
+.action-panel .combo-box-popup .list-view .list-cell {
+  -fx-text-fill: -text-primary;
   -fx-background-color: #1f3050;
   -fx-padding: 8 12;
 }
 
-.dialog-pane .combo-box-popup .list-view .list-cell:hover {
+.dialog-pane .combo-box-popup .list-view .list-cell:hover,
+.action-panel .combo-box-popup .list-view .list-cell:hover {
   -fx-background-color: #263d5c;
 }
 
-.dialog-pane .combo-box-popup .list-view .list-cell:selected {
+.dialog-pane .combo-box-popup .list-view .list-cell:selected,
+.action-panel .combo-box-popup .list-view .list-cell:selected {
   -fx-background-color: #2e4a6e;
   -fx-text-fill: #d4af37;
+}
+
+/* ===================================================================
+   Cloud saves console (modal stage)
+   =================================================================== */
+
+.cloud-saves-root {
+  -fx-background-color: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+}
+
+.cloud-saves-root .list-view {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-radius: 8;
+  -fx-background-radius: 8;
+}
+
+.cloud-saves-root .list-view .list-cell {
+  -fx-text-fill: -text-primary;
+  -fx-background-color: #1f3050;
+}
+
+.cloud-saves-root .list-view .list-cell:hover {
+  -fx-background-color: #263d5c;
+}
+
+.cloud-saves-root .list-view .list-cell:selected {
+  -fx-background-color: #2e4a6e;
+  -fx-text-fill: #d4af37;
+}
+
+.cloud-saves-root .list-view .list-cell:empty {
+  -fx-background-color: #1f3050;
+}
+
+.cloud-saves-actions {
+  -fx-alignment: center-left;
+  -fx-padding: 6 0 0 0;
 }
 
 /* ===================================================================

@@ -12,14 +12,17 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
@@ -43,8 +46,37 @@ import oogasalad.net.GameServerClient;
 public final class CloudSavesDialog {
 
   private static final int SCHEMA_VERSION = 1;
+  private static final double CLOUD_SAVES_PREF_WIDTH = 936;
+  private static final double CLOUD_SAVES_PREF_HEIGHT = 480;
 
   private CloudSavesDialog() {
+  }
+
+  private static void copyStylesheetsOntoScene(Scene targetScene, Window styleSourceWindow) {
+    if (styleSourceWindow != null
+        && styleSourceWindow.getScene() != null
+        && !styleSourceWindow.getScene().getStylesheets().isEmpty()) {
+      targetScene.getStylesheets().setAll(styleSourceWindow.getScene().getStylesheets());
+      return;
+    }
+    var url = CloudSavesDialog.class.getResource("/css/game.css");
+    if (url != null) {
+      targetScene.getStylesheets().add(url.toExternalForm());
+    }
+  }
+
+  private static void copyStylesheetsOntoDialogPane(
+      DialogPane dialogPane, Window styleSourceWindow) {
+    if (styleSourceWindow != null
+        && styleSourceWindow.getScene() != null
+        && !styleSourceWindow.getScene().getStylesheets().isEmpty()) {
+      dialogPane.getStylesheets().setAll(styleSourceWindow.getScene().getStylesheets());
+      return;
+    }
+    var url = CloudSavesDialog.class.getResource("/css/game.css");
+    if (url != null) {
+      dialogPane.getStylesheets().add(url.toExternalForm());
+    }
   }
 
   public static void show(
@@ -96,20 +128,25 @@ public final class CloudSavesDialog {
     };
 
     Button refreshBtn = new Button(uiText.getString("cloud.refresh"));
+    refreshBtn.getStyleClass().add("action-btn");
     refreshBtn.setOnAction(e -> refresh.run());
 
     Button uploadBtn = new Button(uiText.getString("cloud.upload"));
+    uploadBtn.getStyleClass().addAll("action-btn", "btn-active");
     uploadBtn.setOnAction(e -> handleUpload(stage, owner, uiText, client, token, refresh));
 
     Button playBtn = new Button(uiText.getString("cloud.play"));
+    playBtn.getStyleClass().addAll("action-btn", "btn-active");
     playBtn.setOnAction(e -> downloadSelectedThen(stage, owner, client, token,
         list.getSelectionModel().getSelectedItem(), onPlay));
 
     Button editBtn = new Button(uiText.getString("cloud.openInAuthoring"));
+    editBtn.getStyleClass().addAll("action-btn", "btn-active");
     editBtn.setOnAction(e -> downloadSelectedThen(stage, owner, client, token,
         list.getSelectionModel().getSelectedItem(), onOpenInAuthoring));
 
     Button deleteBtn = new Button(uiText.getString("cloud.delete"));
+    deleteBtn.getStyleClass().add("action-btn");
     deleteBtn.setOnAction(e -> {
       SaveResponse sel = list.getSelectionModel().getSelectedItem();
       if (sel == null) {
@@ -128,17 +165,30 @@ public final class CloudSavesDialog {
     });
 
     Button closeBtn = new Button(uiText.getString("cloud.close"));
+    closeBtn.getStyleClass().addAll("action-btn", "btn-active");
     closeBtn.setOnAction(e -> stage.close());
 
     Label hint = new Label(uiText.getString("cloud.hint"));
     hint.setWrapText(true);
+    hint.getStyleClass().add("splash-subtitle");
+    hint.setMaxWidth(Double.MAX_VALUE);
+
+    quotaLabel.getStyleClass().add("chip-count-label");
+    quotaLabel.setMaxWidth(Double.MAX_VALUE);
 
     HBox row = new HBox(8, refreshBtn, uploadBtn, playBtn, editBtn, deleteBtn, closeBtn);
-    VBox root = new VBox(12, hint, quotaLabel, list, row);
-    root.setPadding(new Insets(16));
-    root.setPrefSize(560, 440);
+    row.getStyleClass().add("cloud-saves-actions");
 
-    javafx.scene.Scene scene = new javafx.scene.Scene(root);
+    VBox root = new VBox(12, hint, quotaLabel, list, row);
+    root.getStyleClass().add("cloud-saves-root");
+    root.setPadding(new Insets(16));
+    root.setPrefSize(CLOUD_SAVES_PREF_WIDTH, CLOUD_SAVES_PREF_HEIGHT);
+
+    VBox.setVgrow(list, Priority.ALWAYS);
+    list.setMinHeight(220);
+
+    Scene scene = new Scene(root);
+    copyStylesheetsOntoScene(scene, owner);
     stage.setScene(scene);
     refresh.run();
     stage.showAndWait();
@@ -182,6 +232,7 @@ public final class CloudSavesDialog {
     nameDlg.setHeaderText(uiText.getString("cloud.saveNameHeader"));
     nameDlg.setContentText(uiText.getString("cloud.saveNamePrompt"));
     nameDlg.initOwner(stage);
+    copyStylesheetsOntoDialogPane(nameDlg.getDialogPane(), stage);
     var nameResult = nameDlg.showAndWait();
     if (nameResult.isEmpty() || nameResult.get().isBlank()) {
       return;
@@ -244,6 +295,7 @@ public final class CloudSavesDialog {
     Alert a = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
     a.initOwner(owner);
     a.setHeaderText(null);
+    copyStylesheetsOntoDialogPane(a.getDialogPane(), owner);
     a.showAndWait();
   }
 
@@ -253,6 +305,7 @@ public final class CloudSavesDialog {
     a.initOwner(owner);
     a.setTitle(uiText.getString("cloud.invalidJsonTitle"));
     a.setHeaderText(uiText.getString("cloud.invalidJsonHeader"));
+    copyStylesheetsOntoDialogPane(a.getDialogPane(), owner);
     a.showAndWait();
   }
 }
