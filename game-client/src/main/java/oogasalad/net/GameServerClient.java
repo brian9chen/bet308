@@ -28,10 +28,12 @@ import oogasalad.net.ApiModels.SaveResponse;
 import oogasalad.net.ApiModels.SaveWriteRequest;
 
 /**
- * Thin HTTP client for the Step 1–4 game server: auth, profile, and cloud game saves. Uses the JDK
- * {@link HttpClient} and Gson; intended to be called from JavaFX via {@code runAsync} / app
- * threads, not from the render thread for long calls (callers should use
+ * Thin HTTP client for the game server: auth, profile, cloud saves, and {@code POST /rooms} for
+ * multiplayer. Uses the JDK {@link HttpClient} and Gson; intended to be called from JavaFX via
+ * {@code runAsync} / app threads, not from the render thread for long calls (callers should use
  * {@link javafx.concurrent.Task} or an executor where appropriate).
+ *
+ * @author Brian Chen
  */
 public final class GameServerClient {
 
@@ -45,10 +47,14 @@ public final class GameServerClient {
       .build();
   private final String baseUrl;
 
+  /**
+   * @param baseUrl server root, with or without a trailing slash (e.g. {@code http://localhost:8080})
+   */
   public GameServerClient(String baseUrl) {
     this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
   }
 
+  /** Client pointed at {@link ClientSettings#serverBaseUrl()}. */
   public static GameServerClient fromSettings() {
     return new GameServerClient(ClientSettings.serverBaseUrl());
   }

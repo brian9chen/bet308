@@ -52,10 +52,17 @@ public final class GameRoom {
     this.config = Objects.requireNonNull(config, "config");
   }
 
+  /** WebSocket connected; join is driven by the client's first {@link GameWire#JOIN} message. */
   public void onOpen(WsContext ctx) {
     // Join is message-driven.
   }
 
+  /**
+   * Handles {@link GameWire#JOIN} and {@link GameWire#PLAYER_ACTION} for this room's path.
+   *
+   * @param ctx Javalin message context (same session as {@link #onClose(WsContext)})
+   * @param message raw JSON text from the client
+   */
   public void onMessage(WsMessageContext ctx, String message) {
     JsonObject body;
     try {
@@ -76,6 +83,10 @@ public final class GameRoom {
     }
   }
 
+  /**
+   * A seated player disconnected; shuts down the whole room and notifies peers via {@link
+   * GameWire#ROOM_CLOSED}.
+   */
   public void onClose(WsContext ctx) {
     Seat removed;
     synchronized (seats) {

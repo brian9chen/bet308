@@ -27,9 +27,11 @@ import javafx.scene.shape.SVGPath;
 import javafx.scene.control.Tooltip;
 
 /**
- * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
- * 
+ * Startup screen: background art (CSS), default games in a grid, entry to authoring, and
+ * multiplayer create/join.
+ *
  * @author Michael Setji
+ * @author Brian Chen
  */
 public class SplashScreen {
 

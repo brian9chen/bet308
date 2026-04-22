@@ -26,7 +26,11 @@ public final class GameRoomManager {
   private final ConcurrentHashMap<String, GameDefinition> definitionCache =
       new ConcurrentHashMap<>();
 
-  /** Called from {@code POST /rooms} after a new id is minted. */
+  /**
+   * Registers a room for WebSocket joins; called from {@code POST /rooms} after a new id is minted.
+   *
+   * @param config immutable host settings including {@code roomId}
+   */
   public void registerRoom(RoomConfig config) {
     Objects.requireNonNull(config, "config");
     configs.put(config.roomId(), config);

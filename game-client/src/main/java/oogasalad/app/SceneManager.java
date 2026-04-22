@@ -81,10 +81,12 @@ import oogasalad.view.board.PokerTableView;
 import oogasalad.view.board.TableRoundEndPopup;
 
 /**
- * Owns the Stage; swaps scenes (splash -> game).
+ * Owns the {@link Stage}; swaps scenes (splash, authoring, local play, multiplayer create/join with
+ * lobby bar, etc.).
  *
  * @author Allen Yao
  * @author Michael Setji
+ * @author Brian Chen
  */
 public class SceneManager {
 

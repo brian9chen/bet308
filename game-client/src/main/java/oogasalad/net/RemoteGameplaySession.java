@@ -47,6 +47,8 @@ public final class RemoteGameplaySession implements GameplaySession {
   private final CopyOnWriteArrayList<Consumer<JsonObject>> lobbyListeners =
       new CopyOnWriteArrayList<>();
   private final Consumer<String> onError;
+  /** Runs listener notifications; production uses {@link Platform#runLater(Runnable)}. */
+  private final Consumer<Runnable> uiRunner;
 
   private volatile GameState gameState;
   private volatile ExpressionEvaluator evaluator;
@@ -75,14 +77,41 @@ public final class RemoteGameplaySession implements GameplaySession {
       String displayName,
       String gameTypeHint,
       Consumer<String> onError) {
+    this(
+        definitionOrNull,
+        webSocketUri,
+        bearerToken,
+        displayName,
+        gameTypeHint,
+        onError,
+        RemoteGameplaySession::scheduleOnFx);
+  }
+
+  /**
+   * Package-private constructor for tests: {@code uiRunner} can be {@link Runnable#run} directly to
+   * avoid initializing the JavaFX toolkit for lobby/state listeners.
+   */
+  RemoteGameplaySession(
+      GameDefinition definitionOrNull,
+      URI webSocketUri,
+      String bearerToken,
+      String displayName,
+      String gameTypeHint,
+      Consumer<String> onError,
+      Consumer<Runnable> uiRunner) {
     this.definition = definitionOrNull;
     this.displayName = Objects.requireNonNull(displayName, "displayName").trim();
     String gt = gameTypeHint == null ? "" : gameTypeHint.trim();
     this.gameType = gt.isEmpty() ? "poker" : gt;
     this.onError = onError != null ? onError : m -> {};
+    this.uiRunner = Objects.requireNonNull(uiRunner, "uiRunner");
     this.socket =
         new GameplaySocketClient(
             webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
+  }
+
+  private static void scheduleOnFx(Runnable r) {
+    Platform.runLater(r);
   }
 
   /** Convenience: non-null definition and {@code gameType} hint {@code poker}. */
@@ -179,7 +208,7 @@ public final class RemoteGameplaySession implements GameplaySession {
     if (gs == null) {
       return;
     }
-    Platform.runLater(
+    uiRunner.accept(
         () -> {
           for (Consumer<GameState> c : listeners) {
             c.accept(gs);
@@ -188,12 +217,20 @@ public final class RemoteGameplaySession implements GameplaySession {
   }
 
   private void notifyLobby(JsonObject lobbyMsg) {
-    Platform.runLater(
+    uiRunner.accept(
         () -> {
           for (Consumer<JsonObject> c : lobbyListeners) {
             c.accept(lobbyMsg);
           }
         });
+  }
+
+  /**
+   * Invokes the same handler as inbound WebSocket text (for unit tests; do not use with a live
+   * socket).
+   */
+  void deliverTestMessage(String raw) {
+    onSocketMessage(raw);
   }
 
   /**

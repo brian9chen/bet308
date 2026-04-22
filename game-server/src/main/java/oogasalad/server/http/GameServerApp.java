@@ -20,9 +20,13 @@ import oogasalad.server.users.ProfileService;
 import oogasalad.server.users.UserRepository;
 
 /**
- * Application wiring: owns the {@link Database}, repositories, auth service, and Javalin HTTP
- * server. Construct, then call {@link #start()} to bind the port; {@link #close()} stops HTTP and
+ * Application wiring: owns the {@link Database}, repositories, auth service, Javalin HTTP server,
+ * and multiplayer routes ({@code POST /rooms}, {@code /ws/game/{roomId}}).
+ *
+ * <p>Construct, then call {@link #start()} to bind the port; {@link #close()} stops HTTP and
  * releases the pool.
+ *
+ * @author Brian Chen
  */
 public final class GameServerApp implements AutoCloseable {
 
