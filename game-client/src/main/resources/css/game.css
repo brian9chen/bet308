@@ -45,6 +45,13 @@
   -fx-background-radius: 12px;
 }
 
+.splash-chip-balance {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #d4af37;
+  -fx-padding: 0 4 0 0;
+}
+
 /* Bottom strip that holds the splash game grid; padding is set in SplashScreen.java. */
 .splash-grid-bottom {
   -fx-background-color: transparent;

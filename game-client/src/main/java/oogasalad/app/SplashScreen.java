@@ -21,15 +21,18 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.control.Tooltip;
 
 /**
- * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
- * 
+ * Startup screen: background art (CSS), default games in a grid, entry to authoring, and
+ * multiplayer create/join.
+ *
  * @author Michael Setji
+ * @author Brian Chen
  */
 public class SplashScreen {
 
@@ -91,6 +94,8 @@ public class SplashScreen {
         null,
         null,
         null,
+        null,
+        null,
         requestedWidth,
         requestedHeight);
   }
@@ -98,10 +103,13 @@ public class SplashScreen {
   /**
    * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
    *                                      next to the data-games Play button.
-   * @param onNetworkPoker when non-null, adds a splash control to open networked heads-up poker.
+   * @param onCreateMultiplayerRoom when non-null with {@code onJoinMultiplayerRoom}, adds splash
+   *                                controls for hosted and join-by-id multiplayer.
+   * @param onJoinMultiplayerRoom join-by-room-id flow
    * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
    * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
    *                           the FAB shows that image; otherwise the generic person glyph is used.
+   * @param accountChipBalance when non-null, shows this balance in the top bar (signed-in accounts).
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
@@ -110,9 +118,11 @@ public class SplashScreen {
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       List<String> dataGamesRelativeToGamesRoot,
       Consumer<String> onDataGameLoadedIntoAuthoring,
-      Runnable onNetworkPoker,
+      Runnable onCreateMultiplayerRoom,
+      Runnable onJoinMultiplayerRoom,
       Runnable onOpenProfile,
       String profileFabAvatarId,
+      Long accountChipBalance,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -177,7 +187,14 @@ public class SplashScreen {
       b.setMaxWidth(Double.MAX_VALUE);
     }
 
-    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector);
+    Label chipBalanceLabel = null;
+    if (accountChipBalance != null) {
+      chipBalanceLabel = new Label();
+      chipBalanceLabel.getStyleClass().add("splash-chip-balance");
+      chipBalanceLabel.setText(
+          formatChipBalanceText(uiText, accountChipBalance.longValue()));
+    }
+    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector, chipBalanceLabel);
 
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
@@ -246,17 +263,25 @@ public class SplashScreen {
     dataGamesRow.setAlignment(Pos.CENTER);
     dataGamesRow.getStyleClass().add("splash-data-games-row");
 
-    Button networkPokerButton = null;
+    Button createMultiplayerButton = null;
+    Button joinMultiplayerButton = null;
     VBox bottomStack = new VBox(GRID_GAP);
     bottomStack.setAlignment(Pos.CENTER);
     bottomStack.setMaxWidth(Double.MAX_VALUE);
     bottomStack.getChildren().add(dataGamesRow);
-    if (onNetworkPoker != null) {
-      networkPokerButton = new Button(uiText.getString("splash.networkPoker"));
-      networkPokerButton.getStyleClass().addAll("action-btn", "btn-active");
-      networkPokerButton.setMaxWidth(Double.MAX_VALUE);
-      networkPokerButton.setOnAction(e -> onNetworkPoker.run());
-      bottomStack.getChildren().add(networkPokerButton);
+    if (onCreateMultiplayerRoom != null && onJoinMultiplayerRoom != null) {
+      createMultiplayerButton = new Button(uiText.getString("splash.multiplayer.createRoom"));
+      createMultiplayerButton.getStyleClass().addAll("action-btn", "btn-active");
+      createMultiplayerButton.setMaxWidth(Double.MAX_VALUE);
+      createMultiplayerButton.setOnAction(e -> onCreateMultiplayerRoom.run());
+      joinMultiplayerButton = new Button(uiText.getString("splash.multiplayer.joinRoom"));
+      joinMultiplayerButton.getStyleClass().addAll("action-btn", "btn-active");
+      joinMultiplayerButton.setMaxWidth(Double.MAX_VALUE);
+      joinMultiplayerButton.setOnAction(e -> onJoinMultiplayerRoom.run());
+      HBox multiplayerRow = new HBox(ROOT_SPACING, createMultiplayerButton, joinMultiplayerButton);
+      multiplayerRow.setAlignment(Pos.CENTER);
+      multiplayerRow.setMaxWidth(Double.MAX_VALUE);
+      bottomStack.getChildren().add(multiplayerRow);
     }
     bottomStack.getChildren().add(grid);
 
@@ -288,8 +313,11 @@ public class SplashScreen {
         dataGamePicker,
         playDataGameButton,
         loadAuthoringButton,
-        networkPokerButton,
+        createMultiplayerButton,
+        joinMultiplayerButton,
         profileFab,
+        chipBalanceLabel,
+        accountChipBalance,
         onLanguageBundleChanged);
 
     if (profileFab != null) {
@@ -306,12 +334,22 @@ public class SplashScreen {
     return new Scene(root, requestedWidth, requestedHeight);
   }
 
-  private HBox buildTopLanguageBar(Label languageLabel, ComboBox<LanguageOption> languageSelector) {
+  private HBox buildTopLanguageBar(
+      Label languageLabel, ComboBox<LanguageOption> languageSelector, Label chipBalanceLabel) {
     HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
     topBar.setAlignment(Pos.CENTER_LEFT);
+    if (chipBalanceLabel != null) {
+      Region spacer = new Region();
+      HBox.setHgrow(spacer, Priority.ALWAYS);
+      topBar.getChildren().addAll(spacer, chipBalanceLabel);
+    }
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
     return topBar;
+  }
+
+  private static String formatChipBalanceText(ResourceBundle bundle, long balance) {
+    return bundle.getString("splash.chipsPrefix") + ": " + String.format("%,d", balance);
   }
 
   private Button createProfileFabButton(Runnable onOpenProfile, String profileFabAvatarId) {
@@ -394,8 +432,11 @@ public class SplashScreen {
       ComboBox<String> dataGamePicker,
       Button playDataGameButton,
       Button loadAuthoringButton,
-      Button networkPokerButton,
+      Button createMultiplayerButton,
+      Button joinMultiplayerButton,
       Button profileFab,
+      Label chipBalanceLabel,
+      Long accountChipBalance,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -416,14 +457,22 @@ public class SplashScreen {
         loadAuthoringButton.setText(
             selectedBundle.getString("splash.dataGamesLoadAuthoringButton"));
       }
-      if (networkPokerButton != null) {
-        networkPokerButton.setText(selectedBundle.getString("splash.networkPoker"));
+      if (createMultiplayerButton != null) {
+        createMultiplayerButton.setText(
+            selectedBundle.getString("splash.multiplayer.createRoom"));
+      }
+      if (joinMultiplayerButton != null) {
+        joinMultiplayerButton.setText(selectedBundle.getString("splash.multiplayer.joinRoom"));
       }
       if (profileFab != null) {
         Tooltip tip = profileFab.getTooltip();
         if (tip != null) {
           tip.setText(selectedBundle.getString("splash.profileFab.tooltip"));
         }
+      }
+      if (chipBalanceLabel != null && accountChipBalance != null) {
+        chipBalanceLabel.setText(
+            formatChipBalanceText(selectedBundle, accountChipBalance.longValue()));
       }
       refreshLanguageOptions(languageSelector, selectedBundle);
       onLanguageBundleChanged.accept(selected.bundleName());

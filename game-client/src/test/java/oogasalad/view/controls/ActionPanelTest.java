@@ -243,33 +243,51 @@ class ActionPanelTest {
   void unoPanel_betControlsPermanentlyHidden(FxRobot robot) {
     // Build a fresh Uno panel in a new scene on the FX thread
     AtomicReference<ActionPanel> unoPanel = new AtomicReference<>();
-    robot.interact(() -> {
-      unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
-      Stage s = new Stage();
-      s.setScene(new Scene(unoPanel.get(), 400, 150));
-      s.show();
-    });
-    Button placeBet = robot.from(unoPanel.get()).lookup(".btn-place-bet").queryButton();
-    // showBetControls=false means bet button is permanently disabled
-    assertTrue(placeBet.isDisabled());
+    AtomicReference<Stage> extra = new AtomicReference<>();
+    try {
+      robot.interact(() -> {
+        unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
+        Stage s = new Stage();
+        extra.set(s);
+        s.setScene(new Scene(unoPanel.get(), 400, 150));
+        s.show();
+      });
+      Button placeBet = robot.from(unoPanel.get()).lookup(".btn-place-bet").queryButton();
+      // showBetControls=false means bet button is permanently disabled
+      assertTrue(placeBet.isDisabled());
+    } finally {
+      Stage s = extra.get();
+      if (s != null) {
+        robot.interact(s::close);
+      }
+    }
   }
 
   @Test
   void unoPanel_hasTwoButtons(FxRobot robot) {
     AtomicReference<ActionPanel> unoPanel = new AtomicReference<>();
-    robot.interact(() -> {
-      unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
-      Stage s = new Stage();
-      s.setScene(new Scene(unoPanel.get(), 400, 150));
-      s.show();
-    });
-    long buttonCount = robot.from(unoPanel.get())
-        .lookup(".action-btn")
-        .queryAllAs(Button.class)
-        .stream()
-        // exclude the place-bet button itself
-        .filter(b -> !b.getStyleClass().contains("btn-place-bet"))
-        .count();
-    assertEquals(2, buttonCount);
+    AtomicReference<Stage> extra = new AtomicReference<>();
+    try {
+      robot.interact(() -> {
+        unoPanel.set(new ActionPanel(ActionPanelConfigs.forUno()));
+        Stage s = new Stage();
+        extra.set(s);
+        s.setScene(new Scene(unoPanel.get(), 400, 150));
+        s.show();
+      });
+      long buttonCount = robot.from(unoPanel.get())
+          .lookup(".action-btn")
+          .queryAllAs(Button.class)
+          .stream()
+          // exclude the place-bet button itself
+          .filter(b -> !b.getStyleClass().contains("btn-place-bet"))
+          .count();
+      assertEquals(2, buttonCount);
+    } finally {
+      Stage s = extra.get();
+      if (s != null) {
+        robot.interact(s::close);
+      }
+    }
   }
 }

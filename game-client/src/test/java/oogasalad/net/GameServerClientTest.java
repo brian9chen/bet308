@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import oogasalad.net.ApiModels.MeResponse;
 import org.junit.jupiter.api.Test;
 
@@ -63,15 +64,17 @@ class GameServerClientTest {
   }
 
   @Test
-  void createPokerRoom_parsesRoomId() throws Exception {
+  void createRoom_parsesResponse() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
-    server.createContext("/poker/rooms", ex -> {
+    server.createContext("/rooms", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
         ex.sendResponseHeaders(405, -1);
         ex.close();
         return;
       }
-      String body = "{\"roomId\":\"550e8400-e29b-41d4-a716-446655440000\"}";
+      String body =
+          "{\"roomId\":\"550e8400-e29b-41d4-a716-446655440000\","
+              + "\"gameType\":\"uno\",\"maxPlayers\":4}";
       byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
       ex.getResponseHeaders().add("Content-Type", "application/json");
       ex.sendResponseHeaders(201, bytes.length);
@@ -83,17 +86,19 @@ class GameServerClientTest {
     try {
       int port = server.getAddress().getPort();
       GameServerClient client = new GameServerClient("http://127.0.0.1:" + port);
-      GameServerClient.CreatePokerRoomResponse res = client.createPokerRoom();
+      GameServerClient.CreateRoomResponse res = client.createRoom("poker", 2, Map.of());
       assertEquals("550e8400-e29b-41d4-a716-446655440000", res.roomId());
+      assertEquals("uno", res.gameType());
+      assertEquals(4, res.maxPlayers());
     } finally {
       server.stop(0);
     }
   }
 
   @Test
-  void createPokerRoom_invalidJson_throwsApiException() throws Exception {
+  void createRoom_invalidJson_throwsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
-    server.createContext("/poker/rooms", ex -> {
+    server.createContext("/rooms", ex -> {
       byte[] bytes = "not-json".getBytes(StandardCharsets.UTF_8);
       ex.getResponseHeaders().add("Content-Type", "application/json");
       ex.sendResponseHeaders(201, bytes.length);
@@ -105,7 +110,8 @@ class GameServerClientTest {
     try {
       int port = server.getAddress().getPort();
       GameServerClient client = new GameServerClient("http://127.0.0.1:" + port);
-      ApiException ex = assertThrows(ApiException.class, client::createPokerRoom);
+      ApiException ex =
+          assertThrows(ApiException.class, () -> client.createRoom("poker", 2, Map.of()));
       assertEquals(201, ex.statusCode());
       assertEquals("invalid_response", ex.errorCode());
     } finally {

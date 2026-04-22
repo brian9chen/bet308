@@ -1,4 +1,4 @@
-package oogasalad.net.poker;
+package oogasalad.net;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -20,18 +20,25 @@ import oogasalad.model.runtime.ZoneState;
 
 /**
  * Builds per-viewer JSON snapshots on the server and applies them to a local {@link GameState}
- * mirror on the client.
+ * mirror on the client. Works for any game that uses standard zones (e.g. per-player {@code
+ * hand_*}).
+ *
+ * @author Brian Chen
  */
-public final class PokerTableSnapshot {
+public final class GameTableSnapshot {
 
   private static final Gson GSON = new GsonBuilder().create();
   private static final Type MAP_STRING_OBJECT = new TypeToken<Map<String, Object>>() {}.getType();
   private static final Type MAP_STRING_STRING = new TypeToken<Map<String, String>>() {}.getType();
   private static final String HAND_PREFIX = "hand_";
-  /** Placeholder type for face-down hole cards sent to the non-owner (faceUp false in UI). */
-  private static final String REDACTED_TYPE = "2_of_clubs";
+  /**
+   * Stand-in {@code cardTypeId} when the server omits {@code t} for redacted face-down cards in
+   * another player's hand. Game-agnostic (not a real deck id); views should show a card back when
+   * {@code u} is false.
+   */
+  public static final String REDACTED_CARD_TYPE_ID = "__redacted__";
 
-  private PokerTableSnapshot() {}
+  private GameTableSnapshot() {}
 
   public record InterpreterSync(
       boolean awaitingInput,
@@ -62,10 +69,17 @@ public final class PokerTableSnapshot {
     }
   }
 
+  /**
+   * Serializes authoritative engine state for one viewer (hole cards redacted for others).
+   *
+   * @param engine authoritative server engine
+   * @param viewerPlayerId seat receiving this payload
+   * @return JSON object with {@link GameWire#SNAPSHOT} type
+   */
   public static JsonObject buildForViewer(AuthoredGameEngine engine, String viewerPlayerId) {
     GameState s = engine.gameState();
     JsonObject root = new JsonObject();
-    root.addProperty("type", PokerWire.SNAPSHOT);
+    root.addProperty("type", GameWire.SNAPSHOT);
     root.addProperty("viewerPlayerId", viewerPlayerId);
     root.addProperty("cardInstanceCounter", s.cardInstanceCounter());
     root.addProperty("currentPhase", s.currentPhase());
@@ -165,6 +179,13 @@ public final class PokerTableSnapshot {
     return zoneId.substring(HAND_PREFIX.length());
   }
 
+  /**
+   * Overwrites {@code gs} from a snapshot produced by {@link #buildForViewer}.
+   *
+   * @param gs client mirror (same definition / player order as server)
+   * @param snap snapshot JSON
+   * @return interpreter fields needed for {@link oogasalad.model.engine.GameplaySession} sync
+   */
   public static InterpreterSync applySnapshotToGameState(GameState gs, JsonObject snap) {
     gs.setCardInstanceCounter(snap.get("cardInstanceCounter").getAsInt());
     gs.setCurrentPhase(snap.get("currentPhase").getAsString());
@@ -207,7 +228,9 @@ public final class PokerTableSnapshot {
         JsonObject c = el.getAsJsonObject();
         String iid = c.get("i").getAsString();
         String tid =
-            c.has("t") && !c.get("t").isJsonNull() ? c.get("t").getAsString() : REDACTED_TYPE;
+            c.has("t") && !c.get("t").isJsonNull()
+                ? c.get("t").getAsString()
+                : REDACTED_CARD_TYPE_ID;
         boolean up = c.get("u").getAsBoolean();
         z.addToBottom(new CardInstance(iid, tid, up));
       }

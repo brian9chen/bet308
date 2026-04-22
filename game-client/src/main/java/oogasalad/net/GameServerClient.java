@@ -16,6 +16,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import oogasalad.net.ApiModels.AuthResponse;
 import oogasalad.net.ApiModels.LoginRequest;
 import oogasalad.net.ApiModels.MeResponse;
@@ -26,10 +28,12 @@ import oogasalad.net.ApiModels.SaveResponse;
 import oogasalad.net.ApiModels.SaveWriteRequest;
 
 /**
- * Thin HTTP client for the Step 1–4 game server: auth, profile, and cloud game saves. Uses the JDK
- * {@link HttpClient} and Gson; intended to be called from JavaFX via {@code runAsync} / app
- * threads, not from the render thread for long calls (callers should use
+ * Thin HTTP client for the game server: auth, profile, cloud saves, and {@code POST /rooms} for
+ * multiplayer. Uses the JDK {@link HttpClient} and Gson; intended to be called from JavaFX via
+ * {@code runAsync} / app threads, not from the render thread for long calls (callers should use
  * {@link javafx.concurrent.Task} or an executor where appropriate).
+ *
+ * @author Brian Chen
  */
 public final class GameServerClient {
 
@@ -43,10 +47,14 @@ public final class GameServerClient {
       .build();
   private final String baseUrl;
 
+  /**
+   * @param baseUrl server root, with or without a trailing slash (e.g. {@code http://localhost:8080})
+   */
   public GameServerClient(String baseUrl) {
     this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
   }
 
+  /** Client pointed at {@link ClientSettings#serverBaseUrl()}. */
   public static GameServerClient fromSettings() {
     return new GameServerClient(ClientSettings.serverBaseUrl());
   }
@@ -91,14 +99,28 @@ public final class GameServerClient {
     delete("/games/" + id, bearerToken, 204);
   }
 
-  /** Allocates a new multiplayer poker room id (no auth required). */
-  public CreatePokerRoomResponse createPokerRoom() {
+  /**
+   * Allocates a new multiplayer room (no auth required). POSTs to {@code /rooms} with {@code
+   * gameType}, {@code maxPlayers}, and optional rule {@code params}.
+   *
+   * @param gameType server-recognized kind, e.g. {@code poker} or {@code uno}
+   * @param maxPlayers table size the host requested (server clamps to 2–8)
+   * @param params optional numeric/rule overrides (stored for future server use; may be empty)
+   */
+  public CreateRoomResponse createRoom(
+      String gameType, int maxPlayers, Map<String, Object> params) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("gameType", gameType);
+    body.put("maxPlayers", maxPlayers);
+    body.put("params", params != null ? params : Map.of());
     HttpRequest req =
         HttpRequest.newBuilder()
-            .uri(URI.create(baseUrl + "/poker/rooms"))
+            .uri(URI.create(baseUrl + "/rooms"))
             .timeout(Duration.ofSeconds(15))
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString("{}", StandardCharsets.UTF_8))
+            .POST(
+                HttpRequest.BodyPublishers.ofString(
+                    GSON.toJson(body), StandardCharsets.UTF_8))
             .build();
     try {
       HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
@@ -116,14 +138,30 @@ public final class GameServerClient {
       if (!o.has("roomId") || o.get("roomId").isJsonNull()) {
         throw new ApiException(201, "invalid_response", "missing roomId in response");
       }
-      return new CreatePokerRoomResponse(o.get("roomId").getAsString());
+      String rid = o.get("roomId").getAsString();
+      String gt =
+          o.has("gameType") && !o.get("gameType").isJsonNull()
+              ? o.get("gameType").getAsString()
+              : gameType;
+      int mp =
+          o.has("maxPlayers") && !o.get("maxPlayers").isJsonNull()
+              ? o.get("maxPlayers").getAsInt()
+              : maxPlayers;
+      return new CreateRoomResponse(rid, gt, mp);
     } catch (IOException | InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(-1, "io_error", e.getMessage());
+      if (e instanceof InterruptedException) {
+        Thread.currentThread().interrupt();
+      }
+      String detail = e.getClass().getSimpleName() + ": " + e.getMessage();
+      Throwable cause = e.getCause();
+      if (cause != null) {
+        detail += " caused by " + cause.getClass().getSimpleName() + ": " + cause.getMessage();
+      }
+      throw new ApiException(-1, "io_error", detail);
     }
   }
 
-  public record CreatePokerRoomResponse(String roomId) {}
+  public record CreateRoomResponse(String roomId, String gameType, int maxPlayers) {}
 
   private <T> T postJson(String path, Object body, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()

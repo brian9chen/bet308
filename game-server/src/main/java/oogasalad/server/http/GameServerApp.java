@@ -2,12 +2,13 @@ package oogasalad.server.http;
 
 import io.javalin.Javalin;
 import io.javalin.http.UnauthorizedResponse;
+import io.javalin.websocket.WsConfig;
+import java.util.function.Consumer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import oogasalad.server.ServerConfig;
 import oogasalad.server.EnvFile;
-import oogasalad.server.poker.PokerRoom;
-import oogasalad.server.poker.PokerRoomManager;
+import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.util.ResourcePaths;
 import oogasalad.server.auth.AuthService;
 import oogasalad.server.auth.SessionRepository;
@@ -19,9 +20,13 @@ import oogasalad.server.users.ProfileService;
 import oogasalad.server.users.UserRepository;
 
 /**
- * Application wiring: owns the {@link Database}, repositories, auth service, and Javalin HTTP
- * server. Construct, then call {@link #start()} to bind the port; {@link #close()} stops HTTP and
+ * Application wiring: owns the {@link Database}, repositories, auth service, Javalin HTTP server,
+ * and multiplayer routes ({@code POST /rooms}, {@code /ws/game/{roomId}}).
+ *
+ * <p>Construct, then call {@link #start()} to bind the port; {@link #close()} stops HTTP and
  * releases the pool.
+ *
+ * @author Brian Chen
  */
 public final class GameServerApp implements AutoCloseable {
 
@@ -46,8 +51,8 @@ public final class GameServerApp implements AutoCloseable {
     MeController meController = new MeController();
     ProfileController profileController = new ProfileController(profileService);
     GameSaveController gameSaveController = new GameSaveController(gameSaveService);
-    PokerRoomController pokerRoomController = new PokerRoomController();
-    PokerRoomManager pokerRoomManager = new PokerRoomManager();
+    GameRoomManager gameRoomManager = new GameRoomManager();
+    RoomController roomController = new RoomController(gameRoomManager);
 
     this.app = Javalin.create(cfg -> {
       cfg.showJavalinBanner = false;
@@ -79,20 +84,17 @@ public final class GameServerApp implements AutoCloseable {
     app.put("/games/{id}", gameSaveController::update);
     app.delete("/games/{id}", gameSaveController::delete);
 
-    app.post("/poker/rooms", pokerRoomController::createRoom);
+    app.post("/rooms", roomController::createRoom);
+    app.post("/poker/rooms", roomController::createRoom);
 
-    app.ws("/ws/poker/{roomId}", ws -> {
-      ws.onConnect(ctx ->
-          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onOpen(ctx));
+    Consumer<WsConfig> multiplayerWs = ws -> {
+      ws.onConnect(ctx -> {});
       ws.onMessage(ctx ->
-          pokerRoomManager.getOrCreate(ctx.pathParam("roomId")).onMessage(ctx, ctx.message()));
-      ws.onClose(ctx -> {
-        PokerRoom room = pokerRoomManager.getExisting(ctx.pathParam("roomId"));
-        if (room != null) {
-          room.onClose(ctx);
-        }
-      });
-    });
+          gameRoomManager.onMessage(ctx, ctx.pathParam("roomId"), ctx.message()));
+      ws.onClose(ctx -> gameRoomManager.onClose(ctx, ctx.pathParam("roomId")));
+    };
+    app.ws("/ws/game/{roomId}", multiplayerWs);
+    app.ws("/ws/poker/{roomId}", multiplayerWs);
   }
 
   private static void configureBundledGameData() {
