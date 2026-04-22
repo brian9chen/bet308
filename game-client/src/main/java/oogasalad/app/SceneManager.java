@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.logging.Level;
@@ -224,25 +225,45 @@ public class SceneManager {
     }
   }
 
+  private void showAccountProfile() {
+    refreshProfileFromServer();
+    AccountProfileScreen profile = new AccountProfileScreen();
+    Scene scene =
+        profile.buildScene(
+            accountSession,
+            uiText,
+            this::showSplashInternal,
+            this::showAuthGate,
+            this::openCloudSavesDialog,
+            this::logoutToGuest,
+            this::openChipWalletDemoDialog,
+            this::applyAvatarSelectionIfChanged,
+            SCENE_WIDTH,
+            SCENE_HEIGHT);
+    applySharedStyling(scene);
+    ButtonClickSound.install(scene.getRoot());
+    primaryStage.setTitle(uiText.getString("profile.windowTitle"));
+    primaryStage.setScene(scene);
+    primaryStage.show();
+  }
+
   private void renderSplash() {
     SplashScreen splash = new SplashScreen(uiText);
     GameFileProvider gameFileProvider = new GameFileProvider();
     List<String> dataGameFiles =
         GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
-    SplashScreen.SplashAccountBar bar = new SplashScreen.SplashAccountBar(
-        accountSession,
-        this::openCloudSavesDialog,
-        this::showAuthGate,
-        this::logoutToGuest);
+    String profileFabAvatarId =
+        accountSession.isGuest() ? null : accountSession.avatarId();
     Scene splashScene = splash.buildScene(
         this::showAuthoredGame,
         this::setLanguageBundle,
         this::showAuthoringEntry,
         gameFileProvider.getDefaultPlayableGames(),
         dataGameFiles,
-        bar,
         this::showAuthoring,
         this::openNetworkPokerDialog,
+        this::showAccountProfile,
+        profileFabAvatarId,
         SCENE_WIDTH,
         SCENE_HEIGHT
     );
@@ -268,6 +289,56 @@ public class SceneManager {
     uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
     primaryStage.setTitle(uiText.getString("window.title.app"));
     showSplashInternal();
+  }
+
+  private void openChipWalletDemoDialog() {
+    if (accountSession.isGuest() || accountSession.token() == null) {
+      return;
+    }
+    ChipWalletDialog.show(
+        primaryStage,
+        uiText,
+        accountSession.chipBalance(),
+        newBalance ->
+            runProfilePatchInBackground(
+                () ->
+                    apiClient.patchMe(
+                        accountSession.token(), new PatchMeRequest(null, null, newBalance))));
+  }
+
+  private void applyAvatarSelectionIfChanged(String newAvatarId) {
+    if (accountSession.isGuest() || accountSession.token() == null || newAvatarId == null) {
+      return;
+    }
+    if (newAvatarId.equals(accountSession.avatarId())) {
+      return;
+    }
+    runProfilePatchInBackground(
+        () ->
+            apiClient.patchMe(
+                accountSession.token(), new PatchMeRequest(null, newAvatarId, null)));
+  }
+
+  private void runProfilePatchInBackground(Supplier<MeResponse> patchMeCall) {
+    CompletableFuture.runAsync(
+        () -> {
+          try {
+            MeResponse me = patchMeCall.get();
+            Platform.runLater(
+                () -> {
+                  accountSession = accountSession.withProfile(me);
+                  showAccountProfile();
+                });
+          } catch (ApiException ex) {
+            Platform.runLater(() -> showProfilePatchFailureAlert(ex));
+          }
+        });
+  }
+
+  private void showProfilePatchFailureAlert(ApiException ex) {
+    Alert err = new Alert(Alert.AlertType.ERROR, ex.getMessage());
+    styleDialog(err);
+    err.showAndWait();
   }
 
   private void openCloudSavesDialog() {

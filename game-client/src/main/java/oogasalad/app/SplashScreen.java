@@ -15,12 +15,16 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.Group;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.control.Tooltip;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, and entry to the authoring flow.
@@ -28,17 +32,6 @@ import javafx.scene.layout.VBox;
  * @author Michael Setji
  */
 public class SplashScreen {
-
-  /**
-   * Optional account strip: signed-in users see cloud saves and chip balance; guests see a path
-   * back to the auth gate.
-   */
-  public record SplashAccountBar(
-      AccountSession account,
-      Runnable onOpenCloudSaves,
-      Runnable onSignIn,
-      Runnable onLogout) {
-  }
 
   private static final String ENGLISH_BUNDLE = "i18n.English";
   private static final String SPANISH_BUNDLE = "i18n.Spanish";
@@ -59,6 +52,9 @@ public class SplashScreen {
    */
   private static final double TILE_PREF_HEIGHT = 92;
   private static final double TILE_MIN_HEIGHT = 88;
+
+  private static final double PROFILE_FAB_SIZE_PX = 72;
+  private static final double PROFILE_FAB_ICON_SCALE = 1.55;
 
   private final ResourceBundle uiText;
 
@@ -94,16 +90,18 @@ public class SplashScreen {
         null,
         null,
         null,
+        null,
         requestedWidth,
         requestedHeight);
   }
 
   /**
-   * @param accountBar when non-null, shows a strip with cloud-save entry / guest sign-in (caller
-   *                   wires server-backed actions).
    * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
    *                                      next to the data-games Play button.
    * @param onNetworkPoker when non-null, adds a splash control to open networked heads-up poker.
+   * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
+   * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
+   *                           the FAB shows that image; otherwise the generic person glyph is used.
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
@@ -111,9 +109,10 @@ public class SplashScreen {
       Runnable transitionToAuthoringHandler,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       List<String> dataGamesRelativeToGamesRoot,
-      SplashAccountBar accountBar,
       Consumer<String> onDataGameLoadedIntoAuthoring,
       Runnable onNetworkPoker,
+      Runnable onOpenProfile,
+      String profileFabAvatarId,
       double requestedWidth,
       double requestedHeight
   ) {
@@ -178,43 +177,7 @@ public class SplashScreen {
       b.setMaxWidth(Double.MAX_VALUE);
     }
 
-    HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
-    topBar.setAlignment(Pos.CENTER_LEFT);
-    topBar.setPadding(new Insets(16, 32, 8, 32));
-    topBar.getStyleClass().add("splash-language-bar");
-
-    VBox topStack = new VBox(8);
-    AccountBarRefs accountRefs = null;
-    if (accountBar != null) {
-      HBox accountRow = new HBox(12);
-      accountRow.setAlignment(Pos.CENTER_LEFT);
-      accountRow.setPadding(new Insets(12, 32, 0, 32));
-      accountRow.getStyleClass().add("splash-account-bar");
-      if (accountBar.account().isGuest()) {
-        Label guest = new Label(uiText.getString("splash.guestMode"));
-        guest.setWrapText(true);
-        Button signIn = new Button(uiText.getString("splash.signIn"));
-        signIn.getStyleClass().addAll("action-btn", "btn-active");
-        signIn.setOnAction(e -> accountBar.onSignIn().run());
-        accountRow.getChildren().addAll(guest, signIn);
-        accountRefs = new AccountBarRefs(guest, signIn, null, null, null, null,
-            accountBar.account().chipBalance());
-      } else {
-        Label email = new Label(accountBar.account().email());
-        Label chips = new Label(
-            uiText.getString("splash.chipsPrefix") + ": " + accountBar.account().chipBalance());
-        Button cloud = new Button(uiText.getString("splash.cloudSaves"));
-        cloud.getStyleClass().addAll("action-btn", "btn-active");
-        cloud.setOnAction(e -> accountBar.onOpenCloudSaves().run());
-        Button logout = new Button(uiText.getString("splash.logout"));
-        logout.setOnAction(e -> accountBar.onLogout().run());
-        accountRow.getChildren().addAll(email, chips, cloud, logout);
-        accountRefs = new AccountBarRefs(null, null, email, chips, cloud, logout,
-            accountBar.account().chipBalance());
-      }
-      topStack.getChildren().add(accountRow);
-    }
-    topStack.getChildren().add(topBar);
+    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector);
 
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
@@ -304,10 +267,16 @@ public class SplashScreen {
     bottomBar.getStyleClass().add("splash-grid-bottom");
 
     BorderPane root = new BorderPane();
-    root.setTop(topStack);
+    root.setTop(topLanguageBar);
     root.setBottom(bottomBar);
     root.getStyleClass().add("splash-screen");
     root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+    Button profileFab = null;
+    if (onOpenProfile != null) {
+      profileFab = createProfileFabButton(onOpenProfile, profileFabAvatarId);
+      profileFab.setTooltip(new Tooltip(uiText.getString("splash.profileFab.tooltip")));
+    }
 
     attachLanguageChangeHandler(
         languageSelector,
@@ -319,21 +288,63 @@ public class SplashScreen {
         dataGamePicker,
         playDataGameButton,
         loadAuthoringButton,
-        accountRefs,
         networkPokerButton,
+        profileFab,
         onLanguageBundleChanged);
+
+    if (profileFab != null) {
+      StackPane overlayRoot = new StackPane();
+      overlayRoot.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+      overlayRoot.getChildren().add(root);
+      StackPane.setAlignment(root, Pos.CENTER);
+      overlayRoot.getChildren().add(profileFab);
+      StackPane.setAlignment(profileFab, Pos.BOTTOM_RIGHT);
+      StackPane.setMargin(profileFab, new Insets(0, 28, 28, 0));
+      return new Scene(overlayRoot, requestedWidth, requestedHeight);
+    }
 
     return new Scene(root, requestedWidth, requestedHeight);
   }
 
-  private record AccountBarRefs(
-      Label guestLabel,
-      Button signInBtn,
-      Label emailLabel,
-      Label chipsLabel,
-      Button cloudBtn,
-      Button logoutBtn,
-      long chipBalance) {
+  private HBox buildTopLanguageBar(Label languageLabel, ComboBox<LanguageOption> languageSelector) {
+    HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
+    topBar.setAlignment(Pos.CENTER_LEFT);
+    topBar.setPadding(new Insets(16, 32, 8, 32));
+    topBar.getStyleClass().add("splash-language-bar");
+    return topBar;
+  }
+
+  private Button createProfileFabButton(Runnable onOpenProfile, String profileFabAvatarId) {
+    Button btn = new Button();
+    btn.getStyleClass().add("splash-profile-fab");
+    btn.setMinSize(PROFILE_FAB_SIZE_PX, PROFILE_FAB_SIZE_PX);
+    btn.setPrefSize(PROFILE_FAB_SIZE_PX, PROFILE_FAB_SIZE_PX);
+    btn.setMaxSize(PROFILE_FAB_SIZE_PX, PROFILE_FAB_SIZE_PX);
+    btn.setFocusTraversable(true);
+    btn.setOnAction(e -> onOpenProfile.run());
+    btn.setGraphic(buildProfileFabGraphic(profileFabAvatarId));
+    return btn;
+  }
+
+  private javafx.scene.Node buildProfileFabGraphic(String profileFabAvatarId) {
+    double innerDiameter = PROFILE_FAB_SIZE_PX - 8;
+    return AvatarCatalog.circularBundledAvatarImageView(profileFabAvatarId, innerDiameter)
+        .map(
+            imageView -> {
+              imageView.getStyleClass().add("splash-profile-fab-photo");
+              return (javafx.scene.Node) imageView;
+            })
+        .orElseGet(SplashScreen::buildProfileFabPersonGlyph);
+  }
+
+  private static Group buildProfileFabPersonGlyph() {
+    SVGPath icon = new SVGPath();
+    icon.getStyleClass().add("splash-profile-fab-icon");
+    icon.setContent(
+        "M12,6c1.1,0,2,0.9,2,2s-0.9,2-2,2-2-0.9-2-2,0.9-2,2-2m0,9c2.7,0,5.8,1.29,6,2v1H6v-0.99c0.2-0.72,3.3-2.01,6-2.01m0-11C9.79,4,8,5.79,8,8s1.79,4,4,4,4-1.79,4-4S14.21,4,12,4z");
+    icon.setScaleX(PROFILE_FAB_ICON_SCALE);
+    icon.setScaleY(PROFILE_FAB_ICON_SCALE);
+    return new Group(icon);
   }
 
   private Button createGameTile(
@@ -383,8 +394,8 @@ public class SplashScreen {
       ComboBox<String> dataGamePicker,
       Button playDataGameButton,
       Button loadAuthoringButton,
-      AccountBarRefs accountRefs,
       Button networkPokerButton,
+      Button profileFab,
       Consumer<String> onLanguageBundleChanged) {
     languageSelector.setOnAction(event -> {
       LanguageOption selected = languageSelector.getValue();
@@ -408,32 +419,15 @@ public class SplashScreen {
       if (networkPokerButton != null) {
         networkPokerButton.setText(selectedBundle.getString("splash.networkPoker"));
       }
-      refreshAccountBar(accountRefs, selectedBundle);
+      if (profileFab != null) {
+        Tooltip tip = profileFab.getTooltip();
+        if (tip != null) {
+          tip.setText(selectedBundle.getString("splash.profileFab.tooltip"));
+        }
+      }
       refreshLanguageOptions(languageSelector, selectedBundle);
       onLanguageBundleChanged.accept(selected.bundleName());
     });
-  }
-
-  private static void refreshAccountBar(AccountBarRefs refs, ResourceBundle bundle) {
-    if (refs == null) {
-      return;
-    }
-    if (refs.guestLabel() != null) {
-      refs.guestLabel().setText(bundle.getString("splash.guestMode"));
-    }
-    if (refs.signInBtn() != null) {
-      refs.signInBtn().setText(bundle.getString("splash.signIn"));
-    }
-    if (refs.chipsLabel() != null) {
-      refs.chipsLabel().setText(
-          bundle.getString("splash.chipsPrefix") + ": " + refs.chipBalance());
-    }
-    if (refs.cloudBtn() != null) {
-      refs.cloudBtn().setText(bundle.getString("splash.cloudSaves"));
-    }
-    if (refs.logoutBtn() != null) {
-      refs.logoutBtn().setText(bundle.getString("splash.logout"));
-    }
   }
 
   private void refreshLanguageOptions(
