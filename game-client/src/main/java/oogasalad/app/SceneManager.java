@@ -54,6 +54,7 @@ import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.MeResponse;
 import oogasalad.net.ApiModels.PatchMeRequest;
 import oogasalad.net.ClientSettings;
+import oogasalad.net.GameWire;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
@@ -921,13 +922,7 @@ public class SceneManager {
               token,
               displayName,
               gameTypeHint,
-              msg ->
-                  Platform.runLater(
-                      () -> {
-                        Alert a = new Alert(Alert.AlertType.ERROR, msg);
-                        styleDialog(a);
-                        a.showAndWait();
-                      }));
+              msg -> Platform.runLater(() -> handleRemoteSessionDisconnect(msg)));
       activeGameplaySession = session;
       StackPane tableHolder = new StackPane();
       Label waitLabel = new Label(uiText.getString("multiplayer.waitingInLobby"));
@@ -985,6 +980,35 @@ public class SceneManager {
     } catch (IOException e) {
       throw new RuntimeException("Network game failed to start", e);
     }
+  }
+
+  /**
+   * Shows a friendly message when the host server ends the room (e.g. another player left); other
+   * codes still use an error dialog.
+   *
+   * @param code reason string from the server or transport layer
+   * @author Brian Chen
+   */
+  private void handleRemoteSessionDisconnect(String code) {
+    String normalized = code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
+    boolean roomEndedByPeer =
+        "player_left".equals(normalized)
+            || GameWire.ROOM_CLOSED.equals(normalized)
+            || normalized.contains("room_closed");
+    if (roomEndedByPeer) {
+      Alert a = new Alert(Alert.AlertType.INFORMATION);
+      a.setTitle(uiText.getString("multiplayer.roomEndedTitle"));
+      a.setHeaderText(uiText.getString("multiplayer.roomEndedTitle"));
+      a.setContentText(uiText.getString("multiplayer.roomEndedDetail"));
+      styleDialog(a);
+      a.showAndWait();
+      exitFromGameToSplash();
+      return;
+    }
+    Alert err = new Alert(Alert.AlertType.ERROR, code != null ? code : "");
+    err.setHeaderText(uiText.getString("multiplayer.networkErrorTitle"));
+    styleDialog(err);
+    err.showAndWait();
   }
 
   private static Pane createAuthoredTableView(
