@@ -1,4 +1,4 @@
-package oogasalad.net.poker;
+package oogasalad.net;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -23,42 +23,73 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 /**
- * Client-side mirror of a heads-up poker table: applies server snapshots and sends actions over the
- * WebSocket opened by {@link #start()}.
+ * Client-side mirror of a multiplayer authored game: applies server snapshots and sends actions
+ * over the WebSocket opened by {@link #start()}.
+ *
+ * @author Brian Chen
  */
-public final class RemotePokerGameplaySession implements GameplaySession {
+public final class RemoteGameplaySession implements GameplaySession {
 
   private static final Gson GSON = new Gson();
 
   private final GameDefinition definition;
+  /** Logical game kind agreed with the server (e.g. {@code poker}, {@code uno}). */
+  private final String gameType;
   private final CopyOnWriteArrayList<Consumer<GameState>> listeners =
       new CopyOnWriteArrayList<>();
   private final Consumer<String> onError;
 
   private volatile GameState gameState;
   private volatile ExpressionEvaluator evaluator;
-  private volatile PokerTableSnapshot.InterpreterSync interpreter =
-      new PokerTableSnapshot.InterpreterSync(false, null, List.of(), Map.of());
+  private volatile GameTableSnapshot.InterpreterSync interpreter =
+      new GameTableSnapshot.InterpreterSync(false, null, List.of(), Map.of());
 
   private final AtomicReference<String> localPlayerId = new AtomicReference<>();
 
-  private PokerSocketClient socket;
+  private GameplaySocketClient socket;
   private String displayName;
 
-  public RemotePokerGameplaySession(
+  /**
+   * @param definition same JSON the server uses for this room
+   * @param webSocketUri server {@code /ws/game/{roomId}} (or legacy path)
+   * @param bearerToken optional auth header
+   * @param displayName shown to other players; used to derive a seat id on the server
+   * @param gameType server room kind ({@code poker}, {@code uno}); stored for UI / diagnostics
+   * @param onError invoked on protocol or transport errors
+   */
+  public RemoteGameplaySession(
+      GameDefinition definition,
+      URI webSocketUri,
+      String bearerToken,
+      String displayName,
+      String gameType,
+      Consumer<String> onError) {
+    this.definition = Objects.requireNonNull(definition, "definition");
+    this.displayName = Objects.requireNonNull(displayName, "displayName").trim();
+    String gt = gameType == null ? "" : gameType.trim();
+    this.gameType = gt.isEmpty() ? "poker" : gt;
+    this.onError = onError != null ? onError : m -> {};
+    this.socket =
+        new GameplaySocketClient(
+            webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
+  }
+
+  /** Same as full constructor with {@code gameType = "poker"}. */
+  public RemoteGameplaySession(
       GameDefinition definition,
       URI webSocketUri,
       String bearerToken,
       String displayName,
       Consumer<String> onError) {
-    this.definition = Objects.requireNonNull(definition, "definition");
-    this.displayName = Objects.requireNonNull(displayName, "displayName").trim();
-    this.onError = onError != null ? onError : m -> {};
-    this.socket =
-        new PokerSocketClient(
-            webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
+    this(definition, webSocketUri, bearerToken, displayName, "poker", onError);
   }
 
+  /** @return logical game kind for this session */
+  public String gameType() {
+    return gameType;
+  }
+
+  /** Opens the socket and sends {@link GameWire#JOIN}. */
   public void start() {
     socket.connect();
   }
@@ -68,26 +99,26 @@ public final class RemotePokerGameplaySession implements GameplaySession {
       JsonObject msg = JsonParser.parseString(raw).getAsJsonObject();
       String type = msg.get("type").getAsString();
       switch (type) {
-        case PokerWire.JOINED -> localPlayerId.set(msg.get("playerId").getAsString());
-        case PokerWire.GAME_STARTED -> {
+        case GameWire.JOINED -> localPlayerId.set(msg.get("playerId").getAsString());
+        case GameWire.GAME_STARTED -> {
           List<String> order = new ArrayList<>();
           for (JsonElement e : msg.getAsJsonArray("playerOrder")) {
             order.add(e.getAsString());
           }
           ensureGameState(order);
         }
-        case PokerWire.SNAPSHOT -> {
+        case GameWire.SNAPSHOT -> {
           if (gameState == null) {
             return;
           }
-          interpreter = PokerTableSnapshot.applySnapshotToGameState(gameState, msg);
+          interpreter = GameTableSnapshot.applySnapshotToGameState(gameState, msg);
           notifyListeners();
         }
-        case PokerWire.ERROR -> {
+        case GameWire.ERROR -> {
           String code = msg.has("code") ? msg.get("code").getAsString() : "error";
           onError.accept(code);
         }
-        default -> { /* joined, waiting, lobby — ignore for table sync */ }
+        default -> { /* waiting, lobby — ignore for table sync */ }
       }
     } catch (RuntimeException ex) {
       onError.accept(ex.getMessage() != null ? ex.getMessage() : "parse_error");
@@ -116,7 +147,7 @@ public final class RemotePokerGameplaySession implements GameplaySession {
         });
   }
 
-  /** Non-null after the server acknowledges {@link PokerWire#JOINED}. */
+  /** Non-null after the server acknowledges {@link GameWire#JOINED}. */
   public String localPlayerId() {
     return localPlayerId.get();
   }
@@ -158,7 +189,7 @@ public final class RemotePokerGameplaySession implements GameplaySession {
   @Override
   public void handleAction(String action, Map<String, Object> data) {
     JsonObject o = new JsonObject();
-    o.addProperty("type", PokerWire.PLAYER_ACTION);
+    o.addProperty("type", GameWire.PLAYER_ACTION);
     o.addProperty("action", action);
     o.add("data", GSON.toJsonTree(data));
     socket.send(o.toString());
@@ -177,13 +208,13 @@ public final class RemotePokerGameplaySession implements GameplaySession {
     }
   }
 
-  private static final class PokerSocketClient extends WebSocketClient {
+  private static final class GameplaySocketClient extends WebSocketClient {
 
     private final String joinDisplayName;
     private final Consumer<String> onMessage;
     private final Consumer<String> onError;
 
-    PokerSocketClient(
+    GameplaySocketClient(
         URI uri,
         String bearerToken,
         String joinDisplayName,
@@ -202,7 +233,7 @@ public final class RemotePokerGameplaySession implements GameplaySession {
     @Override
     public void onOpen(ServerHandshake handshake) {
       JsonObject join = new JsonObject();
-      join.addProperty("type", PokerWire.JOIN);
+      join.addProperty("type", GameWire.JOIN);
       join.addProperty("displayName", joinDisplayName);
       send(join.toString());
     }

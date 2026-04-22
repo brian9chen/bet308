@@ -48,7 +48,7 @@ import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
-import oogasalad.net.poker.RemotePokerGameplaySession;
+import oogasalad.net.RemoteGameplaySession;
 import oogasalad.app.audio.ButtonClickSound;
 import oogasalad.app.betting.ChipBettingModel;
 import oogasalad.app.betting.ChipBettingPanel;
@@ -653,7 +653,7 @@ public class SceneManager {
     activeGamePlayerId = null;
 
     PlayerState ps = null;
-    if (session != null && !(session instanceof RemotePokerGameplaySession)) {
+    if (session != null && !(session instanceof RemoteGameplaySession)) {
       try {
         ps = session.gameState().player(playerId);
       } catch (RuntimeException ignored) {
@@ -709,7 +709,8 @@ public class SceneManager {
           CompletableFuture.runAsync(
               () -> {
                 try {
-                  GameServerClient.CreatePokerRoomResponse res = apiClient.createPokerRoom();
+                  GameServerClient.CreateRoomResponse res =
+                      apiClient.createRoom("poker", 2, Map.of());
                   Platform.runLater(
                       () -> {
                         roomField.setText(res.roomId());
@@ -774,13 +775,14 @@ public class SceneManager {
       GameDefinition definition =
           getDefinitionFromPath("data/games/default/poker_network_heads_up.json");
       String token = accountSession.isGuest() ? null : accountSession.token();
-      URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/poker/" + roomId);
-      RemotePokerGameplaySession session =
-          new RemotePokerGameplaySession(
+      URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/game/" + roomId);
+      RemoteGameplaySession session =
+          new RemoteGameplaySession(
               definition,
               wsUri,
               token,
               displayName,
+              "poker",
               msg ->
                   Platform.runLater(
                       () -> {
@@ -839,7 +841,7 @@ public class SceneManager {
     session.addStateListener(
         gs -> {
           String seatId =
-              session instanceof RemotePokerGameplaySession r
+              session instanceof RemoteGameplaySession r
                   ? r.localPlayerId()
                   : playerName;
           if (seatId == null) {
@@ -849,7 +851,7 @@ public class SceneManager {
           var playerState = gs.player(seatId);
           chipBetting.updateChipState(playerState.balance(), playerState.currentBet());
           if (tableRegion instanceof StackPane sp
-              && session instanceof RemotePokerGameplaySession
+              && session instanceof RemoteGameplaySession
               && sp.getChildren().stream().noneMatch(n -> n instanceof PokerTableView)) {
             sp.getChildren()
                 .setAll(new PokerTableView(gs, CARD_WIDTH, uiText, seatId));
@@ -961,7 +963,7 @@ public class SceneManager {
   private void updateDynamicPanel(GameplaySession session, VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
-    if (session instanceof RemotePokerGameplaySession r && !r.hasRenderableState()) {
+    if (session instanceof RemoteGameplaySession r && !r.hasRenderableState()) {
       return;
     }
 

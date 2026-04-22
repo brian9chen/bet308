@@ -16,8 +16,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import oogasalad.model.engine.AuthoredGameEngine;
-import oogasalad.net.poker.PokerTableSnapshot;
-import oogasalad.net.poker.PokerWire;
+import oogasalad.net.GameTableSnapshot;
+import oogasalad.net.GameWire;
 
 /**
  * One heads-up table: waits for two WebSocket clients, runs a single {@link AuthoredGameEngine},
@@ -66,8 +66,8 @@ public final class PokerRoom {
     }
     String type = body.get("type").getAsString();
     switch (type) {
-      case PokerWire.JOIN -> handleJoin(ctx, body);
-      case PokerWire.PLAYER_ACTION -> handlePlayerAction(ctx, body);
+      case GameWire.JOIN -> handleJoin(ctx, body);
+      case GameWire.PLAYER_ACTION -> handlePlayerAction(ctx, body);
       default -> sendError(ctx, "unknown_type");
     }
   }
@@ -113,7 +113,7 @@ public final class PokerRoom {
       ctxToSeat.put(ctx, seat);
 
       JsonObject joined = new JsonObject();
-      joined.addProperty("type", PokerWire.JOINED);
+      joined.addProperty("type", GameWire.JOINED);
       joined.addProperty("roomId", roomId);
       joined.addProperty("playerId", playerId);
       joined.addProperty("slot", seats.size() - 1);
@@ -132,7 +132,7 @@ public final class PokerRoom {
       engine.start();
 
       JsonObject started = new JsonObject();
-      started.addProperty("type", PokerWire.GAME_STARTED);
+      started.addProperty("type", GameWire.GAME_STARTED);
       started.add("playerOrder", GSON.toJsonTree(playerOrder));
       broadcastJson(started);
       broadcastSnapshots();
@@ -188,7 +188,7 @@ public final class PokerRoom {
       return;
     }
     for (Seat s : copy) {
-      JsonObject snap = PokerTableSnapshot.buildForViewer(eng, s.playerId);
+      JsonObject snap = GameTableSnapshot.buildForViewer(eng, s.playerId);
       s.ctx.send(GSON.toJson(snap));
     }
   }
@@ -213,7 +213,7 @@ public final class PokerRoom {
 
   private static void sendError(WsContext ctx, String code) {
     JsonObject o = new JsonObject();
-    o.addProperty("type", PokerWire.ERROR);
+    o.addProperty("type", GameWire.ERROR);
     o.addProperty("code", code);
     ctx.send(GSON.toJson(o));
   }

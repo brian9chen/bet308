@@ -1,7 +1,11 @@
-package oogasalad.net.poker;
+package oogasalad.net;
 
-/** JSON {@code type} values for heads-up poker WebSocket messages. */
-public final class PokerWire {
+/**
+ * JSON {@code type} discriminator values for multiplayer WebSocket messages (any authored game).
+ *
+ * @author Brian Chen
+ */
+public final class GameWire {
 
   public static final String JOIN = "join";
   public static final String JOINED = "joined";
@@ -10,5 +14,5 @@ public final class PokerWire {
   public static final String PLAYER_ACTION = "player_action";
   public static final String ERROR = "error";
 
-  private PokerWire() {}
+  private GameWire() {}
 }
