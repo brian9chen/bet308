@@ -393,18 +393,18 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
       return;
     }
     PlayerState ps = gameState.player(playerId);
-    GameState.SeatBettingDisplay disp = gameState.seatBettingDisplay(playerId);
+    GameState.SeatBettingAction lastAction = gameState.seatBettingAction(playerId);
 
     String text;
     if (!ps.isActive()) {
       text = uiText.getString("action.fold");
-    } else if (disp != null) {
+    } else if (lastAction != null) {
       text =
-          switch (disp.kind()) {
+          switch (lastAction.kind()) {
             case "fold" -> uiText.getString("action.fold");
             case "check" -> uiText.getString("action.check");
             case "bet" -> {
-              int amt = disp.amount() != null ? disp.amount() : ps.currentBet();
+              int amt = lastAction.amount() != null ? lastAction.amount() : ps.currentBet();
               yield uiText.getString("table.betPrefix") + "$" + amt;
             }
             default -> "";

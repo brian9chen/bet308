@@ -147,7 +147,7 @@ public class GameflowInterpreter {
       }
     }
     runUntilBlocked();
-    recordPokerSeatBettingDisplay(actorId, responseVar, action);
+    recordPokerSeatBettingAction(actorId, responseVar, action);
   }
 
   /** Returns the variable name that the last {@code askAction} will store its response into. */
@@ -530,9 +530,10 @@ public class GameflowInterpreter {
   }
 
   /**
-   * Updates per-seat poker labels after {@code askAction} resolves (fold / check / call / raise).
+   * Records the seat's last betting action after {@code askAction} resolves
+   * (fold / check / call / raise).
    */
-  private void recordPokerSeatBettingDisplay(
+  private void recordPokerSeatBettingAction(
       String playerId, String responseVar, String action) {
     if (playerId == null || action == null) {
       return;
@@ -542,11 +543,11 @@ public class GameflowInterpreter {
     }
     String a = action.toLowerCase(Locale.ROOT);
     switch (a) {
-      case "fold" -> state.setSeatBettingDisplay(playerId, "fold", null);
-      case "check" -> state.setSeatBettingDisplay(playerId, "check", null);
+      case "fold" -> state.setSeatBettingAction(playerId, "fold", null);
+      case "check" -> state.setSeatBettingAction(playerId, "check", null);
       case "call", "raise" -> {
         int committed = state.player(playerId).currentBet();
-        state.setSeatBettingDisplay(playerId, "bet", committed);
+        state.setSeatBettingAction(playerId, "bet", committed);
       }
       default -> { /* ignore: e.g. playAgain */ }
     }
