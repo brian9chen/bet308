@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import oogasalad.view.betting.ChipBettingModel;
+import oogasalad.view.betting.ChipBettingPanel;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.authoring.PlayerDefinition;

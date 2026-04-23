@@ -1,5 +1,6 @@
 package oogasalad.app;
 
+import oogasalad.view.betting.ChipBalanceAdjustment;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;

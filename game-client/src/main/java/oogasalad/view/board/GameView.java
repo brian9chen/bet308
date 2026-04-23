@@ -13,8 +13,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import oogasalad.app.audio.ButtonClickSound;
-import oogasalad.app.audio.GameSoundEffects;
+import oogasalad.view.audio.ButtonClickSound;
+import oogasalad.view.audio.GameSoundEffects;
 
 /**
  * Root layout for one game session: table view in the center and a scrollable action panel on the

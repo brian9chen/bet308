@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.screens;
 
 import java.util.Objects;
 import java.util.ResourceBundle;
@@ -19,6 +19,7 @@ import javafx.scene.text.TextAlignment;
 import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.LoginRequest;
 import oogasalad.net.ApiModels.RegisterRequest;
+import oogasalad.net.AccountSession;
 import oogasalad.net.GameServerClient;
 
 /**

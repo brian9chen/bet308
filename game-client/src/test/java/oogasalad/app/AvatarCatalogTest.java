@@ -1,5 +1,6 @@
 package oogasalad.app;
 
+import oogasalad.view.screens.AvatarCatalog;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

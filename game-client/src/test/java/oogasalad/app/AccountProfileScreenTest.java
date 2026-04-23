@@ -3,6 +3,8 @@ package oogasalad.app;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ResourceBundle;
+import oogasalad.net.AccountSession;
+import oogasalad.view.screens.AccountProfileScreen;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.scene.Scene;

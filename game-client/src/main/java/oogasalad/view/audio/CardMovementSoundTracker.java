@@ -1,4 +1,4 @@
-package oogasalad.app.audio;
+package oogasalad.view.audio;
 
 import java.util.HashMap;
 import java.util.Map;

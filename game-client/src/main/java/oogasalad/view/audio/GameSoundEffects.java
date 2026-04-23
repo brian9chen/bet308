@@ -1,4 +1,4 @@
-package oogasalad.app.audio;
+package oogasalad.view.audio;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;

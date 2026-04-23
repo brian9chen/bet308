@@ -1,5 +1,6 @@
-package oogasalad.app;
+package oogasalad.view.screens;
 
+import oogasalad.util.GameFileProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;

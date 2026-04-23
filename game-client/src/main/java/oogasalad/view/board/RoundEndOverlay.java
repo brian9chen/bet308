@@ -17,7 +17,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
-import oogasalad.app.audio.GameSoundEffects;
+import oogasalad.view.audio.GameSoundEffects;
 
 /**
  * Table-area overlay for round outcomes with a small-to-large pop-out entrance (quint ease-out

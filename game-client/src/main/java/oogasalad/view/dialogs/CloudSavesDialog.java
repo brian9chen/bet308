@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.dialogs;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;

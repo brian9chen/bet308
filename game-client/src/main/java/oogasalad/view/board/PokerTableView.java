@@ -14,7 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import oogasalad.app.audio.CardMovementSoundTracker;
+import oogasalad.view.audio.CardMovementSoundTracker;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
