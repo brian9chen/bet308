@@ -15,7 +15,6 @@ import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
-import javafx.application.Platform;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.interpreter.ExpressionEvaluator;
@@ -47,7 +46,7 @@ public final class RemoteGameplaySession implements GameplaySession {
   private final CopyOnWriteArrayList<Consumer<JsonObject>> lobbyListeners =
       new CopyOnWriteArrayList<>();
   private final Consumer<String> onError;
-  /** Runs listener notifications; production uses {@link Platform#runLater(Runnable)}. */
+  /** Runs listener notifications on the thread appropriate for UI updates. */
   private final Consumer<Runnable> uiRunner;
 
   private volatile GameState gameState;
@@ -84,14 +83,15 @@ public final class RemoteGameplaySession implements GameplaySession {
         displayName,
         gameTypeHint,
         onError,
-        RemoteGameplaySession::scheduleOnFx);
+        Runnable::run);
   }
 
   /**
-   * Package-private constructor for tests: {@code uiRunner} can be {@link Runnable#run} directly to
-   * avoid initializing the JavaFX toolkit for lobby/state listeners.
+   * Full constructor. {@code uiRunner} controls which thread state and lobby listeners are notified
+   * on. Pass {@code Platform::runLater} from the JavaFX app layer to dispatch onto the FX thread;
+   * pass {@code Runnable::run} for direct (synchronous) dispatch in tests or non-FX environments.
    */
-  RemoteGameplaySession(
+  public RemoteGameplaySession(
       GameDefinition definitionOrNull,
       URI webSocketUri,
       String bearerToken,
@@ -108,10 +108,6 @@ public final class RemoteGameplaySession implements GameplaySession {
     this.socket =
         new GameplaySocketClient(
             webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
-  }
-
-  private static void scheduleOnFx(Runnable r) {
-    Platform.runLater(r);
   }
 
   /** Convenience: non-null definition and {@code gameType} hint {@code poker}. */
@@ -234,7 +230,8 @@ public final class RemoteGameplaySession implements GameplaySession {
   }
 
   /**
-   * Receives {@link GameWire#LOBBY} payloads (seating counts, player list) on the JavaFX thread.
+   * Receives {@link GameWire#LOBBY} payloads (seating counts, player list) on the thread determined
+   * by the {@code uiRunner} supplied at construction time.
    */
   public void addLobbyListener(Consumer<JsonObject> listener) {
     lobbyListeners.add(Objects.requireNonNull(listener, "listener"));

@@ -925,7 +925,8 @@ public class SceneManager {
               token,
               displayName,
               gameTypeHint,
-              msg -> Platform.runLater(() -> handleRemoteSessionDisconnect(msg)));
+              msg -> Platform.runLater(() -> handleRemoteSessionDisconnect(msg)),
+              Platform::runLater);
       activeGameplaySession = session;
       StackPane tableHolder = new StackPane();
       Label waitLabel = new Label(uiText.getString("multiplayer.waitingInLobby"));
