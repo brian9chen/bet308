@@ -1,4 +1,4 @@
-package oogasalad.app.audio;
+package oogasalad.view.audio;
 
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;

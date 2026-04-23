@@ -1,5 +1,6 @@
-package oogasalad.app;
+package oogasalad.view.screens;
 
+import oogasalad.net.AccountSession;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;

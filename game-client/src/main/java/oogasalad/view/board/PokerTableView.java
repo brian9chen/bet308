@@ -14,7 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import oogasalad.app.audio.CardMovementSoundTracker;
+import oogasalad.view.audio.CardMovementSoundTracker;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
@@ -31,7 +31,7 @@ import oogasalad.model.runtime.ZoneState;
  *
  * @author Brian Chen
  */
-public class PokerTableView extends VBox {
+public class PokerTableView extends VBox implements GameStateRefreshable {
 
   private static final double ROOT_SPACING = 10;
   private static final double ROOT_PADDING = 14;
@@ -393,18 +393,18 @@ public class PokerTableView extends VBox {
       return;
     }
     PlayerState ps = gameState.player(playerId);
-    GameState.SeatBettingDisplay disp = gameState.seatBettingDisplay(playerId);
+    GameState.SeatBettingAction lastAction = gameState.seatBettingAction(playerId);
 
     String text;
     if (!ps.isActive()) {
       text = uiText.getString("action.fold");
-    } else if (disp != null) {
+    } else if (lastAction != null) {
       text =
-          switch (disp.kind()) {
+          switch (lastAction.kind()) {
             case "fold" -> uiText.getString("action.fold");
             case "check" -> uiText.getString("action.check");
             case "bet" -> {
-              int amt = disp.amount() != null ? disp.amount() : ps.currentBet();
+              int amt = lastAction.amount() != null ? lastAction.amount() : ps.currentBet();
               yield uiText.getString("table.betPrefix") + "$" + amt;
             }
             default -> "";

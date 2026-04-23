@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.betting;
 
 /**
  * Pure helpers for demo chip wallet math (no payment processing).

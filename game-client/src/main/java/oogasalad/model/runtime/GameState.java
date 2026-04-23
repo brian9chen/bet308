@@ -24,14 +24,15 @@ import oogasalad.model.authoring.ZoneDefinition;
 public class GameState {
 
   /**
-   * Last voluntary betting action for a seat in the current betting round (for table UI).
+   * The last voluntary betting action a seat committed in the current betting street.
    *
    * @param kind   {@code fold}, {@code check}, or {@code bet} (call/raise totals as chip amount)
-   * @param amount total chips committed by the seat this street when {@code kind} is {@code bet}
+   * @param amount total chips committed by the seat this street when {@code kind} is {@code bet};
+   *               {@code null} for fold and check
    */
-  public record SeatBettingDisplay(String kind, Integer amount) {
+  public record SeatBettingAction(String kind, Integer amount) {
 
-    public SeatBettingDisplay {
+    public SeatBettingAction {
       Objects.requireNonNull(kind, "kind");
     }
   }
@@ -43,7 +44,7 @@ public class GameState {
   private final Map<String, Object> params = new LinkedHashMap<>();
   private final Map<String, Object> variables = new LinkedHashMap<>();
   private final Map<String, String> roundResults = new LinkedHashMap<>();
-  private final Map<String, SeatBettingDisplay> seatBettingDisplays = new LinkedHashMap<>();
+  private final Map<String, SeatBettingAction> seatBettingActions = new LinkedHashMap<>();
   private final Map<String, Integer> pools = new LinkedHashMap<>();
   private final Random random;
   private String currentPhase;
@@ -182,11 +183,11 @@ public class GameState {
     }
   }
 
-  /** Replaces seat betting display metadata from a snapshot. */
-  public void replaceSeatBettingDisplays(Map<String, SeatBettingDisplay> next) {
-    seatBettingDisplays.clear();
+  /** Replaces seat betting actions from a network snapshot. */
+  public void replaceSeatBettingActions(Map<String, SeatBettingAction> next) {
+    seatBettingActions.clear();
     if (next != null) {
-      seatBettingDisplays.putAll(next);
+      seatBettingActions.putAll(next);
     }
   }
 
@@ -278,20 +279,20 @@ public class GameState {
     roundResults.clear();
   }
 
-  /** @see SeatBettingDisplay */
-  public void setSeatBettingDisplay(String playerId, String kind, Integer amount) {
+  /** Records the last betting action committed by a seat this street. */
+  public void setSeatBettingAction(String playerId, String kind, Integer amount) {
     Objects.requireNonNull(playerId, "playerId");
-    seatBettingDisplays.put(playerId, new SeatBettingDisplay(kind, amount));
+    seatBettingActions.put(playerId, new SeatBettingAction(kind, amount));
   }
 
-  /** @return last recorded display for this seat in the current betting round, or null */
-  public SeatBettingDisplay seatBettingDisplay(String playerId) {
-    return seatBettingDisplays.get(playerId);
+  /** Returns the last betting action committed by the seat this street, or {@code null}. */
+  public SeatBettingAction seatBettingAction(String playerId) {
+    return seatBettingActions.get(playerId);
   }
 
-  /** Clears per-seat betting labels (new street or new hand). */
-  public void clearSeatBettingDisplays() {
-    seatBettingDisplays.clear();
+  /** Clears per-seat betting actions (called at the start of each new street or hand). */
+  public void clearSeatBettingActions() {
+    seatBettingActions.clear();
   }
 
   public Map<String, Object> params() {

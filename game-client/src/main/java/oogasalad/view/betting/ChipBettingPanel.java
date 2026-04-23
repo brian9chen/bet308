@@ -1,4 +1,4 @@
-package oogasalad.app.betting;
+package oogasalad.view.betting;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class ChipBettingPanel {
    * its {@code max}. Interpreted as "no upper bound"; player balance / chip inventory still cap
    * practical bet totals.
    */
-  static final int NO_MAX = Integer.MAX_VALUE;
+  public static final int NO_MAX = Integer.MAX_VALUE;
 
   private static final double PANEL_COLUMN_WIDTH = ACTION_COLUMN_WIDTH_PX;
 
@@ -384,7 +384,7 @@ public final class ChipBettingPanel {
   }
 
   /** Resolves {@code min}/{@code max} from JSON: number, numeric string, or {@code $}-interpolated. */
-  static int resolveNumericMeta(ExpressionEvaluator evaluator, Object raw, int fallback) {
+  public static int resolveNumericMeta(ExpressionEvaluator evaluator, Object raw, int fallback) {
     if (raw == null) {
       return fallback;
     }

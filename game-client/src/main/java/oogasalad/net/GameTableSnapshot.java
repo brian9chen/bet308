@@ -132,20 +132,20 @@ public final class GameTableSnapshot {
 
     JsonObject seatBet = new JsonObject();
     for (String pid : s.players().keySet()) {
-      GameState.SeatBettingDisplay d = s.seatBettingDisplay(pid);
-      if (d == null) {
+      GameState.SeatBettingAction action = s.seatBettingAction(pid);
+      if (action == null) {
         continue;
       }
       JsonObject one = new JsonObject();
-      one.addProperty("kind", d.kind());
-      if (d.amount() != null) {
-        one.addProperty("amount", d.amount());
+      one.addProperty("kind", action.kind());
+      if (action.amount() != null) {
+        one.addProperty("amount", action.amount());
       } else {
         one.add("amount", JsonNull.INSTANCE);
       }
       seatBet.add(pid, one);
     }
-    root.add("seatBettingDisplays", seatBet);
+    root.add("seatBettingActions", seatBet);
 
     return root;
   }
@@ -239,19 +239,19 @@ public final class GameTableSnapshot {
     Map<String, String> rr = GSON.fromJson(snap.get("roundResults"), MAP_STRING_STRING);
     gs.replaceRoundResults(rr != null ? rr : Map.of());
 
-    Map<String, GameState.SeatBettingDisplay> displays = new LinkedHashMap<>();
-    if (snap.has("seatBettingDisplays")) {
-      JsonObject sb = snap.getAsJsonObject("seatBettingDisplays");
+    Map<String, GameState.SeatBettingAction> actions = new LinkedHashMap<>();
+    String seatActionsKey = snap.has("seatBettingActions") ? "seatBettingActions"
+        : snap.has("seatBettingDisplays") ? "seatBettingDisplays" : null;
+    if (seatActionsKey != null) {
+      JsonObject sb = snap.getAsJsonObject(seatActionsKey);
       for (String k : sb.keySet()) {
         JsonObject d = sb.getAsJsonObject(k);
-        Integer amt = null;
-        if (d.has("amount") && !d.get("amount").isJsonNull()) {
-          amt = d.get("amount").getAsInt();
-        }
-        displays.put(k, new GameState.SeatBettingDisplay(d.get("kind").getAsString(), amt));
+        Integer amt = (d.has("amount") && !d.get("amount").isJsonNull())
+            ? d.get("amount").getAsInt() : null;
+        actions.put(k, new GameState.SeatBettingAction(d.get("kind").getAsString(), amt));
       }
     }
-    gs.replaceSeatBettingDisplays(displays);
+    gs.replaceSeatBettingActions(actions);
 
     return InterpreterSync.fromSnapshot(snap);
   }

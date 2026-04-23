@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.dialogs;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +26,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import oogasalad.util.GameFileProvider;
 import oogasalad.model.ai.EnvConfig;
 import oogasalad.model.ai.LLMClient;
 import oogasalad.model.ai.LLMOptions;

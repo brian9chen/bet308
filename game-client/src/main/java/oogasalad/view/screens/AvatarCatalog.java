@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.screens;
 
 import java.util.LinkedHashMap;
 import java.util.List;

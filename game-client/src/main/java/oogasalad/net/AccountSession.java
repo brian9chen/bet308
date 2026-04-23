@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.net;
 
 import oogasalad.net.ApiModels.AuthResponse;
 import oogasalad.net.ApiModels.MeResponse;

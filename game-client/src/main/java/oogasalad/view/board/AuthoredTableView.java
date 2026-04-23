@@ -11,7 +11,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import oogasalad.app.audio.CardMovementSoundTracker;
+import oogasalad.view.audio.CardMovementSoundTracker;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.data.Card;
@@ -28,7 +28,7 @@ import oogasalad.model.runtime.ZoneState;
  *
  * @author Michael Lei
  */
-public class AuthoredTableView extends VBox {
+public class AuthoredTableView extends VBox implements GameStateRefreshable {
 
   private static final double VERTICAL_SPACING = 12;
   private static final double PADDING = 20;

@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.view.screens;
 
 import java.util.List;
 import java.util.Objects;

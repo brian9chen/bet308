@@ -1,4 +1,4 @@
-package oogasalad.app.betting;
+package oogasalad.view.betting;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
@@ -12,11 +12,11 @@ import javafx.util.Duration;
  *
  * @author andrewli
  */
-final class ChipBetAnimations {
+public final class ChipBetAnimations {
 
   private ChipBetAnimations() {}
 
-  static void animatePlacedChip(Label chip) {
+  public static void animatePlacedChip(Label chip) {
     chip.setOpacity(0.0);
     chip.setTranslateY(-14);
     chip.setScaleX(0.82);
@@ -39,7 +39,7 @@ final class ChipBetAnimations {
     new ParallelTransition(fade, drop, pop).play();
   }
 
-  static void animateBetAmountPulse(Label label) {
+  public static void animateBetAmountPulse(Label label) {
     ScaleTransition pulse = new ScaleTransition(Duration.millis(120), label);
     pulse.setFromX(1.0);
     pulse.setFromY(1.0);
@@ -50,7 +50,7 @@ final class ChipBetAnimations {
     pulse.play();
   }
 
-  static void triggerBetErrorAnimation(Label betAmountLabel) {
+  public static void triggerBetErrorAnimation(Label betAmountLabel) {
     if (!betAmountLabel.getStyleClass().contains("field-error")) {
       betAmountLabel.getStyleClass().add("field-error");
     }

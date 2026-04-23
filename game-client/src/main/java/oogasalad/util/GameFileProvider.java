@@ -1,4 +1,4 @@
-package oogasalad.app;
+package oogasalad.util;
 
 import java.io.IOException;
 import java.nio.file.Files;
