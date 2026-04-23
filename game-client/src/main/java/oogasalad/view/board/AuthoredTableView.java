@@ -28,7 +28,7 @@ import oogasalad.model.runtime.ZoneState;
  *
  * @author Michael Lei
  */
-public class AuthoredTableView extends VBox {
+public class AuthoredTableView extends VBox implements GameStateRefreshable {
 
   private static final double VERTICAL_SPACING = 12;
   private static final double PADDING = 20;

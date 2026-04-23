@@ -31,7 +31,7 @@ import oogasalad.model.runtime.ZoneState;
  *
  * @author Brian Chen
  */
-public class PokerTableView extends VBox {
+public class PokerTableView extends VBox implements GameStateRefreshable {
 
   private static final double ROOT_SPACING = 10;
   private static final double ROOT_PADDING = 14;
