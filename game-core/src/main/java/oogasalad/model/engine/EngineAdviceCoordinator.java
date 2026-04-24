@@ -17,6 +17,8 @@ import oogasalad.model.ai.OpenAIClient;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.AiProfile;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import org.apache.logging.log4j.LogManager;
@@ -102,16 +104,15 @@ final class EngineAdviceCoordinator {
       LOG.info("No API_KEY found — LLM advice service unavailable");
       return null;
     }
+    GameMeta meta = definition.meta();
+    AiProfile profile = meta != null ? meta.aiProfile() : AiProfile.NONE;
+    if (profile == AiProfile.NONE) {
+      LOG.info("Game has aiProfile=none — LLM advice not wired");
+      return null;
+    }
     try {
-      String gameName = definition.meta() != null ? definition.meta().name() : "";
-      boolean isUno = gameName.toLowerCase().contains("uno");
-
-      AdvicePromptBuilder promptBuilder = isUno
-          ? new UnoAdvicePromptBuilder()
-          : new PokerAdvicePromptBuilder();
-      GameContextFactory contextFactory = isUno
-          ? UnoGameContext::fromGameState
-          : PokerGameContext::fromGameState;
+      AdvicePromptBuilder promptBuilder = adviceBuilderFor(profile);
+      GameContextFactory contextFactory = contextFactoryFor(profile);
 
       OpenAIClient client = new OpenAIClient(EnvConfig.get("API_KEY"));
       LLMAdviceEngine engine = new LLMAdviceEngine(client, promptBuilder);
@@ -120,6 +121,22 @@ final class EngineAdviceCoordinator {
       LOG.warn("Failed to create LLM advice service: {}", e.getMessage());
       return null;
     }
+  }
+
+  private static AdvicePromptBuilder adviceBuilderFor(AiProfile profile) {
+    return switch (profile) {
+      case UNO -> new UnoAdvicePromptBuilder();
+      case POKER -> new PokerAdvicePromptBuilder();
+      case NONE -> throw new IllegalStateException("Cannot build advice for AiProfile.NONE");
+    };
+  }
+
+  private static GameContextFactory contextFactoryFor(AiProfile profile) {
+    return switch (profile) {
+      case UNO -> UnoGameContext::fromGameState;
+      case POKER -> PokerGameContext::fromGameState;
+      case NONE -> throw new IllegalStateException("Cannot build context for AiProfile.NONE");
+    };
   }
 
   private static Integer extractInt(Map<String, Object> data, String key) {

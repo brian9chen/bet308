@@ -13,6 +13,9 @@ import java.util.Map;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.AiProfile;
+import oogasalad.model.authoring.profile.EngineProfile;
+import oogasalad.model.authoring.profile.TableLayout;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -81,7 +84,8 @@ class AIPlayerHandlerTest {
         ),
         Map.of(), Map.of(), Map.of(), null, Map.of(), List.of(), Map.of(),
         Map.of(), null, null, Map.of(),
-        new GameMeta("UNO", "Match cards", 2, 8, "shedding", "uno.png"),
+        new GameMeta("UNO", "Match cards", 2, 8, "shedding", "uno.png",
+            EngineProfile.UNO, AiProfile.UNO, TableLayout.ROWS),
         Map.of());
     when(gameState.definition()).thenReturn(def);
 
@@ -138,7 +142,8 @@ class AIPlayerHandlerTest {
         null,
         null,
         Map.of(),
-        new GameMeta("Poker", "", 1, 4, "", ""),
+        new GameMeta("Poker", "", 1, 4, "", "",
+            EngineProfile.POKER, AiProfile.POKER, TableLayout.POKER_RING),
         Map.of());
     when(gameState.definition()).thenReturn(def);
 
