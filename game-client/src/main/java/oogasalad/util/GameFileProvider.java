@@ -18,6 +18,12 @@ import java.util.stream.Stream;
 public final class GameFileProvider {
 
   public static final Path GAMES_ROOT = ResourcePaths.gamesRoot();
+  /** Relative path prefix for built-in definitions under {@link #GAMES_ROOT} (forward slashes). */
+  public static final String DEFAULT_GAMES_RELATIVE_PREFIX = "default/";
+
+  /** Relative path prefix for online / network definitions (forward slashes). */
+  public static final String NETWORK_GAMES_RELATIVE_PREFIX = "network/";
+
   private static final Path DEFAULT_GAMES_DIRECTORY = GAMES_ROOT.resolve("default");
 
   private static final List<DefaultSlot> DEFAULT_SLOTS = List.of(
@@ -73,5 +79,41 @@ public final class GameFileProvider {
 
   public static Path resolveRelativeToGamesRoot(String relativePathUnderGames) {
     return GAMES_ROOT.resolve(relativePathUnderGames);
+  }
+
+  /**
+   * Whether a path returned by {@link #findAllAvailableGameConfigurations(Path)} lives under the
+   * {@code default/} package (splash tile sources).
+   */
+  public static boolean isDefaultGamesRelativePath(String relativePathUnderGamesRoot) {
+    if (relativePathUnderGamesRoot == null || relativePathUnderGamesRoot.isBlank()) {
+      return false;
+    }
+    String n = relativePathUnderGamesRoot.replace('\\', '/');
+    return n.startsWith(DEFAULT_GAMES_RELATIVE_PREFIX);
+  }
+
+  /**
+   * Whether a path from {@link #findAllAvailableGameConfigurations(Path)} is under {@code network/}
+   * (multiplayer-oriented JSON).
+   */
+  public static boolean isNetworkGamesRelativePath(String relativePathUnderGamesRoot) {
+    if (relativePathUnderGamesRoot == null || relativePathUnderGamesRoot.isBlank()) {
+      return false;
+    }
+    String n = relativePathUnderGamesRoot.replace('\\', '/');
+    return n.startsWith(NETWORK_GAMES_RELATIVE_PREFIX);
+  }
+
+  /**
+   * Short label for splash picker rows: file name only under {@code default/} or {@code network/},
+   * otherwise the full relative path.
+   */
+  public static String dataGamePickerLabel(String relativePathUnderGamesRoot) {
+    String n = relativePathUnderGamesRoot.replace('\\', '/');
+    if (isDefaultGamesRelativePath(n) || isNetworkGamesRelativePath(n)) {
+      return Path.of(n).getFileName().toString();
+    }
+    return n;
   }
 }

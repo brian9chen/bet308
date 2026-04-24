@@ -83,6 +83,12 @@
   -fx-pref-width: 200;
 }
 
+/* Splash data-games combo: non-selectable section headings (mirrors macro menu grouping). */
+.combo-box-popup .list-cell.splash-data-game-picker-header {
+  -fx-font-weight: bold;
+  -fx-text-fill: #90a4ae;
+}
+
 .splash-game-grid {
   -fx-max-width: 1100;
   -fx-pref-width: 100%;
