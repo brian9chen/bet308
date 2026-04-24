@@ -59,13 +59,4 @@ public final class SessionRepository {
     }
   }
 
-  public void delete(String rawToken) {
-    String sql = "DELETE FROM sessions WHERE token_hash = ?";
-    try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
-      ps.setString(1, SessionTokens.hash(rawToken));
-      ps.executeUpdate();
-    } catch (SQLException e) {
-      throw new IllegalStateException("Failed to delete session", e);
-    }
-  }
 }

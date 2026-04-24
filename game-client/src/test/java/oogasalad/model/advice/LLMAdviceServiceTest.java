@@ -26,7 +26,8 @@ class LLMAdviceServiceTest {
     GameState gameState = mock(GameState.class);
     HandActionLog log = new HandActionLog();
     List<String> legalActions = List.of("fold", "call");
-    LLMAdviceResult expected = LLMAdviceResult.of("call", "Pot odds justify calling.");
+    LLMAdviceResult expected =
+        new LLMAdviceResult("call", Map.of(), "Pot odds justify calling.", null, null);
 
     LLMAdviceService.GameContextFactory factory = (gs, pid) -> context;
     LLMAdviceService service = new LLMAdviceService(engine, factory);

@@ -27,19 +27,4 @@ public record ActionEntry(
     Objects.requireNonNull(amount, "amount");
     Objects.requireNonNull(phase, "phase");
   }
-
-  public static ActionEntry of(String playerId, String action, String phase, int seq) {
-    return new ActionEntry(playerId, action, OptionalInt.empty(), phase, seq);
-  }
-
-  public static ActionEntry withAmount(
-      String playerId, String action, int amount, String phase, int seq) {
-    return new ActionEntry(playerId, action, OptionalInt.of(amount), phase, seq);
-  }
-
-  /** Human-readable representation for prompt building. */
-  public String toLogString() {
-    String base = playerId + " " + action;
-    return amount.isPresent() ? base + " " + amount.getAsInt() : base;
-  }
 }

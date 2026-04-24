@@ -60,6 +60,8 @@ public final class RemoteGameplaySession implements GameplaySession {
   private String displayName;
 
   /**
+   * Full constructor.
+   *
    * @param definitionOrNull preloaded definition when the client already knows {@code gameType}
    *     (e.g. host); otherwise null and the definition is loaded from {@link
    *     NetworkGameDefinitions} using the server's {@code gameType} in {@link GameWire#JOINED}
@@ -68,28 +70,10 @@ public final class RemoteGameplaySession implements GameplaySession {
    * @param displayName shown to other players; used to derive a seat id on the server
    * @param gameTypeHint used for {@link #gameType()} until JOINED (e.g. {@code poker})
    * @param onError invoked on protocol or transport errors
-   */
-  public RemoteGameplaySession(
-      GameDefinition definitionOrNull,
-      URI webSocketUri,
-      String bearerToken,
-      String displayName,
-      String gameTypeHint,
-      Consumer<String> onError) {
-    this(
-        definitionOrNull,
-        webSocketUri,
-        bearerToken,
-        displayName,
-        gameTypeHint,
-        onError,
-        Runnable::run);
-  }
-
-  /**
-   * Full constructor. {@code uiRunner} controls which thread state and lobby listeners are notified
-   * on. Pass {@code Platform::runLater} from the JavaFX app layer to dispatch onto the FX thread;
-   * pass {@code Runnable::run} for direct (synchronous) dispatch in tests or non-FX environments.
+   * @param uiRunner controls which thread state and lobby listeners are notified on. Pass
+   *     {@code Platform::runLater} from the JavaFX app layer to dispatch onto the FX thread;
+   *     pass {@code Runnable::run} for direct (synchronous) dispatch in tests or non-FX
+   *     environments.
    */
   public RemoteGameplaySession(
       GameDefinition definitionOrNull,
@@ -108,16 +92,6 @@ public final class RemoteGameplaySession implements GameplaySession {
     this.socket =
         new GameplaySocketClient(
             webSocketUri, bearerToken, this.displayName, this::onSocketMessage, this.onError);
-  }
-
-  /** Convenience: non-null definition and {@code gameType} hint {@code poker}. */
-  public RemoteGameplaySession(
-      GameDefinition definition,
-      URI webSocketUri,
-      String bearerToken,
-      String displayName,
-      Consumer<String> onError) {
-    this(definition, webSocketUri, bearerToken, displayName, "poker", onError);
   }
 
   /** @return server-confirmed game kind after JOINED, else the constructor hint */

@@ -1,11 +1,9 @@
 package oogasalad.view.dialogs;
 
-import oogasalad.view.betting.ChipBalanceAdjustment;
 import java.util.Objects;
-import oogasalad.view.betting.ChipBalanceAdjustment;
 import java.util.ResourceBundle;
-import oogasalad.view.betting.ChipBalanceAdjustment;
 import java.util.function.Consumer;
+import oogasalad.view.betting.ChipBalanceAdjustment;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
