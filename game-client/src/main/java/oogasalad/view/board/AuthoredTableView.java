@@ -1,6 +1,5 @@
 package oogasalad.view.board;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javafx.geometry.Insets;
@@ -349,11 +348,8 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
   private Card toCard(CardInstance ci, GameState state) {
     CardTemplate template = state.getCardTemplate(ci.cardTypeId());
     if (template == null) {
-      return new Card(ci.instanceId(), "Unknown", "Unknown", null);
+      return new Card(ci.instanceId(), "Unknown", "Unknown");
     }
-    Map<String, Object> attrs = new HashMap<>();
-    attrs.put("faceUp", ci.isFaceUp());
-    attrs.put("instanceId", ci.instanceId());
-    return new Card(ci.cardTypeId(), template.suit(), template.rank(), attrs);
+    return new Card(ci.cardTypeId(), template.suit(), template.rank());
   }
 }

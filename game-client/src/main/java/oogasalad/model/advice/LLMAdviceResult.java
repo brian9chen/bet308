@@ -34,15 +34,6 @@ public record LLMAdviceResult(
     }
   }
 
-  public static LLMAdviceResult of(String suggestedAction, String rationale) {
-    return new LLMAdviceResult(suggestedAction, Map.of(), rationale, DEFAULT_CONFIDENCE, null);
-  }
-
-  public static LLMAdviceResult withData(
-      String suggestedAction, Map<String, Object> actionData, String rationale, String confidence) {
-    return new LLMAdviceResult(suggestedAction, actionData, rationale, confidence, null);
-  }
-
   public static LLMAdviceResult unavailable(String rationale, String rawResponse) {
     return new LLMAdviceResult("unknown", Map.of(), rationale, "none", rawResponse);
   }

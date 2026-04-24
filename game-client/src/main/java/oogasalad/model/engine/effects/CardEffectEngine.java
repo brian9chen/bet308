@@ -75,16 +75,6 @@ public final class CardEffectEngine {
     fire(effectsByRank.get(rank), firedTrigger, contextBuilder);
   }
 
-  /** Exposes the registry so callers (e.g. authoring UI) can read the catalog. */
-  public CardEffectRegistry registry() {
-    return registry;
-  }
-
-  /** Exposes the validator so the authoring UI can surface errors without throwing. */
-  public CardEffectValidator validator() {
-    return validator;
-  }
-
   private void dispatchOne(
       EffectDescriptor descriptor,
       CardEffectTrigger firedTrigger,

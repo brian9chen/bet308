@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -23,14 +22,13 @@ import oogasalad.model.runtime.PlayerState;
 
 /**
  * Game engine for authored (JSON-defined) games. Wraps the gameflow interpreter and exposes a
- * reactive session/event interface compatible with the current view-presenter layer.
+ * reactive session interface compatible with the current view-presenter layer.
  *
- * <p>Implements {@link GameplaySession} for state/action flow and {@link EventPublisher} for
- * game-event notifications.
+ * <p>Implements {@link GameplaySession} for state/action flow.
  *
  * @author Michael Lei
  */
-public class AuthoredGameEngine implements EventPublisher, GameplaySession {
+public class AuthoredGameEngine implements GameplaySession {
 
   /**
    * Runs {@code decide} (optionally on a worker thread), then invokes {@code apply} with the result
@@ -46,7 +44,6 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
   private final GameState gameState;
   private final GameflowInterpreter interpreter;
   private final ExpressionEvaluator evaluator;
-  private final GameEventPublisher eventPublisher = new GameEventPublisher();
   private final List<Consumer<GameState>> stateListeners = new ArrayList<>();
   private final EngineAiTurnCoordinator aiTurnCoordinator;
   private final EngineAdviceCoordinator adviceCoordinator;
@@ -243,21 +240,6 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
     stateListeners.add(Objects.requireNonNull(listener, "listener"));
   }
 
-  @Override
-  public void addEventListener(EventListener listener) {
-    eventPublisher.addEventListener(listener);
-  }
-
-  @Override
-  public void removeEventListener(EventListener listener) {
-    eventPublisher.removeEventListener(listener);
-  }
-
-  @Override
-  public void publish(GameEvent event) {
-    eventPublisher.publish(event);
-  }
-
   // ── Internal ───────────────────────────────────────────────────────────────
 
   private void startCurrentPhase() {
@@ -299,43 +281,16 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
         interpreter,
         phaseTransitionScheduler,
         this::startCurrentPhase,
-        this::notifyStateListeners,
-        this::publishGameCompleteEvent);
+        this::notifyStateListeners);
   }
 
   private void onInterpreterEvent(InterpreterEvent event) {
     notifyStateListeners();
 
-    switch (event.type()) {
-      case AWAITING_ACTION ->
-          publish(
-              new GameEvent(
-                  GameEvent.Type.AWAITING_NEXT_ACTION,
-                  Optional.empty(),
-                  Optional.ofNullable(event.playerId()),
-                  Optional.of("Waiting for " + event.playerId())));
-      case STATE_CHANGED ->
-          publish(
-              new GameEvent(
-                  GameEvent.Type.ACTION_APPLIED,
-                  Optional.empty(),
-                  Optional.empty(),
-                  Optional.of(event.detail())));
-      case PHASE_STARTED -> {
-        if ("setup".equals(event.detail())) {
-          aiTurnCoordinator.resetHandLog();
-        }
-        if ("setup".equals(event.detail())) {
-          adviceCoordinator.clearHandLog();
-        }
-        publish(
-            new GameEvent(
-                GameEvent.Type.TABLE_SETUP_COMPLETED,
-                Optional.empty(),
-                Optional.empty(),
-                Optional.of("Phase: " + event.detail())));
-      }
-      case PHASE_COMPLETE, GAME_OVER, ACTION_EXECUTED -> {}
+    if (event.type() == InterpreterEvent.Type.PHASE_STARTED
+        && "setup".equals(event.detail())) {
+      aiTurnCoordinator.resetHandLog();
+      adviceCoordinator.clearHandLog();
     }
   }
 
@@ -343,15 +298,6 @@ public class AuthoredGameEngine implements EventPublisher, GameplaySession {
     for (Consumer<GameState> listener : stateListeners) {
       listener.accept(gameState);
     }
-  }
-
-  private void publishGameCompleteEvent() {
-    publish(
-        new GameEvent(
-            GameEvent.Type.ROUND_RESOLVED,
-            Optional.empty(),
-            Optional.empty(),
-            Optional.of("Game complete")));
   }
 
 }

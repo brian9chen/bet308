@@ -1,11 +1,9 @@
 package oogasalad.net;
 
-import java.util.Locale;
-
 /**
  * Maps UI {@link java.util.ResourceBundle} base names to the ISO codes accepted by the server
- * {@code PATCH /me} endpoint. Must stay aligned with {@link oogasalad.app.SplashScreen} language
- * options ({@code i18n.English}, {@code i18n.Spanish}).
+ * {@code PATCH /me} endpoint. Must stay aligned with {@link oogasalad.view.screens.SplashScreen}
+ * language options ({@code i18n.English}, {@code i18n.Spanish}).
  */
 public final class LanguageCodes {
 
@@ -32,12 +30,5 @@ public final class LanguageCodes {
       return ES_BUNDLE;
     }
     return EN_BUNDLE;
-  }
-
-  public static String displayNameForCode(String code) {
-    if ("es".equalsIgnoreCase(code)) {
-      return new Locale("es").getDisplayLanguage(Locale.ENGLISH);
-    }
-    return new Locale("en").getDisplayLanguage(Locale.ENGLISH);
   }
 }
