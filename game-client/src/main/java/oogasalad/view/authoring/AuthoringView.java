@@ -56,9 +56,8 @@ import oogasalad.model.authoring.ZoneDefinition;
  */
 public class AuthoringView extends VBox {
 
-  private static final String NEW_GAME_LABEL = "[ + New Game ]";
-
   private final AuthoringSession session;
+  private final ResourceBundle uiText;
   private final MetaPanel metaPanel;
   private final TableCanvasPanel tableCanvasPanel;
   private final PlayerPanel playerPanel;
@@ -81,7 +80,7 @@ public class AuthoringView extends VBox {
    * Minimal constructor used in headless / test contexts (no live preview).
    */
   public AuthoringView(Consumer<String> onPlayGame, Runnable onBack, AuthoringSession session) {
-    this(null, null, onPlayGame, null, onBack, session);
+    this(null, ResourceBundle.getBundle("i18n.English"), onPlayGame, null, onBack, session);
   }
 
   /**
@@ -96,6 +95,7 @@ public class AuthoringView extends VBox {
       Runnable onBack,
       AuthoringSession session) {
     this.session = session;
+    this.uiText = java.util.Objects.requireNonNull(uiText, "uiText");
     this.onPlayGame = onPlayGame;
     this.onQuickPlay = onQuickPlay;
     this.metaPanel = new MetaPanel();
@@ -254,9 +254,11 @@ public class AuthoringView extends VBox {
 
   private void loadBlankGame() {
     session.clearCurrentFile();
-    metaPanel.load(new GameMeta("New Game", "", 2, 8, "general", null));
+    metaPanel.load(new GameMeta(t("authoring.newGameName"), "", 2, 8, "general", null));
     tableCanvasPanel.load(Map.of(), Map.of(), null, Map.of(), Map.of());
-    playerPanel.load(Map.of(), new PlayerDefinition(null, "Player", "human", 1000));
+    playerPanel.load(
+        Map.of(),
+        new PlayerDefinition(null, t("authoring.defaultPlayerName"), "human", 1000));
     paramPanel.load(Map.of());
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
@@ -276,7 +278,7 @@ public class AuthoringView extends VBox {
           gameSwitcher.setValue(filename);
         }
       } else {
-        gameSwitcher.setValue(NEW_GAME_LABEL);
+        gameSwitcher.setValue(newGameLabel());
       }
     } finally {
       suppressSwitcherEvent = false;
@@ -284,7 +286,7 @@ public class AuthoringView extends VBox {
   }
 
   private HBox buildToolbar(Runnable onBack) {
-    Button backBtn = new Button("\u2190 Back");
+    Button backBtn = new Button(t("authoring.toolbar.back"));
     backBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     backBtn.setOnAction(e -> onBack.run());
 
@@ -297,7 +299,7 @@ public class AuthoringView extends VBox {
         super.updateItem(item, empty);
         if (empty || item == null) {
           setText(null);
-        } else if (NEW_GAME_LABEL.equals(item)) {
+        } else if (newGameLabel().equals(item)) {
           setText(item);
           setStyle("-fx-font-style: italic;");
         } else {
@@ -315,17 +317,19 @@ public class AuthoringView extends VBox {
     Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
 
-    Button validateBtn = new Button("Validate");
+    Button validateBtn = new Button(t("authoring.toolbar.validate"));
     validateBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     validateBtn.setOnAction(e -> runValidation());
 
     validationStrip.getStyleClass().add("authoring-validation-strip");
 
-    Button saveBtn = new Button("Save");
+    Button saveBtn = new Button(t("authoring.toolbar.save"));
     saveBtn.getStyleClass().addAll("action-btn", "btn-place-bet", "authoring-toolbar-btn");
     saveBtn.setOnAction(e -> saveGame());
     Tooltip.install(
-        saveBtn, new Tooltip("Save to the current file (Ctrl+S on Windows/Linux, ⌘+S on macOS)"));
+        saveBtn,
+        new Tooltip(
+            t("authoring.toolbar.saveTooltip")));
 
     Button playBtn = buildPlayButton();
 
@@ -338,7 +342,7 @@ public class AuthoringView extends VBox {
   }
 
   private Button buildPlayButton() {
-    Button playBtn = new Button("\u25B6 Play");
+    Button playBtn = new Button(t("authoring.toolbar.play"));
     playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
     playBtn.setOnAction(e -> handlePlayClicked());
     return playBtn;
@@ -348,7 +352,8 @@ public class AuthoringView extends VBox {
     GameDefinition def = buildDefinition();
     List<String> issues = session.validate(def);
     if (session.hasErrors(issues)) {
-      showAlert(Alert.AlertType.WARNING, "Cannot play", String.join("\n", issues));
+      showAlert(Alert.AlertType.WARNING, t("authoring.play.cannotPlayTitle"),
+          String.join("\n", issues));
       return;
     }
     Path cf = session.getCurrentFile();
@@ -358,8 +363,10 @@ public class AuthoringView extends VBox {
     } else if (onQuickPlay != null) {
       onQuickPlay.accept(def, session.resolveLayoutHint());
     } else {
-      showAlert(Alert.AlertType.INFORMATION, "Save required",
-          "Save your game to a file before playing.");
+      showAlert(
+          Alert.AlertType.INFORMATION,
+          t("authoring.play.saveRequiredTitle"),
+          t("authoring.play.saveRequiredBody"));
     }
   }
 
@@ -368,7 +375,7 @@ public class AuthoringView extends VBox {
     suppressSwitcherEvent = true;
     try {
       gameSwitcher.getItems().clear();
-      gameSwitcher.getItems().add(NEW_GAME_LABEL);
+      gameSwitcher.getItems().add(newGameLabel());
       gameSwitcher.getItems().addAll(session.discoverGameFiles());
       Path cf = session.getCurrentFile();
       String currentFilename = cf != null ? cf.getFileName().toString() : null;
@@ -394,7 +401,7 @@ public class AuthoringView extends VBox {
       syncSwitcherSelection();
       return;
     }
-    if (NEW_GAME_LABEL.equals(selected)) {
+    if (newGameLabel().equals(selected)) {
       loadBlankGame();
     } else {
       loadSelectedGame(selected);
@@ -406,8 +413,10 @@ public class AuthoringView extends VBox {
       GameDefinition def = session.loadByName(filename);
       afterLoad(def);
     } catch (IOException ex) {
-      showAlert(Alert.AlertType.ERROR, "Load Failed",
-          "Could not load " + filename + ":\n" + ex.getMessage());
+      showAlert(
+          Alert.AlertType.ERROR,
+          t("authoring.loadFailedTitle"),
+          t("authoring.loadFailedBody", filename, ex.getMessage()));
     }
   }
 
@@ -417,18 +426,25 @@ public class AuthoringView extends VBox {
       return true;
     }
     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-    confirm.setTitle("Switch Game");
-    confirm.setHeaderText("Save changes before switching?");
-    confirm.setContentText(cf != null ? "Current file: " + cf.getFileName() : "Unsaved new game");
+    confirm.setTitle(t("authoring.switchGame.title"));
+    confirm.setHeaderText(t("authoring.switchGame.header"));
+    confirm.setContentText(
+        cf != null
+            ? t("authoring.switchGame.currentFile", cf.getFileName())
+            : t("authoring.switchGame.unsaved"));
+    ButtonType saveAndSwitch =
+        new ButtonType(t("authoring.switchGame.saveAndSwitch"));
+    ButtonType switchWithoutSaving =
+        new ButtonType(t("authoring.switchGame.switchWithoutSaving"));
     confirm.getButtonTypes().setAll(
-        new ButtonType("Save & Switch"),
-        new ButtonType("Switch Without Saving"),
+        saveAndSwitch,
+        switchWithoutSaving,
         ButtonType.CANCEL);
     var result = confirm.showAndWait();
     if (result.isEmpty() || result.get() == ButtonType.CANCEL) {
       return false;
     }
-    if ("Save & Switch".equals(result.get().getText())) {
+    if (result.get() == saveAndSwitch) {
       saveGame();
     }
     return true;
@@ -439,13 +455,13 @@ public class AuthoringView extends VBox {
     tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
     tabs.getStyleClass().add("authoring-tabs");
     tabs.getTabs().addAll(
-        makeTab("Game Info", metaPanel),
-        makeTab("Table", tableCanvasPanel),
-        makeTab("Players", playerPanel),
-        makeTab("Game Rules", paramPanel),
-        makeTab("Pools", poolPanel),
-        makeTab("Card Effects", cardEffectsPanel),
-        makeTab("Phases & Procedures", phaseTimelinePanel));
+        makeTab(t("authoring.tab.gameInfo"), metaPanel),
+        makeTab(t("authoring.tab.table"), tableCanvasPanel),
+        makeTab(t("authoring.tab.players"), playerPanel),
+        makeTab(t("authoring.tab.gameRules"), paramPanel),
+        makeTab(t("authoring.tab.pools"), poolPanel),
+        makeTab(t("authoring.tab.cardEffects"), cardEffectsPanel),
+        makeTab(t("authoring.tab.phasesProcedures"), phaseTimelinePanel));
     return tabs;
   }
 
@@ -459,10 +475,15 @@ public class AuthoringView extends VBox {
     refreshValidationStrip();
     List<String> issues = session.validate(buildDefinition());
     if (issues.isEmpty()) {
-      showAlert(Alert.AlertType.INFORMATION, "Validation Passed",
-          "No issues found in the game definition.");
+      showAlert(
+          Alert.AlertType.INFORMATION,
+          t("authoring.validation.passedTitle"),
+          t("authoring.validation.passedBody"));
     } else {
-      showAlert(Alert.AlertType.WARNING, "Validation Results", String.join("\n", issues));
+      showAlert(
+          Alert.AlertType.WARNING,
+          t("authoring.validation.resultsTitle"),
+          String.join("\n", issues));
     }
   }
 
@@ -471,11 +492,11 @@ public class AuthoringView extends VBox {
     long errors = issues.stream().filter(i -> i.startsWith("[ERROR]")).count();
     long warns = issues.stream().filter(i -> i.startsWith("[WARN]")).count();
     if (issues.isEmpty()) {
-      validationStrip.setText("Validation: OK");
+      validationStrip.setText(t("authoring.validation.ok"));
       validationStrip.setStyle("-fx-text-fill: #1b5e20;");
     } else {
       validationStrip.setText(
-          String.format("Validation: %d error(s), %d warning(s)", errors, warns));
+          t("authoring.validation.counts", errors, warns));
       validationStrip.setStyle(
           errors > 0 ? "-fx-text-fill: #b71c1c;" : "-fx-text-fill: #e65100;");
     }
@@ -494,10 +515,13 @@ public class AuthoringView extends VBox {
       syncSwitcherSelection();
       refreshLivePreviewAfterLoad();
       if (showSuccessDialog) {
-        showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + saved);
+        showAlert(
+            Alert.AlertType.INFORMATION,
+            t("authoring.savedTitle"),
+            t("authoring.savedBody", saved));
       }
     } catch (IOException ex) {
-      showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());
+      showAlert(Alert.AlertType.ERROR, t("authoring.saveFailedTitle"), ex.getMessage());
     }
   }
 
@@ -543,5 +567,14 @@ public class AuthoringView extends VBox {
     alert.setHeaderText(null);
     alert.setContentText(content);
     alert.showAndWait();
+  }
+
+  private String newGameLabel() {
+    return t("authoring.switcher.newGameLabel");
+  }
+
+  private String t(String key, Object... args) {
+    String pattern = uiText.getString(key);
+    return args.length == 0 ? pattern : String.format(pattern, args);
   }
 }
