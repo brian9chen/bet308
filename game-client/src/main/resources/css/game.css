@@ -1110,6 +1110,62 @@
   -fx-background-color: #1a1a2e;
 }
 
+/* Phases & procedures tab: timeline chips (inline styles removed — dark surface + light text) */
+.authoring-panel .phase-chip,
+.authoring-panel .phase-chip-selected {
+  -fx-min-width: 90;
+  -fx-pref-height: 40;
+  -fx-min-height: 40;
+  -fx-background-radius: 8;
+  -fx-padding: 8 14;
+  -fx-cursor: hand;
+}
+
+.authoring-panel .phase-chip {
+  -fx-background-color: #1f3050;
+  -fx-border-color: #37474f;
+  -fx-border-width: 1;
+  -fx-border-radius: 8;
+}
+
+.authoring-panel .phase-chip:hover {
+  -fx-background-color: #263d5c;
+  -fx-border-color: #546e7a;
+}
+
+.authoring-panel .phase-chip-selected {
+  -fx-background-color: #2e4a6e;
+  -fx-border-color: #d4af37;
+  -fx-border-width: 1.5;
+  -fx-border-radius: 8;
+}
+
+.authoring-panel .phase-chip-selected:hover {
+  -fx-background-color: #345678;
+}
+
+.authoring-panel .phase-chip .phase-chip-label {
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 13px;
+  -fx-font-weight: 600;
+}
+
+.authoring-panel .phase-chip-selected .phase-chip-label {
+  -fx-text-fill: #ffffff;
+  -fx-font-weight: 700;
+}
+
+.authoring-panel .phase-timeline-arrow {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 14px;
+}
+
+.authoring-panel .phase-detail-heading {
+  -fx-font-size: 15px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #eceff1;
+}
+
 .authoring-table-canvas {
   -fx-background-color: linear-gradient(to bottom, #1e2a38, #162030);
   -fx-background-radius: 10;
