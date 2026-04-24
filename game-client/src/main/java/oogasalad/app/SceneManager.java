@@ -10,37 +10,22 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Random;
 import java.util.ResourceBundle;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.function.Supplier;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.DialogPane;
 import javafx.stage.Stage;
-import oogasalad.model.betting.ChipBettingState;
 import oogasalad.net.AccountSession;
-import oogasalad.net.ApiException;
-import oogasalad.net.ApiModels.MeResponse;
-import oogasalad.net.ApiModels.PatchMeRequest;
 import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.GameWire;
-import oogasalad.net.LanguageCodes;
 import oogasalad.net.NetworkGameDefinitions;
 import oogasalad.net.RemoteGameplaySession;
-import oogasalad.net.SessionStore;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
 import oogasalad.view.audio.ButtonClickSound;
-import oogasalad.view.dialogs.ChipWalletDialog;
-import oogasalad.view.dialogs.CloudSavesDialog;
 import oogasalad.view.dialogs.LLMAuthoringDialog;
-import oogasalad.view.dialogs.MultiplayerCreateDialog;
-import oogasalad.view.dialogs.MultiplayerJoinDialog;
 import oogasalad.view.play.GameSessionPresenter;
 import oogasalad.view.screens.AccountProfileScreen;
 import oogasalad.view.screens.AuthGateScreen;
@@ -51,14 +36,13 @@ import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
-import oogasalad.model.engine.GameplaySession;
-import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.authoring.AuthoringView;
 
 /**
- * Application coordinator: owns the {@link Stage}, drives navigation between screens, and manages
- * the auth/session lifecycle. All JavaFX node construction lives in the {@code view} layer;
- * this class only calls {@link Stage#setScene(Scene)} with scenes built by view objects.
+ * Application coordinator: owns the {@link Stage}, drives navigation between screens, and
+ * delegates account/session and gameplay-session state to dedicated managers. All JavaFX node
+ * construction lives in the {@code view} layer; this class only calls
+ * {@link Stage#setScene(Scene)} with scenes built by view objects.
  *
  * @author Allen Yao
  * @author Michael Setji
@@ -73,30 +57,9 @@ public class SceneManager {
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
-  private ResourceBundle uiText;
-
-  private final SessionStore sessionStore = new SessionStore();
-  private GameServerClient apiClient = GameServerClient.fromSettings();
-  /** Dedicated client for {@code POST /rooms} — may point at a different host than auth. */
-  private final GameServerClient multiplayerClient =
-      new GameServerClient(ClientSettings.multiplayerBaseUrl());
-  private AccountSession accountSession = AccountSession.guestSession();
-
-  private GameplaySession activeGameplaySession;
-  private String activeGamePlayerId;
-
-  private final ChipBettingState chipBetting = new ChipBettingState();
-
-  /**
-   * Single-thread executor for off-FX AI/LLM work. Shared across game sessions so that only one
-   * AI decision runs at a time regardless of how many sessions the user has started.
-   */
-  private final ExecutorService aiExecutor =
-      Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "oogasalad-ai-decision");
-        t.setDaemon(true);
-        return t;
-      });
+  private final AccountSessionManager accountSessionManager;
+  private final GameplaySessionManager gameplaySessionManager;
+  private final AccountInteractionCoordinator accountInteractionCoordinator;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -105,7 +68,10 @@ public class SceneManager {
    */
   public SceneManager(Stage primaryStage) {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
-    this.uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
+    this.accountSessionManager = new AccountSessionManager(DEFAULT_UI_BUNDLE);
+    this.gameplaySessionManager = new GameplaySessionManager();
+    this.accountInteractionCoordinator =
+        new AccountInteractionCoordinator(primaryStage, accountSessionManager);
   }
 
   // ---------------------------------------------------------------------------
@@ -117,46 +83,13 @@ public class SceneManager {
    * register / guest), then the main splash.
    */
   public void showEntry() {
-    LOG.info("Auth server URL: " + apiClient.baseUrl());
-    LOG.info("Multiplayer URL: " + multiplayerClient.baseUrl());
-    if (!tryRestoreSession()) {
+    LOG.info("Auth server URL: " + accountSessionManager.apiClient().baseUrl());
+    LOG.info("Multiplayer URL: " + accountSessionManager.multiplayerClient().baseUrl());
+    if (accountSessionManager.tryRestoreSession()) {
+      showSplashInternal();
+    } else {
       showAuthGate();
     }
-  }
-
-  /**
-   * Attempts to load a saved token and auto-resume the session.
-   *
-   * @return {@code true} if a valid session was restored and the splash was shown
-   */
-  private boolean tryRestoreSession() {
-    try {
-      loadApiClientFromStore();
-      String tok = sessionStore.loadToken();
-      if (tok == null || tok.isBlank()) {
-        return false;
-      }
-      MeResponse me = apiClient.getMe(tok);
-      accountSession = new AccountSession(
-          false, tok, me.userId(), me.email(), me.displayName(),
-          me.chipBalance(), me.language(), me.avatarId());
-      applyAccountLanguage();
-      showSplashInternal();
-      return true;
-    } catch (IOException e) {
-      LOG.log(Level.FINE, "No saved session or could not read store: " + e.getMessage());
-    } catch (ApiException e) {
-      LOG.log(Level.FINE, "Saved token invalid; showing sign-in: " + e.getMessage());
-      clearSessionStoreSilently();
-    }
-    return false;
-  }
-
-  private void loadApiClientFromStore() throws IOException {
-    String savedUrl = sessionStore.loadSavedBaseUrlOrNull();
-    apiClient = (savedUrl != null && !savedUrl.isBlank())
-        ? new GameServerClient(savedUrl)
-        : GameServerClient.fromSettings();
   }
 
   // ---------------------------------------------------------------------------
@@ -164,93 +97,35 @@ public class SceneManager {
   // ---------------------------------------------------------------------------
 
   private void showAuthGate() {
-    AuthGateScreen gate = new AuthGateScreen(uiText, apiClient);
+    AuthGateScreen gate = new AuthGateScreen(uiText(), accountSessionManager.apiClient());
     Scene scene = gate.buildScene(
-        (auth, client) -> onLoginSuccess(auth, client),
+        this::onLoginSuccess,
         () -> {
-          accountSession = AccountSession.guestSession();
+          accountSessionManager.logoutToGuest(DEFAULT_UI_BUNDLE);
           showSplashInternal();
         },
         SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("window.title.app"));
+    primaryStage.setTitle(uiText().getString("window.title.app"));
     primaryStage.setScene(scene);
     primaryStage.show();
   }
 
   private void onLoginSuccess(AccountSession auth, GameServerClient client) {
-    accountSession = auth;
-    apiClient = client;
-    try {
-      sessionStore.saveToken(auth.token(), client.baseUrl());
-    } catch (IOException e) {
-      LOG.log(Level.WARNING, "Could not persist session token", e);
-    }
-    applyAccountLanguage();
+    accountSessionManager.onLoginSuccess(auth, client);
+    primaryStage.setTitle(uiText().getString("window.title.app"));
     showSplashInternal();
   }
 
   private void logoutToGuest() {
-    clearSessionStoreSilently();
-    accountSession = AccountSession.guestSession();
-    apiClient = GameServerClient.fromSettings();
-    uiText = ResourceBundle.getBundle(DEFAULT_UI_BUNDLE);
-    primaryStage.setTitle(uiText.getString("window.title.app"));
+    accountSessionManager.logoutToGuest(DEFAULT_UI_BUNDLE);
+    primaryStage.setTitle(uiText().getString("window.title.app"));
     showSplashInternal();
   }
 
-  private void refreshProfileFromServer() {
-    if (accountSession.isGuest() || accountSession.token() == null) {
-      return;
-    }
-    try {
-      MeResponse me = apiClient.getMe(accountSession.token());
-      accountSession = accountSession.withProfile(me);
-      applyAccountLanguage();
-    } catch (ApiException ex) {
-      LOG.log(Level.INFO, "Profile refresh failed; staying signed out: " + ex.getMessage());
-      accountSession = AccountSession.guestSession();
-      clearSessionStoreSilently();
-    }
-  }
-
-  private void applyAccountLanguage() {
-    if (accountSession.isGuest()) {
-      return;
-    }
-    String bundle = LanguageCodes.bundleNameForCode(accountSession.languageCode());
-    if (!bundle.equals(uiText.getBaseBundleName())) {
-      uiText = ResourceBundle.getBundle(bundle);
-      primaryStage.setTitle(uiText.getString("window.title.app"));
-    }
-  }
-
   private void setLanguageBundle(String bundleName) {
-    uiText = ResourceBundle.getBundle(bundleName);
-    primaryStage.setTitle(uiText.getString("window.title.app"));
-    if (!accountSession.isGuest() && accountSession.token() != null) {
-      syncLanguageToServer(bundleName);
-    }
-  }
-
-  private void syncLanguageToServer(String bundleName) {
-    String code = LanguageCodes.fromBundleName(bundleName);
-    CompletableFuture.runAsync(() -> {
-      try {
-        MeResponse me = apiClient.patchMe(
-            accountSession.token(), new PatchMeRequest(code, null, null));
-        Platform.runLater(() -> accountSession = accountSession.withProfile(me));
-      } catch (ApiException ex) {
-        LOG.log(Level.FINE, "Could not sync language to server: " + ex.getMessage());
-      }
-    });
-  }
-
-  private void clearSessionStoreSilently() {
-    try {
-      sessionStore.clear();
-    } catch (IOException ignored) {
-    }
+    accountSessionManager.setLanguageBundle(bundleName);
+    primaryStage.setTitle(uiText().getString("window.title.app"));
   }
 
   // ---------------------------------------------------------------------------
@@ -261,21 +136,17 @@ public class SceneManager {
    * Shows the splash scene where the user picks a game definition to play.
    */
   public void showSplash() {
-    if (activeGameplaySession != null) {
-      activeGameplaySession.closeSession();
-    }
-    activeGameplaySession = null;
-    activeGamePlayerId = null;
+    gameplaySessionManager.closeAndClearSession();
     showSplashInternal();
   }
 
   private void showSplashInternal() {
-    refreshProfileFromServer();
+    accountSessionManager.refreshProfileFromServer();
     renderSplash();
   }
 
   private void renderSplash() {
-    SplashScreen splash = new SplashScreen(uiText);
+    SplashScreen splash = new SplashScreen(uiText());
     GameFileProvider gameFileProvider = new GameFileProvider();
     List<String> dataGameFiles =
         GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
@@ -287,15 +158,17 @@ public class SceneManager {
         gameFileProvider.getDefaultPlayableGames(),
         dataGameFiles,
         this::showAuthoring,
-        this::openCreateMultiplayerRoomDialog,
-        this::openJoinMultiplayerRoomDialog,
+        () -> accountInteractionCoordinator.openCreateMultiplayerRoomDialog(
+            info -> showNetworkGame(info.roomId(), info.displayName(), info.serverMeta())),
+        () -> accountInteractionCoordinator.openJoinMultiplayerRoomDialog(
+            (roomId, displayName) -> showNetworkGame(roomId, displayName, null)),
         this::showAccountProfile,
-        accountSession.isGuest() ? null : accountSession.avatarId(),
-        accountSession.isGuest() ? null : Long.valueOf(accountSession.chipBalance()),
+        accountSession().isGuest() ? null : accountSession().avatarId(),
+        accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
         SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
     ButtonClickSound.install(scene.getRoot());
-    primaryStage.setTitle(uiText.getString("window.title.app"));
+    primaryStage.setTitle(uiText().getString("window.title.app"));
     primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
     primaryStage.setScene(scene);
@@ -303,17 +176,20 @@ public class SceneManager {
   }
 
   private void showAccountProfile() {
-    refreshProfileFromServer();
+    accountSessionManager.refreshProfileFromServer();
     AccountProfileScreen profile = new AccountProfileScreen();
     Scene scene = profile.buildScene(
-        accountSession, uiText,
+        accountSession(), uiText(),
         this::showSplashInternal, this::showAuthGate,
-        this::openCloudSavesDialog, this::logoutToGuest,
-        this::openChipWalletDemoDialog, this::applyAvatarSelectionIfChanged,
+        () -> accountInteractionCoordinator.openCloudSavesDialog(this::showAuthoredGame, this::showAuthoring),
+        this::logoutToGuest,
+        () -> accountInteractionCoordinator.openChipWalletDemoDialog(this::showAccountProfile),
+        avatarId -> accountInteractionCoordinator.applyAvatarSelectionIfChanged(
+            avatarId, this::showAccountProfile),
         SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
     ButtonClickSound.install(scene.getRoot());
-    primaryStage.setTitle(uiText.getString("profile.windowTitle"));
+    primaryStage.setTitle(uiText().getString("profile.windowTitle"));
     primaryStage.setScene(scene);
     primaryStage.show();
   }
@@ -322,18 +198,18 @@ public class SceneManager {
    * Authoring hub: create from template or edit an existing game file.
    */
   public void showAuthoringEntry() {
-    AuthoringEntryScreen hub = new AuthoringEntryScreen(uiText);
+    AuthoringEntryScreen hub = new AuthoringEntryScreen(uiText());
     Scene scene = hub.buildScene(
         () -> showTemplatePicker(this::showAuthoringEntry),
         this::showAuthoring, this::showLLMAuthoringDialog, this::showSplash,
         SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("authoringEntry.windowTitle"));
+    primaryStage.setTitle(uiText().getString("authoringEntry.windowTitle"));
     primaryStage.setScene(scene);
   }
 
   private void showLLMAuthoringDialog() {
-    LLMAuthoringDialog.show(primaryStage, uiText, this::showAuthoring);
+    LLMAuthoringDialog.show(primaryStage, uiText(), this::showAuthoring);
   }
 
   /**
@@ -342,11 +218,11 @@ public class SceneManager {
    * @param returnFromTemplateHandler navigation when the user leaves without starting authoring
    */
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
-    TemplatePickerScreen picker = new TemplatePickerScreen(uiText);
+    TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler, SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("templatePicker.windowTitle"));
+    primaryStage.setTitle(uiText().getString("templatePicker.windowTitle"));
     primaryStage.setScene(scene);
   }
 
@@ -390,7 +266,7 @@ public class SceneManager {
   }
 
   private AuthoringView buildAuthoringView() {
-    return new AuthoringView(primaryStage, uiText,
+    return new AuthoringView(primaryStage, uiText(),
         this::showAuthoredGame, this::showAuthoredGameFromDefinition, this::showSplash,
         new AuthoringSession());
   }
@@ -406,7 +282,7 @@ public class SceneManager {
   private void showAuthoringView(AuthoringView view) {
     Scene scene = new Scene(view, SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
-    primaryStage.setTitle(uiText.getString("authoring.windowTitle"));
+    primaryStage.setTitle(uiText().getString("authoring.windowTitle"));
     primaryStage.setScene(scene);
   }
 
@@ -421,17 +297,18 @@ public class SceneManager {
    */
   public void showAuthoredGame(String definitionPath) {
     try {
-      chipBetting.reset();
+      gameplaySessionManager.chipBetting().reset();
       GameDefinition definition = loadDefinition(definitionPath);
-      String playerName = uiText.getString("player.you");
+      String playerName = uiText().getString("player.you");
       AuthoredGameEngine engine =
           new AuthoredGameEngine(definition, List.of(playerName), new Random());
-      applyChipBalanceToEngine(engine, playerName);
+      gameplaySessionManager.applyChipBalanceToEngine(
+          engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
-      activeGameplaySession = engine;
-      activeGamePlayerId = playerName;
+      gameplaySessionManager.activateSession(engine, playerName);
 
-      GameSessionPresenter presenter = buildPresenter(engine, playerName, definitionPath);
+      GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
+          engine, playerName, definitionPath, uiText(), primaryStage, this::exitFromGameToSplash);
       presenter.configureEngine(engine);
 
       primaryStage.setTitle(fileNameFromPath(definitionPath));
@@ -452,17 +329,18 @@ public class SceneManager {
       showValidationAlert(issues);
       return;
     }
-    chipBetting.reset();
-    String playerName = uiText.getString("player.you");
+    gameplaySessionManager.chipBetting().reset();
+    String playerName = uiText().getString("player.you");
     AuthoredGameEngine engine =
         new AuthoredGameEngine(definition, List.of(playerName), new Random());
-    applyChipBalanceToEngine(engine, playerName);
+    gameplaySessionManager.applyChipBalanceToEngine(
+        engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
-    activeGameplaySession = engine;
-    activeGamePlayerId = playerName;
+    gameplaySessionManager.activateSession(engine, playerName);
 
     String pathHint = layoutHintPath != null ? layoutHintPath.toString() : "memory/game.json";
-    GameSessionPresenter presenter = buildPresenter(engine, playerName, pathHint);
+    GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
+        engine, playerName, pathHint, uiText(), primaryStage, this::exitFromGameToSplash);
     presenter.configureEngine(engine);
 
     primaryStage.setTitle(resolveGameTitle(definition, pathHint));
@@ -473,13 +351,13 @@ public class SceneManager {
   private void showNetworkGame(
       String roomId, String displayName, GameServerClient.CreateRoomResponse createdRoomMeta) {
     try {
-      chipBetting.reset();
+      gameplaySessionManager.chipBetting().reset();
       RemoteGameplaySession session = buildRemoteSession(roomId, displayName, createdRoomMeta);
-      activeGameplaySession = session;
-      activeGamePlayerId = displayName;
+      gameplaySessionManager.activateSession(session, displayName);
 
-      GameSessionPresenter presenter = buildPresenter(session, displayName, session.gameType());
-      primaryStage.setTitle(uiText.getString("multiplayer.sessionTitle"));
+      GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
+          session, displayName, session.gameType(), uiText(), primaryStage, this::exitFromGameToSplash);
+      primaryStage.setTitle(uiText().getString("multiplayer.sessionTitle"));
       primaryStage.setScene(presenter.buildNetworkScene(roomId, session, SCENE_WIDTH, SCENE_HEIGHT));
       session.start();
     } catch (IOException e) {
@@ -496,7 +374,7 @@ public class SceneManager {
       gameTypeHint = meta.gameType();
       preloaded = NetworkGameDefinitions.load(meta.gameType());
     }
-    String token = accountSession.isGuest() ? null : accountSession.token();
+    String token = accountSession().isGuest() ? null : accountSession().token();
     URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/game/" + roomId);
     return new RemoteGameplaySession(
         preloaded, wsUri, token, displayName, gameTypeHint,
@@ -509,56 +387,14 @@ public class SceneManager {
    * splash.
    */
   private void exitFromGameToSplash() {
-    GameplaySession session = activeGameplaySession;
-    String playerId = activeGamePlayerId;
-    activeGameplaySession = null;
-    activeGamePlayerId = null;
+    OptionalLong finalBalance = gameplaySessionManager.snapshotLocalPlayerBalance();
+    gameplaySessionManager.closeAndClearSession();
 
-    OptionalLong finalBalance = snapshotLocalPlayerBalance(session, playerId);
-    closeSession(session);
-
-    if (finalBalance.isPresent() && !accountSession.isGuest()
-        && accountSession.token() != null) {
-      syncChipsAndNavigate(finalBalance.getAsLong());
+    if (finalBalance.isPresent() && accountSessionManager.isAuthenticated()) {
+      accountSessionManager.syncChipsInBackground(finalBalance.getAsLong(), this::showSplashInternal);
     } else {
       showSplashInternal();
     }
-  }
-
-  /** Returns the local player's balance, or empty for remote sessions or on error. */
-  private OptionalLong snapshotLocalPlayerBalance(GameplaySession session, String playerId) {
-    if (session == null || session instanceof RemoteGameplaySession) {
-      return OptionalLong.empty();
-    }
-    try {
-      PlayerState ps = session.gameState().player(playerId);
-      return ps != null ? OptionalLong.of(ps.balance()) : OptionalLong.empty();
-    } catch (RuntimeException ignored) {
-      return OptionalLong.empty();
-    }
-  }
-
-  private static void closeSession(GameplaySession session) {
-    if (session != null) {
-      session.closeSession();
-    }
-  }
-
-  private void syncChipsAndNavigate(long balance) {
-    long bal = Math.max(0L, balance);
-    CompletableFuture.runAsync(() -> {
-      try {
-        MeResponse me = apiClient.patchMe(
-            accountSession.token(), new PatchMeRequest(null, null, bal));
-        Platform.runLater(() -> {
-          accountSession = accountSession.withProfile(me);
-          showSplashInternal();
-        });
-      } catch (ApiException ex) {
-        LOG.log(Level.FINE, "Could not sync chips: " + ex.getMessage());
-        Platform.runLater(this::showSplashInternal);
-      }
-    });
   }
 
   /**
@@ -585,127 +421,29 @@ public class SceneManager {
 
   private void showRoomEndedAlert() {
     Alert alert = new Alert(Alert.AlertType.INFORMATION);
-    alert.setTitle(uiText.getString("multiplayer.roomEndedTitle"));
-    alert.setHeaderText(uiText.getString("multiplayer.roomEndedTitle"));
-    alert.setContentText(uiText.getString("multiplayer.roomEndedDetail"));
+    alert.setTitle(uiText().getString("multiplayer.roomEndedTitle"));
+    alert.setHeaderText(uiText().getString("multiplayer.roomEndedTitle"));
+    alert.setContentText(uiText().getString("multiplayer.roomEndedDetail"));
     applyDialogCss(alert.getDialogPane());
     alert.showAndWait();
   }
 
   private void showNetworkErrorAlert(String code) {
     Alert err = new Alert(Alert.AlertType.ERROR, code != null ? code : "");
-    err.setHeaderText(uiText.getString("multiplayer.networkErrorTitle"));
+    err.setHeaderText(uiText().getString("multiplayer.networkErrorTitle"));
     applyDialogCss(err.getDialogPane());
     err.showAndWait();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Profile / account operations
-  // ---------------------------------------------------------------------------
-
-  private void openChipWalletDemoDialog() {
-    if (accountSession.isGuest() || accountSession.token() == null) {
-      return;
-    }
-    ChipWalletDialog.show(
-        primaryStage, uiText, accountSession.chipBalance(),
-        newBalance -> runProfilePatchInBackground(
-            () -> apiClient.patchMe(
-                accountSession.token(), new PatchMeRequest(null, null, newBalance))));
-  }
-
-  private void applyAvatarSelectionIfChanged(String newAvatarId) {
-    if (accountSession.isGuest() || accountSession.token() == null || newAvatarId == null) {
-      return;
-    }
-    if (!newAvatarId.equals(accountSession.avatarId())) {
-      runProfilePatchInBackground(
-          () -> apiClient.patchMe(
-              accountSession.token(), new PatchMeRequest(null, newAvatarId, null)));
-    }
-  }
-
-  private void runProfilePatchInBackground(Supplier<MeResponse> patchCall) {
-    CompletableFuture.runAsync(() -> {
-      try {
-        MeResponse me = patchCall.get();
-        Platform.runLater(() -> {
-          accountSession = accountSession.withProfile(me);
-          showAccountProfile();
-        });
-      } catch (ApiException ex) {
-        Platform.runLater(() -> {
-          Alert err = new Alert(Alert.AlertType.ERROR, ex.getMessage());
-          applyDialogCss(err.getDialogPane());
-          err.showAndWait();
-        });
-      }
-    });
-  }
-
-  private void openCloudSavesDialog() {
-    if (accountSession.isGuest() || accountSession.token() == null) {
-      return;
-    }
-    CloudSavesDialog.show(
-        primaryStage, uiText, apiClient, accountSession.token(),
-        path -> Platform.runLater(() -> safeCall(() -> showAuthoredGame(normalize(path)),
-            "Failed to play cloud game")),
-        path -> Platform.runLater(() -> safeCall(() -> showAuthoring(normalize(path)),
-            "Failed to open cloud game in authoring")));
-  }
-
-  private void safeCall(Runnable action, String errorMessage) {
-    try {
-      action.run();
-    } catch (RuntimeException ex) {
-      LOG.log(Level.WARNING, errorMessage, ex);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Multiplayer dialog triggers
-  // ---------------------------------------------------------------------------
-
-  private void openJoinMultiplayerRoomDialog() {
-    String defaultName = accountSession.isGuest() ? "" : accountSession.email();
-    MultiplayerJoinDialog.show(primaryStage, uiText, defaultName)
-        .ifPresent(req -> showNetworkGame(req.roomId(), req.displayName(), null));
-  }
-
-  private void openCreateMultiplayerRoomDialog() {
-    String defaultName = accountSession.isGuest() ? "" : accountSession.email();
-    MultiplayerCreateDialog.show(primaryStage, uiText, defaultName, multiplayerClient)
-        .ifPresent(info ->
-            showNetworkGame(info.roomId(), info.displayName(), info.serverMeta()));
   }
 
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
 
-  private GameSessionPresenter buildPresenter(
-      GameplaySession session, String playerName, String pathHint) {
-    return new GameSessionPresenter(
-        session, playerName, pathHint,
-        chipBetting, uiText, primaryStage, aiExecutor, this::exitFromGameToSplash);
-  }
-
   private GameDefinition loadDefinition(String definitionPath) throws IOException {
     Path path = ResourcePaths.resolveDataPrefixPath(definitionPath);
     GameDefinition def = new GameDefinitionLoader().load(path);
     new GameValidator().validateAndLog(LOG, definitionPath, def);
     return def;
-  }
-
-  private void applyChipBalanceToEngine(AuthoredGameEngine engine, String playerName) {
-    if (accountSession.isGuest()) {
-      return;
-    }
-    PlayerState human = engine.gameState().player(playerName);
-    if (human != null) {
-      human.setBalance((int) Math.min(Integer.MAX_VALUE, accountSession.chipBalance()));
-    }
   }
 
   private static String resolveGameTitle(GameDefinition definition, String pathHint) {
@@ -740,7 +478,11 @@ public class SceneManager {
     return Path.of(definitionPath).getFileName().toString();
   }
 
-  private static String normalize(Path path) {
-    return path.toAbsolutePath().normalize().toString().replace('\\', '/');
+  private ResourceBundle uiText() {
+    return accountSessionManager.uiText();
+  }
+
+  private AccountSession accountSession() {
+    return accountSessionManager.accountSession();
   }
 }

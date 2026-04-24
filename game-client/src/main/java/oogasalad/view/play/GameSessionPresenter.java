@@ -1,8 +1,6 @@
 package oogasalad.view.play;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,11 +15,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.ChoiceDialog;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
@@ -35,13 +29,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import oogasalad.model.betting.ChipBettingState;
-import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;
-import oogasalad.model.interpreter.CardFilterEvaluator;
-import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
@@ -73,8 +64,8 @@ public final class GameSessionPresenter {
   private final Stage primaryStage;
   private final ExecutorService aiExecutor;
   private final Runnable onExitRequested;
-
-  private volatile boolean adviceRequestInFlight;
+  private final GameActionInputCollector actionInputCollector;
+  private final LlmAdviceCoordinator llmAdviceCoordinator;
   private String roundEndOverlayKey;
   private GameView gameView;
 
@@ -110,6 +101,8 @@ public final class GameSessionPresenter {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
     this.aiExecutor = Objects.requireNonNull(aiExecutor, "aiExecutor");
     this.onExitRequested = Objects.requireNonNull(onExitRequested, "onExitRequested");
+    this.actionInputCollector = new GameActionInputCollector(session, uiText, primaryStage);
+    this.llmAdviceCoordinator = new LlmAdviceCoordinator(uiText, primaryStage, aiExecutor);
   }
 
   // ---------------------------------------------------------------------------
@@ -523,106 +516,15 @@ public final class GameSessionPresenter {
     btn.setPrefWidth(width);
     btn.setMaxWidth(width);
     btn.setMinHeight(36);
-    btn.setDisable(adviceRequestInFlight);
+    btn.setDisable(llmAdviceCoordinator.isAdviceRequestInFlight());
     VBox.setMargin(btn, new Insets(8, 0, 0, 0));
-    btn.setOnAction(e -> requestLLMAdvice(engine, playerId, btn));
+    btn.setOnAction(e -> llmAdviceCoordinator.requestAdvice(
+        engine,
+        playerId,
+        btn,
+        this::handleActionWithDialogs,
+        ignored -> dismissRoundEndOverlay()));
     return btn;
-  }
-
-  private void requestLLMAdvice(AuthoredGameEngine engine, String playerId, Button trigger) {
-    if (adviceRequestInFlight
-        || !engine.isAwaitingInput()
-        || !playerId.equals(engine.pendingPlayerId())) {
-      return;
-    }
-    List<String> legalActions = engine.allowedActions();
-    if (legalActions == null || legalActions.isEmpty()) {
-      return;
-    }
-    adviceRequestInFlight = true;
-    trigger.setDisable(true);
-    trigger.setText(uiText.getString("game.askAiLoading"));
-
-    aiExecutor.execute(() -> {
-      LLMAdviceResult result = engine.requestLLMAdvice(playerId, List.copyOf(legalActions));
-      Platform.runLater(() -> {
-        adviceRequestInFlight = false;
-        trigger.setDisable(false);
-        trigger.setText(uiText.getString("game.askAi"));
-        if (engine.isAwaitingInput() && playerId.equals(engine.pendingPlayerId())) {
-          showLLMAdviceDialog(engine, result);
-        }
-      });
-    });
-  }
-
-  private void showLLMAdviceDialog(AuthoredGameEngine engine, LLMAdviceResult result) {
-    String suggested = result.suggestedAction();
-    boolean canApply = suggested != null
-        && engine.allowedActions() != null
-        && engine.allowedActions().contains(suggested);
-    String content = buildAdviceText(result);
-
-    if (!canApply) {
-      showInfoAdviceDialog(content);
-      return;
-    }
-    if (userChosesToApply(content)) {
-      applyLLMSuggestion(engine, result, suggested);
-    }
-  }
-
-  private String buildAdviceText(LLMAdviceResult result) {
-    StringBuilder sb = new StringBuilder();
-    sb.append(
-        String.format(
-            uiText.getString("game.llmAdvice.suggestedAction"),
-            result.suggestedAction() == null
-                ? uiText.getString("common.unknown")
-                : result.suggestedAction()));
-    if (result.actionData().containsKey("raiseAmount")) {
-      sb.append(" ").append(result.actionData().get("raiseAmount"));
-    }
-    sb.append("\n").append(String.format(uiText.getString("game.llmAdvice.confidence"), result.confidence()));
-    sb.append("\n\n").append(result.rationale());
-    return sb.toString();
-  }
-
-  private void showInfoAdviceDialog(String content) {
-    Alert info = new Alert(Alert.AlertType.INFORMATION, content, ButtonType.OK);
-    info.setTitle(uiText.getString("game.llmAdvice.title"));
-    info.setHeaderText(uiText.getString("game.llmAdvice.suggestionOnly"));
-    styleDialog(info);
-    info.showAndWait();
-  }
-
-  private boolean userChosesToApply(String content) {
-    ButtonType applyChoice = new ButtonType(uiText.getString("game.llmAdvice.applySuggestion"));
-    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, content,
-        applyChoice, new ButtonType(uiText.getString("game.llmAdvice.keepChoosing")));
-    confirm.setTitle(uiText.getString("game.llmAdvice.title"));
-    confirm.setHeaderText(uiText.getString("game.llmAdvice.applyPrompt"));
-    styleDialog(confirm);
-    return confirm.showAndWait()
-        .filter(bt -> bt == applyChoice)
-        .isPresent();
-  }
-
-  @SuppressWarnings("unchecked")
-  private void applyLLMSuggestion(
-      AuthoredGameEngine engine, LLMAdviceResult result, String suggested) {
-    Map<String, Object> data = result.actionData().isEmpty()
-        ? null : new HashMap<>(result.actionData());
-    Map<String, Object> pendingInputs = engine.pendingActionInputs();
-    List<Map<String, Object>> inputs = pendingInputs != null
-        ? (List<Map<String, Object>>) pendingInputs.get(suggested) : null;
-
-    if (inputs != null && !inputs.isEmpty() && (data == null || data.isEmpty())) {
-      handleActionWithDialogs(suggested, inputs);
-    } else {
-      engine.handleAction(suggested, data);
-      dismissRoundEndOverlay();
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -630,106 +532,12 @@ public final class GameSessionPresenter {
   // ---------------------------------------------------------------------------
 
   private void handleActionWithDialogs(String actionName, List<Map<String, Object>> inputs) {
-    Map<String, Object> data = new HashMap<>();
-    String title = formatActionLabel(actionName);
-
-    for (Map<String, Object> inputDef : inputs) {
-      String name = String.valueOf(inputDef.get("name"));
-      String label = inputDef.containsKey("label")
-          ? String.valueOf(inputDef.get("label")) : name;
-
-      Optional<String> value = collectInputValue(inputDef, title, label);
-      if (value.isEmpty()) {
-        return;
-      }
-      data.put(name, value.get());
-    }
-
-    session.handleAction(actionName, data);
-    dismissRoundEndOverlay();
-  }
-
-  /**
-   * Prompts the user for a single input value. Dispatches to the appropriate dialog based on
-   * the input type declared in the game definition. Returns empty if the user cancels.
-   */
-  private Optional<String> collectInputValue(
-      Map<String, Object> inputDef, String title, String label) {
-    String type = String.valueOf(inputDef.get("type"));
-    return switch (type) {
-      case "card" -> collectCardChoice(inputDef, title, label);
-      default -> collectEnumeratedChoice(type, title, label);
-    };
-  }
-
-  private Optional<String> collectCardChoice(
-      Map<String, Object> inputDef, String title, String label) {
-    String zoneId = resolveZone(inputDef);
-    String filter = inputDef.containsKey("filter")
-        ? String.valueOf(inputDef.get("filter")) : null;
-    Map<String, String> cardChoices = buildCardChoices(zoneId, filter);
-    if (cardChoices.isEmpty()) {
-      return Optional.of("");
-    }
-    return promptStringChoice(title, label, new ArrayList<>(cardChoices.keySet()))
-        .map(cardChoices::get);
-  }
-
-  private Optional<String> collectEnumeratedChoice(String type, String title, String label) {
-    List<String> choices = resolveInputChoices(type);
-    if (choices.isEmpty()) {
-      return Optional.of("");
-    }
-    return promptStringChoice(title, label, choices);
-  }
-
-  private Optional<String> promptStringChoice(String title, String header, List<String> choices) {
-    ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
-    dialog.setTitle(title);
-    dialog.setHeaderText(header);
-    dialog.setContentText(uiText.getString("common.choosePrompt"));
-    styleDialog(dialog);
-    return dialog.showAndWait();
-  }
-
-  private String resolveZone(Map<String, Object> inputDef) {
-    String playerId = session.pendingPlayerId();
-    return String.valueOf(inputDef.getOrDefault("zone", "hand"))
-        .replace("$player.id", playerId)
-        .replace("$currentPlayer", playerId);
-  }
-
-  private Map<String, String> buildCardChoices(String zoneId, String filter) {
-    Map<String, String> choices = new LinkedHashMap<>();
-    GameState gs = session.gameState();
-    if (!gs.hasZone(zoneId)) {
-      return choices;
-    }
-    ExpressionEvaluator eval = session.expressionEvaluator();
-    for (var ci : gs.zone(zoneId).cards()) {
-      var template = gs.getCardTemplate(ci.cardTypeId());
-      if (filter != null && template != null && !CardFilterEvaluator.matches(gs, eval, template, filter)) {
-        continue;
-      }
-      String display = template != null ? template.name() : ci.cardTypeId();
-      choices.put(
-          String.format(uiText.getString("game.cardChoiceFormat"), display, ci.instanceId()),
-          ci.instanceId());
-    }
-    return choices;
-  }
-
-  private List<String> resolveInputChoices(String type) {
-    return switch (type) {
-      case "player" -> session.gameState().turnOrder().stream()
-          .filter(id -> !id.equals(session.pendingPlayerId()))
-          .toList();
-      case "rank" -> session.gameState().definition().cardTypes().values().stream()
-          .map(ct -> ct.rank()).distinct().toList();
-      case "color" -> session.gameState().definition().cardTypes().values().stream()
-          .map(ct -> ct.suit()).filter(s -> !"Wild".equals(s)).distinct().toList();
-      default -> List.of();
-    };
+    actionInputCollector
+        .collectActionPayload(actionName, inputs, this::formatActionLabel)
+        .ifPresent(data -> {
+          session.handleAction(actionName, data);
+          dismissRoundEndOverlay();
+        });
   }
 
   // ---------------------------------------------------------------------------
@@ -755,10 +563,4 @@ public final class GameSessionPresenter {
     return String.format(uiText.getString("game.actionFallbackFormat"), actionName);
   }
 
-  private void styleDialog(Dialog<?> dialog) {
-    if (primaryStage.getScene() != null) {
-      dialog.getDialogPane().getStylesheets()
-          .addAll(primaryStage.getScene().getStylesheets());
-    }
-  }
 }
