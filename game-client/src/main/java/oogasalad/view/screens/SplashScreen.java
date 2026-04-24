@@ -4,6 +4,7 @@ import oogasalad.util.GameFileProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
@@ -11,11 +12,13 @@ import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.Group;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -74,7 +77,8 @@ public class SplashScreen {
    * @param defaultPlayableGames        built-in tiles from {@link GameFileProvider#getDefaultPlayableGames()}
    * @param dataGamesRelativeToGamesRoot  relative paths under {@link GameFileProvider#GAMES_ROOT} from
    *                                    {@link GameFileProvider#findAllAvailableGameConfigurations(Path)};
-   *                                    may be empty
+   *                                    grouped in combo sections ({@code default/}, {@code network/},
+   *                                    and other); may be empty
    */
   public Scene buildScene(
       Consumer<String> onGameSelected,
@@ -200,10 +204,20 @@ public class SplashScreen {
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
 
-    ComboBox<String> dataGamePicker = new ComboBox<>();
+    ComboBox<DataGamePickerRow> dataGamePicker = new ComboBox<>();
     dataGamePicker.getStyleClass().add("language-selector");
     dataGamePicker.setPromptText(uiText.getString("splash.dataGamesPrompt"));
-    dataGamePicker.getItems().setAll(dataGamesRelativeToGamesRoot);
+    fillDataGamePicker(dataGamePicker, dataGamesRelativeToGamesRoot, uiText);
+    dataGamePicker.setCellFactory(lv -> dataGamePickerListCell());
+    dataGamePicker.setButtonCell(dataGamePickerListCell());
+    dataGamePicker
+        .valueProperty()
+        .addListener(
+            (obs, oldVal, newVal) -> {
+              if (newVal != null && newVal.sectionHeader()) {
+                Platform.runLater(() -> dataGamePicker.setValue(oldVal));
+              }
+            });
     dataGamePicker.setPrefWidth(420);
     dataGamePicker.setMaxWidth(520);
     HBox.setHgrow(dataGamePicker, Priority.NEVER);
@@ -213,7 +227,7 @@ public class SplashScreen {
     playDataGameButton.getStyleClass().addAll("action-btn", "btn-active");
     playDataGameButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
     playDataGameButton.setOnAction(e -> {
-      String relative = dataGamePicker.getValue();
+      String relative = selectedDataGameRelativePath(dataGamePicker);
       if (relative == null || relative.isBlank()) {
         return;
       }
@@ -238,7 +252,7 @@ public class SplashScreen {
       loadAuthoringButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
       Button buttonRef = loadAuthoringButton;
       loadAuthoringButton.setOnAction(e -> {
-        String relative = dataGamePicker.getValue();
+        String relative = selectedDataGameRelativePath(dataGamePicker);
         if (relative == null || relative.isBlank()) {
           return;
         }
@@ -312,6 +326,7 @@ public class SplashScreen {
         authoringTile,
         dataGamesLabel,
         dataGamePicker,
+        dataGamesRelativeToGamesRoot,
         playDataGameButton,
         loadAuthoringButton,
         createMultiplayerButton,
@@ -430,7 +445,8 @@ public class SplashScreen {
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       Button authoringTileButton,
       Label dataGamesLabel,
-      ComboBox<String> dataGamePicker,
+      ComboBox<DataGamePickerRow> dataGamePicker,
+      List<String> dataGamesRelativeToGamesRoot,
       Button playDataGameButton,
       Button loadAuthoringButton,
       Button createMultiplayerButton,
@@ -453,6 +469,7 @@ public class SplashScreen {
       authoringTileButton.setText(selectedBundle.getString("splash.tile.authoring"));
       dataGamesLabel.setText(selectedBundle.getString("splash.dataGamesLabel"));
       dataGamePicker.setPromptText(selectedBundle.getString("splash.dataGamesPrompt"));
+      fillDataGamePicker(dataGamePicker, dataGamesRelativeToGamesRoot, selectedBundle);
       playDataGameButton.setText(selectedBundle.getString("splash.dataGamesPlayButton"));
       if (loadAuthoringButton != null) {
         loadAuthoringButton.setText(
@@ -511,5 +528,117 @@ public class SplashScreen {
     public String toString() {
       return displayText;
     }
+  }
+
+  /**
+   * One row in the data-games combo: a non-selectable section title or a file entry (value holds
+   * the path under {@link GameFileProvider#GAMES_ROOT}).
+   */
+  public record DataGamePickerRow(String relativePath, String label, boolean sectionHeader) {
+    public static DataGamePickerRow section(String label) {
+      return new DataGamePickerRow(null, label, true);
+    }
+
+    public static DataGamePickerRow entry(String relativePath, String label) {
+      return new DataGamePickerRow(relativePath, label, false);
+    }
+
+    @Override
+    public String toString() {
+      return label;
+    }
+  }
+
+  private static void fillDataGamePicker(
+      ComboBox<DataGamePickerRow> picker,
+      List<String> dataGamesRelative,
+      ResourceBundle bundle) {
+    DataGamePickerRow previous = picker.getValue();
+    String keepPath =
+        previous != null && !previous.sectionHeader() ? previous.relativePath() : null;
+    picker.getItems().setAll(buildDataGamePickerRows(dataGamesRelative, bundle));
+    if (keepPath != null) {
+      for (DataGamePickerRow row : picker.getItems()) {
+        if (!row.sectionHeader() && keepPath.equals(row.relativePath())) {
+          picker.setValue(row);
+          return;
+        }
+      }
+    }
+    picker.setValue(null);
+  }
+
+  private static List<DataGamePickerRow> buildDataGamePickerRows(
+      List<String> paths, ResourceBundle bundle) {
+    List<String> defaults = new ArrayList<>();
+    List<String> networkGames = new ArrayList<>();
+    List<String> others = new ArrayList<>();
+    for (String p : paths) {
+      String n = p.replace('\\', '/');
+      if (GameFileProvider.isDefaultGamesRelativePath(n)) {
+        defaults.add(n);
+      } else if (GameFileProvider.isNetworkGamesRelativePath(n)) {
+        networkGames.add(n);
+      } else {
+        others.add(n);
+      }
+    }
+    defaults.sort(Comparator.naturalOrder());
+    networkGames.sort(Comparator.naturalOrder());
+    others.sort(Comparator.naturalOrder());
+    List<DataGamePickerRow> rows = new ArrayList<>();
+    if (!defaults.isEmpty()) {
+      rows.add(DataGamePickerRow.section(bundle.getString("splash.dataGamesSectionDefault")));
+      for (String rel : defaults) {
+        rows.add(
+            DataGamePickerRow.entry(rel, GameFileProvider.dataGamePickerLabel(rel)));
+      }
+    }
+    if (!networkGames.isEmpty()) {
+      rows.add(DataGamePickerRow.section(bundle.getString("splash.dataGamesSectionNetwork")));
+      for (String rel : networkGames) {
+        rows.add(DataGamePickerRow.entry(rel, GameFileProvider.dataGamePickerLabel(rel)));
+      }
+    }
+    if (!others.isEmpty()) {
+      rows.add(DataGamePickerRow.section(bundle.getString("splash.dataGamesSectionOther")));
+      for (String rel : others) {
+        rows.add(DataGamePickerRow.entry(rel, GameFileProvider.dataGamePickerLabel(rel)));
+      }
+    }
+    return rows;
+  }
+
+  private static ListCell<DataGamePickerRow> dataGamePickerListCell() {
+    return new ListCell<>() {
+      @Override
+      protected void updateItem(DataGamePickerRow item, boolean empty) {
+        super.updateItem(item, empty);
+        if (empty || item == null) {
+          setText(null);
+          setDisable(false);
+          getStyleClass().remove("splash-data-game-picker-header");
+          return;
+        }
+        setText(item.label());
+        if (item.sectionHeader()) {
+          setDisable(true);
+          if (!getStyleClass().contains("splash-data-game-picker-header")) {
+            getStyleClass().add("splash-data-game-picker-header");
+          }
+        } else {
+          setDisable(false);
+          getStyleClass().remove("splash-data-game-picker-header");
+        }
+      }
+    };
+  }
+
+  private static String selectedDataGameRelativePath(ComboBox<DataGamePickerRow> picker) {
+    DataGamePickerRow row = picker.getValue();
+    if (row == null || row.sectionHeader()) {
+      return null;
+    }
+    return row.relativePath();
   }
 }

@@ -26,6 +26,7 @@ import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
+import oogasalad.view.SceneTheme;
 import oogasalad.view.board.GameView;
 import oogasalad.view.board.TableRoundEndPopup;
 
@@ -156,10 +157,7 @@ public final class GameSessionPresenter {
 
   private static Scene styledScene(Parent root, double width, double height) {
     Scene scene = new Scene(root, width, height);
-    var css = GameSessionPresenter.class.getResource("/css/game.css");
-    if (css != null) {
-      scene.getStylesheets().add(css.toExternalForm());
-    }
+    SceneTheme.applyGameStylesheet(scene);
     return scene;
   }
 

@@ -35,13 +35,6 @@ import oogasalad.model.authoring.Step;
  */
 public class PhaseTimelinePanel extends BorderPane {
 
-  private static final String CHIP_STYLE_NORMAL =
-      "-fx-background-color: #d9e8f5; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"
-          + "-fx-min-width: 90; -fx-pref-height: 40; -fx-min-height: 40;";
-  private static final String CHIP_STYLE_SELECTED =
-      "-fx-background-color: #6ba3db; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"
-          + "-fx-min-width: 90; -fx-pref-height: 40; -fx-min-height: 40;";
-
   private final List<String> phaseOrder = new ArrayList<>();
   private final Map<String, Phase> phaseModels = new LinkedHashMap<>();
   private final Map<String, Procedure> procedures = new LinkedHashMap<>();
@@ -99,7 +92,7 @@ public class PhaseTimelinePanel extends BorderPane {
     setTop(topRegion);
     BorderPane.setMargin(topRegion, new Insets(10, 10, 8, 10));
 
-    phaseHeading.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
+    phaseHeading.getStyleClass().add("phase-detail-heading");
     centerPane.setPadding(new Insets(0, 10, 10, 10));
     BorderPane.setMargin(centerPane, new Insets(0, 0, 0, 0));
     setCenter(centerPane);
@@ -275,16 +268,17 @@ public class PhaseTimelinePanel extends BorderPane {
       Label label = new Label(name);
       label.setMaxWidth(Double.MAX_VALUE);
       label.setAlignment(Pos.CENTER);
+      label.getStyleClass().add("phase-chip-label");
       StackPane.setAlignment(label, Pos.CENTER);
       chip.getChildren().add(label);
       boolean selected = name.equals(selectedPhaseName);
       chip.getStyleClass().setAll(selected ? "phase-chip-selected" : "phase-chip");
-      chip.setStyle(selected ? CHIP_STYLE_SELECTED : CHIP_STYLE_NORMAL);
       chip.setOnMouseClicked(e -> selectPhase(name));
       chipRow.getChildren().add(chip);
 
       if (i < phaseOrder.size() - 1) {
         Label arrow = new Label("\u2192");
+        arrow.getStyleClass().add("phase-timeline-arrow");
         arrow.setPadding(new Insets(0, 4, 0, 4));
         arrow.setAlignment(Pos.CENTER);
         chipRow.getChildren().add(arrow);

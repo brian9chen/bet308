@@ -12,7 +12,7 @@ import oogasalad.util.ResourcePaths;
 import org.junit.jupiter.api.Test;
 
 /**
- * Ensures multiplayer-oriented game JSON under {@code data/games/default/} loads and validates.
+ * Ensures multiplayer-oriented game JSON under {@code data/games/network/} loads and validates.
  *
  * @author Brian Chen
  */
@@ -29,7 +29,7 @@ class NetworkGameDefinitionLoadTest {
   @Test
   void pokerNetwork_loadsWithMaxEightPlayers() throws IOException {
     Path path =
-        ResourcePaths.resolveDataPrefixPath("data/games/default/poker_network.json");
+        ResourcePaths.resolveDataPrefixPath("data/games/network/poker_network.json");
     assertLoadsAndValidates(path);
     GameDefinition def = new GameDefinitionLoader().load(path);
     assertEquals(2, def.meta().minPlayers());
@@ -38,7 +38,7 @@ class NetworkGameDefinitionLoadTest {
 
   @Test
   void unoNetwork_loadsWithHumansOnlyAndMaxEight() throws IOException {
-    Path path = ResourcePaths.resolveDataPrefixPath("data/games/default/uno_network.json");
+    Path path = ResourcePaths.resolveDataPrefixPath("data/games/network/uno_network.json");
     assertLoadsAndValidates(path);
     GameDefinition def = new GameDefinitionLoader().load(path);
     assertEquals(2, def.meta().minPlayers());

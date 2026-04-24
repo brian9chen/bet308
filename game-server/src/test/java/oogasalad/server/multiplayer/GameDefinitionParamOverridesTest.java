@@ -14,7 +14,7 @@ class GameDefinitionParamOverridesTest {
 
   @Test
   void overridesReplaceExistingParamDefaults() throws IOException {
-    Path path = ResourcePaths.resolveDataPrefixPath("data/games/default/poker_network.json");
+    Path path = ResourcePaths.resolveDataPrefixPath("data/games/network/poker_network.json");
     GameDefinition base = new GameDefinitionLoader().load(path);
     GameDefinition merged =
         GameDefinitionParamOverrides.withParamDefaults(

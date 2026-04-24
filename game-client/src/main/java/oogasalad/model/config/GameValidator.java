@@ -6,7 +6,9 @@ import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -67,14 +69,15 @@ public class GameValidator {
    */
   public List<String> validate(GameDefinition definition) {
     List<String> issues = new ArrayList<>();
+    Set<String> reachableProcedures = collectReachableProcedureNames(definition);
 
     validateMeta(definition, issues);
     validatePhaseOrder(definition, issues);
     validatePhases(definition, issues);
-    validateProcedures(definition, issues);
+    validateProcedures(definition, reachableProcedures, issues);
     validateZones(definition, issues);
     validatePlayers(definition, issues);
-    validatePools(definition, issues);
+    validatePools(definition, reachableProcedures, issues);
 
     return issues;
   }
@@ -129,12 +132,110 @@ public class GameValidator {
     }
   }
 
-  private void validateProcedures(GameDefinition def, List<String> issues) {
+  private void validateProcedures(
+      GameDefinition def, Set<String> reachableProcedures, List<String> issues) {
     Set<String> zoneIds = collectZoneIds(def);
     if (def.procedures() != null) {
       for (Map.Entry<String, Procedure> entry : def.procedures().entrySet()) {
+        if (!reachableProcedures.contains(entry.getKey())) {
+          continue;
+        }
         String ctx = "procedure '" + entry.getKey() + "'";
         validateSteps(entry.getValue().steps(), ctx, def, zoneIds, issues);
+      }
+    }
+  }
+
+  /**
+   * Procedures reachable from {@code phaseOrder} (including via {@code gotoPhase} and nested
+   * {@code call}). Uncalled merged builtins are omitted so they do not trigger zone/pool warnings.
+   */
+  private Set<String> collectReachableProcedureNames(GameDefinition def) {
+    Set<String> reachable = new HashSet<>();
+    Set<String> enteredPhases = new HashSet<>();
+    Set<String> enteredProcedures = new HashSet<>();
+    if (def.phaseOrder() == null || def.phases() == null) {
+      return reachable;
+    }
+    for (String phaseName : def.phaseOrder()) {
+      enterPhase(phaseName, def, reachable, enteredPhases, enteredProcedures);
+    }
+    return reachable;
+  }
+
+  private void enterPhase(
+      String phaseName,
+      GameDefinition def,
+      Set<String> reachableProcedures,
+      Set<String> enteredPhases,
+      Set<String> enteredProcedures) {
+    if (phaseName == null || def.phases() == null) {
+      return;
+    }
+    Phase phase = def.phases().get(phaseName);
+    if (phase == null) {
+      return;
+    }
+    if (!enteredPhases.add(phaseName)) {
+      return;
+    }
+    walkStepsForProcedureReachability(
+        phase.steps(), def, reachableProcedures, enteredPhases, enteredProcedures);
+  }
+
+  private void enterProcedure(
+      String procedureName,
+      GameDefinition def,
+      Set<String> reachableProcedures,
+      Set<String> enteredPhases,
+      Set<String> enteredProcedures) {
+    if (procedureName == null || def.procedures() == null) {
+      return;
+    }
+    Procedure proc = def.procedures().get(procedureName);
+    reachableProcedures.add(procedureName);
+    if (proc == null) {
+      return;
+    }
+    if (!enteredProcedures.add(procedureName)) {
+      return;
+    }
+    walkStepsForProcedureReachability(
+        proc.steps(), def, reachableProcedures, enteredPhases, enteredProcedures);
+  }
+
+  private void walkStepsForProcedureReachability(
+      List<Step> steps,
+      GameDefinition def,
+      Set<String> reachableProcedures,
+      Set<String> enteredPhases,
+      Set<String> enteredProcedures) {
+    if (steps == null) {
+      return;
+    }
+    Deque<List<Step>> stack = new ArrayDeque<>();
+    stack.push(steps);
+    while (!stack.isEmpty()) {
+      List<Step> list = stack.pop();
+      for (Step step : list) {
+        switch (step) {
+          case Step.Action a -> {
+            if ("gotoPhase".equals(a.action())) {
+              Object phase = a.params().get("phase");
+              if (phase instanceof String s && !s.startsWith("$")) {
+                enterPhase(s, def, reachableProcedures, enteredPhases, enteredProcedures);
+              }
+            }
+          }
+          case Step.Call c -> enterProcedure(
+              c.procedure(), def, reachableProcedures, enteredPhases, enteredProcedures);
+          case Step.ForEach f -> stack.push(f.steps());
+          case Step.If i -> {
+            stack.push(i.elseSteps());
+            stack.push(i.thenSteps());
+          }
+          case Step.While w -> stack.push(w.steps());
+        }
       }
     }
   }
@@ -275,10 +376,12 @@ public class GameValidator {
     }
   }
 
-  private void validatePools(GameDefinition def, List<String> issues) {
+  private void validatePools(
+      GameDefinition def, Set<String> reachableProcedures, List<String> issues) {
     boolean usesPoolActions =
         containsPoolAction(def.phases())
-            || (def.procedures() != null && containsPoolActionInProcedures(def.procedures()));
+            || (def.procedures() != null
+                && containsPoolActionInProcedures(def.procedures(), reachableProcedures));
     if (usesPoolActions && (def.pools() == null || def.pools().isEmpty())) {
       issues.add(
           "[WARN] Game uses pool actions (depositToPool, awardPool, etc.) "
@@ -295,9 +398,13 @@ public class GameValidator {
     return false;
   }
 
-  private boolean containsPoolActionInProcedures(Map<String, Procedure> procs) {
-    for (Procedure proc : procs.values()) {
-      if (stepsContainPoolAction(proc.steps())) {
+  private boolean containsPoolActionInProcedures(
+      Map<String, Procedure> procs, Set<String> reachableProcedureNames) {
+    for (Map.Entry<String, Procedure> e : procs.entrySet()) {
+      if (!reachableProcedureNames.contains(e.getKey())) {
+        continue;
+      }
+      if (stepsContainPoolAction(e.getValue().steps())) {
         return true;
       }
     }
