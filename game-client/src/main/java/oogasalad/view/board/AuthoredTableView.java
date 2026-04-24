@@ -361,11 +361,12 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
         row.getStyleClass().remove("active-player-row");
       }
     }
+    boolean handChromeForPokerRing = seatLayout instanceof PokerRingSeatLayout;
     for (Map.Entry<String, HandView> entry : perPlayerHandViews.entrySet()) {
       if (entry.getKey().endsWith("_" + playerId)) {
         HandView hv = entry.getValue();
         hv.getStyleClass().remove(STYLE_ACTIVE_HAND);
-        if (playerId.equals(activePlayer)) {
+        if (handChromeForPokerRing && playerId.equals(activePlayer)) {
           hv.getStyleClass().add(STYLE_ACTIVE_HAND);
         }
       }
