@@ -58,6 +58,8 @@ import oogasalad.view.board.TableRoundEndPopup;
  *
  * <p>Receives a {@link GameplaySession} (local or remote) and callbacks from the application
  * layer; never navigates or touches auth state directly.
+ *
+ * @author Allen Yao
  */
 public final class GameSessionPresenter {
 
