@@ -564,7 +564,7 @@ public class TableCanvasPanel extends VBox {
           rank.toLowerCase(Locale.ROOT).replace(" ", "_")
               + "_of_"
               + suit.toLowerCase(Locale.ROOT).replace(" ", "_");
-      Card card = new Card(id, suit, rank, null);
+      Card card = new Card(id, suit, rank);
       String path = Standard52CardImagePaths.faceImagePathFor(card);
       var url = TableCanvasPanel.class.getResource(path);
       if (url != null) {

@@ -28,7 +28,7 @@ public final class StandardPlayingCards {
     for (String suit : SUITS) {
       for (String rank : RANKS) {
         String id = rank + "_of_" + suit;
-        out.add(new Card(id, suit, rank, null));
+        out.add(new Card(id, suit, rank));
       }
     }
     return out;

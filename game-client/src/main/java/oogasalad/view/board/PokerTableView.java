@@ -1,6 +1,5 @@
 package oogasalad.view.board;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -373,12 +372,9 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
     CardTemplate template = state.getCardTemplate(ci.cardTypeId());
     if (template == null) {
       String unknown = uiText.getString("common.unknown");
-      return new Card(ci.instanceId(), unknown, unknown, null);
+      return new Card(ci.instanceId(), unknown, unknown);
     }
-    Map<String, Object> attrs = new HashMap<>();
-    attrs.put("faceUp", ci.isFaceUp());
-    attrs.put("instanceId", ci.instanceId());
-    return new Card(ci.cardTypeId(), template.suit(), template.rank(), attrs);
+    return new Card(ci.cardTypeId(), template.suit(), template.rank());
   }
 
   private void refreshPlayerInfo(String playerId, GameState gameState) {

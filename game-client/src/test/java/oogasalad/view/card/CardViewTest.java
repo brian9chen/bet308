@@ -33,27 +33,27 @@ class CardViewTest {
   void unoFaceImagePaths_allBundled() {
     for (String color : new String[] {"Red", "Yellow", "Green", "Blue"}) {
       for (int n = 0; n <= 9; n++) {
-        Card c = new Card("probe", color, String.valueOf(n), null);
+        Card c = new Card("probe", color, String.valueOf(n));
         String path = StandardUnoCardImagePaths.faceImagePathIfApplicable(c);
         assertNotNull(path, color + " " + n);
         assertNotNull(CardView.class.getResource(path), path);
       }
       for (String rank : new String[] {"Skip", "Reverse", "DrawTwo"}) {
-        Card c = new Card("probe", color, rank, null);
+        Card c = new Card("probe", color, rank);
         String path = StandardUnoCardImagePaths.faceImagePathIfApplicable(c);
         assertNotNull(path, color + " " + rank);
         assertNotNull(CardView.class.getResource(path), path);
       }
     }
-    Card wild = new Card("wild_of_wild", "Wild", "Wild", null);
+    Card wild = new Card("wild_of_wild", "Wild", "Wild");
     String wildPath = StandardUnoCardImagePaths.faceImagePathIfApplicable(wild);
     assertNotNull(wildPath);
     assertNotNull(CardView.class.getResource(wildPath), wildPath);
-    Card wd4 = new Card("wilddrawfour_of_wild", "Wild", "WildDrawFour", null);
+    Card wd4 = new Card("wilddrawfour_of_wild", "Wild", "WildDrawFour");
     String wd4Path = StandardUnoCardImagePaths.faceImagePathIfApplicable(wd4);
     assertNotNull(wd4Path);
     assertNotNull(CardView.class.getResource(wd4Path), wd4Path);
     assertNull(StandardUnoCardImagePaths.faceImagePathIfApplicable(
-        new Card("2_of_hearts", "Hearts", "2", null)));
+        new Card("2_of_hearts", "Hearts", "2")));
   }
 }
