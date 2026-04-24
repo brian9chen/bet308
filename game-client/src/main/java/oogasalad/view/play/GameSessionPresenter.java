@@ -1,6 +1,5 @@
 package oogasalad.view.play;
 
-import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -35,16 +34,17 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;
+import oogasalad.model.interpreter.CardFilterEvaluator;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
-import oogasalad.view.betting.ChipBettingModel;
 import oogasalad.view.betting.ChipBettingPanel;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameStateRefreshable;
@@ -58,6 +58,8 @@ import oogasalad.view.board.TableRoundEndPopup;
  *
  * <p>Receives a {@link GameplaySession} (local or remote) and callbacks from the application
  * layer; never navigates or touches auth state directly.
+ *
+ * @author Allen Yao
  */
 public final class GameSessionPresenter {
 
@@ -66,7 +68,7 @@ public final class GameSessionPresenter {
   private final GameplaySession session;
   private final String playerHint;
   private final String definitionPathHint;
-  private final ChipBettingModel chipBetting;
+  private final ChipBettingState chipBetting;
   private final ResourceBundle uiText;
   private final Stage primaryStage;
   private final ExecutorService aiExecutor;
@@ -95,7 +97,7 @@ public final class GameSessionPresenter {
       GameplaySession session,
       String playerHint,
       String definitionPathHint,
-      ChipBettingModel chipBetting,
+      ChipBettingState chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
       ExecutorService aiExecutor,
@@ -183,9 +185,7 @@ public final class GameSessionPresenter {
   }
 
   private Button createBackButton() {
-    String label = uiText.containsKey("game.backButton")
-        ? uiText.getString("game.backButton") : "Back";
-    Button btn = new Button(label);
+    Button btn = new Button(uiText.getString("game.backButton"));
     btn.getStyleClass().addAll("action-btn", "btn-active");
     btn.setOnAction(e -> onExitRequested.run());
     return btn;
@@ -373,7 +373,6 @@ public final class GameSessionPresenter {
   // Dynamic action panel
   // ---------------------------------------------------------------------------
 
-  @SuppressWarnings("unchecked")
   private void updateActionPanel(VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
@@ -518,7 +517,7 @@ public final class GameSessionPresenter {
   // ---------------------------------------------------------------------------
 
   private Button createAskAIButton(AuthoredGameEngine engine, String playerId, double width) {
-    Button btn = new Button("Ask AI");
+    Button btn = new Button(uiText.getString("game.askAi"));
     btn.getStyleClass().addAll("action-btn", "btn-active");
     btn.setMinWidth(width);
     btn.setPrefWidth(width);
@@ -542,14 +541,14 @@ public final class GameSessionPresenter {
     }
     adviceRequestInFlight = true;
     trigger.setDisable(true);
-    trigger.setText("AI...");
+    trigger.setText(uiText.getString("game.askAiLoading"));
 
     aiExecutor.execute(() -> {
       LLMAdviceResult result = engine.requestLLMAdvice(playerId, List.copyOf(legalActions));
       Platform.runLater(() -> {
         adviceRequestInFlight = false;
         trigger.setDisable(false);
-        trigger.setText("Ask AI");
+        trigger.setText(uiText.getString("game.askAi"));
         if (engine.isAwaitingInput() && playerId.equals(engine.pendingPlayerId())) {
           showLLMAdviceDialog(engine, result);
         }
@@ -575,33 +574,37 @@ public final class GameSessionPresenter {
 
   private String buildAdviceText(LLMAdviceResult result) {
     StringBuilder sb = new StringBuilder();
-    sb.append("Suggested action: ")
-        .append(result.suggestedAction() == null ? "unknown" : result.suggestedAction());
+    sb.append(
+        String.format(
+            uiText.getString("game.llmAdvice.suggestedAction"),
+            result.suggestedAction() == null
+                ? uiText.getString("common.unknown")
+                : result.suggestedAction()));
     if (result.actionData().containsKey("raiseAmount")) {
       sb.append(" ").append(result.actionData().get("raiseAmount"));
     }
-    sb.append("\nConfidence: ").append(result.confidence());
+    sb.append("\n").append(String.format(uiText.getString("game.llmAdvice.confidence"), result.confidence()));
     sb.append("\n\n").append(result.rationale());
     return sb.toString();
   }
 
   private void showInfoAdviceDialog(String content) {
     Alert info = new Alert(Alert.AlertType.INFORMATION, content, ButtonType.OK);
-    info.setTitle("LLM Advice");
-    info.setHeaderText("Suggestion only");
+    info.setTitle(uiText.getString("game.llmAdvice.title"));
+    info.setHeaderText(uiText.getString("game.llmAdvice.suggestionOnly"));
     styleDialog(info);
     info.showAndWait();
   }
 
   private boolean userChosesToApply(String content) {
-    ButtonType applyChoice = new ButtonType("Apply suggestion");
+    ButtonType applyChoice = new ButtonType(uiText.getString("game.llmAdvice.applySuggestion"));
     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, content,
-        applyChoice, new ButtonType("Keep choosing"));
-    confirm.setTitle("LLM Advice");
-    confirm.setHeaderText("Would you like to apply this suggestion?");
+        applyChoice, new ButtonType(uiText.getString("game.llmAdvice.keepChoosing")));
+    confirm.setTitle(uiText.getString("game.llmAdvice.title"));
+    confirm.setHeaderText(uiText.getString("game.llmAdvice.applyPrompt"));
     styleDialog(confirm);
     return confirm.showAndWait()
-        .filter(bt -> bt.getText().equals("Apply suggestion"))
+        .filter(bt -> bt == applyChoice)
         .isPresent();
   }
 
@@ -684,7 +687,7 @@ public final class GameSessionPresenter {
     ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
     dialog.setTitle(title);
     dialog.setHeaderText(header);
-    dialog.setContentText("Choose:");
+    dialog.setContentText(uiText.getString("common.choosePrompt"));
     styleDialog(dialog);
     return dialog.showAndWait();
   }
@@ -705,31 +708,15 @@ public final class GameSessionPresenter {
     ExpressionEvaluator eval = session.expressionEvaluator();
     for (var ci : gs.zone(zoneId).cards()) {
       var template = gs.getCardTemplate(ci.cardTypeId());
-      if (filter != null && template != null && !passesCardFilter(gs, eval, template, filter)) {
+      if (filter != null && template != null && !CardFilterEvaluator.matches(gs, eval, template, filter)) {
         continue;
       }
       String display = template != null ? template.name() : ci.cardTypeId();
-      choices.put(display + " (" + ci.instanceId() + ")", ci.instanceId());
+      choices.put(
+          String.format(uiText.getString("game.cardChoiceFormat"), display, ci.instanceId()),
+          ci.instanceId());
     }
     return choices;
-  }
-
-  private boolean passesCardFilter(
-      GameState gs,
-      ExpressionEvaluator eval,
-      oogasalad.model.authoring.CardTemplate template,
-      String filter) {
-    Object oldSuit = gs.getVariable("_cardSuit");
-    Object oldRank = gs.getVariable("_cardRank");
-    Object oldColor = gs.getVariable("_cardColor");
-    gs.setVariable("_cardSuit", template.suit());
-    gs.setVariable("_cardRank", template.rank());
-    gs.setVariable("_cardColor", template.color());
-    boolean pass = eval.evaluateBoolean(filter);
-    gs.setVariable("_cardSuit", oldSuit);
-    gs.setVariable("_cardRank", oldRank);
-    gs.setVariable("_cardColor", oldColor);
-    return pass;
   }
 
   private List<String> resolveInputChoices(String type) {
@@ -765,22 +752,7 @@ public final class GameSessionPresenter {
     if (uiText.containsKey(bundleKey)) {
       return uiText.getString(bundleKey);
     }
-    return camelCaseToTitleCase(actionName);
-  }
-
-  private static String camelCaseToTitleCase(String name) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < name.length(); i++) {
-      char c = name.charAt(i);
-      if (i == 0) {
-        sb.append(Character.toUpperCase(c));
-      } else if (Character.isUpperCase(c)) {
-        sb.append(' ').append(c);
-      } else {
-        sb.append(c);
-      }
-    }
-    return sb.toString();
+    return String.format(uiText.getString("game.actionFallbackFormat"), actionName);
   }
 
   private void styleDialog(Dialog<?> dialog) {

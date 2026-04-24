@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
@@ -56,7 +57,7 @@ public final class ChipBettingPanel {
    */
   public static VBox build(
       GameplaySession session,
-      ChipBettingModel chipBetting,
+      ChipBettingState chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
       String actionName,
@@ -78,7 +79,7 @@ public final class ChipBettingPanel {
    */
   public static VBox build(
       GameplaySession session,
-      ChipBettingModel chipBetting,
+      ChipBettingState chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
       String actionName,
@@ -106,11 +107,11 @@ public final class ChipBettingPanel {
     betAmountLabel.getStyleClass().add("bet-label");
     betAmountLabel.setId("bet-amount-label");
 
-    Label chipBreakdownLabel = new Label(chipBetting.formatChipBreakdown(uiText));
+    Label chipBreakdownLabel = new Label(ChipBettingFormatter.formatChipBreakdown(chipBetting, uiText));
     chipBreakdownLabel.getStyleClass().add("chip-count-label");
     chipBreakdownLabel.setWrapText(true);
 
-    Label inventoryLabel = new Label(chipBetting.formatInventoryLabel(uiText));
+    Label inventoryLabel = new Label(ChipBettingFormatter.formatInventoryLabel(chipBetting, uiText));
     inventoryLabel.getStyleClass().add("chip-count-label");
     inventoryLabel.setWrapText(true);
 
@@ -120,19 +121,22 @@ public final class ChipBettingPanel {
     Label feltLabel = new Label(uiText.getString("action.onFelt"));
     feltLabel.getStyleClass().add("bet-label");
     Label feltAmountLabel = new Label(
-        String.valueOf(chipBetting.hasNonZeroFeltTotal() ? chipBetting.formatFeltAmount() : "0"));
+        String.valueOf(
+            chipBetting.hasNonZeroFeltTotal()
+                ? ChipBettingFormatter.formatFeltAmount(chipBetting)
+                : "0"));
     feltAmountLabel.getStyleClass().add("bet-label");
     FlowPane feltChipsPane = createChipFlowPane();
     renderFeltChips(chipBetting, feltChipsPane);
 
     Runnable refreshAll = () -> {
       betAmountLabel.setText(String.valueOf(chipBetting.getChipCurrentBet()));
-      chipBreakdownLabel.setText(chipBetting.formatChipBreakdown(uiText));
-      inventoryLabel.setText(chipBetting.formatInventoryLabel(uiText));
+      chipBreakdownLabel.setText(ChipBettingFormatter.formatChipBreakdown(chipBetting, uiText));
+      inventoryLabel.setText(ChipBettingFormatter.formatInventoryLabel(chipBetting, uiText));
       renderPendingChips(chipBetting, pendingChipsPane);
     };
 
-    List<Integer> denoms = ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS;
+    List<Integer> denoms = ChipBettingState.DEFAULT_CHIP_DENOMINATIONS;
     List<Button> chipButtons = new ArrayList<>();
 
     HBox chipRowTop = new HBox(6);
@@ -151,8 +155,7 @@ public final class ChipBettingPanel {
       int denomination = denoms.get(i);
       int remaining = chipBetting.remainingInTray(denomination);
       Button chipBtn = new Button(denomination + "\nx" + remaining);
-      chipBtn.getStyleClass().add("chip-btn");
-      chipBtn.setStyle(ChipBettingModel.chipStyleForValue(denomination));
+      chipBtn.getStyleClass().addAll("chip-btn", ChipStyleResolver.chipToneClassForValue(denomination));
       chipBtn.setMaxWidth((PANEL_COLUMN_WIDTH - 6) / 2.0);
       chipBtn.setDisable(remaining <= 0 || chipBetting.getChipCurrentBet() + denomination > maxVal);
       chipBtn.setOnAction(e -> {
@@ -300,8 +303,8 @@ public final class ChipBettingPanel {
   }
 
   private static void updateChipTrayButtons(
-      ChipBettingModel chipBetting, List<Button> chipButtons, int maxVal) {
-    List<Integer> denoms = ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS;
+      ChipBettingState chipBetting, List<Button> chipButtons, int maxVal) {
+    List<Integer> denoms = ChipBettingState.DEFAULT_CHIP_DENOMINATIONS;
     for (int idx = 0; idx < denoms.size() && idx < chipButtons.size(); idx++) {
       int denomination = denoms.get(idx);
       Button btn = chipButtons.get(idx);
@@ -311,22 +314,22 @@ public final class ChipBettingPanel {
     }
   }
 
-  private static void renderPendingChips(ChipBettingModel chipBetting, FlowPane pane) {
+  private static void renderPendingChips(ChipBettingState chipBetting, FlowPane pane) {
     pane.getChildren().clear();
     List<Integer> history = chipBetting.selectedChipHistory();
-    int startIndex = Math.max(0, history.size() - ChipBettingModel.MAX_VISIBLE_CHIPS);
+    int startIndex = Math.max(0, history.size() - ChipBettingState.MAX_VISIBLE_CHIPS);
     for (int i = startIndex; i < history.size(); i++) {
       Label chip = createPlacedChip(history.get(i));
       pane.getChildren().add(chip);
     }
   }
 
-  private static void renderFeltChips(ChipBettingModel chipBetting, FlowPane pane) {
+  private static void renderFeltChips(ChipBettingState chipBetting, FlowPane pane) {
     pane.getChildren().clear();
     int rendered = 0;
-    for (int denomination : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
+    for (int denomination : ChipBettingState.DEFAULT_CHIP_DENOMINATIONS) {
       int count = chipBetting.getFeltCount(denomination);
-      for (int i = 0; i < count && rendered < ChipBettingModel.MAX_VISIBLE_CHIPS; i++) {
+      for (int i = 0; i < count && rendered < ChipBettingState.MAX_VISIBLE_CHIPS; i++) {
         pane.getChildren().add(createPlacedChip(denomination));
         rendered++;
       }
@@ -335,8 +338,7 @@ public final class ChipBettingPanel {
 
   private static Label createPlacedChip(int denomination) {
     Label chip = new Label(String.valueOf(denomination));
-    chip.getStyleClass().add("placed-chip");
-    chip.setStyle(ChipBettingModel.chipStyleForValue(denomination));
+    chip.getStyleClass().addAll("placed-chip", ChipStyleResolver.chipToneClassForValue(denomination));
     return chip;
   }
 

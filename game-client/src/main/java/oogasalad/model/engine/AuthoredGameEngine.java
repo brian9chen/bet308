@@ -37,10 +37,10 @@ import org.apache.logging.log4j.Logger;
 
 /**
  * Game engine for authored (JSON-defined) games. Wraps the gameflow interpreter and exposes a
- * reactive interface compatible with the existing controller layer.
+ * reactive session/event interface compatible with the current view-presenter layer.
  *
- * <p>Implements {@link StatePublisher} and {@link EventPublisher} so the existing
- * {@link oogasalad.controller.GameController} can observe it without changes.
+ * <p>Implements {@link GameplaySession} for state/action flow and {@link EventPublisher} for
+ * game-event notifications.
  *
  * @author Michael Lei
  */

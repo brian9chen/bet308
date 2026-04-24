@@ -14,6 +14,8 @@ import javafx.stage.Stage;
  * Modal form that collects a room ID and display name for joining a multiplayer game.
  *
  * <p>Returns a {@link JoinRoomRequest} when the user confirms, or empty when they cancel.
+ *
+ * @author Allen Yao
  */
 public final class MultiplayerJoinDialog {
 

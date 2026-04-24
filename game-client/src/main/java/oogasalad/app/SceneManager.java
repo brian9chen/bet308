@@ -21,6 +21,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.DialogPane;
 import javafx.stage.Stage;
+import oogasalad.model.betting.ChipBettingState;
 import oogasalad.net.AccountSession;
 import oogasalad.net.ApiException;
 import oogasalad.net.ApiModels.MeResponse;
@@ -35,12 +36,10 @@ import oogasalad.net.SessionStore;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
 import oogasalad.view.audio.ButtonClickSound;
-import oogasalad.view.betting.ChipBettingModel;
 import oogasalad.view.dialogs.ChipWalletDialog;
 import oogasalad.view.dialogs.CloudSavesDialog;
 import oogasalad.view.dialogs.LLMAuthoringDialog;
 import oogasalad.view.dialogs.MultiplayerCreateDialog;
-import oogasalad.view.dialogs.MultiplayerCreateDialog.CreatedRoomInfo;
 import oogasalad.view.dialogs.MultiplayerJoinDialog;
 import oogasalad.view.play.GameSessionPresenter;
 import oogasalad.view.screens.AccountProfileScreen;
@@ -86,7 +85,7 @@ public class SceneManager {
   private GameplaySession activeGameplaySession;
   private String activeGamePlayerId;
 
-  private final ChipBettingModel chipBetting = new ChipBettingModel();
+  private final ChipBettingState chipBetting = new ChipBettingState();
 
   /**
    * Single-thread executor for off-FX AI/LLM work. Shared across game sessions so that only one
@@ -392,7 +391,8 @@ public class SceneManager {
 
   private AuthoringView buildAuthoringView() {
     return new AuthoringView(primaryStage, uiText,
-        this::showAuthoredGame, this::showAuthoredGameFromDefinition, this::showSplash);
+        this::showAuthoredGame, this::showAuthoredGameFromDefinition, this::showSplash,
+        new AuthoringSession());
   }
 
   private void tryLoadTemplate(AuthoringView view, String templatePath) {

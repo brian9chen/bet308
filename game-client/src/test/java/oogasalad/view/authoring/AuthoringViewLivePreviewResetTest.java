@@ -15,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
+import oogasalad.app.AuthoringSession;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.config.GameDefinitionLoader;
@@ -108,7 +109,7 @@ class AuthoringViewLivePreviewResetTest {
           stage.setScene(new Scene(new Region(), 640, 480));
 
           AuthoringView view =
-              new AuthoringView(stage, EN, s -> {}, (d, p) -> {}, () -> {});
+              new AuthoringView(stage, EN, s -> {}, (d, p) -> {}, () -> {}, new AuthoringSession());
 
           GameDefinition blackjack;
           try {

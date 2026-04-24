@@ -3,6 +3,7 @@ package oogasalad.view.authoring;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ResourceBundle;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
@@ -34,13 +35,18 @@ public final class MacroParameterDialog {
    */
   public static Optional<Map<String, String>> show(
       Window owner, MacroIndexItem macro, MacroAuthoringContext ctx) {
+    return show(owner, macro, ctx, ResourceBundle.getBundle("i18n.English"));
+  }
+
+  public static Optional<Map<String, String>> show(
+      Window owner, MacroIndexItem macro, MacroAuthoringContext ctx, ResourceBundle uiText) {
     if (macro.parameters().isEmpty()) {
       return Optional.of(Map.of());
     }
     MacroAuthoringContext safe = ctx != null ? ctx : MacroAuthoringContext.empty();
 
     Dialog<Map<String, String>> dialog = new Dialog<>();
-    dialog.setTitle("Macro parameters");
+    dialog.setTitle(uiText.getString("authoring.macro.parameters.title"));
     dialog.setHeaderText(macro.label());
     DialogPane pane = dialog.getDialogPane();
     pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -94,11 +100,11 @@ public final class MacroParameterDialog {
     okBtn.addEventFilter(
         ActionEvent.ACTION,
         ev -> {
-          Optional<String> err = validate(macro, textByKey, comboByKey);
+          Optional<String> err = validate(macro, textByKey, comboByKey, uiText);
           if (err.isPresent()) {
             ev.consume();
             Alert a = new Alert(Alert.AlertType.WARNING);
-            a.setTitle("Macro parameters");
+            a.setTitle(uiText.getString("authoring.macro.parameters.title"));
             a.setHeaderText(null);
             a.setContentText(err.get());
             a.showAndWait();
@@ -119,21 +125,25 @@ public final class MacroParameterDialog {
   private static Optional<String> validate(
       MacroIndexItem macro,
       Map<String, TextField> textByKey,
-      Map<String, ComboBox<String>> comboByKey) {
+      Map<String, ComboBox<String>> comboByKey,
+      ResourceBundle uiText) {
     for (MacroParameterSpec spec : macro.parameters()) {
       String v = readValue(spec, textByKey, comboByKey);
       if (v.isBlank()) {
-        return Optional.of("Please fill in: " + spec.label());
+        return Optional.of(
+            String.format(uiText.getString("authoring.macro.parameters.fillIn"), spec.label()));
       }
       if (spec.type() == MacroParameterType.INTEGER) {
         try {
           Integer.parseInt(v);
         } catch (NumberFormatException e) {
-          return Optional.of("Enter a whole number for: " + spec.label());
+          return Optional.of(
+              String.format(uiText.getString("authoring.macro.parameters.wholeNumber"), spec.label()));
         }
       }
       if (spec.type() == MacroParameterType.CHOICE && !spec.options().contains(v)) {
-        return Optional.of("Pick a valid option for: " + spec.label());
+        return Optional.of(
+            String.format(uiText.getString("authoring.macro.parameters.validOption"), spec.label()));
       }
     }
     return Optional.empty();

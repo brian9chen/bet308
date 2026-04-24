@@ -9,8 +9,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-
-import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.model.rules.ActionType;
 import org.junit.jupiter.api.Test;
 import org.testfx.api.FxRobot;

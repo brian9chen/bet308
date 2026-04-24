@@ -48,6 +48,7 @@ public final class CloudSavesDialog {
   private static final int SCHEMA_VERSION = 1;
   private static final double CLOUD_SAVES_PREF_WIDTH = 936;
   private static final double CLOUD_SAVES_PREF_HEIGHT = 480;
+  private static final String VALIDATION_ERROR_PREFIX = "[ERROR]";
 
   private CloudSavesDialog() {
   }
@@ -105,7 +106,12 @@ public final class CloudSavesDialog {
         if (empty || item == null) {
           setText(null);
         } else {
-          setText(item.name() + "  (id=" + item.id() + ", v" + item.schemaVersion() + ")");
+          setText(
+              String.format(
+                  uiText.getString("cloud.saveRowFormat"),
+                  item.name(),
+                  item.id(),
+                  item.schemaVersion()));
         }
       }
     });
@@ -123,7 +129,7 @@ public final class CloudSavesDialog {
             .formatted(r.used(), r.quota()));
         list.getItems().setAll(r.saves());
       });
-      task.setOnFailed(e -> alertError(owner, task.getException()));
+      task.setOnFailed(e -> alertError(owner, uiText, task.getException()));
       new Thread(task, "oogasalad-cloud-list").start();
     };
 
@@ -138,12 +144,12 @@ public final class CloudSavesDialog {
     Button playBtn = new Button(uiText.getString("cloud.play"));
     playBtn.getStyleClass().addAll("action-btn", "btn-active");
     playBtn.setOnAction(e -> downloadSelectedThen(stage, owner, client, token,
-        list.getSelectionModel().getSelectedItem(), onPlay));
+        list.getSelectionModel().getSelectedItem(), onPlay, uiText));
 
     Button editBtn = new Button(uiText.getString("cloud.openInAuthoring"));
     editBtn.getStyleClass().addAll("action-btn", "btn-active");
     editBtn.setOnAction(e -> downloadSelectedThen(stage, owner, client, token,
-        list.getSelectionModel().getSelectedItem(), onOpenInAuthoring));
+        list.getSelectionModel().getSelectedItem(), onOpenInAuthoring, uiText));
 
     Button deleteBtn = new Button(uiText.getString("cloud.delete"));
     deleteBtn.getStyleClass().add("action-btn");
@@ -160,7 +166,7 @@ public final class CloudSavesDialog {
         }
       };
       del.setOnSucceeded(ev -> refresh.run());
-      del.setOnFailed(ev -> alertError(owner, del.getException()));
+      del.setOnFailed(ev -> alertError(owner, uiText, del.getException()));
       new Thread(del, "oogasalad-cloud-delete").start();
     });
 
@@ -203,7 +209,9 @@ public final class CloudSavesDialog {
       Runnable refresh) {
     FileChooser chooser = new FileChooser();
     chooser.setTitle(uiText.getString("cloud.chooseJson"));
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
+    chooser
+        .getExtensionFilters()
+        .add(new FileChooser.ExtensionFilter(uiText.getString("cloud.fileTypeJson"), "*.json"));
     java.io.File f = chooser.showOpenDialog(stage);
     if (f == null) {
       return;
@@ -215,7 +223,9 @@ public final class CloudSavesDialog {
       rawJson = Files.readString(f.toPath(), StandardCharsets.UTF_8);
       payload = JsonParser.parseString(rawJson);
     } catch (IOException | RuntimeException ex) {
-      alertInvalidJson(owner, uiText,
+      alertInvalidJson(
+          owner,
+          uiText,
           List.of(uiText.getString("cloud.invalidJsonGeneric") + " " + ex.getMessage()));
       return;
     }
@@ -247,7 +257,7 @@ public final class CloudSavesDialog {
       }
     };
     up.setOnSucceeded(ev -> refresh.run());
-    up.setOnFailed(ev -> alertError(owner, up.getException()));
+    up.setOnFailed(ev -> alertError(owner, uiText, up.getException()));
     new Thread(up, "oogasalad-cloud-upload").start();
   }
 
@@ -255,9 +265,11 @@ public final class CloudSavesDialog {
     try {
       GameDefinition def = new GameDefinitionLoader().loadFromString(rawJson);
       List<String> issues = new GameValidator().validate(def);
-      return issues.stream().filter(i -> i.startsWith("[ERROR]")).toList();
+      return issues.stream()
+          .filter(i -> i.startsWith(VALIDATION_ERROR_PREFIX))
+          .toList();
     } catch (RuntimeException ex) {
-      return List.of("[ERROR] " + ex.getMessage());
+      return List.of(VALIDATION_ERROR_PREFIX + " " + ex.getMessage());
     }
   }
 
@@ -267,7 +279,8 @@ public final class CloudSavesDialog {
       GameServerClient client,
       String token,
       SaveResponse sel,
-      Consumer<Path> after) {
+      Consumer<Path> after,
+      ResourceBundle uiText) {
     if (sel == null) {
       return;
     }
@@ -285,13 +298,13 @@ public final class CloudSavesDialog {
       stage.close();
       after.accept(load.getValue());
     });
-    load.setOnFailed(ev -> alertError(owner, load.getException()));
+    load.setOnFailed(ev -> alertError(owner, uiText, load.getException()));
     new Thread(load, "oogasalad-cloud-download").start();
   }
 
-  private static void alertError(Window owner, Throwable t) {
+  private static void alertError(Window owner, ResourceBundle uiText, Throwable t) {
     String msg = t instanceof ApiException ae ? ae.getMessage()
-        : (t != null ? t.getMessage() : "error");
+        : (t != null ? t.getMessage() : uiText.getString("common.error"));
     Alert a = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
     a.initOwner(owner);
     a.setHeaderText(null);

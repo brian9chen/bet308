@@ -32,6 +32,8 @@ import oogasalad.net.GameServerClient;
  *
  * <p>Returns a {@link CreatedRoomInfo} when the user confirms and a room was successfully
  * created, or empty when the user cancels.
+ *
+ * @author Allen Yao
  */
 public final class MultiplayerCreateDialog {
 

@@ -4,20 +4,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import oogasalad.view.betting.ChipBettingModel;
 import java.util.Map;
 import java.util.ResourceBundle;
+import oogasalad.model.betting.ChipBettingState;
+import oogasalad.view.betting.ChipBettingFormatter;
+import oogasalad.view.betting.ChipStyleResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class ChipBettingModelTest {
+class ChipBettingStateTest {
 
-  private ChipBettingModel model;
+  private ChipBettingState model;
   private ResourceBundle uiText;
 
   @BeforeEach
   void setUp() {
-    model = new ChipBettingModel();
+    model = new ChipBettingState();
     uiText = ResourceBundle.getBundle("i18n.English");
   }
 
@@ -100,15 +102,14 @@ class ChipBettingModelTest {
   }
 
   @Test
-  void chipStyleForValue_containsBackgroundAndRadius() {
-    String css = ChipBettingModel.chipStyleForValue(25);
-    assertTrue(css.contains("-fx-background-color:"));
-    assertTrue(css.contains("-fx-border-radius: 999"));
+  void chipToneClassForValue_returnsExpectedTier() {
+    assertEquals("chip-tone-high", ChipStyleResolver.chipToneClassForValue(25));
+    assertEquals("chip-tone-jackpot", ChipStyleResolver.chipToneClassForValue(500));
   }
 
   @Test
   void formatChipBreakdown_emptyShowsDash() {
-    String line = model.formatChipBreakdown(uiText);
+    String line = ChipBettingFormatter.formatChipBreakdown(model, uiText);
     assertTrue(line.contains("-"));
   }
 }

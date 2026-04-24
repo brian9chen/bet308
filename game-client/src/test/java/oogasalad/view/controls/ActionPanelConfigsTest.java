@@ -1,23 +1,19 @@
-package oogasalad.model.config;
+package oogasalad.view.controls;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import oogasalad.model.config.ActionButtonConfig;
+import oogasalad.model.config.ActionPanelConfig;
 import oogasalad.model.rules.ActionType;
 import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for {@link ActionPanelConfigs}.
  *
- * <p>These are pure data-shape tests — no JavaFX, no Mockito.
- * They exist to catch regressions when game configs are modified
- * (e.g. a button accidentally removed, wrong bet bounds, wrong flag).
+ * @author Allen Yao
  */
 class ActionPanelConfigsTest {
-
-  // -----------------------------------------------------------------------
-  // Blackjack
-  // -----------------------------------------------------------------------
 
   @Test
   void blackjack_hasExpectedButtonCount() {
@@ -57,16 +53,12 @@ class ActionPanelConfigsTest {
   @Test
   void blackjack_noButtonHasNullLabelOrStyleClass() {
     for (ActionButtonConfig btn : ActionPanelConfigs.forBlackjack().buttons()) {
-      assertNotNull(btn.label(),      "label must not be null");
+      assertNotNull(btn.label(), "label must not be null");
       assertNotNull(btn.styleClass(), "styleClass must not be null");
-      assertFalse(btn.label().isBlank(),      "label must not be blank");
+      assertFalse(btn.label().isBlank(), "label must not be blank");
       assertFalse(btn.styleClass().isBlank(), "styleClass must not be blank");
     }
   }
-
-  // -----------------------------------------------------------------------
-  // Poker
-  // -----------------------------------------------------------------------
 
   @Test
   void poker_hasExactlyFourButtons() {
@@ -94,10 +86,6 @@ class ActionPanelConfigsTest {
     assertTrue(config.defaultBet() >= config.minBet());
     assertTrue(config.defaultBet() <= config.maxBet());
   }
-
-  // -----------------------------------------------------------------------
-  // Uno
-  // -----------------------------------------------------------------------
 
   @Test
   void uno_hasExactlyTwoButtons() {

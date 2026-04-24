@@ -28,12 +28,13 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import oogasalad.view.betting.ChipBettingModel;
 import oogasalad.view.betting.ChipBettingPanel;
+import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.interpreter.CardFilterEvaluator;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -57,7 +58,7 @@ public final class LivePreviewPanel extends BorderPane {
   private final Supplier<Path> layoutHintSupplier;
   private final BiConsumer<GameDefinition, Path> onQuickPlay;
 
-  private final ChipBettingModel chipBetting = new ChipBettingModel();
+  private final ChipBettingState chipBetting = new ChipBettingState();
   private final VBox actionPanel = new VBox(8);
   private final Label statusLabel = new Label();
   private final Label phaseHintLabel = new Label();
@@ -408,20 +409,9 @@ public final class LivePreviewPanel extends BorderPane {
     ExpressionEvaluator eval = engine.evaluator();
     for (var ci : gs.zone(zoneId).cards()) {
       var template = gs.getCardTemplate(ci.cardTypeId());
-      if (filter != null && template != null) {
-        Object oldSuit = gs.getVariable("_cardSuit");
-        Object oldRank = gs.getVariable("_cardRank");
-        Object oldColor = gs.getVariable("_cardColor");
-        gs.setVariable("_cardSuit", template.suit());
-        gs.setVariable("_cardRank", template.rank());
-        gs.setVariable("_cardColor", template.color());
-        boolean pass = eval.evaluateBoolean(filter);
-        gs.setVariable("_cardSuit", oldSuit);
-        gs.setVariable("_cardRank", oldRank);
-        gs.setVariable("_cardColor", oldColor);
-        if (!pass) {
-          continue;
-        }
+      if (filter != null && template != null
+          && !CardFilterEvaluator.matches(gs, eval, template, filter)) {
+        continue;
       }
       String display = template != null ? template.name() : ci.cardTypeId();
       choices.put(display + " (" + ci.instanceId() + ")", ci.instanceId());
