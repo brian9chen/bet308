@@ -60,8 +60,7 @@ final class EnginePhaseFlowCoordinator {
       GameflowInterpreter interpreter,
       BiConsumer<String, Runnable> phaseTransitionScheduler,
       Runnable startCurrentPhase,
-      Runnable notifyStateListeners,
-      Runnable onGameComplete) {
+      Runnable notifyStateListeners) {
     if (interpreter.isPhaseJumpRequested()) {
       previewAwaitingPhaseStart = false;
       String target = interpreter.jumpToPhase();
@@ -72,18 +71,16 @@ final class EnginePhaseFlowCoordinator {
       return;
     }
 
-    if (interpreter.isPhaseComplete() && !interpreter.isAwaitingInput()) {
+    if (interpreter.isPhaseComplete()
+        && !interpreter.isAwaitingInput()
+        && currentPhaseIndex + 1 < definition.phaseOrder().size()) {
       currentPhaseIndex++;
-      if (currentPhaseIndex < definition.phaseOrder().size()) {
-        if (previewPauseBetweenPhases) {
-          previewAwaitingPhaseStart = true;
-          notifyStateListeners.run();
-        } else {
-          String nextPhase = definition.phaseOrder().get(currentPhaseIndex);
-          phaseTransitionScheduler.accept(nextPhase, startCurrentPhase);
-        }
+      if (previewPauseBetweenPhases) {
+        previewAwaitingPhaseStart = true;
+        notifyStateListeners.run();
       } else {
-        onGameComplete.run();
+        String nextPhase = definition.phaseOrder().get(currentPhaseIndex);
+        phaseTransitionScheduler.accept(nextPhase, startCurrentPhase);
       }
     }
   }
