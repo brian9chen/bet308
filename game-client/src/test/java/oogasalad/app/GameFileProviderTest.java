@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import oogasalad.util.GameFileProvider;
@@ -36,5 +37,26 @@ class GameFileProviderTest {
   void resolveRelativeToGamesRoot_joinsUnderDataGames() {
     Path full = GameFileProvider.resolveRelativeToGamesRoot("default/blackjack.json");
     assertTrue(full.toString().replace('\\', '/').endsWith("data/games/default/blackjack.json"));
+  }
+
+  @Test
+  void isDefaultGamesRelativePath_trueForDefaultFolderJson() {
+    assertTrue(GameFileProvider.isDefaultGamesRelativePath("default/blackjack.json"));
+    assertFalse(GameFileProvider.isDefaultGamesRelativePath("custom/foo.json"));
+  }
+
+  @Test
+  void dataGamePickerLabel_shortensDefaultFolderPaths() {
+    assertEquals("blackjack.json", GameFileProvider.dataGamePickerLabel("default/blackjack.json"));
+    assertEquals("poker_network.json", GameFileProvider.dataGamePickerLabel("network/poker_network.json"));
+    assertEquals(
+        "variants/texas.json",
+        GameFileProvider.dataGamePickerLabel("variants/texas.json"));
+  }
+
+  @Test
+  void isNetworkGamesRelativePath_trueUnderNetworkPrefix() {
+    assertTrue(GameFileProvider.isNetworkGamesRelativePath("network/uno_network.json"));
+    assertFalse(GameFileProvider.isNetworkGamesRelativePath("default/blackjack.json"));
   }
 }

@@ -10,6 +10,7 @@ import java.util.ResourceBundle;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
 import oogasalad.view.screens.SplashScreen;
+import oogasalad.view.screens.SplashScreen.DataGamePickerRow;
 import javafx.scene.control.ComboBox;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -186,9 +187,14 @@ class SplashScreenTest {
     HBox bottom = (HBox) root.getBottom();
     VBox stack = (VBox) bottom.getChildren().getFirst();
     HBox dataRow = (HBox) stack.getChildren().getFirst();
-    ComboBox<String> combo = (ComboBox<String>) dataRow.getChildren().get(1);
+    @SuppressWarnings("unchecked")
+    ComboBox<DataGamePickerRow> combo =
+        (ComboBox<DataGamePickerRow>) dataRow.getChildren().get(1);
     Button play = (Button) dataRow.getChildren().get(2);
-    combo.getSelectionModel().select("default/blackjack.json");
+    combo.getItems().stream()
+        .filter(r -> !r.sectionHeader() && "default/blackjack.json".equals(r.relativePath()))
+        .findFirst()
+        .ifPresent(combo::setValue);
     play.fire();
     Path expected =
         ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json").normalize();
