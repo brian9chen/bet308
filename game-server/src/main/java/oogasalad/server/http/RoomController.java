@@ -9,6 +9,7 @@ import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import oogasalad.net.NetworkGameRegistry;
 import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.server.multiplayer.RoomConfig;
 
@@ -54,8 +55,9 @@ public final class RoomController {
           gameType = "poker";
         }
       }
-      if (!gameType.equals("poker") && !gameType.equals("uno")) {
-        throw new JsonIo.BadRequestException("gameType must be poker or uno");
+      if (!NetworkGameRegistry.isSupported(gameType)) {
+        throw new JsonIo.BadRequestException(
+            "gameType must be one of " + NetworkGameRegistry.supportedGameTypes());
       }
       if (o.has("maxPlayers") && !o.get("maxPlayers").isJsonNull()) {
         try {
