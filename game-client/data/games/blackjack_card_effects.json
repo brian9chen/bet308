@@ -5,7 +5,10 @@
     "minPlayers": 1,
     "maxPlayers": 4,
     "category": "casino",
-    "icon": "blackjack.png"
+    "icon": "blackjack.png",
+    "engineProfile": "generic",
+    "aiProfile": "none",
+    "tableLayout": "rows"
   },
   "deckSource": "data/cards/standard52.json",
   "rankValues": {

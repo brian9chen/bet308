@@ -5,7 +5,10 @@
       "minPlayers": 2,
       "maxPlayers": 5,
       "category": "collecting",
-      "icon": "go_fish.png"
+      "icon": "go_fish.png",
+      "engineProfile": "generic",
+      "aiProfile": "none",
+      "tableLayout": "rows"
     },
   
     "deckSource": "data/cards/standard52.json",
