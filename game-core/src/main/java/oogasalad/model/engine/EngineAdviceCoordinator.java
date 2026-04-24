@@ -3,6 +3,7 @@ package oogasalad.model.engine;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import oogasalad.env.EnvFile;
 import oogasalad.model.advice.LLMAdviceEngine;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
 import oogasalad.model.advice.LLMAdviceResult;
@@ -11,12 +12,13 @@ import oogasalad.model.advice.LLMAdviceService.GameContextFactory;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
 import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
 import oogasalad.model.ai.AIPlayerHandler;
-import oogasalad.model.ai.EnvConfig;
 import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.OpenAIClient;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.AiProfile;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import org.apache.logging.log4j.LogManager;
@@ -98,28 +100,43 @@ final class EngineAdviceCoordinator {
   }
 
   private static LLMAdviceService createLLMAdviceService(GameDefinition definition) {
-    if (!EnvConfig.isPresent("API_KEY")) {
+    if (!EnvFile.isPresent("API_KEY")) {
       LOG.info("No API_KEY found — LLM advice service unavailable");
       return null;
     }
+    GameMeta meta = definition.meta();
+    AiProfile profile = meta != null ? meta.aiProfile() : AiProfile.NONE;
+    if (profile == AiProfile.NONE) {
+      LOG.info("Game has aiProfile=none — LLM advice not wired");
+      return null;
+    }
     try {
-      String gameName = definition.meta() != null ? definition.meta().name() : "";
-      boolean isUno = gameName.toLowerCase().contains("uno");
+      AdvicePromptBuilder promptBuilder = adviceBuilderFor(profile);
+      GameContextFactory contextFactory = contextFactoryFor(profile);
 
-      AdvicePromptBuilder promptBuilder = isUno
-          ? new UnoAdvicePromptBuilder()
-          : new PokerAdvicePromptBuilder();
-      GameContextFactory contextFactory = isUno
-          ? UnoGameContext::fromGameState
-          : PokerGameContext::fromGameState;
-
-      OpenAIClient client = new OpenAIClient(EnvConfig.get("API_KEY"));
+      OpenAIClient client = new OpenAIClient(EnvFile.get("API_KEY"));
       LLMAdviceEngine engine = new LLMAdviceEngine(client, promptBuilder);
       return new LLMAdviceService(engine, contextFactory);
     } catch (Exception e) {
       LOG.warn("Failed to create LLM advice service: {}", e.getMessage());
       return null;
     }
+  }
+
+  private static AdvicePromptBuilder adviceBuilderFor(AiProfile profile) {
+    return switch (profile) {
+      case UNO -> new UnoAdvicePromptBuilder();
+      case POKER -> new PokerAdvicePromptBuilder();
+      case NONE -> throw new IllegalStateException("Cannot build advice for AiProfile.NONE");
+    };
+  }
+
+  private static GameContextFactory contextFactoryFor(AiProfile profile) {
+    return switch (profile) {
+      case UNO -> UnoGameContext::fromGameState;
+      case POKER -> PokerGameContext::fromGameState;
+      case NONE -> throw new IllegalStateException("Cannot build context for AiProfile.NONE");
+    };
   }
 
   private static Integer extractInt(Map<String, Object> data, String key) {

@@ -32,6 +32,8 @@ import oogasalad.view.betting.ChipBettingPanel;
 import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.TableLayout;
 import oogasalad.model.config.GameValidator;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.interpreter.CardFilterEvaluator;
@@ -39,7 +41,6 @@ import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.board.AuthoredTableView;
-import oogasalad.view.board.PokerTableView;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -156,13 +157,8 @@ public final class LivePreviewPanel extends BorderPane {
     engine.setActionDelayScheduler(Runnable::run);
     engine.setAiDelayScheduler(Runnable::run);
 
-    Path hint = layoutHintSupplier.get();
-    String pathForLayout = hint != null ? hint.toString() : "memory/game.json";
-    if (isPokerAuthoredLayout(pathForLayout)) {
-      tableView = new PokerTableView(engine.gameState(), CARD_WIDTH, uiText, playerName);
-    } else {
-      tableView = new AuthoredTableView(engine.gameState(), CARD_WIDTH, playerName);
-    }
+    tableView = AuthoredTableView.forLayout(
+        layoutFor(def), engine.gameState(), CARD_WIDTH, uiText, playerName);
     tableScroll.setContent(tableView);
 
     engine.addStateListener(
@@ -240,9 +236,12 @@ public final class LivePreviewPanel extends BorderPane {
   private void refreshTable(GameState gs) {
     if (tableView instanceof AuthoredTableView atv) {
       atv.refresh(gs);
-    } else if (tableView instanceof PokerTableView ptv) {
-      ptv.refresh(gs);
     }
+  }
+
+  private static TableLayout layoutFor(GameDefinition def) {
+    GameMeta meta = def.meta();
+    return meta != null ? meta.tableLayout() : TableLayout.ROWS;
   }
 
   private void updateActionPanel() {
@@ -468,8 +467,4 @@ public final class LivePreviewPanel extends BorderPane {
     return sb.toString();
   }
 
-  private static boolean isPokerAuthoredLayout(String definitionPath) {
-    String name = Path.of(definitionPath).getFileName().toString().toLowerCase(Locale.ROOT);
-    return name.endsWith(".json") && name.startsWith("poker");
-  }
 }

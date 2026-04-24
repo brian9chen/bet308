@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.net.NetworkGameRegistry;
 import oogasalad.util.ResourcePaths;
 
 /**
@@ -17,9 +18,6 @@ import oogasalad.util.ResourcePaths;
  * @author Brian Chen
  */
 public final class GameRoomManager {
-
-  private static final String POKER_NETWORK = "data/games/network/poker_network.json";
-  private static final String UNO_NETWORK = "data/games/network/uno_network.json";
 
   private final ConcurrentHashMap<String, RoomConfig> configs = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, GameRoom> rooms = new ConcurrentHashMap<>();
@@ -86,8 +84,9 @@ public final class GameRoomManager {
         definitionCache.computeIfAbsent(
             cfg.gameType(),
             gt -> {
-              String path = "uno".equals(gt) ? UNO_NETWORK : POKER_NETWORK;
-              Path p = ResourcePaths.resolveDataPrefixPath(path);
+              String rel = NetworkGameRegistry.pathFor(gt)
+                  .orElseThrow(() -> new IllegalStateException("Unsupported gameType: " + gt));
+              Path p = ResourcePaths.resolveDataPrefixPath(rel);
               if (!Files.isRegularFile(p)) {
                 throw new IllegalStateException("Missing game definition: " + p);
               }

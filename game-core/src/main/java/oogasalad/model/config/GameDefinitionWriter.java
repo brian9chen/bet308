@@ -86,6 +86,9 @@ public class GameDefinitionWriter {
     if (meta.icon() != null) {
       obj.addProperty("icon", meta.icon());
     }
+    obj.addProperty("engineProfile", meta.engineProfile().id());
+    obj.addProperty("aiProfile", meta.aiProfile().id());
+    obj.addProperty("tableLayout", meta.tableLayout().id());
     root.add("meta", obj);
   }
 

@@ -27,6 +27,9 @@ import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
+import oogasalad.model.authoring.profile.AiProfile;
+import oogasalad.model.authoring.profile.EngineProfile;
+import oogasalad.model.authoring.profile.TableLayout;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
@@ -548,7 +551,11 @@ public class GameDefinitionLoader {
     int maxPlayers = m.has("maxPlayers") ? m.get("maxPlayers").getAsInt() : 8;
     String category = getStringOr(m, "category", "general");
     String icon = getStringOr(m, "icon", null);
-    return new GameMeta(name, description, minPlayers, maxPlayers, category, icon);
+    EngineProfile engineProfile = EngineProfile.fromId(getStringOr(m, "engineProfile", null));
+    AiProfile aiProfile = AiProfile.fromId(getStringOr(m, "aiProfile", null));
+    TableLayout tableLayout = TableLayout.fromId(getStringOr(m, "tableLayout", null));
+    return new GameMeta(name, description, minPlayers, maxPlayers, category, icon,
+        engineProfile, aiProfile, tableLayout);
   }
 
   private Map<String, PoolDefinition> parsePools(JsonObject root) {

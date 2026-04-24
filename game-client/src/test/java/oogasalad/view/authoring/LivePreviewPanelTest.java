@@ -24,7 +24,6 @@ import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.util.ResourcePaths;
 import oogasalad.view.board.AuthoredTableView;
-import oogasalad.view.board.PokerTableView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +61,15 @@ class LivePreviewPanelTest {
     try {
       GameDefinitionLoader loader = new GameDefinitionLoader();
       return loader.load(ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json"));
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private static GameDefinition loadPoker() {
+    try {
+      GameDefinitionLoader loader = new GameDefinitionLoader();
+      return loader.load(ResourcePaths.resolveDataPrefixPath("data/games/poker.json"));
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
@@ -114,8 +122,8 @@ class LivePreviewPanelTest {
   }
 
   @Test
-  void rebuildFromEditor_pokerLayoutHint_usesPokerTableView() {
-    AtomicReference<GameDefinition> ref = new AtomicReference<>(loadBlackjack());
+  void rebuildFromEditor_pokerMeta_usesAuthoredTableViewWithPokerRingLayout() {
+    AtomicReference<GameDefinition> ref = new AtomicReference<>(loadPoker());
 
     runOnFxThread(
         () -> {
@@ -127,7 +135,7 @@ class LivePreviewPanelTest {
 
           panel.rebuildFromEditor();
 
-          assertTrue(findTableScroll(panel).getContent() instanceof PokerTableView);
+          assertTrue(findTableScroll(panel).getContent() instanceof AuthoredTableView);
           stage.close();
         });
   }

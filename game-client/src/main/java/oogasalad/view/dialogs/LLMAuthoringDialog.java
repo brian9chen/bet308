@@ -27,7 +27,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import oogasalad.util.GameFileProvider;
-import oogasalad.model.ai.EnvConfig;
+import oogasalad.env.EnvFile;
 import oogasalad.model.ai.LLMClient;
 import oogasalad.model.ai.LLMOptions;
 import oogasalad.model.ai.OpenAIClient;
@@ -204,7 +204,7 @@ public final class LLMAuthoringDialog {
       return;
     }
 
-    String apiKey = EnvConfig.get("API_KEY");
+    String apiKey = EnvFile.get("API_KEY");
     if (apiKey == null || apiKey.isBlank()) {
       showError(uiText,
           text(uiText, "llmAuthoring.missingApiKey",

@@ -5,7 +5,10 @@
     "minPlayers": 2,
     "maxPlayers": 8,
     "category": "casino",
-    "icon": "poker.png"
+    "icon": "poker.png",
+    "engineProfile": "poker",
+    "aiProfile": "poker",
+    "tableLayout": "poker_ring"
   },
   "deckSource": "data/cards/standard52.json",
   "rankValues": {

@@ -11,6 +11,7 @@
     <description>Parent build for the JavaFX client and HTTP game server.</description>
 
     <modules>
+        <module>game-core</module>
         <module>game-client</module>
         <module>game-server</module>
     </modules>

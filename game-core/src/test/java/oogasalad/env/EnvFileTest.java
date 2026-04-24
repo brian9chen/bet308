@@ -1,15 +1,35 @@
-package oogasalad.server;
+package oogasalad.env;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class EnvFileTest {
+
+  @Test
+  void get_unknownKey_returnsNullUnlessSetInEnvironment() {
+    String key = "OOGASALAD_TEST_NO_SUCH_KEY_" + UUID.randomUUID();
+    assertNull(System.getenv(key));
+    assertNull(EnvFile.get(key));
+    assertFalse(EnvFile.isPresent(key));
+  }
+
+  @Test
+  void pathKey_normallyExistsOnUnix() {
+    String path = EnvFile.get("PATH");
+    if (path != null) {
+      assertFalse(path.isBlank());
+      assertNotNull(EnvFile.get("PATH"));
+    }
+  }
 
   @Test
   void parsesKeyValuePairsAndIgnoresCommentsAndQuotes(@TempDir Path dir) throws Exception {

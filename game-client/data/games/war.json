@@ -5,7 +5,10 @@
       "minPlayers": 2,
       "maxPlayers": 2,
       "category": "comparison",
-      "icon": "war.png"
+      "icon": "war.png",
+      "engineProfile": "generic",
+      "aiProfile": "none",
+      "tableLayout": "rows"
     },
   
     "deckSource": "data/cards/standard52.json",

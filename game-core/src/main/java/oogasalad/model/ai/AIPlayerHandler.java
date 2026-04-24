@@ -1,14 +1,17 @@
 package oogasalad.model.ai;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import oogasalad.env.EnvFile;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
 import oogasalad.model.ai.uno.UnoFallbackEngine;
 import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.ai.uno.UnoPromptBuilder;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.AiProfile;
 import oogasalad.model.runtime.GameState;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -25,7 +28,7 @@ import org.apache.logging.log4j.Logger;
  * <p>Engine selection:
  * <ul>
  *   <li>{@code "llm"} player type — uses {@link LLMDecisionEngine} with game-specific
- *       {@link PromptBuilder} (requires {@code API_KEY} in env or {@code .env} file)
+ *       {@link PromptBuilder} (requires {@code API_KEY} from {@link EnvFile} or the process env)
  *   <li>{@code "ai"} player type — uses the game-specific fallback engine (no network needed)
  * </ul>
  *
@@ -35,15 +38,17 @@ public class AIPlayerHandler {
 
   private static final Logger LOG = LogManager.getLogger(AIPlayerHandler.class);
 
-  private final AIDecisionEngine pokerFallback;
-  private final AIDecisionEngine unoFallback;
-  private final Map<String, LLMDecisionEngine> llmEngines;
+  private final Map<AiProfile, AIDecisionEngine> fallbackEngines;
+  private final Map<AiProfile, LLMDecisionEngine> llmEngines;
   private final HandActionLog actionLog = new HandActionLog();
 
   public AIPlayerHandler() {
-    this.pokerFallback = new AlwaysCallEngine();
-    this.unoFallback = new UnoFallbackEngine();
-    this.llmEngines = createLLMEngines();
+    this.fallbackEngines = new EnumMap<>(AiProfile.class);
+    AIDecisionEngine pokerFallback = new AlwaysCallEngine();
+    AIDecisionEngine unoFallback = new UnoFallbackEngine();
+    this.fallbackEngines.put(AiProfile.POKER, pokerFallback);
+    this.fallbackEngines.put(AiProfile.UNO, unoFallback);
+    this.llmEngines = createLLMEngines(pokerFallback, unoFallback);
   }
 
   /**
@@ -61,13 +66,13 @@ public class AIPlayerHandler {
     Objects.requireNonNull(aiPlayerId, "aiPlayerId");
     Objects.requireNonNull(legalActions, "legalActions");
 
-    GameContext context = buildContext(gameState, aiPlayerId);
-    String gameType = context.gameType();
-    AIDecisionEngine fallback = selectFallback(gameType);
-    AIDecisionEngine engine = selectEngine(playerType, gameType, fallback);
+    AiProfile profile = aiProfileOf(gameState);
+    GameContext context = buildContext(profile, gameState, aiPlayerId);
+    AIDecisionEngine fallback = selectFallback(profile);
+    AIDecisionEngine engine = selectEngine(playerType, profile, fallback);
 
-    LOG.info("AI '{}' (type={}, game={}) deciding from actions {} via {}",
-        aiPlayerId, playerType, gameType, legalActions, engine.getClass().getSimpleName());
+    LOG.info("AI '{}' (type={}, aiProfile={}) deciding from actions {} via {}",
+        aiPlayerId, playerType, profile.id(), legalActions, engine.getClass().getSimpleName());
 
     AIDecisionResult result = engine.decideAction(context, actionLog, legalActions);
 
@@ -102,24 +107,27 @@ public class AIPlayerHandler {
     return "ai".equals(playerType) || "llm".equals(playerType);
   }
 
-  private GameContext buildContext(GameState gameState, String aiPlayerId) {
-    String gameName = gameState.definition().meta() != null
-        ? gameState.definition().meta().name() : "";
-    String lower = gameName.toLowerCase();
-    if (lower.contains("uno")) {
-      return UnoGameContext.fromGameState(gameState, aiPlayerId);
-    }
-    return PokerGameContext.fromGameState(gameState, aiPlayerId);
+  private static AiProfile aiProfileOf(GameState gameState) {
+    GameMeta meta = gameState.definition().meta();
+    return meta != null ? meta.aiProfile() : AiProfile.NONE;
   }
 
-  private AIDecisionEngine selectFallback(String gameType) {
-    return "uno".equals(gameType) ? unoFallback : pokerFallback;
+  private GameContext buildContext(AiProfile profile, GameState gameState, String aiPlayerId) {
+    return switch (profile) {
+      case UNO -> UnoGameContext.fromGameState(gameState, aiPlayerId);
+      case POKER, NONE -> PokerGameContext.fromGameState(gameState, aiPlayerId);
+    };
+  }
+
+  private AIDecisionEngine selectFallback(AiProfile profile) {
+    AIDecisionEngine engine = fallbackEngines.get(profile);
+    return engine != null ? engine : fallbackEngines.get(AiProfile.POKER);
   }
 
   private AIDecisionEngine selectEngine(
-      String playerType, String gameType, AIDecisionEngine fallback) {
+      String playerType, AiProfile profile, AIDecisionEngine fallback) {
     if ("llm".equals(playerType)) {
-      LLMDecisionEngine llm = llmEngines.get(gameType);
+      LLMDecisionEngine llm = llmEngines.get(profile);
       if (llm != null) {
         return llm;
       }
@@ -136,22 +144,23 @@ public class AIPlayerHandler {
     }
   }
 
-  private Map<String, LLMDecisionEngine> createLLMEngines() {
-    if (!EnvConfig.isPresent("API_KEY")) {
+  private Map<AiProfile, LLMDecisionEngine> createLLMEngines(
+      AIDecisionEngine pokerFallback, AIDecisionEngine unoFallback) {
+    if (!EnvFile.isPresent("API_KEY")) {
       LOG.info("No API_KEY found — LLM engines unavailable, will use fallbacks for 'llm' players");
       return Map.of();
     }
     try {
-      String apiKey = EnvConfig.get("API_KEY");
+      String apiKey = EnvFile.get("API_KEY");
       OpenAIClient client = new OpenAIClient(apiKey);
 
-      Map<String, LLMDecisionEngine> engines = new HashMap<>();
-      engines.put("poker",
+      Map<AiProfile, LLMDecisionEngine> engines = new EnumMap<>(AiProfile.class);
+      engines.put(AiProfile.POKER,
           new LLMDecisionEngine(new PokerPromptBuilder(), client, pokerFallback));
-      engines.put("uno",
+      engines.put(AiProfile.UNO,
           new LLMDecisionEngine(new UnoPromptBuilder(), client, unoFallback));
 
-      LOG.info("LLM engines initialized for game types: {}", engines.keySet());
+      LOG.info("LLM engines initialized for AI profiles: {}", engines.keySet());
       return engines;
     } catch (Exception e) {
       LOG.warn("Failed to create LLM engines, will use fallbacks: {}", e.getMessage());

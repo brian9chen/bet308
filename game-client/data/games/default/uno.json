@@ -5,7 +5,10 @@
     "minPlayers": 2,
     "maxPlayers": 8,
     "category": "shedding",
-    "icon": "uno.png"
+    "icon": "uno.png",
+    "engineProfile": "uno",
+    "aiProfile": "uno",
+    "tableLayout": "rows"
   },
 
   "deckSource": "data/cards/uno_cards.json",
