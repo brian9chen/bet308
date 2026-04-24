@@ -71,8 +71,6 @@ public class AuthoringView extends VBox {
   private final LivePreviewPanel livePreviewPanel;
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
   private boolean suppressSwitcherEvent;
-  /** True after phase reorder or step edits until the next successful save or full reload. */
-  private boolean definitionDirty;
 
   private final Label validationStrip = new Label();
 
@@ -112,7 +110,6 @@ public class AuthoringView extends VBox {
 
     Runnable markDirtyAndRefresh =
         () -> {
-          definitionDirty = true;
           scheduleDebouncedRefresh();
         };
     this.phaseTimelinePanel.setOnPhaseOrderMutated(markDirtyAndRefresh);
@@ -249,7 +246,6 @@ public class AuthoringView extends VBox {
     poolPanel.load(def.pools());
     cardEffectsPanel.load(def.cardEffects());
     phaseTimelinePanel.load(def.phaseOrder(), def.phases(), def.procedures());
-    definitionDirty = false;
   }
 
   private void loadBlankGame() {
@@ -263,7 +259,6 @@ public class AuthoringView extends VBox {
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
     phaseTimelinePanel.load(List.of(), Map.of(), Map.of());
-    definitionDirty = false;
     syncSwitcherSelection();
     refreshLivePreviewAfterLoad();
   }
@@ -510,7 +505,6 @@ public class AuthoringView extends VBox {
     try {
       GameDefinition def = buildDefinition();
       Path saved = session.save(def);
-      definitionDirty = false;
       populateGameSwitcher();
       syncSwitcherSelection();
       refreshLivePreviewAfterLoad();

@@ -185,9 +185,7 @@ public final class GameSessionPresenter {
   }
 
   private Button createBackButton() {
-    String label = uiText.containsKey("game.backButton")
-        ? uiText.getString("game.backButton") : "Back";
-    Button btn = new Button(label);
+    Button btn = new Button(uiText.getString("game.backButton"));
     btn.getStyleClass().addAll("action-btn", "btn-active");
     btn.setOnAction(e -> onExitRequested.run());
     return btn;
@@ -520,7 +518,7 @@ public final class GameSessionPresenter {
   // ---------------------------------------------------------------------------
 
   private Button createAskAIButton(AuthoredGameEngine engine, String playerId, double width) {
-    Button btn = new Button("Ask AI");
+    Button btn = new Button(uiText.getString("game.askAi"));
     btn.getStyleClass().addAll("action-btn", "btn-active");
     btn.setMinWidth(width);
     btn.setPrefWidth(width);
@@ -544,14 +542,14 @@ public final class GameSessionPresenter {
     }
     adviceRequestInFlight = true;
     trigger.setDisable(true);
-    trigger.setText("AI...");
+    trigger.setText(uiText.getString("game.askAiLoading"));
 
     aiExecutor.execute(() -> {
       LLMAdviceResult result = engine.requestLLMAdvice(playerId, List.copyOf(legalActions));
       Platform.runLater(() -> {
         adviceRequestInFlight = false;
         trigger.setDisable(false);
-        trigger.setText("Ask AI");
+        trigger.setText(uiText.getString("game.askAi"));
         if (engine.isAwaitingInput() && playerId.equals(engine.pendingPlayerId())) {
           showLLMAdviceDialog(engine, result);
         }
@@ -577,33 +575,37 @@ public final class GameSessionPresenter {
 
   private String buildAdviceText(LLMAdviceResult result) {
     StringBuilder sb = new StringBuilder();
-    sb.append("Suggested action: ")
-        .append(result.suggestedAction() == null ? "unknown" : result.suggestedAction());
+    sb.append(
+        String.format(
+            uiText.getString("game.llmAdvice.suggestedAction"),
+            result.suggestedAction() == null
+                ? uiText.getString("common.unknown")
+                : result.suggestedAction()));
     if (result.actionData().containsKey("raiseAmount")) {
       sb.append(" ").append(result.actionData().get("raiseAmount"));
     }
-    sb.append("\nConfidence: ").append(result.confidence());
+    sb.append("\n").append(String.format(uiText.getString("game.llmAdvice.confidence"), result.confidence()));
     sb.append("\n\n").append(result.rationale());
     return sb.toString();
   }
 
   private void showInfoAdviceDialog(String content) {
     Alert info = new Alert(Alert.AlertType.INFORMATION, content, ButtonType.OK);
-    info.setTitle("LLM Advice");
-    info.setHeaderText("Suggestion only");
+    info.setTitle(uiText.getString("game.llmAdvice.title"));
+    info.setHeaderText(uiText.getString("game.llmAdvice.suggestionOnly"));
     styleDialog(info);
     info.showAndWait();
   }
 
   private boolean userChosesToApply(String content) {
-    ButtonType applyChoice = new ButtonType("Apply suggestion");
+    ButtonType applyChoice = new ButtonType(uiText.getString("game.llmAdvice.applySuggestion"));
     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, content,
-        applyChoice, new ButtonType("Keep choosing"));
-    confirm.setTitle("LLM Advice");
-    confirm.setHeaderText("Would you like to apply this suggestion?");
+        applyChoice, new ButtonType(uiText.getString("game.llmAdvice.keepChoosing")));
+    confirm.setTitle(uiText.getString("game.llmAdvice.title"));
+    confirm.setHeaderText(uiText.getString("game.llmAdvice.applyPrompt"));
     styleDialog(confirm);
     return confirm.showAndWait()
-        .filter(bt -> bt.getText().equals("Apply suggestion"))
+        .filter(bt -> bt == applyChoice)
         .isPresent();
   }
 
@@ -686,7 +688,7 @@ public final class GameSessionPresenter {
     ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
     dialog.setTitle(title);
     dialog.setHeaderText(header);
-    dialog.setContentText("Choose:");
+    dialog.setContentText(uiText.getString("common.choosePrompt"));
     styleDialog(dialog);
     return dialog.showAndWait();
   }
@@ -711,7 +713,9 @@ public final class GameSessionPresenter {
         continue;
       }
       String display = template != null ? template.name() : ci.cardTypeId();
-      choices.put(display + " (" + ci.instanceId() + ")", ci.instanceId());
+      choices.put(
+          String.format(uiText.getString("game.cardChoiceFormat"), display, ci.instanceId()),
+          ci.instanceId());
     }
     return choices;
   }
@@ -767,22 +771,7 @@ public final class GameSessionPresenter {
     if (uiText.containsKey(bundleKey)) {
       return uiText.getString(bundleKey);
     }
-    return camelCaseToTitleCase(actionName);
-  }
-
-  private static String camelCaseToTitleCase(String name) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < name.length(); i++) {
-      char c = name.charAt(i);
-      if (i == 0) {
-        sb.append(Character.toUpperCase(c));
-      } else if (Character.isUpperCase(c)) {
-        sb.append(' ').append(c);
-      } else {
-        sb.append(c);
-      }
-    }
-    return sb.toString();
+    return String.format(uiText.getString("game.actionFallbackFormat"), actionName);
   }
 
   private void styleDialog(Dialog<?> dialog) {

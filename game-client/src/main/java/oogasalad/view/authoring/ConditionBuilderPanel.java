@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
@@ -28,28 +29,36 @@ import javafx.scene.layout.VBox;
  */
 public class ConditionBuilderPanel extends VBox {
 
-  private static final List<String> CONNECTORS = List.of("AND (&&)", "OR (||)");
-
   private final ConditionSubjectCatalog catalog;
   private final ConditionExpressionMapper mapper;
+  private final ResourceBundle uiText;
+  private final String connectorAndLabel;
+  private final String connectorOrLabel;
 
   private final VBox rowsBox = new VBox(6);
   private final TextField rawField = new TextField();
-  private final ToggleButton rawToggle = new ToggleButton("Raw");
+  private final ToggleButton rawToggle = new ToggleButton();
   private final List<StructuredRow> structuredRows = new ArrayList<>();
   private Consumer<String> onChange;
   private Supplier<StepEditorContext> contextSupplier = StepEditorContext::empty;
   private boolean suppressEvents;
 
   public ConditionBuilderPanel() {
+    this(ResourceBundle.getBundle("i18n.English"));
+  }
+
+  public ConditionBuilderPanel(ResourceBundle uiText) {
     this.catalog = ConditionSubjectCatalog.loadDefault();
     this.mapper = new ConditionExpressionMapper(catalog);
+    this.uiText = uiText;
+    this.connectorAndLabel = t("authoring.condition.connector.and");
+    this.connectorOrLabel = t("authoring.condition.connector.or");
 
     setSpacing(4);
     getStyleClass().add("condition-builder");
 
     rawField.getStyleClass().addAll("step-field", "step-expression-field");
-    rawField.setPromptText("Raw expression");
+    rawField.setPromptText(t("authoring.condition.rawExpressionPrompt"));
     rawField.textProperty().addListener((obs, o, v) -> {
       if (!suppressEvents) {
         fireChange();
@@ -57,6 +66,7 @@ public class ConditionBuilderPanel extends VBox {
     });
 
     rawToggle.getStyleClass().add("step-small-btn");
+    rawToggle.setText(t("authoring.condition.rawToggle"));
     rawToggle.setOnAction(e -> toggleMode());
 
     rebuild();
@@ -132,10 +142,10 @@ public class ConditionBuilderPanel extends VBox {
       rowsBox.getChildren().add(buildStructuredRowUI(i));
     }
 
-    Button addBtn = new Button("+ Add Condition");
+    Button addBtn = new Button(t("authoring.condition.addCondition"));
     addBtn.getStyleClass().add("step-small-btn");
     addBtn.setOnAction(e -> {
-      structuredRows.add(StructuredRow.newRowWithConnector(catalog));
+      structuredRows.add(StructuredRow.newRowWithConnector(catalog, connectorAndLabel));
       rebuild();
       fireChange();
     });
@@ -156,8 +166,8 @@ public class ConditionBuilderPanel extends VBox {
 
     if (idx > 0) {
       ComboBox<String> connBox = new ComboBox<>();
-      connBox.getItems().addAll(CONNECTORS);
-      connBox.setValue(row.connector != null ? row.connector : "AND (&&)");
+      connBox.getItems().addAll(List.of(connectorAndLabel, connectorOrLabel));
+      connBox.setValue(row.connector != null ? row.connector : connectorAndLabel);
       connBox.setPrefWidth(100);
       connBox.getStyleClass().add("step-field");
       connBox.valueProperty().addListener((obs, o, v) -> {
@@ -167,7 +177,7 @@ public class ConditionBuilderPanel extends VBox {
       top.getChildren().add(connBox);
     }
 
-    Label subjLabel = new Label("Subject:");
+    Label subjLabel = new Label(t("authoring.condition.subjectLabel"));
     subjLabel.getStyleClass().add("step-param-key");
     subjLabel.setMinWidth(52);
 
@@ -225,7 +235,7 @@ public class ConditionBuilderPanel extends VBox {
 
     HBox bottom = new HBox(6);
     bottom.setAlignment(Pos.CENTER_LEFT);
-    Label opLab = new Label("Op:");
+    Label opLab = new Label(t("authoring.condition.opLabel"));
     opLab.getStyleClass().add("step-param-key");
     opLab.setMinWidth(52);
 
@@ -265,7 +275,7 @@ public class ConditionBuilderPanel extends VBox {
       }
     });
 
-    Label valLab = new Label("Value:");
+    Label valLab = new Label(t("authoring.condition.valueLabel"));
     valLab.getStyleClass().add("step-param-key");
     valLab.setMinWidth(44);
 
@@ -403,7 +413,7 @@ public class ConditionBuilderPanel extends VBox {
       default -> {
         TextField tf = new TextField(row.rightRaw);
         tf.getStyleClass().add("step-field");
-        tf.setPromptText("Number");
+        tf.setPromptText(t("authoring.condition.numberPrompt"));
         HBox.setHgrow(tf, Priority.ALWAYS);
         tf.textProperty().addListener((obs, o, v) -> {
           row.rightRaw = v != null ? v : "";
@@ -443,15 +453,30 @@ public class ConditionBuilderPanel extends VBox {
   private void populateVariableSuggestions(ComboBox<String> box) {
     box.getItems().clear();
     box.getItems().addAll(
-        "true", "false", "human", "ai", "Player", "Dealer",
-        "gameOver", "playerDone", "response", "0", "1", "21");
+        t("authoring.condition.suggestion.true"),
+        t("authoring.condition.suggestion.false"),
+        t("authoring.condition.suggestion.human"),
+        t("authoring.condition.suggestion.ai"),
+        t("authoring.condition.suggestion.player"),
+        t("authoring.condition.suggestion.dealer"),
+        t("authoring.condition.suggestion.gameOver"),
+        t("authoring.condition.suggestion.playerDone"),
+        t("authoring.condition.suggestion.response"),
+        t("authoring.condition.suggestion.zero"),
+        t("authoring.condition.suggestion.one"),
+        t("authoring.condition.suggestion.twentyOne"));
     for (String pid : contextSupplier.get().playerIds()) {
       box.getItems().add(pid);
     }
   }
 
   private void addCommonRightSuggestions(ComboBox<String> box) {
-    for (String x : List.of("true", "false", "0", "1", "21")) {
+    for (String x : List.of(
+        t("authoring.condition.suggestion.true"),
+        t("authoring.condition.suggestion.false"),
+        t("authoring.condition.suggestion.zero"),
+        t("authoring.condition.suggestion.one"),
+        t("authoring.condition.suggestion.twentyOne"))) {
       if (!box.getItems().contains(x)) {
         box.getItems().add(x);
       }
@@ -534,9 +559,10 @@ public class ConditionBuilderPanel extends VBox {
       return r;
     }
 
-    static StructuredRow newRowWithConnector(ConditionSubjectCatalog catalog) {
+    static StructuredRow newRowWithConnector(
+        ConditionSubjectCatalog catalog, String connectorAndLabel) {
       StructuredRow r = defaultRow(catalog);
-      r.connector = "AND (&&)";
+      r.connector = connectorAndLabel;
       return r;
     }
 
@@ -556,5 +582,9 @@ public class ConditionBuilderPanel extends VBox {
       }
       return r;
     }
+  }
+
+  private String t(String key) {
+    return uiText.getString(key);
   }
 }

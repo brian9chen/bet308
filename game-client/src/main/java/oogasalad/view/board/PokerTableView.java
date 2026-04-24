@@ -202,7 +202,10 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
     String active = gameState.activePlayerId();
     if (active != null && !active.isEmpty()) {
       boolean isYou = active.equals(viewerPlayerId);
-      turnIndicatorLabel.setText(isYou ? "Your turn" : active + "'s turn...");
+      turnIndicatorLabel.setText(
+          isYou
+              ? uiText.getString("table.turn.yourTurn")
+              : String.format(uiText.getString("table.turn.playerTurn"), active));
       turnIndicatorLabel.setVisible(true);
       turnIndicatorLabel.setManaged(true);
     } else {
@@ -303,7 +306,7 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
   }
 
   private Label createDealerButton(String playerId) {
-    Label btn = new Label("D");
+    Label btn = new Label(uiText.getString("table.dealerButton"));
     btn.getStyleClass().add(STYLE_DEALER_BUTTON);
     btn.setMinSize(DEALER_BUTTON_SIZE, DEALER_BUTTON_SIZE);
     btn.setMaxSize(DEALER_BUTTON_SIZE, DEALER_BUTTON_SIZE);
@@ -369,7 +372,8 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
   private Card toCard(CardInstance ci, GameState state) {
     CardTemplate template = state.getCardTemplate(ci.cardTypeId());
     if (template == null) {
-      return new Card(ci.instanceId(), "Unknown", "Unknown", null);
+      String unknown = uiText.getString("common.unknown");
+      return new Card(ci.instanceId(), unknown, unknown, null);
     }
     Map<String, Object> attrs = new HashMap<>();
     attrs.put("faceUp", ci.isFaceUp());
@@ -468,7 +472,7 @@ public class PokerTableView extends VBox implements GameStateRefreshable {
   private String formatPlayerInfo(PlayerState ps) {
     StringBuilder sb = new StringBuilder(ps.playerId());
     if (ps.score() > 0) {
-      sb.append("  Score: ").append(ps.score());
+      sb.append("  ").append(uiText.getString("table.scorePrefix")).append(": ").append(ps.score());
     }
     sb.append(" |  ")
         .append(uiText.getString("table.chipsPrefix"))
