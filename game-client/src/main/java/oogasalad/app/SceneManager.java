@@ -31,6 +31,7 @@ import oogasalad.view.screens.AccountProfileScreen;
 import oogasalad.view.screens.AuthGateScreen;
 import oogasalad.view.screens.AuthoringEntryScreen;
 import oogasalad.view.screens.SplashScreen;
+import oogasalad.view.SceneTheme;
 import oogasalad.view.screens.TemplatePickerScreen;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
@@ -54,6 +55,8 @@ public class SceneManager {
 
   private static final double SCENE_WIDTH = 1280;
   private static final double SCENE_HEIGHT = 960;
+  private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * 0.75;
+  private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * 0.75;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private final Stage primaryStage;
@@ -104,10 +107,10 @@ public class SceneManager {
           accountSessionManager.logoutToGuest(DEFAULT_UI_BUNDLE);
           showSplashInternal();
         },
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     primaryStage.setTitle(uiText().getString("window.title.app"));
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
     primaryStage.show();
   }
 
@@ -165,13 +168,13 @@ public class SceneManager {
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     ButtonClickSound.install(scene.getRoot());
     primaryStage.setTitle(uiText().getString("window.title.app"));
     primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
     primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
     primaryStage.show();
   }
 
@@ -186,11 +189,11 @@ public class SceneManager {
         () -> accountInteractionCoordinator.openChipWalletDemoDialog(this::showAccountProfile),
         avatarId -> accountInteractionCoordinator.applyAvatarSelectionIfChanged(
             avatarId, this::showAccountProfile),
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     ButtonClickSound.install(scene.getRoot());
     primaryStage.setTitle(uiText().getString("profile.windowTitle"));
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
     primaryStage.show();
   }
 
@@ -202,10 +205,10 @@ public class SceneManager {
     Scene scene = hub.buildScene(
         () -> showTemplatePicker(this::showAuthoringEntry),
         this::showAuthoring, this::showLLMAuthoringDialog, this::showSplash,
-        SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     primaryStage.setTitle(uiText().getString("authoringEntry.windowTitle"));
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
   }
 
   private void showLLMAuthoringDialog() {
@@ -220,10 +223,11 @@ public class SceneManager {
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
     TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
     Scene scene = picker.buildScene(
-        this::showAuthoringFromTemplate, returnFromTemplateHandler, SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+        this::showAuthoringFromTemplate, returnFromTemplateHandler,
+        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     primaryStage.setTitle(uiText().getString("templatePicker.windowTitle"));
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
   }
 
   /**
@@ -280,10 +284,12 @@ public class SceneManager {
   }
 
   private void showAuthoringView(AuthoringView view) {
-    Scene scene = new Scene(view, SCENE_WIDTH, SCENE_HEIGHT);
-    applySharedStyling(scene);
+    Scene scene =
+        new Scene(
+            view, primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
+    SceneTheme.applyGameStylesheet(scene);
     primaryStage.setTitle(uiText().getString("authoring.windowTitle"));
-    primaryStage.setScene(scene);
+    setPrimaryScene(scene);
   }
 
   // ---------------------------------------------------------------------------
@@ -312,7 +318,9 @@ public class SceneManager {
       presenter.configureEngine(engine);
 
       primaryStage.setTitle(fileNameFromPath(definitionPath));
-      primaryStage.setScene(presenter.buildScene(SCENE_WIDTH, SCENE_HEIGHT));
+      setPrimaryScene(
+          presenter.buildScene(
+              primarySceneWidthForNavigation(), primarySceneHeightForNavigation()));
       engine.start();
     } catch (IOException e) {
       throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
@@ -344,7 +352,9 @@ public class SceneManager {
     presenter.configureEngine(engine);
 
     primaryStage.setTitle(resolveGameTitle(definition, pathHint));
-    primaryStage.setScene(presenter.buildScene(SCENE_WIDTH, SCENE_HEIGHT));
+    setPrimaryScene(
+        presenter.buildScene(
+            primarySceneWidthForNavigation(), primarySceneHeightForNavigation()));
     engine.start();
   }
 
@@ -358,7 +368,12 @@ public class SceneManager {
       GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
           session, displayName, session.gameType(), uiText(), primaryStage, this::exitFromGameToSplash);
       primaryStage.setTitle(uiText().getString("multiplayer.sessionTitle"));
-      primaryStage.setScene(presenter.buildNetworkScene(roomId, session, SCENE_WIDTH, SCENE_HEIGHT));
+      setPrimaryScene(
+          presenter.buildNetworkScene(
+              roomId,
+              session,
+              primarySceneWidthForNavigation(),
+              primarySceneHeightForNavigation()));
       session.start();
     } catch (IOException e) {
       throw new RuntimeException("Network game failed to start", e);
@@ -453,10 +468,59 @@ public class SceneManager {
         .orElse(fileNameFromPath(pathHint));
   }
 
-  private void applySharedStyling(Scene scene) {
-    var css = getClass().getResource("/css/game.css");
-    if (css != null) {
-      scene.getStylesheets().add(css.toExternalForm());
+  /**
+   * Preferred initial {@link Scene} width when replacing the primary scene: matches the current
+   * stage width when the window is already visible so {@link Stage#setScene(Scene)} does not
+   * briefly adopt the default 1280×960 scene size (which reads as a resize flash).
+   */
+  private double primarySceneWidthForNavigation() {
+    if (primaryStage.isShowing()) {
+      double w = primaryStage.getWidth();
+      if (!Double.isNaN(w) && w > 0) {
+        return Math.max(MIN_PRIMARY_SCENE_W, w);
+      }
+    }
+    return SCENE_WIDTH;
+  }
+
+  private double primarySceneHeightForNavigation() {
+    if (primaryStage.isShowing()) {
+      double h = primaryStage.getHeight();
+      if (!Double.isNaN(h) && h > 0) {
+        return Math.max(MIN_PRIMARY_SCENE_H, h);
+      }
+    }
+    return SCENE_HEIGHT;
+  }
+
+  /**
+   * Replaces the primary stage scene without snapping the window back to the scene's initial
+   * dimensions. JavaFX otherwise resizes the stage to match each new scene's constructor width
+   * and height.
+   */
+  private void setPrimaryScene(Scene scene) {
+    double w = primaryStage.getWidth();
+    double h = primaryStage.getHeight();
+    boolean maximized = primaryStage.isMaximized();
+    boolean fullscreen = primaryStage.isFullScreen();
+    boolean preserveBounds =
+        primaryStage.isShowing()
+            && !fullscreen
+            && !maximized
+            && !Double.isNaN(w)
+            && !Double.isNaN(h)
+            && w > 0
+            && h > 0;
+
+    primaryStage.setScene(scene);
+
+    if (fullscreen) {
+      primaryStage.setFullScreen(true);
+    } else if (maximized) {
+      primaryStage.setMaximized(true);
+    } else if (preserveBounds) {
+      primaryStage.setWidth(w);
+      primaryStage.setHeight(h);
     }
   }
 
