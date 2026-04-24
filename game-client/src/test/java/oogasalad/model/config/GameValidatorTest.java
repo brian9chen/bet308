@@ -9,6 +9,9 @@ import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.authoring.Procedure;
+import oogasalad.model.authoring.Step;
+import oogasalad.model.authoring.ZoneDefinition;
 import org.junit.jupiter.api.Test;
 
 class GameValidatorTest {
@@ -101,5 +104,75 @@ class GameValidatorTest {
     List<String> issues = validator.validate(def);
     assertTrue(issues.stream().anyMatch(i -> i.contains("orphan") && i.contains("phaseOrder")));
     assertFalse(GameValidator.hasErrors(issues));
+  }
+
+  @Test
+  void unreachableProcedureWithPoolActionsDoesNotWarn() {
+    Step.Action badPool =
+        new Step.Action("depositToPool", Map.of("pool", "neverDefined"));
+    Procedure unreachable = new Procedure(List.of(), List.of(badPool));
+    Procedure reachable = new Procedure(List.of(), List.of());
+
+    Phase main =
+        new Phase(List.of(new Step.Call("reachable", Map.of())));
+    ZoneDefinition zone =
+        new ZoneDefinition("draw", null, Map.of(), "stack", false);
+
+    GameDefinition def =
+        new GameDefinition(
+            Map.of(),
+            Map.of(),
+            Map.of("draw", zone),
+            Map.of(),
+            new PlayerDefinition("D", "Dealer", "human", 0),
+            Map.of(),
+            List.of("main"),
+            Map.of("main", main),
+            Map.of(),
+            null,
+            null,
+            Map.of("reachable", reachable, "unreachable", unreachable),
+            new GameMeta("T", "", 1, 4, "g", null),
+            Map.of());
+
+    List<String> issues = validator.validate(def);
+    assertFalse(issues.stream().anyMatch(i -> i.contains("unreachable")));
+    assertFalse(issues.stream().anyMatch(i -> i.contains("neverDefined")));
+    assertFalse(
+        issues.stream().anyMatch(i -> i.contains("uses pool actions") && i.contains("pools")));
+  }
+
+  @Test
+  void reachableProcedureWithBadPoolStillWarns() {
+    Step.Action badPool =
+        new Step.Action("depositToPool", Map.of("pool", "missingPool"));
+    Procedure reachableProc = new Procedure(List.of(), List.of(badPool));
+
+    Phase main =
+        new Phase(List.of(new Step.Call("reachableProc", Map.of())));
+    ZoneDefinition zone =
+        new ZoneDefinition("draw", null, Map.of(), "stack", false);
+
+    GameDefinition def =
+        new GameDefinition(
+            Map.of(),
+            Map.of(),
+            Map.of("draw", zone),
+            Map.of(),
+            new PlayerDefinition("D", "Dealer", "human", 0),
+            Map.of(),
+            List.of("main"),
+            Map.of("main", main),
+            Map.of(),
+            null,
+            null,
+            Map.of("reachableProc", reachableProc),
+            new GameMeta("T", "", 1, 4, "g", null),
+            Map.of());
+
+    List<String> issues = validator.validate(def);
+    assertTrue(issues.stream().anyMatch(i -> i.contains("missingPool")));
+    assertTrue(
+        issues.stream().anyMatch(i -> i.contains("uses pool actions") && i.contains("pools")));
   }
 }
