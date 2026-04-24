@@ -1,19 +1,14 @@
 package oogasalad.view.authoring;
 
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -36,6 +31,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.app.AuthoringSession;
 import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.DeckDefinition;
@@ -48,24 +44,21 @@ import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.ZoneDefinition;
-import oogasalad.model.config.GameDefinitionLoader;
-import oogasalad.model.config.GameDefinitionWriter;
-import oogasalad.model.config.GameValidator;
-import oogasalad.util.ResourcePaths;
 
 /**
- * Main authoring environment view. Contains tabbed panels for each section of a game definition and
- * a toolbar for save/validate/preview actions.
+ * Main authoring environment view. Contains tabbed panels for each section of a game definition
+ * and a toolbar for save/validate/preview actions.
+ *
+ * <p>All file I/O and validation are delegated to the injected {@link AuthoringSession}; this
+ * class is purely responsible for rendering panels and capturing user input.
  *
  * @author Michael Lei
  */
 public class AuthoringView extends VBox {
 
-  private static final Logger LOG = Logger.getLogger(AuthoringView.class.getName());
-
-  private static final Path GAMES_DIR = ResourcePaths.gamesRoot();
   private static final String NEW_GAME_LABEL = "[ + New Game ]";
 
+  private final AuthoringSession session;
   private final MetaPanel metaPanel;
   private final TableCanvasPanel tableCanvasPanel;
   private final PlayerPanel playerPanel;
@@ -78,27 +71,31 @@ public class AuthoringView extends VBox {
   private final PauseTransition debounceRefresh;
   private final LivePreviewPanel livePreviewPanel;
   private final ComboBox<String> gameSwitcher = new ComboBox<>();
-  private Path currentFile;
   private boolean suppressSwitcherEvent;
   /** True after phase reorder or step edits until the next successful save or full reload. */
   private boolean definitionDirty;
 
   private final Label validationStrip = new Label();
 
-  public AuthoringView(Consumer<String> onPlayGame, Runnable onBack) {
-    this(null, null, onPlayGame, null, onBack);
+  /**
+   * Minimal constructor used in headless / test contexts (no live preview).
+   */
+  public AuthoringView(Consumer<String> onPlayGame, Runnable onBack, AuthoringSession session) {
+    this(null, null, onPlayGame, null, onBack, session);
   }
 
   /**
-   * Authoring with docked live preview, debounced refresh, and quick play from an in-memory
-   * definition.
+   * Full constructor with docked live preview, debounced refresh, and quick-play from an
+   * in-memory definition.
    */
   public AuthoringView(
       Stage primaryStage,
       ResourceBundle uiText,
       Consumer<String> onPlayGame,
       BiConsumer<GameDefinition, Path> onQuickPlay,
-      Runnable onBack) {
+      Runnable onBack,
+      AuthoringSession session) {
+    this.session = session;
     this.onPlayGame = onPlayGame;
     this.onQuickPlay = onQuickPlay;
     this.metaPanel = new MetaPanel();
@@ -131,7 +128,7 @@ public class AuthoringView extends VBox {
     if (primaryStage != null && uiText != null && onQuickPlay != null) {
       this.livePreviewPanel =
           new LivePreviewPanel(
-              primaryStage, uiText, this::buildDefinition, this::currentLayoutHint, onQuickPlay);
+              primaryStage, uiText, this::buildDefinition, session::resolveLayoutHint, onQuickPlay);
       this.debounceRefresh = new PauseTransition(Duration.millis(450));
       this.debounceRefresh.setOnFinished(e -> refreshLivePreviewAfterLoad());
     } else {
@@ -172,10 +169,6 @@ public class AuthoringView extends VBox {
     refreshLivePreviewAfterLoad();
   }
 
-  private Path currentLayoutHint() {
-    return currentFile != null ? currentFile : GAMES_DIR.resolve("unsaved_game.json");
-  }
-
   private void scheduleDebouncedRefresh() {
     if (debounceRefresh == null) {
       return;
@@ -192,22 +185,52 @@ public class AuthoringView extends VBox {
   }
 
   /**
-   * Loads an existing game definition for editing.
+   * Loads an existing game definition for editing and records {@code file} as the current save
+   * target.
    */
   public void loadDefinition(GameDefinition def, Path file) {
-    this.currentFile = file;
-    populatePanels(def);
-    syncSwitcherSelection();
-    refreshLivePreviewAfterLoad();
+    session.setCurrentFile(file);
+    afterLoad(def);
   }
 
   /**
-   * Loads a game definition as a template for a new game. All panels are populated from the
-   * definition but {@code currentFile} remains null so saves create a new file instead of
-   * overwriting the original template.
+   * Loads a game definition as a template. All panels are populated but no current file is set,
+   * so saves will create a new file rather than overwrite the original.
    */
   public void loadAsTemplate(GameDefinition def) {
-    this.currentFile = null;
+    session.clearCurrentFile();
+    afterLoad(def);
+  }
+
+  /**
+   * Assembles the current panel state into a {@link GameDefinition}. Card-type synthesis is
+   * delegated to the session to avoid direct filesystem access from the view.
+   */
+  public GameDefinition buildDefinition() {
+    GameMeta meta = metaPanel.build();
+    Map<String, DeckDefinition> decks = tableCanvasPanel.buildDecks();
+    String deckSource = tableCanvasPanel.buildDeckSource();
+    Map<String, List<Integer>> rankValues = tableCanvasPanel.buildRankValues();
+    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
+    Map<String, PlayerDefinition> players = playerPanel.buildPlayers();
+    PlayerDefinition template = playerPanel.buildTemplate();
+    Map<String, GameParameter> params = paramPanel.build();
+    Map<String, PoolDefinition> pools = poolPanel.build();
+    Map<String, CardEffect> cardEffects = cardEffectsPanel.build();
+    List<String> phaseOrder = phaseTimelinePanel.buildPhaseOrder();
+    Map<String, Phase> phases = phaseTimelinePanel.buildPhases();
+    Map<String, Procedure> procedures = phaseTimelinePanel.buildProcedures();
+
+    Map<String, CardTemplate> cardTypes =
+        new LinkedHashMap<>(session.synthesizeCardTypes(deckSource, rankValues));
+
+    return new GameDefinition(
+        cardTypes, decks, zones, players, template, params, phaseOrder, phases,
+        cardEffects, null, null, procedures, meta, pools, deckSource, rankValues,
+        tableCanvasPanel.buildAuthoringZoneLayout());
+  }
+
+  private void afterLoad(GameDefinition def) {
     populatePanels(def);
     syncSwitcherSelection();
     refreshLivePreviewAfterLoad();
@@ -229,30 +252,16 @@ public class AuthoringView extends VBox {
     definitionDirty = false;
   }
 
-  private void loadGameFile(Path file) {
-    try {
-      GameDefinitionLoader loader = new GameDefinitionLoader();
-      GameDefinition def = loader.load(file);
-      new GameValidator().validateAndLog(LOG, file.toString(), def);
-      loadDefinition(def, file);
-    } catch (IOException ex) {
-      showAlert(Alert.AlertType.ERROR, "Load Failed",
-          "Could not load " + file.getFileName() + ":\n" + ex.getMessage());
-    }
-  }
-
   private void loadBlankGame() {
-    currentFile = null;
+    session.clearCurrentFile();
     metaPanel.load(new GameMeta("New Game", "", 2, 8, "general", null));
     tableCanvasPanel.load(Map.of(), Map.of(), null, Map.of(), Map.of());
-    playerPanel.load(Map.of(), new oogasalad.model.authoring.PlayerDefinition(
-        null, "Player", "human", 1000));
+    playerPanel.load(Map.of(), new PlayerDefinition(null, "Player", "human", 1000));
     paramPanel.load(Map.of());
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
     phaseTimelinePanel.load(List.of(), Map.of(), Map.of());
     definitionDirty = false;
-
     syncSwitcherSelection();
     refreshLivePreviewAfterLoad();
   }
@@ -260,8 +269,9 @@ public class AuthoringView extends VBox {
   private void syncSwitcherSelection() {
     suppressSwitcherEvent = true;
     try {
-      if (currentFile != null) {
-        String filename = currentFile.getFileName().toString();
+      Path cf = session.getCurrentFile();
+      if (cf != null) {
+        String filename = cf.getFileName().toString();
         if (gameSwitcher.getItems().contains(filename)) {
           gameSwitcher.setValue(filename);
         }
@@ -271,40 +281,6 @@ public class AuthoringView extends VBox {
     } finally {
       suppressSwitcherEvent = false;
     }
-  }
-
-  /**
-   * Assembles the current panel state into a {@link GameDefinition}.
-   */
-  public GameDefinition buildDefinition() {
-    GameMeta meta = metaPanel.build();
-    Map<String, DeckDefinition> decks = tableCanvasPanel.buildDecks();
-    String deckSource = tableCanvasPanel.buildDeckSource();
-    Map<String, List<Integer>> rankValues = tableCanvasPanel.buildRankValues();
-    Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
-    Map<String, PlayerDefinition> players = playerPanel.buildPlayers();
-    PlayerDefinition template = playerPanel.buildTemplate();
-    Map<String, GameParameter> params = paramPanel.build();
-    Map<String, PoolDefinition> pools = poolPanel.build();
-    Map<String, CardEffect> cardEffects = cardEffectsPanel.build();
-    List<String> phaseOrder = phaseTimelinePanel.buildPhaseOrder();
-    Map<String, Phase> phases = phaseTimelinePanel.buildPhases();
-    Map<String, Procedure> procedures = phaseTimelinePanel.buildProcedures();
-
-    Path baseDir = currentFile != null ? currentFile.getParent() : GAMES_DIR;
-    Map<String, CardTemplate> cardTypes = new LinkedHashMap<>();
-    try {
-      cardTypes.putAll(
-          new GameDefinitionLoader()
-              .synthesizeCardTypesFromDeckSource(baseDir, deckSource, rankValues));
-    } catch (RuntimeException ex) {
-      LOG.log(Level.WARNING, "Deck card synthesis failed: {0}", ex.getMessage());
-    }
-
-    return new GameDefinition(
-        cardTypes, decks, zones, players, template, params, phaseOrder, phases,
-        cardEffects, null, null, procedures, meta, pools, deckSource, rankValues,
-        tableCanvasPanel.buildAuthoringZoneLayout());
   }
 
   private HBox buildToolbar(Runnable onBack) {
@@ -351,28 +327,7 @@ public class AuthoringView extends VBox {
     Tooltip.install(
         saveBtn, new Tooltip("Save to the current file (Ctrl+S on Windows/Linux, ⌘+S on macOS)"));
 
-    Button playBtn = new Button("\u25B6 Play");
-    playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
-    playBtn.setOnAction(
-        e -> {
-          GameDefinition def = buildDefinition();
-          List<String> issues = new GameValidator().validate(def);
-          if (GameValidator.hasErrors(issues)) {
-            showAlert(Alert.AlertType.WARNING, "Cannot play", String.join("\n", issues));
-            return;
-          }
-          if (currentFile != null) {
-            saveGame();
-            onPlayGame.accept(currentFile.toString());
-          } else if (onQuickPlay != null) {
-            onQuickPlay.accept(def, currentLayoutHint());
-          } else {
-            showAlert(
-                Alert.AlertType.INFORMATION,
-                "Save required",
-                "Save your game to a file before playing.");
-          }
-        });
+    Button playBtn = buildPlayButton();
 
     HBox toolbar = new HBox(10,
         backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, validationStrip, saveBtn, playBtn);
@@ -382,20 +337,45 @@ public class AuthoringView extends VBox {
     return toolbar;
   }
 
+  private Button buildPlayButton() {
+    Button playBtn = new Button("\u25B6 Play");
+    playBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
+    playBtn.setOnAction(e -> handlePlayClicked());
+    return playBtn;
+  }
+
+  private void handlePlayClicked() {
+    GameDefinition def = buildDefinition();
+    List<String> issues = session.validate(def);
+    if (session.hasErrors(issues)) {
+      showAlert(Alert.AlertType.WARNING, "Cannot play", String.join("\n", issues));
+      return;
+    }
+    Path cf = session.getCurrentFile();
+    if (cf != null) {
+      saveGame();
+      onPlayGame.accept(cf.toString());
+    } else if (onQuickPlay != null) {
+      onQuickPlay.accept(def, session.resolveLayoutHint());
+    } else {
+      showAlert(Alert.AlertType.INFORMATION, "Save required",
+          "Save your game to a file before playing.");
+    }
+  }
+
   private void populateGameSwitcher() {
     String previousSelection = gameSwitcher.getValue();
     suppressSwitcherEvent = true;
     try {
       gameSwitcher.getItems().clear();
       gameSwitcher.getItems().add(NEW_GAME_LABEL);
-      gameSwitcher.getItems().addAll(discoverGameFiles());
+      gameSwitcher.getItems().addAll(session.discoverGameFiles());
+      Path cf = session.getCurrentFile();
+      String currentFilename = cf != null ? cf.getFileName().toString() : null;
       if (previousSelection != null && gameSwitcher.getItems().contains(previousSelection)) {
         gameSwitcher.setValue(previousSelection);
-      } else if (currentFile != null) {
-        String filename = currentFile.getFileName().toString();
-        if (gameSwitcher.getItems().contains(filename)) {
-          gameSwitcher.setValue(filename);
-        }
+      } else if (currentFilename != null && gameSwitcher.getItems().contains(currentFilename)) {
+        gameSwitcher.setValue(currentFilename);
       }
     } finally {
       suppressSwitcherEvent = false;
@@ -410,31 +390,36 @@ public class AuthoringView extends VBox {
     if (selected == null) {
       return;
     }
-
     if (!promptSaveIfNeeded()) {
       syncSwitcherSelection();
       return;
     }
-
     if (NEW_GAME_LABEL.equals(selected)) {
       loadBlankGame();
     } else {
-      Path file = GAMES_DIR.resolve(selected);
-      if (Files.exists(file)) {
-        loadGameFile(file);
-      }
+      loadSelectedGame(selected);
+    }
+  }
+
+  private void loadSelectedGame(String filename) {
+    try {
+      GameDefinition def = session.loadByName(filename);
+      afterLoad(def);
+    } catch (IOException ex) {
+      showAlert(Alert.AlertType.ERROR, "Load Failed",
+          "Could not load " + filename + ":\n" + ex.getMessage());
     }
   }
 
   private boolean promptSaveIfNeeded() {
-    if (currentFile == null && metaPanel.build().name().isBlank()) {
+    Path cf = session.getCurrentFile();
+    if (cf == null && metaPanel.build().name().isBlank()) {
       return true;
     }
     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
     confirm.setTitle("Switch Game");
     confirm.setHeaderText("Save changes before switching?");
-    confirm.setContentText(
-        currentFile != null ? "Current file: " + currentFile.getFileName() : "Unsaved new game");
+    confirm.setContentText(cf != null ? "Current file: " + cf.getFileName() : "Unsaved new game");
     confirm.getButtonTypes().setAll(
         new ButtonType("Save & Switch"),
         new ButtonType("Switch Without Saving"),
@@ -449,27 +434,10 @@ public class AuthoringView extends VBox {
     return true;
   }
 
-  private List<String> discoverGameFiles() {
-    if (!Files.isDirectory(GAMES_DIR)) {
-      return List.of();
-    }
-    List<String> names = new ArrayList<>();
-    try (DirectoryStream<Path> stream = Files.newDirectoryStream(GAMES_DIR, "*.json")) {
-      for (Path entry : stream) {
-        names.add(entry.getFileName().toString());
-      }
-    } catch (IOException e) {
-      return List.of();
-    }
-    Collections.sort(names);
-    return names;
-  }
-
   private TabPane buildTabs() {
     TabPane tabs = new TabPane();
     tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
     tabs.getStyleClass().add("authoring-tabs");
-
     tabs.getTabs().addAll(
         makeTab("Game Info", metaPanel),
         makeTab("Table", tableCanvasPanel),
@@ -478,7 +446,6 @@ public class AuthoringView extends VBox {
         makeTab("Pools", poolPanel),
         makeTab("Card Effects", cardEffectsPanel),
         makeTab("Phases & Procedures", phaseTimelinePanel));
-
     return tabs;
   }
 
@@ -490,23 +457,17 @@ public class AuthoringView extends VBox {
 
   private void runValidation() {
     refreshValidationStrip();
-    GameDefinition def = buildDefinition();
-    GameValidator validator = new GameValidator();
-    List<String> issues = validator.validate(def);
+    List<String> issues = session.validate(buildDefinition());
     if (issues.isEmpty()) {
       showAlert(Alert.AlertType.INFORMATION, "Validation Passed",
           "No issues found in the game definition.");
     } else {
-      showAlert(Alert.AlertType.WARNING, "Validation Results",
-          String.join("\n", issues));
+      showAlert(Alert.AlertType.WARNING, "Validation Results", String.join("\n", issues));
     }
   }
 
-  /**
-   * Updates the toolbar strip next to Save with error/warning counts from {@link GameValidator}.
-   */
   private void refreshValidationStrip() {
-    List<String> issues = new GameValidator().validate(buildDefinition());
+    List<String> issues = session.validate(buildDefinition());
     long errors = issues.stream().filter(i -> i.startsWith("[ERROR]")).count();
     long warns = issues.stream().filter(i -> i.startsWith("[WARN]")).count();
     if (issues.isEmpty()) {
@@ -524,23 +485,16 @@ public class AuthoringView extends VBox {
     performSave(true);
   }
 
-  /**
-   * Writes the current authoring state to disk. When {@code showSuccessDialog} is false (e.g. keyboard
-   * save), errors are still shown; success is silent aside from {@link #refreshValidationStrip()}.
-   */
   private void performSave(boolean showSuccessDialog) {
-    if (currentFile == null) {
-      currentFile = ResourcePaths.gamesRoot().resolve("new_game.json");
-    }
     try {
       GameDefinition def = buildDefinition();
-      new GameDefinitionWriter().write(def, currentFile);
+      Path saved = session.save(def);
       definitionDirty = false;
       populateGameSwitcher();
       syncSwitcherSelection();
       refreshLivePreviewAfterLoad();
       if (showSuccessDialog) {
-        showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + currentFile);
+        showAlert(Alert.AlertType.INFORMATION, "Saved", "Game saved to " + saved);
       }
     } catch (IOException ex) {
       showAlert(Alert.AlertType.ERROR, "Save Failed", ex.getMessage());
@@ -565,7 +519,6 @@ public class AuthoringView extends VBox {
         new ArrayList<>(paramPanel.build().keySet()));
   }
 
-  /** Live snapshot for parameterized macros (deck/zone/phase ids from the current authoring UI). */
   private MacroAuthoringContext buildMacroAuthoringContext() {
     Map<String, ZoneDefinition> zones = tableCanvasPanel.buildZones();
     List<String> zoneIds = new ArrayList<>(zones.keySet());

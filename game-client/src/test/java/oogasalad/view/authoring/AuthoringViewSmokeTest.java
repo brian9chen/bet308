@@ -12,6 +12,7 @@ import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.SplitPane;
 import javafx.stage.Stage;
+import oogasalad.app.AuthoringSession;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.util.ResourcePaths;
@@ -36,7 +37,7 @@ class AuthoringViewSmokeTest {
     Platform.runLater(
         () -> {
           try {
-            AuthoringView view = new AuthoringView(s -> {}, () -> {});
+            AuthoringView view = new AuthoringView(s -> {}, () -> {}, new AuthoringSession());
             Stage stage = new Stage();
             stage.setScene(new Scene(view, 400, 200));
             stage.close();
@@ -60,7 +61,7 @@ class AuthoringViewSmokeTest {
             GameDefinitionLoader loader = new GameDefinitionLoader();
             GameDefinition def =
                 loader.load(ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json"));
-            AuthoringView view = new AuthoringView(s -> {}, () -> {});
+            AuthoringView view = new AuthoringView(s -> {}, () -> {}, new AuthoringSession());
             view.loadAsTemplate(def);
             Stage stage = new Stage();
             stage.setScene(new Scene(view, 400, 200));
@@ -85,7 +86,7 @@ class AuthoringViewSmokeTest {
             Stage stage = new Stage();
             ResourceBundle bundle = ResourceBundle.getBundle("i18n.English");
             AuthoringView view =
-                new AuthoringView(stage, bundle, s -> {}, (d, p) -> {}, () -> {});
+                new AuthoringView(stage, bundle, s -> {}, (d, p) -> {}, () -> {}, new AuthoringSession());
             assertEquals(2, view.getChildren().size());
             assertTrue(view.getChildren().get(1) instanceof SplitPane);
             SplitPane split = (SplitPane) view.getChildren().get(1);

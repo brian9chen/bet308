@@ -392,7 +392,8 @@ public class SceneManager {
 
   private AuthoringView buildAuthoringView() {
     return new AuthoringView(primaryStage, uiText,
-        this::showAuthoredGame, this::showAuthoredGameFromDefinition, this::showSplash);
+        this::showAuthoredGame, this::showAuthoredGameFromDefinition, this::showSplash,
+        new AuthoringSession());
   }
 
   private void tryLoadTemplate(AuthoringView view, String templatePath) {
