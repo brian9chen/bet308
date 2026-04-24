@@ -58,8 +58,9 @@ public final class GameSessionPresenter {
    * @param session            the active local or remote gameplay session
    * @param playerHint         local player seat id (local games) or display name (network games
    *                           until JOINED arrives)
-   * @param definitionPathHint used to select the correct table layout (poker vs generic); may be
-   *                           an empty string for network games
+   * @param definitionPathHint legacy hint kept for telemetry only; the table layout is now picked
+   *                           from {@code definition.meta().tableLayout()}. Pass an empty string
+   *                           for network games.
    * @param chipBetting        shared chip-tray state for the session; caller must reset it before
    *                           construction
    * @param uiText             localised strings
@@ -110,7 +111,7 @@ public final class GameSessionPresenter {
    * listener on the session — call this once per session.
    */
   public Scene buildScene(double width, double height) {
-    Node tableView = tableViewCoordinator.createLocalTableView(definitionPathHint);
+    Node tableView = tableViewCoordinator.createLocalTableView();
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableView, actionPanel, createBackButton(), uiText);
     attachStateListener(tableView, actionPanel);

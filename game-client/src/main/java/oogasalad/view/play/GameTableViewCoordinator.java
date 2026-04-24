@@ -1,6 +1,5 @@
 package oogasalad.view.play;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import javafx.geometry.Insets;
@@ -14,15 +13,19 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.authoring.GameMeta;
+import oogasalad.model.authoring.profile.TableLayout;
 import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.GameState;
 import oogasalad.net.RemoteGameplaySession;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameStateRefreshable;
-import oogasalad.view.board.PokerTableView;
 
 /**
- * Builds and refreshes table-region UI for local and network gameplay scenes.
+ * Builds and refreshes table-region UI for local and network gameplay scenes. The seat layout is
+ * driven entirely by {@link GameMeta#tableLayout()} on the loaded {@link GameDefinition}; no
+ * filename or game-name sniffing happens here.
  *
  * @author Allen Yao
  */
@@ -40,11 +43,13 @@ final class GameTableViewCoordinator {
     this.playerHint = playerHint;
   }
 
-  Pane createLocalTableView(String pathHint) {
-    if (isPokerLayout(pathHint)) {
-      return new PokerTableView(session.gameState(), CARD_WIDTH, uiText, playerHint);
-    }
-    return new AuthoredTableView(session.gameState(), CARD_WIDTH, playerHint);
+  Pane createLocalTableView() {
+    return AuthoredTableView.forLayout(
+        layoutFor(session.gameState()),
+        session.gameState(),
+        CARD_WIDTH,
+        uiText,
+        playerHint);
   }
 
   StackPane buildNetworkTableHolder() {
@@ -78,36 +83,27 @@ final class GameTableViewCoordinator {
   }
 
   void updateTableForState(Node tableRegion, GameState gs, String seatId) {
-    if (tableRegion instanceof StackPane sp && session instanceof RemoteGameplaySession r) {
-      populateNetworkTableHolder(sp, gs, seatId, r.gameType());
+    if (tableRegion instanceof StackPane sp && session instanceof RemoteGameplaySession) {
+      populateNetworkTableHolder(sp, gs, seatId);
     } else {
       findRefreshable(tableRegion).ifPresent(v -> v.refresh(gs));
     }
   }
 
-  private static boolean isPokerLayout(String path) {
-    if (path == null || path.isBlank()) {
-      return false;
-    }
-    String name = java.nio.file.Path.of(path).getFileName().toString().toLowerCase(Locale.ROOT);
-    return name.endsWith(".json") && name.startsWith("poker");
-  }
-
-  private void populateNetworkTableHolder(
-      StackPane holder, GameState gs, String seatId, String gameType) {
+  private void populateNetworkTableHolder(StackPane holder, GameState gs, String seatId) {
     boolean hasTable = holder.getChildren().stream()
         .anyMatch(n -> n instanceof GameStateRefreshable);
     if (hasTable) {
       findRefreshable(holder).ifPresent(v -> v.refresh(gs));
     } else {
-      holder.getChildren().setAll(createNetworkTableView(gs, seatId, gameType));
+      holder.getChildren().setAll(
+          AuthoredTableView.forLayout(layoutFor(gs), gs, CARD_WIDTH, uiText, seatId));
     }
   }
 
-  private Node createNetworkTableView(GameState gs, String seatId, String gameType) {
-    return "poker".equals(gameType)
-        ? new PokerTableView(gs, CARD_WIDTH, uiText, seatId)
-        : new AuthoredTableView(gs, CARD_WIDTH, seatId);
+  private static TableLayout layoutFor(GameState gs) {
+    GameMeta meta = gs.definition().meta();
+    return meta != null ? meta.tableLayout() : TableLayout.ROWS;
   }
 
   private static Optional<GameStateRefreshable> findRefreshable(Node node) {
