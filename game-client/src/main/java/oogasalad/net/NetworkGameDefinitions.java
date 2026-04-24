@@ -13,8 +13,8 @@ import oogasalad.util.ResourcePaths;
  */
 public final class NetworkGameDefinitions {
 
-  private static final String POKER_NETWORK = "data/games/default/poker_network.json";
-  private static final String UNO_NETWORK = "data/games/default/uno_network.json";
+  private static final String POKER_NETWORK = "data/games/network/poker_network.json";
+  private static final String UNO_NETWORK = "data/games/network/uno_network.json";
 
   private NetworkGameDefinitions() {}
 
