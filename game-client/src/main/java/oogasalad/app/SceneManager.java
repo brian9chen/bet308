@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Random;
 import java.util.ResourceBundle;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -18,7 +17,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.DialogPane;
 import javafx.stage.Stage;
 import oogasalad.net.AccountSession;
-import oogasalad.net.ApiModels.PatchMeRequest;
 import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.GameWire;
@@ -27,11 +25,7 @@ import oogasalad.net.RemoteGameplaySession;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
 import oogasalad.view.audio.ButtonClickSound;
-import oogasalad.view.dialogs.ChipWalletDialog;
-import oogasalad.view.dialogs.CloudSavesDialog;
 import oogasalad.view.dialogs.LLMAuthoringDialog;
-import oogasalad.view.dialogs.MultiplayerCreateDialog;
-import oogasalad.view.dialogs.MultiplayerJoinDialog;
 import oogasalad.view.play.GameSessionPresenter;
 import oogasalad.view.screens.AccountProfileScreen;
 import oogasalad.view.screens.AuthGateScreen;
@@ -65,6 +59,7 @@ public class SceneManager {
   private final Stage primaryStage;
   private final AccountSessionManager accountSessionManager;
   private final GameplaySessionManager gameplaySessionManager;
+  private final AccountInteractionCoordinator accountInteractionCoordinator;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -75,6 +70,8 @@ public class SceneManager {
     this.primaryStage = Objects.requireNonNull(primaryStage, "primaryStage");
     this.accountSessionManager = new AccountSessionManager(DEFAULT_UI_BUNDLE);
     this.gameplaySessionManager = new GameplaySessionManager();
+    this.accountInteractionCoordinator =
+        new AccountInteractionCoordinator(primaryStage, accountSessionManager);
   }
 
   // ---------------------------------------------------------------------------
@@ -161,8 +158,10 @@ public class SceneManager {
         gameFileProvider.getDefaultPlayableGames(),
         dataGameFiles,
         this::showAuthoring,
-        this::openCreateMultiplayerRoomDialog,
-        this::openJoinMultiplayerRoomDialog,
+        () -> accountInteractionCoordinator.openCreateMultiplayerRoomDialog(
+            info -> showNetworkGame(info.roomId(), info.displayName(), info.serverMeta())),
+        () -> accountInteractionCoordinator.openJoinMultiplayerRoomDialog(
+            (roomId, displayName) -> showNetworkGame(roomId, displayName, null)),
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
@@ -182,8 +181,11 @@ public class SceneManager {
     Scene scene = profile.buildScene(
         accountSession(), uiText(),
         this::showSplashInternal, this::showAuthGate,
-        this::openCloudSavesDialog, this::logoutToGuest,
-        this::openChipWalletDemoDialog, this::applyAvatarSelectionIfChanged,
+        () -> accountInteractionCoordinator.openCloudSavesDialog(this::showAuthoredGame, this::showAuthoring),
+        this::logoutToGuest,
+        () -> accountInteractionCoordinator.openChipWalletDemoDialog(this::showAccountProfile),
+        avatarId -> accountInteractionCoordinator.applyAvatarSelectionIfChanged(
+            avatarId, this::showAccountProfile),
         SCENE_WIDTH, SCENE_HEIGHT);
     applySharedStyling(scene);
     ButtonClickSound.install(scene.getRoot());
@@ -434,74 +436,6 @@ public class SceneManager {
   }
 
   // ---------------------------------------------------------------------------
-  // Profile / account operations
-  // ---------------------------------------------------------------------------
-
-  private void openChipWalletDemoDialog() {
-    if (!accountSessionManager.isAuthenticated()) {
-      return;
-    }
-    ChipWalletDialog.show(
-        primaryStage, uiText(), accountSession().chipBalance(),
-        newBalance -> accountSessionManager.patchProfileInBackground(
-            () -> accountSessionManager.apiClient().patchMe(
-                accountSession().token(), new PatchMeRequest(null, null, newBalance)),
-            this::showAccountProfile,
-            this::showErrorAlert));
-  }
-
-  private void applyAvatarSelectionIfChanged(String newAvatarId) {
-    if (!accountSessionManager.isAuthenticated() || newAvatarId == null) {
-      return;
-    }
-    if (!newAvatarId.equals(accountSession().avatarId())) {
-      accountSessionManager.patchProfileInBackground(
-          () -> accountSessionManager.apiClient().patchMe(
-              accountSession().token(), new PatchMeRequest(null, newAvatarId, null)),
-          this::showAccountProfile,
-          this::showErrorAlert);
-    }
-  }
-
-  private void openCloudSavesDialog() {
-    if (!accountSessionManager.isAuthenticated()) {
-      return;
-    }
-    CloudSavesDialog.show(
-        primaryStage, uiText(), accountSessionManager.apiClient(), accountSession().token(),
-        path -> Platform.runLater(() -> safeCall(() -> showAuthoredGame(normalize(path)),
-            "Failed to play cloud game")),
-        path -> Platform.runLater(() -> safeCall(() -> showAuthoring(normalize(path)),
-            "Failed to open cloud game in authoring")));
-  }
-
-  private void safeCall(Runnable action, String errorMessage) {
-    try {
-      action.run();
-    } catch (RuntimeException ex) {
-      LOG.log(Level.WARNING, errorMessage, ex);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Multiplayer dialog triggers
-  // ---------------------------------------------------------------------------
-
-  private void openJoinMultiplayerRoomDialog() {
-    String defaultName = accountSession().isGuest() ? "" : accountSession().email();
-    MultiplayerJoinDialog.show(primaryStage, uiText(), defaultName)
-        .ifPresent(req -> showNetworkGame(req.roomId(), req.displayName(), null));
-  }
-
-  private void openCreateMultiplayerRoomDialog() {
-    String defaultName = accountSession().isGuest() ? "" : accountSession().email();
-    MultiplayerCreateDialog.show(
-            primaryStage, uiText(), defaultName, accountSessionManager.multiplayerClient())
-        .ifPresent(info ->
-            showNetworkGame(info.roomId(), info.displayName(), info.serverMeta()));
-  }
-
-  // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
 
@@ -510,12 +444,6 @@ public class SceneManager {
     GameDefinition def = new GameDefinitionLoader().load(path);
     new GameValidator().validateAndLog(LOG, definitionPath, def);
     return def;
-  }
-
-  private void showErrorAlert(String message) {
-    Alert err = new Alert(Alert.AlertType.ERROR, message != null ? message : "");
-    applyDialogCss(err.getDialogPane());
-    err.showAndWait();
   }
 
   private static String resolveGameTitle(GameDefinition definition, String pathHint) {
@@ -548,10 +476,6 @@ public class SceneManager {
 
   private static String fileNameFromPath(String definitionPath) {
     return Path.of(definitionPath).getFileName().toString();
-  }
-
-  private static String normalize(Path path) {
-    return path.toAbsolutePath().normalize().toString().replace('\\', '/');
   }
 
   private ResourceBundle uiText() {
