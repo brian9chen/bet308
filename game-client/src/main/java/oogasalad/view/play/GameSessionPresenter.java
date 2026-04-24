@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.concurrent.ExecutorService;
 import javafx.animation.PauseTransition;
@@ -15,13 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -33,10 +26,7 @@ import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
-import oogasalad.view.board.AuthoredTableView;
-import oogasalad.view.board.GameStateRefreshable;
 import oogasalad.view.board.GameView;
-import oogasalad.view.board.PokerTableView;
 import oogasalad.view.board.TableRoundEndPopup;
 
 /**
@@ -50,8 +40,6 @@ import oogasalad.view.board.TableRoundEndPopup;
  */
 public final class GameSessionPresenter {
 
-  private static final double CARD_WIDTH = 72;
-
   private final GameplaySession session;
   private final String playerHint;
   private final String definitionPathHint;
@@ -61,6 +49,7 @@ public final class GameSessionPresenter {
   private final Runnable onExitRequested;
   private final GameActionInputCollector actionInputCollector;
   private final ActionPanelController actionPanelController;
+  private final GameTableViewCoordinator tableViewCoordinator;
   private String roundEndOverlayKey;
   private GameView gameView;
 
@@ -108,6 +97,7 @@ public final class GameSessionPresenter {
         this::handleActionWithDialogs,
         onExitRequested,
         this::dismissRoundEndOverlay);
+    this.tableViewCoordinator = new GameTableViewCoordinator(session, uiText, playerHint);
   }
 
   // ---------------------------------------------------------------------------
@@ -119,7 +109,7 @@ public final class GameSessionPresenter {
    * listener on the session — call this once per session.
    */
   public Scene buildScene(double width, double height) {
-    Pane tableView = createTableView(definitionPathHint);
+    Node tableView = tableViewCoordinator.createLocalTableView(definitionPathHint);
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableView, actionPanel, createBackButton(), uiText);
     attachStateListener(tableView, actionPanel);
@@ -132,12 +122,12 @@ public final class GameSessionPresenter {
    */
   public Scene buildNetworkScene(
       String roomId, RemoteGameplaySession remoteSession, double width, double height) {
-    StackPane tableHolder = buildNetworkTableHolder();
+    StackPane tableHolder = tableViewCoordinator.buildNetworkTableHolder();
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableHolder, actionPanel, createBackButton(), uiText);
 
     BorderPane shell = new BorderPane();
-    shell.setTop(buildLobbyBar(roomId, remoteSession));
+    shell.setTop(tableViewCoordinator.buildLobbyBar(roomId, remoteSession));
     shell.setCenter(gameView);
 
     attachStateListener(tableHolder, actionPanel);
@@ -189,61 +179,6 @@ public final class GameSessionPresenter {
     return btn;
   }
 
-  private Pane createTableView(String pathHint) {
-    if (isPokerLayout(pathHint)) {
-      return new PokerTableView(session.gameState(), CARD_WIDTH, uiText, playerHint);
-    }
-    return new AuthoredTableView(session.gameState(), CARD_WIDTH, playerHint);
-  }
-
-  private static boolean isPokerLayout(String path) {
-    if (path == null || path.isBlank()) {
-      return false;
-    }
-    String name = java.nio.file.Path.of(path).getFileName().toString().toLowerCase(Locale.ROOT);
-    return name.endsWith(".json") && name.startsWith("poker");
-  }
-
-  private StackPane buildNetworkTableHolder() {
-    StackPane holder = new StackPane();
-    Label waitLabel = new Label(uiText.getString("multiplayer.waitingInLobby"));
-    waitLabel.getStyleClass().add("splash-subtitle");
-    holder.getChildren().add(waitLabel);
-    return holder;
-  }
-
-  private HBox buildLobbyBar(String roomId, RemoteGameplaySession remoteSession) {
-    Label statusLabel = new Label(uiText.getString("multiplayer.connecting"));
-    statusLabel.getStyleClass().add("splash-subtitle");
-    remoteSession.addLobbyListener(lobby -> statusLabel.setText(
-        String.format(uiText.getString("multiplayer.lobbyStatus"),
-            lobby.get("currentPlayers").getAsInt(),
-            lobby.get("maxPlayers").getAsInt())));
-
-    TextField roomIdField = new TextField(roomId);
-    roomIdField.setEditable(false);
-    roomIdField.setPrefWidth(280);
-
-    HBox bar = new HBox(12,
-        new Label(uiText.getString("multiplayer.roomIdLabel")),
-        roomIdField,
-        buildCopyRoomIdButton(roomId),
-        statusLabel);
-    bar.setAlignment(Pos.CENTER_LEFT);
-    bar.setPadding(new Insets(8, 12, 8, 12));
-    return bar;
-  }
-
-  private Button buildCopyRoomIdButton(String roomId) {
-    Button btn = new Button(uiText.getString("multiplayer.copyRoomId"));
-    btn.setOnAction(e -> {
-      ClipboardContent content = new ClipboardContent();
-      content.putString(roomId);
-      Clipboard.getSystemClipboard().setContent(content);
-    });
-    return btn;
-  }
-
   // ---------------------------------------------------------------------------
   // Engine timing configuration
   // ---------------------------------------------------------------------------
@@ -289,49 +224,7 @@ public final class GameSessionPresenter {
   }
 
   private void updateTableForState(Node tableRegion, GameState gs, String seatId) {
-    if (tableRegion instanceof StackPane sp && session instanceof RemoteGameplaySession r) {
-      populateNetworkTableHolder(sp, gs, seatId, r.gameType());
-    } else {
-      findRefreshable(tableRegion).ifPresent(v -> v.refresh(gs));
-    }
-  }
-
-  /**
-   * On the first state snapshot, replaces the waiting label with the actual table view.
-   * On subsequent updates, refreshes the existing table in place.
-   */
-  private void populateNetworkTableHolder(
-      StackPane holder, GameState gs, String seatId, String gameType) {
-    boolean hasTable = holder.getChildren().stream()
-        .anyMatch(n -> n instanceof GameStateRefreshable);
-    if (hasTable) {
-      findRefreshable(holder).ifPresent(v -> v.refresh(gs));
-    } else {
-      holder.getChildren().setAll(createNetworkTableView(gs, seatId, gameType));
-    }
-  }
-
-  private Node createNetworkTableView(GameState gs, String seatId, String gameType) {
-    return "poker".equals(gameType)
-        ? new PokerTableView(gs, CARD_WIDTH, uiText, seatId)
-        : new AuthoredTableView(gs, CARD_WIDTH, seatId);
-  }
-
-  /**
-   * Finds the first {@link GameStateRefreshable} at or within the given node. New table-view types
-   * just need to implement the interface — no code changes required here.
-   */
-  private static Optional<GameStateRefreshable> findRefreshable(Node node) {
-    if (node instanceof GameStateRefreshable r) {
-      return Optional.of(r);
-    }
-    if (node instanceof Pane pane) {
-      return pane.getChildren().stream()
-          .filter(n -> n instanceof GameStateRefreshable)
-          .map(n -> (GameStateRefreshable) n)
-          .findFirst();
-    }
-    return Optional.empty();
+    tableViewCoordinator.updateTableForState(tableRegion, gs, seatId);
   }
 
   // ---------------------------------------------------------------------------
