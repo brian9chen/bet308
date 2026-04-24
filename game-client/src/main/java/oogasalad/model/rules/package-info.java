@@ -1,6 +1,5 @@
 /**
- * Game rules API, actions, phase, and the GameTable port for session state. Concrete table storage
- * implements GameTable in oogasalad.model.table.
+ * Game rules API: shared card identifier constants in {@link oogasalad.model.rules.cards}.
  *
  * @author Michael Lei
  */
