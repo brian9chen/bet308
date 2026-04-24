@@ -1,4 +1,4 @@
-package oogasalad.net;
+package oogasalad.env;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -10,8 +10,8 @@ import java.util.Map;
 /**
  * Reads simple {@code KEY=VALUE} lines from a {@code .env} file next to the project root (or
  * one level up, for multi-module layouts). {@link #get(String)} falls back to
- * {@link System#getenv(String)} when a key is absent from the file, mirroring the server-side
- * loader so a single {@code .env} works for both modules.
+ * {@link System#getenv(String)} when a key is absent from the file. A single loader is shared
+ * between the JavaFX client and the HTTP server so one {@code .env} drives both modules.
  */
 public final class EnvFile {
 

@@ -25,6 +25,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>CompSci308_2026Spring</groupId>
+            <artifactId>game-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>io.javalin</groupId>
             <artifactId>javalin</artifactId>
             <version>${javalin.version}</version>

@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import oogasalad.server.ServerConfig;
-import oogasalad.server.EnvFile;
+import oogasalad.env.EnvFile;
 import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.util.ResourcePaths;
 import oogasalad.server.auth.AuthService;
