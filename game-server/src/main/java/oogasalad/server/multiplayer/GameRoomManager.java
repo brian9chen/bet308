@@ -18,8 +18,8 @@ import oogasalad.util.ResourcePaths;
  */
 public final class GameRoomManager {
 
-  private static final String POKER_NETWORK = "data/games/default/poker_network.json";
-  private static final String UNO_NETWORK = "data/games/default/uno_network.json";
+  private static final String POKER_NETWORK = "data/games/network/poker_network.json";
+  private static final String UNO_NETWORK = "data/games/network/uno_network.json";
 
   private final ConcurrentHashMap<String, RoomConfig> configs = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, GameRoom> rooms = new ConcurrentHashMap<>();
