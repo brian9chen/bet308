@@ -10,8 +10,8 @@ import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
-import oogasalad.model.config.ActionPanelConfigs;
 import oogasalad.view.controls.ActionPanel;
+import oogasalad.view.controls.ActionPanelConfigs;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

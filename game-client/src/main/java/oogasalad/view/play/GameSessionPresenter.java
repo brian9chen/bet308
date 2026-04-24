@@ -1,6 +1,5 @@
 package oogasalad.view.play;
 
-import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -35,16 +34,17 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;
+import oogasalad.model.interpreter.CardFilterEvaluator;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
-import oogasalad.view.betting.ChipBettingModel;
 import oogasalad.view.betting.ChipBettingPanel;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameStateRefreshable;
@@ -68,7 +68,7 @@ public final class GameSessionPresenter {
   private final GameplaySession session;
   private final String playerHint;
   private final String definitionPathHint;
-  private final ChipBettingModel chipBetting;
+  private final ChipBettingState chipBetting;
   private final ResourceBundle uiText;
   private final Stage primaryStage;
   private final ExecutorService aiExecutor;
@@ -97,7 +97,7 @@ public final class GameSessionPresenter {
       GameplaySession session,
       String playerHint,
       String definitionPathHint,
-      ChipBettingModel chipBetting,
+      ChipBettingState chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
       ExecutorService aiExecutor,
@@ -373,7 +373,6 @@ public final class GameSessionPresenter {
   // Dynamic action panel
   // ---------------------------------------------------------------------------
 
-  @SuppressWarnings("unchecked")
   private void updateActionPanel(VBox actionPanel, String playerId) {
     actionPanel.getChildren().clear();
 
@@ -709,7 +708,7 @@ public final class GameSessionPresenter {
     ExpressionEvaluator eval = session.expressionEvaluator();
     for (var ci : gs.zone(zoneId).cards()) {
       var template = gs.getCardTemplate(ci.cardTypeId());
-      if (filter != null && template != null && !passesCardFilter(gs, eval, template, filter)) {
+      if (filter != null && template != null && !CardFilterEvaluator.matches(gs, eval, template, filter)) {
         continue;
       }
       String display = template != null ? template.name() : ci.cardTypeId();
@@ -718,24 +717,6 @@ public final class GameSessionPresenter {
           ci.instanceId());
     }
     return choices;
-  }
-
-  private boolean passesCardFilter(
-      GameState gs,
-      ExpressionEvaluator eval,
-      oogasalad.model.authoring.CardTemplate template,
-      String filter) {
-    Object oldSuit = gs.getVariable("_cardSuit");
-    Object oldRank = gs.getVariable("_cardRank");
-    Object oldColor = gs.getVariable("_cardColor");
-    gs.setVariable("_cardSuit", template.suit());
-    gs.setVariable("_cardRank", template.rank());
-    gs.setVariable("_cardColor", template.color());
-    boolean pass = eval.evaluateBoolean(filter);
-    gs.setVariable("_cardSuit", oldSuit);
-    gs.setVariable("_cardRank", oldRank);
-    gs.setVariable("_cardColor", oldColor);
-    return pass;
   }
 
   private List<String> resolveInputChoices(String type) {

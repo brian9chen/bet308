@@ -757,6 +757,39 @@
   -fx-font-size: 11px;
 }
 
+.chip-tone-low,
+.chip-tone-mid,
+.chip-tone-high,
+.chip-tone-premium,
+.chip-tone-jackpot {
+  -fx-text-fill: white;
+  -fx-font-weight: bold;
+  -fx-border-color: rgba(255,255,255,0.45);
+  -fx-border-width: 2px;
+  -fx-border-radius: 999;
+  -fx-background-radius: 999;
+}
+
+.chip-tone-low {
+  -fx-background-color: #5c6bc0;
+}
+
+.chip-tone-mid {
+  -fx-background-color: #26a69a;
+}
+
+.chip-tone-high {
+  -fx-background-color: #fb8c00;
+}
+
+.chip-tone-premium {
+  -fx-background-color: #8e24aa;
+}
+
+.chip-tone-jackpot {
+  -fx-background-color: #c62828;
+}
+
 .chip-count-label {
   -fx-font-size: 12px;
   -fx-text-fill: #90a4ae;

@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import oogasalad.model.betting.ChipBettingState;
 
 /**
  * Modal UI to break large-denomination chips into smaller ones without changing total value.
@@ -27,7 +28,7 @@ final class ChipExchangeDialog {
 
   private ChipExchangeDialog() {}
 
-  static void show(Stage owner, ChipBettingModel model, ResourceBundle uiText) {
+  static void show(Stage owner, ChipBettingState model, ResourceBundle uiText) {
     if (!model.canOpenExchange()) {
       return;
     }
@@ -94,15 +95,15 @@ final class ChipExchangeDialog {
     dialog.showAndWait();
   }
 
-  private static List<Integer> exchangeableSources(ChipBettingModel model) {
-    return ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS.stream()
+  private static List<Integer> exchangeableSources(ChipBettingState model) {
+    return ChipBettingState.DEFAULT_CHIP_DENOMINATIONS.stream()
         .filter(d -> model.getAvailableCount(d) > 0)
-        .filter(d -> ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS.stream().anyMatch(other -> other < d))
+        .filter(d -> ChipBettingState.DEFAULT_CHIP_DENOMINATIONS.stream().anyMatch(other -> other < d))
         .toList();
   }
 
   private static void rebuildExchangeTargets(
-      ChipBettingModel model,
+      ChipBettingState model,
       int sourceDenom,
       Spinner<Integer> quantitySpinner,
       GridPane targetGrid,
@@ -117,7 +118,7 @@ final class ChipExchangeDialog {
     targetSpinners.clear();
 
     int row = 0;
-    for (int denom : ChipBettingModel.DEFAULT_CHIP_DENOMINATIONS) {
+    for (int denom : ChipBettingState.DEFAULT_CHIP_DENOMINATIONS) {
       if (denom >= sourceDenom) {
         continue;
       }
@@ -150,7 +151,7 @@ final class ChipExchangeDialog {
   }
 
   private static void applyExchange(
-      ChipBettingModel model,
+      ChipBettingState model,
       int sourceDenom,
       int sourceQty,
       Map<Integer, Spinner<Integer>> targetSpinners) {
