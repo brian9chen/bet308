@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import oogasalad.env.EnvFile;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
 import oogasalad.model.ai.uno.UnoFallbackEngine;
@@ -27,7 +28,7 @@ import org.apache.logging.log4j.Logger;
  * <p>Engine selection:
  * <ul>
  *   <li>{@code "llm"} player type — uses {@link LLMDecisionEngine} with game-specific
- *       {@link PromptBuilder} (requires {@code API_KEY} in env or {@code .env} file)
+ *       {@link PromptBuilder} (requires {@code API_KEY} from {@link EnvFile} or the process env)
  *   <li>{@code "ai"} player type — uses the game-specific fallback engine (no network needed)
  * </ul>
  *
@@ -145,12 +146,12 @@ public class AIPlayerHandler {
 
   private Map<AiProfile, LLMDecisionEngine> createLLMEngines(
       AIDecisionEngine pokerFallback, AIDecisionEngine unoFallback) {
-    if (!EnvConfig.isPresent("API_KEY")) {
+    if (!EnvFile.isPresent("API_KEY")) {
       LOG.info("No API_KEY found — LLM engines unavailable, will use fallbacks for 'llm' players");
       return Map.of();
     }
     try {
-      String apiKey = EnvConfig.get("API_KEY");
+      String apiKey = EnvFile.get("API_KEY");
       OpenAIClient client = new OpenAIClient(apiKey);
 
       Map<AiProfile, LLMDecisionEngine> engines = new EnumMap<>(AiProfile.class);

@@ -3,6 +3,7 @@ package oogasalad.model.engine;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import oogasalad.env.EnvFile;
 import oogasalad.model.advice.LLMAdviceEngine;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
 import oogasalad.model.advice.LLMAdviceResult;
@@ -11,7 +12,6 @@ import oogasalad.model.advice.LLMAdviceService.GameContextFactory;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
 import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
 import oogasalad.model.ai.AIPlayerHandler;
-import oogasalad.model.ai.EnvConfig;
 import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.OpenAIClient;
 import oogasalad.model.ai.poker.PokerGameContext;
@@ -100,7 +100,7 @@ final class EngineAdviceCoordinator {
   }
 
   private static LLMAdviceService createLLMAdviceService(GameDefinition definition) {
-    if (!EnvConfig.isPresent("API_KEY")) {
+    if (!EnvFile.isPresent("API_KEY")) {
       LOG.info("No API_KEY found — LLM advice service unavailable");
       return null;
     }
@@ -114,7 +114,7 @@ final class EngineAdviceCoordinator {
       AdvicePromptBuilder promptBuilder = adviceBuilderFor(profile);
       GameContextFactory contextFactory = contextFactoryFor(profile);
 
-      OpenAIClient client = new OpenAIClient(EnvConfig.get("API_KEY"));
+      OpenAIClient client = new OpenAIClient(EnvFile.get("API_KEY"));
       LLMAdviceEngine engine = new LLMAdviceEngine(client, promptBuilder);
       return new LLMAdviceService(engine, contextFactory);
     } catch (Exception e) {

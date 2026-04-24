@@ -6,26 +6,43 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
- * Reads simple {@code KEY=VALUE} lines from a {@code .env} file next to the project root (or
- * one level up, for multi-module layouts). {@link #get(String)} falls back to
- * {@link System#getenv(String)} when a key is absent from the file. A single loader is shared
- * between the JavaFX client and the HTTP server so one {@code .env} drives both modules.
+ * Loads {@code KEY=VALUE} lines from a {@code .env} file (current working directory, then
+ * {@code ../.env} for multi-module layouts e.g. {@code game-client} with a repo-root file).
+ * {@link #get(String)} returns a non-blank file value if present, otherwise
+ * {@link System#getenv(String)}. Use {@link #isPresent(String)} for API keys and feature flags.
+ *
+ * <p>Single shared loader for the JavaFX client, HTTP server, and LLM/AI code—no third-party
+ * dotenv dependency.
  */
 public final class EnvFile {
 
+  private static final Logger LOG = LogManager.getLogger(EnvFile.class);
   private static final Map<String, String> ENTRIES = loadDefault();
 
   private EnvFile() {
   }
 
+  /**
+   * @return a non-blank file value, else the system environment value, or {@code null} if
+   *     neither is set. Blank values in a file are ignored so the process environment can
+   *     still supply the key.
+   */
   public static String get(String key) {
     String fileValue = ENTRIES.get(key);
     if (fileValue != null && !fileValue.isBlank()) {
       return fileValue;
     }
     return System.getenv(key);
+  }
+
+  /** @return true if {@link #get(String)} is non-null and not blank. */
+  public static boolean isPresent(String key) {
+    String v = get(key);
+    return v != null && !v.isBlank();
   }
 
   static Map<String, String> loadFromPath(Path path) {
@@ -44,17 +61,17 @@ public final class EnvFile {
         if (eq <= 0) {
           continue;
         }
-        String key = trimmed.substring(0, eq).trim();
+        String k = trimmed.substring(0, eq).trim();
         String value = trimmed.substring(eq + 1).trim();
         if (value.length() >= 2
             && ((value.startsWith("\"") && value.endsWith("\""))
                 || (value.startsWith("'") && value.endsWith("'")))) {
           value = value.substring(1, value.length() - 1);
         }
-        result.put(key, value);
+        result.put(k, value);
       }
-    } catch (IOException ignored) {
-      // fall back to process environment
+    } catch (IOException e) {
+      LOG.warn("Failed to read .env at {}: {}", path.toAbsolutePath(), e.getMessage());
     }
     return result;
   }
@@ -63,9 +80,17 @@ public final class EnvFile {
     Path cwd = Path.of(".env");
     Map<String, String> fromCwd = loadFromPath(cwd);
     if (!fromCwd.isEmpty()) {
+      LOG.info("Loaded {} key(s) from .env at {}", fromCwd.size(), cwd.toAbsolutePath());
       return fromCwd;
     }
     Path parent = Path.of("..", ".env");
-    return loadFromPath(parent);
+    Map<String, String> fromParent = loadFromPath(parent);
+    if (!fromParent.isEmpty()) {
+      LOG.info("Loaded {} key(s) from .env at {}", fromParent.size(), parent.toAbsolutePath());
+    } else {
+      LOG.debug("No .env in {} or {} — using process environment only",
+          cwd.toAbsolutePath(), parent.toAbsolutePath().normalize());
+    }
+    return fromParent;
   }
 }
