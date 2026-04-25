@@ -1,9 +1,11 @@
-package oogasalad.view.board;
+package oogasalad.view.board.roundend;
 
 /**
  * Table-area round-end banner behavior (win/lose/etc.) without exposing JavaFX node APIs. Callers
  * that only need to sync or dismiss the popup depend on this narrow contract instead of the full
  * overlay implementation.
+ *
+ * @author Michael Setji
  */
 public interface TableRoundEndPopup {
 

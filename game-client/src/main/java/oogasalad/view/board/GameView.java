@@ -15,12 +15,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import oogasalad.view.audio.ButtonClickSound;
 import oogasalad.view.audio.GameSoundEffects;
+import oogasalad.view.board.roundend.RoundEndOverlay;
+import oogasalad.view.board.roundend.TableRoundEndPopup;
 
 /**
  * Root layout for one game session: table view in the center and a scrollable action panel on the
  * right.
  *
  * @author Brian Chen
+ * @author Michael Setji
  */
 public class GameView extends BorderPane {
 

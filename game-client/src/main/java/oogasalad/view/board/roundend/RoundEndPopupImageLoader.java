@@ -1,4 +1,4 @@
-package oogasalad.view.board;
+package oogasalad.view.board.roundend;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +11,8 @@ import oogasalad.util.ResourcePaths;
 /**
  * Resolves popup banner images from the classpath or from the data tree (same layout as other
  * bundled assets).
+ *
+ * @author Michael Setji
  */
 final class RoundEndPopupImageLoader {
 

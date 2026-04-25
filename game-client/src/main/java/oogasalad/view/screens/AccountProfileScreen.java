@@ -11,12 +11,14 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import oogasalad.view.audio.GameSoundEffects;
 /**
  * Account summary and actions for the profile route. Navigation and server writes are via
  * callbacks supplied by SceneManager.
@@ -87,7 +89,10 @@ public final class AccountProfileScreen {
     signInButton.getStyleClass().addAll("action-btn", "btn-active");
     signInButton.setOnAction(e -> onSignIn.run());
 
-    innerContent.getChildren().addAll(guestHintLabel, signInButton, backButton);
+    HBox soundRow = new HBox(soundEffectsToggle(uiText));
+    soundRow.setAlignment(Pos.CENTER);
+
+    innerContent.getChildren().addAll(guestHintLabel, soundRow, signInButton, backButton);
   }
 
   private static void addSignedInContent(
@@ -144,6 +149,7 @@ public final class AccountProfileScreen {
             labeledRow(uiText, "profile.chips", Long.toString(session.chipBalance())),
             labeledRow(uiText, "profile.language", nullToDash(session.languageCode())),
             labeledRow(uiText, "profile.userId", Long.toString(session.userId())),
+            soundEffectsRow(uiText),
             adjustChipsButton);
 
     HBox signedInActionsRow = new HBox(12);
@@ -171,6 +177,26 @@ public final class AccountProfileScreen {
 
   private static String nullToDash(String s) {
     return s == null || s.isBlank() ? "—" : s;
+  }
+
+  private static HBox soundEffectsRow(ResourceBundle uiText) {
+    HBox row = new HBox(soundEffectsToggle(uiText));
+    row.setAlignment(Pos.CENTER);
+    return row;
+  }
+
+  private static ToggleButton soundEffectsToggle(ResourceBundle uiText) {
+    ToggleButton soundToggle = new ToggleButton(uiText.getString("game.soundEffects"));
+    soundToggle.getStyleClass().addAll("action-btn", "sound-effects-toggle");
+    soundToggle.setSelected(GameSoundEffects.isSoundEffectsEnabled());
+    soundToggle
+        .selectedProperty()
+        .addListener((obs, was, now) -> GameSoundEffects.setSoundEffectsEnabled(Boolean.TRUE.equals(now)));
+    String tipKey = "game.soundEffects.tooltip";
+    if (uiText.containsKey(tipKey)) {
+      soundToggle.setTooltip(new Tooltip(uiText.getString(tipKey)));
+    }
+    return soundToggle;
   }
 
   private static Label labeledRow(ResourceBundle uiText, String labelKey, String value) {
