@@ -315,6 +315,34 @@
   -fx-background-color: #1a1a2e;
 }
 
+/* Top strip for network games: room id + copy + lobby status. TextField is outside
+   .action-panel, so it must be themed here; readonly fields can otherwise keep Modena
+   colors that sit on/against the dark scene with poor contrast. */
+.multiplayer-lobby-bar {
+  -fx-background-color: rgba(22, 33, 62, 0.95);
+  -fx-border-color: rgba(212, 175, 55, 0.3);
+  -fx-border-width: 0 0 1 0;
+}
+
+.multiplayer-lobby-bar .lobby-room-id-caption {
+  -fx-text-fill: -text-primary;
+  -fx-font-size: 15px;
+}
+
+.multiplayer-lobby-bar .lobby-room-id-field,
+.multiplayer-lobby-bar .lobby-room-id-field:focused,
+.multiplayer-lobby-bar .lobby-room-id-field:readonly {
+  -fx-background-color: -theme-control-bg;
+  -fx-text-fill: -text-primary;
+  -fx-prompt-text-fill: -theme-prompt-fill;
+  -fx-border-color: -theme-control-border;
+  -fx-border-radius: 6;
+  -fx-background-radius: 6;
+  -fx-padding: 6 10;
+  -fx-font-size: 14px;
+  -fx-opacity: 1;
+}
+
 /* ===================================================================
    Blackjack Table
    =================================================================== */
