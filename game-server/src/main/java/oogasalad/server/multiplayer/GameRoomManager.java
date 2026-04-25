@@ -31,11 +31,6 @@ public final class GameRoomManager {
   private final ConcurrentHashMap<String, GameDefinition> definitionCache =
       new ConcurrentHashMap<>();
 
-  public GameRoomManager() {
-    System.out.println("GameRoomManager instance: " + System.identityHashCode(this));
-    System.out.println("Configs map identity: " + System.identityHashCode(configs));
-  }
-
   /**
    * Registers a room for WebSocket joins; called from {@code POST /rooms} after a new id is minted.
    *
@@ -43,6 +38,10 @@ public final class GameRoomManager {
    */
   public void registerRoom(RoomConfig config) {
     Objects.requireNonNull(config, "config");
+    LOG.log(
+        Level.INFO,
+        "[ROOM MANAGER IDs]\ncontext=registerRoom\nmanagerInstance={0}\nconfigsMap={1}",
+        new Object[] {System.identityHashCode(this), System.identityHashCode(configs)});
     configs.put(config.roomId(), config);
   }
 
@@ -71,6 +70,10 @@ public final class GameRoomManager {
 
   public void onMessage(WsMessageContext ctx, String roomIdRaw, String message) {
     String rid = roomIdRaw.trim();
+    LOG.log(
+        Level.INFO,
+        "[ROOM MANAGER IDs]\ncontext=onMessage\nroomId={0}\nmanagerInstance={1}\nconfigsMap={2}",
+        new Object[] {rid, System.identityHashCode(this), System.identityHashCode(configs)});
     RoomConfig cfg = configs.get(rid);
     if (cfg == null) {
       LOG.log(
