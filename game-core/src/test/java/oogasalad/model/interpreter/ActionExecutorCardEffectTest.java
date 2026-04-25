@@ -106,7 +106,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void resolveCardEffects_firesOnPlayForTopCard() {
+  void resolveCardEffects_ZoneWithRankEffectTopCard_RecordsOnPlay() {
     CardInstance skip = placeIn("quietZone", SKIP_TYPE);
 
     executor.resolveCardEffects("quietZone");
@@ -116,14 +116,14 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void resolveCardEffects_emptyZone_doesNotFire() {
+  void resolveCardEffects_EmptyZone_NoHandlerInvoked() {
     executor.resolveCardEffects("quietZone");
 
     assertTrue(recorder.triggers.isEmpty());
   }
 
   @Test
-  void resolveCardEffects_cardWithNoEffectDeclaration_doesNotFire() {
+  void resolveCardEffects_PlainTemplateNoEffect_NoHandlerInvoked() {
     placeIn("quietZone", PLAIN_TYPE);
 
     executor.resolveCardEffects("quietZone");
@@ -132,7 +132,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void triggerEffect_withZone_firesTopCardWithRequestedTrigger() {
+  void execute_TriggerEffectWithZone_UsesOnDiscard() {
     placeIn("quietZone", SKIP_TYPE);
 
     executor.execute(new Step.Action("triggerEffect",
@@ -142,7 +142,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void triggerEffect_defaultsToOnPlayWhenTriggerOmitted() {
+  void execute_TriggerEffectOmitTrigger_DefaultsToOnPlay() {
     placeIn("quietZone", SKIP_TYPE);
 
     executor.execute(new Step.Action("triggerEffect", Map.of("zone", "quietZone")));
@@ -151,7 +151,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void triggerEffect_withRank_firesWithoutCardInstance() {
+  void execute_TriggerEffectByRank_UsesOnDrawWithNullInstance() {
     executor.execute(new Step.Action("triggerEffect",
         Map.of("rank", SKIP_RANK, "trigger", "onDraw")));
 
@@ -162,7 +162,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void triggerEffect_unknownTriggerString_fallsBackToOnPlay() {
+  void execute_TriggerEffectWeirdString_FallbackOnPlay() {
     placeIn("quietZone", SKIP_TYPE);
 
     executor.execute(new Step.Action("triggerEffect",
@@ -172,7 +172,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void executeMove_intoPlayRoleZone_autoFiresOnPlay() {
+  void execute_MoveIntoPlayRole_AutoFiresOnPlay() {
     CardInstance skip = placeIn("quietZone", SKIP_TYPE);
 
     executor.execute(new Step.Action("move",
@@ -183,7 +183,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void executeMove_intoDiscardRoleZone_autoFiresOnDiscard() {
+  void execute_MoveIntoDiscardRole_AutoFiresOnDiscard() {
     CardInstance skip = placeIn("quietZone", SKIP_TYPE);
 
     executor.execute(new Step.Action("move",
@@ -194,7 +194,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void executeMove_intoNoneRoleZone_doesNotAutoFire() {
+  void execute_MoveIntoNoneEffectRole_NoAutoFire() {
     CardInstance skip = placeIn("drawPile", SKIP_TYPE);
 
     executor.execute(new Step.Action("move",
@@ -204,7 +204,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void executeDeal_intoPerPlayerHandRoleZone_firesOnDrawForEachCard() {
+  void execute_DealToHand_OnlySkipsFiresOnDraw() {
     placeIn("drawPile", SKIP_TYPE);
     placeIn("drawPile", SKIP_TYPE);
     placeIn("drawPile", PLAIN_TYPE); // no effect declared, silently skipped
@@ -219,7 +219,7 @@ class ActionExecutorCardEffectTest {
   }
 
   @Test
-  void executeDeal_intoNoneRoleZone_doesNotAutoFire() {
+  void execute_DealToNoneRole_NoAutoEffect() {
     placeIn("drawPile", SKIP_TYPE);
 
     executor.execute(new Step.Action("deal",

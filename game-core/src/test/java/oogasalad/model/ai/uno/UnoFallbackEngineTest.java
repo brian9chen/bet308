@@ -21,7 +21,7 @@ class UnoFallbackEngineTest {
   private final UnoFallbackEngine engine = new UnoFallbackEngine();
 
   @Test
-  void playsActionCardOverNumberCard() {
+  void decideAction_SkipOverNumberInPlayable_PrefersActionCard() {
     UnoGameContext ctx = unoContext(
         List.of(
             new HandCard("c1", "Red 5", "Red", "5"),
@@ -36,7 +36,7 @@ class UnoFallbackEngineTest {
   }
 
   @Test
-  void playsNumberCardOverWild() {
+  void decideAction_WildAndNumberInPlayable_PrefersNumberOverWild() {
     UnoGameContext ctx = unoContext(
         List.of(
             new HandCard("c1", "Wild", "Wild", "Wild"),
@@ -51,7 +51,7 @@ class UnoFallbackEngineTest {
   }
 
   @Test
-  void drawsWhenNoPlayableCards() {
+  void decideAction_EmptyPlayableList_ReturnsDrawCard() {
     UnoGameContext ctx = unoContext(
         List.of(new HandCard("c1", "Blue 8", "Blue", "8")),
         List.of());
@@ -61,7 +61,7 @@ class UnoFallbackEngineTest {
   }
 
   @Test
-  void choosesColorByHandComposition() {
+  void decideAction_ChooseColorOnly_PicksModeNonWildColor() {
     UnoGameContext ctx = unoContext(
         List.of(
             new HandCard("c1", "Red 1", "Red", "1"),
@@ -76,7 +76,7 @@ class UnoFallbackEngineTest {
   }
 
   @Test
-  void choosesColor_ignoresWildInCount() {
+  void decideAction_ChooseColorOnlyExcludingWild_UsesLoneNonWildColor() {
     UnoGameContext ctx = unoContext(
         List.of(
             new HandCard("c1", "Wild", "Wild", "Wild"),
@@ -89,27 +89,27 @@ class UnoFallbackEngineTest {
   }
 
   @Test
-  void emptyLegalActions_throws() {
+  void decideAction_EmptyLegalActions_ThrowsIllegalArgument() {
     UnoGameContext ctx = unoContext(List.of(), List.of());
     assertThrows(IllegalArgumentException.class,
         () -> engine.decideAction(ctx, new HandActionLog(), List.of()));
   }
 
   @Test
-  void nullContext_throws() {
+  void decideAction_NullContext_ThrowsNullPointer() {
     assertThrows(NullPointerException.class,
         () -> engine.decideAction(null, new HandActionLog(), List.of("drawCard")));
   }
 
   @Test
-  void fallsBackToFirstLegalAction() {
+  void decideAction_OnlySoleArbitraryAction_ReturnsThatAction() {
     UnoGameContext ctx = unoContext(List.of(), List.of());
     AIDecisionResult r = engine.decideAction(ctx, new HandActionLog(), List.of("someOther"));
     assertEquals("someOther", r.action());
   }
 
   @Test
-  void playsOnlyWildWhenItsTheOnlyPlayable() {
+  void decideAction_OnlyWildInPlayable_PlaysWild() {
     UnoGameContext ctx = unoContext(
         List.of(
             new HandCard("c1", "Wild", "Wild", "Wild"),

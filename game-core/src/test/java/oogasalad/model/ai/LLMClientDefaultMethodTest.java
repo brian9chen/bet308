@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class LLMClientDefaultMethodTest {
 
   @Test
-  void defaultComplete_concatenatesSystemAndUser() throws LLMException {
+  void defaultComplete_TwoStringArguments_ConcatenatesToSinglePrompt() throws LLMException {
     LLMClient client = prompt -> {
       assertEquals("sys\n\nuser", prompt);
       return "done";
@@ -22,7 +22,7 @@ class LLMClientDefaultMethodTest {
   }
 
   @Test
-  void defaultCompleteStreaming_delegatesToComplete() throws LLMException {
+  void defaultCompleteStreaming_Collector_ReceivesFullCompletionFromDefaultComplete() throws LLMException {
     LLMClient client = prompt -> "abc";
     List<String> deltas = new ArrayList<>();
     client.completeStreaming("s", "u", LLMOptions.defaults(), deltas::add);

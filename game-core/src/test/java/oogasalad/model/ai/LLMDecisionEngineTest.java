@@ -22,7 +22,7 @@ class LLMDecisionEngineTest {
   private final HandActionLog log = new HandActionLog();
 
   @Test
-  void parsesCallFromResponse() throws LLMException {
+  void decideAction_NoSystemMessage_SingleStringCompleteYieldsCall() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);
@@ -37,7 +37,7 @@ class LLMDecisionEngineTest {
   }
 
   @Test
-  void usesTwoArgCompleteWhenSystemPresent() throws LLMException {
+  void decideAction_SystemMessagePresent_UsesTwoArgComplete() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn("SYS");
@@ -51,7 +51,7 @@ class LLMDecisionEngineTest {
   }
 
   @Test
-  void raiseWithAmount_returnsActionData() throws LLMException {
+  void decideAction_ParseReturnsRaise_PropagatesAmountInData() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);
@@ -67,7 +67,7 @@ class LLMDecisionEngineTest {
   }
 
   @Test
-  void llmFailure_delegatesToFallback() throws LLMException {
+  void decideAction_LlmExceptionFromClient_DelegatesToFallbackEngine() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
     AIDecisionEngine fallback = mock(AIDecisionEngine.class);
@@ -83,14 +83,14 @@ class LLMDecisionEngineTest {
   }
 
   @Test
-  void noLegalActions_throws() {
+  void decideAction_EmptyLegalList_ThrowsIllegalArgument() {
     LLMDecisionEngine engine = new LLMDecisionEngine(mock(PromptBuilder.class), mock(LLMClient.class));
     assertThrows(IllegalArgumentException.class,
         () -> engine.decideAction(ctx, log, List.of()));
   }
 
   @Test
-  void unparseableResponse_defaultsToCallWhenAvailable() throws LLMException {
+  void decideAction_ParseYieldsNull_UsesAllCallHeuristic() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
     when(pb.buildSystemMessage()).thenReturn(null);

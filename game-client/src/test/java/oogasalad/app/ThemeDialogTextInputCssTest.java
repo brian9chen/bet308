@@ -28,7 +28,7 @@ class ThemeDialogTextInputCssTest {
   }
 
   @Test
-  void dialogPaneTextFieldAppliesReadableTextFillFromGameStylesheet() throws Exception {
+  void textFieldInDialog_WithGameCss_TextFillMatchesReadableColor() throws Exception {
     CountDownLatch latch = new CountDownLatch(1);
     AtomicReference<Paint> resolvedTextFill = new AtomicReference<>();
 

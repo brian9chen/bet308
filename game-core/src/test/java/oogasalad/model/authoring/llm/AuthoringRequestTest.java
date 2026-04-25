@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class AuthoringRequestTest {
 
   @Test
-  void fromScratch_hasNoBaseGame() {
+  void fromScratch_TextPrompt_StoresTextWithoutBaseJson() {
     AuthoringRequest req = AuthoringRequest.fromScratch("make a card game");
     assertFalse(req.hasBaseGame());
     assertNull(req.baseGameJson());
@@ -22,20 +22,20 @@ class AuthoringRequestTest {
   }
 
   @Test
-  void variation_hasBaseGame() {
+  void variation_PromptWithJson_ExposesBaseGameJson() {
     AuthoringRequest req = AuthoringRequest.variation("6 players", "{\"meta\":{}}");
     assertTrue(req.hasBaseGame());
     assertEquals("{\"meta\":{}}", req.baseGameJson());
   }
 
   @Test
-  void blankPrompt_rejected() {
+  void fromScratch_BlankOrWhitespace_ThrowsIllegalArgument() {
     assertThrows(IllegalArgumentException.class,
         () -> AuthoringRequest.fromScratch("   "));
   }
 
   @Test
-  void nullBaseGame_rejectedInVariation() {
+  void variation_NullBaseJson_ThrowsNullPointer() {
     assertThrows(NullPointerException.class,
         () -> AuthoringRequest.variation("prompt", null));
   }

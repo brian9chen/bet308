@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class GameRoomManagerTest {
 
   @Test
-  void hasRegisteredRoom_falseForBlankOrUnknown() {
+  void hasRegisteredRoom_NullBlankOrUnknownId_ReturnsFalse() {
     GameRoomManager mgr = new GameRoomManager();
     assertFalse(mgr.hasRegisteredRoom(null));
     assertFalse(mgr.hasRegisteredRoom(""));
@@ -25,7 +25,7 @@ class GameRoomManagerTest {
   }
 
   @Test
-  void registerRoom_thenDiscoverable() {
+  void registerRoom_PokerRoomId_IsDiscoverableWithTrimmedId() {
     GameRoomManager mgr = new GameRoomManager();
     mgr.registerRoom(new RoomConfig("room-alpha", "poker", 4, Map.of()));
     assertTrue(mgr.hasRegisteredRoom("room-alpha"));
@@ -33,7 +33,7 @@ class GameRoomManagerTest {
   }
 
   @Test
-  void definitionForRoom_mergesParamsFromRoomConfig() throws IOException {
+  void definitionForRoom_PokerWithBlindOverrides_SetsParamDefaultsFromRoom() throws IOException {
     GameRoomManager mgr = new GameRoomManager();
     RoomConfig cfg =
         new RoomConfig("room-beta", "poker", 2, Map.of("smallBlind", 7, "bigBlind", 14));

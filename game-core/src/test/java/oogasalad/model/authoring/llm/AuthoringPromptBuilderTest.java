@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class AuthoringPromptBuilderTest {
 
   @Test
-  void systemMessage_includesHardRulesAndActionCatalog() {
+  void systemMessage_NoExampleJson_ContainsRulesAndActionCatalogMentions() {
     AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
     String sys = builder.systemMessage();
     assertTrue(sys.contains("single valid"), "system message should forbid extra prose");
@@ -21,7 +21,7 @@ class AuthoringPromptBuilderTest {
   }
 
   @Test
-  void systemMessage_streaming_includesThinkAndFinalJson() {
+  void systemMessage_StreamingEnabled_ContainsThinkAndFinalJsonMarkers() {
     AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
     String sys = builder.systemMessage(true);
     assertTrue(sys.contains("THINK:"), "streaming prompt should require THINK lines");
@@ -29,14 +29,14 @@ class AuthoringPromptBuilderTest {
   }
 
   @Test
-  void systemMessage_includesExampleWhenProvided() {
+  void systemMessage_WithBaseGameJson_EmbedsSampleNameFromMeta() {
     AuthoringPromptBuilder builder =
         new AuthoringPromptBuilder("{\"meta\":{\"name\":\"SampleGame\"}}");
     assertTrue(builder.systemMessage().contains("SampleGame"));
   }
 
   @Test
-  void userMessage_fromScratch_includesPromptText() {
+  void userMessage_FromScratchRequest_IncludesUserPrompt() {
     AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
     String msg = builder.userMessage(AuthoringRequest.fromScratch("4-player trick-taking game"));
     assertTrue(msg.contains("4-player trick-taking game"));
@@ -44,7 +44,7 @@ class AuthoringPromptBuilderTest {
   }
 
   @Test
-  void userMessage_variation_embedsBaseJsonAndPrompt() {
+  void userMessage_VariationRequest_InlinesBaseJsonAndChangePrompt() {
     AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
     String baseJson = "{\"meta\":{\"name\":\"Base\"}}";
     String msg = builder.userMessage(
@@ -55,7 +55,7 @@ class AuthoringPromptBuilderTest {
   }
 
   @Test
-  void repairUserMessage_includesIssuesAndPriorJson() {
+  void repairUserMessage_JsonWithDiagnostics_ListsErrorsAndSourceJson() {
     AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
     String msg = builder.repairUserMessage(
         "{\"bad\":true}",

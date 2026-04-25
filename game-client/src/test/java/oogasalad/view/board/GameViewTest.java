@@ -34,7 +34,7 @@ class GameViewTest {
   }
 
   @Test
-  void constructor_placesTableCenterAndActionsRight() {
+  void constructor_NonNullNodes_placesTableCenterAndActionsInScroll() {
     Node table = new VBox();
     Node panel = new VBox();
     Button bottomRight = new Button();
@@ -52,7 +52,7 @@ class GameViewTest {
   }
 
   @Test
-  void constructor_rejectsNullTableView() {
+  void constructor_NullTableView_throwsNullPointer() {
     Node panel = new VBox();
     Button bottomRight = new Button();
     assertThrows(
@@ -60,14 +60,14 @@ class GameViewTest {
   }
 
   @Test
-  void constructor_rejectsNullActionPanel() {
+  void constructor_NullActionPanel_throwsNullPointer() {
     Node table = new VBox();
     Button bottomRight = new Button();
     assertThrows(NullPointerException.class, () -> new GameView(table, null, bottomRight));
   }
 
   @Test
-  void constructor_rejectsNullBottomRightControl() {
+  void constructor_NullBottomRightControl_throwsNullPointer() {
     Node table = new VBox();
     Node panel = new VBox();
     assertThrows(NullPointerException.class, () -> new GameView(table, panel, null));

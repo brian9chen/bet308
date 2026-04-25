@@ -71,7 +71,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_skipNextTrue_advancesTurnAndClearsFlag() {
+  void execute_ConsumeTurnEffectsSkipSet_AdvancesAndClearsSkip() {
     state.setVariable("skipNext", true);
 
     executor.execute(new Step.Action("consumeTurnEffects", Map.of(
@@ -84,7 +84,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_skipNextFalseAndNoPenalty_isNoOp() {
+  void execute_CleanState_NoSkipNoPenalty_TurnStays() {
     executor.execute(new Step.Action("consumeTurnEffects", Map.of(
         "skipVariable", "skipNext",
         "drawPenaltyVariable", "drawPenalty",
@@ -96,7 +96,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_drawPenalty_drawsIntoCurrentPlayerHandAndAdvances() {
+  void execute_DrawPenaltyOnly_DrawsToHandAndAdvances() {
     seedDrawPile(5);
     state.setVariable("drawPenalty", 2);
 
@@ -114,7 +114,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_chainedSkipThenPenalty_settlesBothBeforeReturning() {
+  void execute_SkipAndPenalty_CardToNextTargetThenAdvance() {
     seedDrawPile(5);
     state.setVariable("skipNext", true);
     state.setVariable("drawPenalty", 1);
@@ -133,7 +133,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_reverseDirection_advancesNegatively() {
+  void execute_ReverseDirection_SkipDecrementsTurnIndex() {
     state.setVariable("turnIndex", 2);
     state.setVariable("direction", -1);
     state.setVariable("skipNext", true);
@@ -147,7 +147,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_omittedVariables_isNoOp() {
+  void execute_ConsumeTurnEffectsNoVariableKeys_StateUnchanged() {
     seedDrawPile(3);
     state.setVariable("skipNext", true);
     state.setVariable("drawPenalty", 2);
@@ -162,7 +162,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_drawPenalty_toDealerHand_doesNotAdvanceTurn() {
+  void execute_PenaltyToDealerHand_DrawsButDoesNotAdvanceTurn() {
     Map<String, CardTemplate> cardTypes = new LinkedHashMap<>();
     cardTypes.put(PLAIN_TYPE,
         new CardTemplate(PLAIN_TYPE, "Plain", "red", "Plain", "red", List.of(), List.of(), "", ""));
@@ -210,7 +210,7 @@ class ActionExecutorConsumeTurnEffectsTest {
   }
 
   @Test
-  void consumeTurnEffects_customDrawSourceAndHandTemplate_usesProvidedZones() {
+  void execute_CustomStockAndRackZones_DrawsFromNamedPiles() {
     // Swap in bespoke zone names to verify the action isn't hardcoded to UNO's conventions.
     Map<String, ZoneDefinition> zones = new LinkedHashMap<>();
     zones.put("stockpile",

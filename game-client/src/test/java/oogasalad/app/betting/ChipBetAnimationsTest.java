@@ -21,21 +21,21 @@ class ChipBetAnimationsTest {
   }
 
   @Test
-  void animatePlacedChip_runsWithoutThrowing() {
+  void animatePlacedChip_LabelInput_CompletesWithoutException() {
     Label chip = new Label("10");
     assertDoesNotThrow(() -> ChipBetAnimations.animatePlacedChip(chip));
     WaitForAsyncUtils.waitForFxEvents();
   }
 
   @Test
-  void animateBetAmountPulse_runsWithoutThrowing() {
+  void animateBetAmountPulse_LabelInput_CompletesWithoutException() {
     Label label = new Label("0");
     assertDoesNotThrow(() -> ChipBetAnimations.animateBetAmountPulse(label));
     WaitForAsyncUtils.waitForFxEvents();
   }
 
   @Test
-  void triggerBetErrorAnimation_addsErrorStyleClass() {
+  void triggerBetErrorAnimation_BetField_AddsFieldErrorClass() {
     Label bet = new Label("0");
     ChipBetAnimations.triggerBetErrorAnimation(bet);
     WaitForAsyncUtils.waitForFxEvents();

@@ -63,7 +63,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_belowMin_clampsUpToMin() {
+  void execute_BetActionBelowMinBet_ClampedUpToMin() {
     setup(limits(10, 500));
 
     bet(5);
@@ -74,7 +74,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_aboveMax_clampsDownToMax() {
+  void execute_BetActionAboveMaxBet_ClampedDownToMax() {
     setup(limits(10, 500));
 
     bet(10_000);
@@ -85,7 +85,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_withinRange_unchanged() {
+  void execute_BetInRange_UsesAmountUnchanged() {
     setup(limits(10, 500));
 
     bet(250);
@@ -96,7 +96,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_noParams_unchanged() {
+  void execute_BetWithNoParamLimits_NoClamping() {
     setup(Map.of());
 
     bet(10_000);
@@ -107,7 +107,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_onlyMinBet_clampsLowerOnly() {
+  void execute_OnlyMinBetParam_ClampLowNotHigh() {
     setup(limits(25, null));
 
     bet(5);
@@ -120,7 +120,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_onlyMaxBet_clampsUpperOnly() {
+  void execute_OnlyMaxBetParam_ClampHighNotLow() {
     setup(limits(null, 100));
 
     bet(10_000);
@@ -133,7 +133,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_viaInterpolatedVariable_respectsClamp() {
+  void execute_BetWithInterpolatedAmount_StillClampedToMax() {
     setup(limits(10, 500));
     state.setVariable("amount", 1_000);
 
@@ -145,7 +145,7 @@ class ActionExecutorBetTest {
   }
 
   @Test
-  void bet_atExactBoundary_unchanged() {
+  void execute_BetAtMinOrMax_UsesExactBoundary() {
     setup(limits(10, 500));
 
     bet(10);

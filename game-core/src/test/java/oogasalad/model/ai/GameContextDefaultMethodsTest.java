@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class GameContextDefaultMethodsTest {
 
   @Test
-  void actionHistoryActorLabel_defaults() {
+  void actionHistoryActorLabel_DefaultYouNullAndSeats_ExpectedLabels() {
     GameContext ctx = minimalContext();
     assertEquals("Unknown", ctx.actionHistoryActorLabel(null));
     assertEquals("Human player", ctx.actionHistoryActorLabel("You"));

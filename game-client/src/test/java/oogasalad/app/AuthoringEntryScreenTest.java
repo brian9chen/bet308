@@ -37,7 +37,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_returnsSceneWithRequestedDimensions() {
+  void buildScene_GivenWidthHeight_SceneSizeMatches() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene = screen.buildScene(() -> {}, s -> {}, () -> {}, () -> {}, 640, 480);
     assertEquals(640, scene.getWidth());
@@ -45,7 +45,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_rootHasAuthoringEntryStyleClass() {
+  void buildScene_StandardLayout_RootVBoxHasScreenStyleClass() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene =
         screen.buildScene(() -> {}, s -> {}, () -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
@@ -54,7 +54,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_nullCreateHandler_throws() {
+  void buildScene_NullOnCreate_ThrowsNullPointer() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -62,7 +62,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_nullEditHandler_throws() {
+  void buildScene_NullOnEdit_ThrowsNullPointer() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -70,7 +70,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_nullLlmHandler_throws() {
+  void buildScene_NullOnLlm_ThrowsNullPointer() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -78,7 +78,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void buildScene_nullBackHandler_throws() {
+  void buildScene_NullOnBack_ThrowsNullPointer() {
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -86,7 +86,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void createButton_invokesCallback() {
+  void buildScene_FireCreateButton_InvokesOnCreate() {
     AtomicBoolean fired = new AtomicBoolean(false);
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene = screen.buildScene(
@@ -98,7 +98,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void llmButton_invokesCallback() {
+  void buildScene_FireLlmButton_InvokesLlmHandler() {
     AtomicBoolean fired = new AtomicBoolean(false);
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene = screen.buildScene(
@@ -110,7 +110,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void editButton_invokesCallbackWithResolvedPath() {
+  void buildScene_EditWithBlackjackSelected_ResolvesJsonPath() {
     AtomicReference<String> path = new AtomicReference<>();
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene =
@@ -132,7 +132,7 @@ class AuthoringEntryScreenTest {
   }
 
   @Test
-  void backButton_invokesCallback() {
+  void buildScene_FireBackButton_InvokesOnBack() {
     AtomicBoolean fired = new AtomicBoolean(false);
     AuthoringEntryScreen screen = new AuthoringEntryScreen(englishBundle());
     Scene scene = screen.buildScene(

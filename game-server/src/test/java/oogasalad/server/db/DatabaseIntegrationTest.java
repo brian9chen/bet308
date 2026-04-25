@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class DatabaseIntegrationTest {
 
   @Test
-  void healthCheckSucceedsAgainstSameConfigTheServerUses() throws Exception {
+  void healthCheck_H2PoolFromServerConfig_Succeeds() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (Database db = new Database(cfg)) {
       assertTrue(db.healthCheck(), "SELECT 1 should succeed through the configured pool");
@@ -21,7 +21,7 @@ class DatabaseIntegrationTest {
   }
 
   @Test
-  void migrationsCreateExpectedSchemaAndRecordHistory() throws Exception {
+  void migrations_freshH2_ExpectedEmptyTablesAndOrderedSchemaHistory() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (Database db = new Database(cfg)) {
       Migrations.run(db.dataSource());
@@ -70,7 +70,7 @@ class DatabaseIntegrationTest {
   }
 
   @Test
-  void migrationsAreIdempotent() throws Exception {
+  void migrations_runTwice_DoesNotDuplicateSchemaHistory() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (Database db = new Database(cfg)) {
       Migrations.run(db.dataSource());

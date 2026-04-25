@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MacroTemplateSubstitutorTest {
 
   @Test
-  void substitutesPlaceholdersInJson() {
+  void substitute_DeckAndZonePlaceholders_ReplacesInJson() {
     String raw = "{\"deck\": \"${deck}\", \"zone\": \"${zone}\"}";
     String out =
         MacroTemplateSubstitutor.substitute(
@@ -18,26 +18,26 @@ class MacroTemplateSubstitutorTest {
   }
 
   @Test
-  void missingKeysLeftAsPlaceholders() {
+  void substitute_PartialKeyMap_UnknownTokensPreserved() {
     String raw = "${known} and ${unknown}";
     String out = MacroTemplateSubstitutor.substitute(raw, Map.of("known", "yes"));
     assertEquals("yes and ${unknown}", out);
   }
 
   @Test
-  void nullOrEmptyInputReturnsTemplate() {
+  void substitute_NullOrEmptyBindings_ReturnsUnchangedTemplate() {
     String template = "hello ${world}";
     assertEquals(template, MacroTemplateSubstitutor.substitute(template, null));
     assertEquals(template, MacroTemplateSubstitutor.substitute(template, Map.of()));
   }
 
   @Test
-  void emptyTemplateReturnsEmpty() {
+  void substitute_EmptyString_AnyMap_ReturnsEmpty() {
     assertEquals("", MacroTemplateSubstitutor.substitute("", Map.of("key", "val")));
   }
 
   @Test
-  void multipleOccurrencesOfSameKeyReplaced() {
+  void substitute_RepeatedPlaceholder_AllOccurrencesReplaced() {
     String raw = "${x} + ${x}";
     String out = MacroTemplateSubstitutor.substitute(raw, Map.of("x", "1"));
     assertEquals("1 + 1", out);

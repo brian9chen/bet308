@@ -22,7 +22,7 @@ class UnoPromptBuilderTest {
   private final UnoPromptBuilder builder = new UnoPromptBuilder();
 
   @Test
-  void buildSystemMessage_containsUnoInstructions() {
+  void buildSystemMessage_NonNullText_ReferencesUnoAndLegalActionNames() {
     String sys = builder.buildSystemMessage();
     assertNotNull(sys);
     assertTrue(sys.contains("UNO"));
@@ -32,7 +32,7 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void buildPrompt_includesGameStateAndPlayableCards() {
+  void buildPrompt_ContextWithPlayableCards_IncludesStatePlayablesAndActions() {
     UnoGameContext ctx = testContext();
     String prompt = builder.buildPrompt(ctx, new HandActionLog(), List.of("playCard", "drawCard"));
 
@@ -44,7 +44,7 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void buildPrompt_includesColorChoicesWhenRelevant() {
+  void buildPrompt_ChooseColorOnly_ListsAvailableColors() {
     UnoGameContext ctx = testContext();
     String prompt = builder.buildPrompt(ctx, null, List.of("chooseColor"));
 
@@ -53,7 +53,7 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void buildPrompt_includesActionHistory() {
+  void buildPrompt_NonEmptyHandLog_IncludesActionHistory() {
     UnoGameContext ctx = testContext();
     HandActionLog log = new HandActionLog();
     log.record("You", "playCard", "playRound");
@@ -65,7 +65,7 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void parseResponse_extractsPlayCardWithId() {
+  void parseResponse_LineWithPlayCardId_ReturnsActionWithCardId() {
     AIDecisionResult r = builder.parseResponse("playCard card_42", List.of("playCard", "drawCard"));
     assertNotNull(r);
     assertEquals("playCard", r.action());
@@ -73,14 +73,14 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void parseResponse_extractsDrawCard() {
+  void parseResponse_DrawWord_ReturnsDrawCard() {
     AIDecisionResult r = builder.parseResponse("drawCard", List.of("playCard", "drawCard"));
     assertNotNull(r);
     assertEquals("drawCard", r.action());
   }
 
   @Test
-  void parseResponse_extractsChooseColor() {
+  void parseResponse_ChooseColorLine_ReturnsDataWithColor() {
     AIDecisionResult r = builder.parseResponse("chooseColor Green", List.of("chooseColor"));
     assertNotNull(r);
     assertEquals("chooseColor", r.action());
@@ -88,28 +88,28 @@ class UnoPromptBuilderTest {
   }
 
   @Test
-  void parseResponse_normalizesColorCase() {
+  void parseResponse_ChooseColorLowercase_NormalizesToCanonicalCase() {
     AIDecisionResult r = builder.parseResponse("chooseColor red", List.of("chooseColor"));
     assertNotNull(r);
     assertEquals("Red", r.actionData().get("chosenColor"));
   }
 
   @Test
-  void parseResponse_fallsBackToDrawForGarbage() {
+  void parseResponse_GarbageWithDrawAndPlay_DefaultsToDraw() {
     AIDecisionResult r = builder.parseResponse("???", List.of("playCard", "drawCard"));
     assertNotNull(r);
     assertEquals("drawCard", r.action());
   }
 
   @Test
-  void parseResponse_returnsFirstLegalWhenNoDrawCard() {
+  void parseResponse_OnlyChooseColorLegal_DefaultsToFirstWhenUnparseable() {
     AIDecisionResult r = builder.parseResponse("???", List.of("chooseColor"));
     assertNotNull(r);
     assertEquals("chooseColor", r.action());
   }
 
   @Test
-  void parseResponse_handlesNullAndBlank() {
+  void parseResponse_NullOrBlankString_DefaultsToDraw() {
     AIDecisionResult r1 = builder.parseResponse(null, List.of("drawCard"));
     assertEquals("drawCard", r1.action());
 

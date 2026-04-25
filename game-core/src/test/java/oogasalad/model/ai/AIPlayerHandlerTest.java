@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class AIPlayerHandlerTest {
 
   @Test
-  void isAIPlayer_detectsTypes() {
+  void isAIPlayer_AiLlmAndHuman_ExpectedFlags() {
     assertTrue(AIPlayerHandler.isAIPlayer("ai"));
     assertTrue(AIPlayerHandler.isAIPlayer("llm"));
     assertFalse(AIPlayerHandler.isAIPlayer("human"));
@@ -36,7 +36,7 @@ class AIPlayerHandlerTest {
   }
 
   @Test
-  void decide_aiType_usesCallHeuristic() {
+  void decide_PokerStateWithHeuristicAiType_ReturnsCall() {
     GameState gs = mockPokerGameState();
     AIPlayerHandler handler = new AIPlayerHandler();
     AIDecisionResult r = handler.decide(gs, "bot1", List.of("fold", "call", "raise"), "ai");
@@ -44,7 +44,7 @@ class AIPlayerHandlerTest {
   }
 
   @Test
-  void recordHumanActionAndReset_doNotThrow() {
+  void recordHumanActionAndReset_InvokedWithoutThrowing() {
     AIPlayerHandler handler = new AIPlayerHandler();
     handler.recordHumanAction("You", "check", "flop");
     handler.recordHumanAction("You", "raise", 30, "flop");
@@ -52,7 +52,7 @@ class AIPlayerHandlerTest {
   }
 
   @Test
-  void decide_unoAI_usesUnoFallback() {
+  void decide_UnoStateWithHeuristicAi_ReturnsPlayOrDrawWithCardIdWhenPlay() {
     GameState gs = mockUnoGameState();
     AIPlayerHandler handler = new AIPlayerHandler();
     AIDecisionResult r = handler.decide(gs, "AI_1", List.of("playCard", "drawCard"), "ai");
@@ -64,7 +64,7 @@ class AIPlayerHandlerTest {
   }
 
   @Test
-  void decide_validatesArgs() {
+  void decide_NullStatePlayerOrActionList_ThrowsNullPointer() {
     AIPlayerHandler handler = new AIPlayerHandler();
     GameState gs = mockPokerGameState();
     assertThrows(NullPointerException.class,

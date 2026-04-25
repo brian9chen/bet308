@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ResourcePathsTest {
 
   @Test
-  void resolveDataPrefixPathFindsBundledBlackjack() {
+  void resolveDataPrefixPath_DefaultBlackjack_RegularFileOnClasspath() {
     ResourcePaths.clearCacheForTests();
     Path p = ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json");
     assertTrue(Files.isRegularFile(p), () -> p.toAbsolutePath().toString());

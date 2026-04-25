@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class RoomCreateEndpointTest {
 
   @Test
-  void postRooms_returnsRoomIdGameTypeMaxPlayers() throws Exception {
+  void postRooms_UnoWithMaxPlayers_Returns201WithRoomIdTypeAndSeats() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       HttpClient client = HttpClient.newBuilder()
@@ -41,7 +41,7 @@ class RoomCreateEndpointTest {
   }
 
   @Test
-  void postRooms_emptyBody_defaultsToPokerTwoPlayers() throws Exception {
+  void postRooms_EmptyObjectBody_ReturnsPokerWithTwoMaxPlayers() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       HttpClient client = HttpClient.newBuilder()
@@ -62,7 +62,7 @@ class RoomCreateEndpointTest {
   }
 
   @Test
-  void postPokerRooms_aliasStillWorks() throws Exception {
+  void postPokerRooms_EmptyObjectBody_Returns201WithPokerGameType() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       HttpClient client = HttpClient.newBuilder()

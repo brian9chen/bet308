@@ -22,7 +22,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void formatRightSide_matchesConditionBuilderRules() {
+  void formatRightSide_RepresentativeInputStrings_FormatsPerConditionBuilderRules() {
     assertEquals("''", ConditionExpressionMapper.formatRightSide(""));
     assertEquals("0", ConditionExpressionMapper.formatRightSide("0"));
     assertEquals("$params.bustThreshold", ConditionExpressionMapper.formatRightSide("$params.bustThreshold"));
@@ -31,13 +31,13 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void unformatRightSide_stripsQuotes() {
+  void unformatRightSide_QuotedOrPlainStrings_ReturnsStrippedValue() {
     assertEquals("human", ConditionExpressionMapper.unformatRightSide("'human'"));
     assertEquals("21", ConditionExpressionMapper.unformatRightSide("21"));
   }
 
   @Test
-  void emit_usesDefaultEqualityOperatorWhenOperatorTokenIsNull() {
+  void emit_NullOperatorToken_EmitsWithDefaultEquality() {
     var row =
         new ConditionExpressionMapper.ConditionRowModel(
             null, "active_players", Map.of(), null, null, "2");
@@ -45,7 +45,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void emit_handTotalAndParam() {
+  void emit_HandTotalComparedToBustParam_EmitsHandTotalExpression() {
     var row = new ConditionExpressionMapper.ConditionRowModel(
         null,
         "hand_total_current",
@@ -59,7 +59,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void emit_compoundAnd() {
+  void emit_TwoRowsWithAndConjunction_EmitsAndJoinedExpression() {
     var r1 = new ConditionExpressionMapper.ConditionRowModel(
         null, "card_count_zone", Map.of("zone", "drawPile"), null, ">", "0");
     var r2 = new ConditionExpressionMapper.ConditionRowModel(
@@ -70,7 +70,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void emit_compoundOr() {
+  void emit_TwoRowsWithOrConjunction_EmitsOrJoinedExpression() {
     var r1 = new ConditionExpressionMapper.ConditionRowModel(
         null, "player_count", Map.of(), null, ">", "1");
     var r2 = new ConditionExpressionMapper.ConditionRowModel(
@@ -81,7 +81,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void parseStructured_roundTrip_handTotal() {
+  void parseStructured_HandTotalExpression_EmitRoundTripEqualsInput() {
     String expr = "handTotal('hand_$player.id') < $params.bustThreshold";
     Optional<List<ConditionExpressionMapper.ConditionRowModel>> parsed = mapper.parseStructured(expr);
     assertTrue(parsed.isPresent());
@@ -89,7 +89,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void parseStructured_roundTrip_topCardProp() {
+  void parseStructured_TopCardPropExpression_ParsesSubjectSlotsAndEmitsInput() {
     String expr = "topCardProp('discard', 'rank') == 'A'";
     Optional<List<ConditionExpressionMapper.ConditionRowModel>> parsed = mapper.parseStructured(expr);
     assertTrue(parsed.isPresent());
@@ -102,19 +102,19 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void parseStructured_blackjackStyleCompound_failsBecausePlayerDoneNotInCatalog() {
+  void parseStructured_BlackjackCompoundWithPlayerDone_EmptyOptionalWhenSubjectNotInCatalog() {
     String expr =
         "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false";
     assertTrue(mapper.parseStructured(expr).isEmpty());
   }
 
   @Test
-  void parseStructured_unknownLeft_returnsEmpty() {
+  void parseStructured_UnknownLeftSide_EmptyOptional() {
     assertTrue(mapper.parseStructured("player.type == 'human'").isEmpty());
   }
 
   @Test
-  void parseStructured_blank_yieldsEmptyRow() {
+  void parseStructured_BlankInput_SingleEmptyRow() {
     Optional<List<ConditionExpressionMapper.ConditionRowModel>> p = mapper.parseStructured("   ");
     assertTrue(p.isPresent());
     assertEquals(1, p.get().size());
@@ -122,7 +122,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void golden_blackjack_singleClause_handTotal() {
+  void parseStructured_BlackjackDealerHandTotalClause_EmitRoundTripEqualsInput() {
     String expr = "handTotal('hand_$player.id') < $params.dealerStandThreshold";
     Optional<List<ConditionExpressionMapper.ConditionRowModel>> p = mapper.parseStructured(expr);
     assertTrue(p.isPresent());
@@ -130,7 +130,7 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
-  void golden_blackjack_dealerHand() {
+  void parseStructured_DealerHandHandTotalExpression_EmptyOptional() {
     String expr = "handTotal('dealerHand') < $params.dealerStandThreshold";
     assertTrue(mapper.parseStructured(expr).isEmpty());
   }

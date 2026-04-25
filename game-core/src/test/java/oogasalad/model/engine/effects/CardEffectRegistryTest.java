@@ -26,7 +26,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void registerThenFindReturnsSameInstance() {
+  void register_StubHandler_SameInstanceFromFindOrRequire() {
     CardEffectRegistry registry = new CardEffectRegistry();
     CardEffectHandler h = stubHandler("alpha");
     registry.register(h);
@@ -38,7 +38,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void findReturnsEmptyForUnknownId() {
+  void find_UnknownIdOrNull_EmptyOrFalseContains() {
     CardEffectRegistry registry = new CardEffectRegistry();
     assertTrue(registry.find("missing").isEmpty());
     assertFalse(registry.contains("missing"));
@@ -46,7 +46,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void requireThrowsForUnknownId() {
+  void require_UnknownId_ThrowsWithIdInMessage() {
     CardEffectRegistry registry = new CardEffectRegistry();
     IllegalArgumentException ex = assertThrows(
         IllegalArgumentException.class, () -> registry.require("missing"));
@@ -54,7 +54,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void duplicateRegistrationThrows() {
+  void register_DuplicateId_ThrowsIllegalState() {
     CardEffectRegistry registry = new CardEffectRegistry();
     registry.register(stubHandler("dup"));
     IllegalStateException ex = assertThrows(
@@ -63,7 +63,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void allPreservesRegistrationOrder() {
+  void descriptors_ThreeRegisteredHandlers_OrderPreserved() {
     CardEffectRegistry registry = new CardEffectRegistry();
     registry.register(stubHandler("first"));
     registry.register(stubHandler("second"));
@@ -76,7 +76,7 @@ class CardEffectRegistryTest {
   }
 
   @Test
-  void withBuiltinsRegistersAllStandardEffects() {
+  void withBuiltins_StandardSet_EightEffectIdsPresent() {
     CardEffectRegistry registry = CardEffectRegistry.withBuiltins();
 
     for (String id : List.of("skipNext", "reverseDirection", "penaltyDraw", "chooseColor",

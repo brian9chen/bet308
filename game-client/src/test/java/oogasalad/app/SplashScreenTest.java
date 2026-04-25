@@ -78,7 +78,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_returnsSceneWithRequestedDimensions() {
+  void buildScene_GivenSize_SceneWidthHeightMatch() {
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene =
         splash.buildScene(s -> {}, b -> {}, () -> {}, defaultGames(), List.of(), 640, 480);
@@ -87,14 +87,14 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_rootHasSplashScreenStyleClass() {
+  void buildScene_BorderRoot_HasSplashScreenStyle() {
     Scene scene = buildDefaultScene();
     BorderPane inner = splashBorderPane(scene);
     assertTrue(inner.getStyleClass().contains("splash-screen"));
   }
 
   @Test
-  void buildScene_topRegionIsLanguageBarWithoutAccountStrip() {
+  void buildScene_Top_HBoxLanguageBarWithoutAccountRow() {
     Scene scene = buildDefaultScene();
     BorderPane inner = splashBorderPane(scene);
     javafx.scene.Node top = inner.getTop();
@@ -106,7 +106,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_nullOnGameSelected_throwsNullPointerException() {
+  void buildScene_NullOnGameSelect_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -114,7 +114,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_nullOnLanguageChanged_throwsNullPointerException() {
+  void buildScene_NullOnLanguage_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -122,7 +122,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_nullTransitionToAuthoring_throwsNullPointerException() {
+  void buildScene_NullToAuthoring_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -130,7 +130,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_nullDefaultPlayableGames_throwsNullPointerException() {
+  void buildScene_NullDefaultGames_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -138,7 +138,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_nullDataGamesRelative_throwsNullPointerException() {
+  void buildScene_NullDataGameList_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
         NullPointerException.class,
@@ -146,7 +146,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void firstGameTile_invokesCallbackWithBlackjackPath() {
+  void buildScene_FireFirstTile_InvokesBlackjackPath() {
     AtomicReference<String> path = new AtomicReference<>();
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene = splash.buildScene(
@@ -160,7 +160,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void authoringTile_invokesTransitionHandler() {
+  void buildScene_FireAuthoringTile_InvokesToAuthoring() {
     AtomicBoolean fired = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene = splash.buildScene(
@@ -172,7 +172,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void playFromDataPicker_invokesCallbackWithResolvedPath() {
+  void buildScene_DataPickerAndPlay_ResolvesToBlackjackPath() {
     AtomicReference<String> path = new AtomicReference<>();
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene = splash.buildScene(
@@ -202,7 +202,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_withSignedInChipBalance_showsChipsInTopBar() {
+  void buildScene_SignedInWithChips_TopBarShowsBalanceLabel() {
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene =
         splash.buildScene(
@@ -243,7 +243,7 @@ class SplashScreenTest {
   }
 
   @Test
-  void buildScene_withOnOpenProfile_wrapsSplashInStackPaneWithFab() {
+  void buildScene_ProfileHandlerPresent_FabFiresHandler() {
     AtomicBoolean profileOpened = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
     Scene scene =

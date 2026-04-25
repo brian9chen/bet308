@@ -46,7 +46,7 @@ class CardEffectMacroApplierTest {
   }
 
   @Test
-  void apply_inlineParams_isPickedUp(FxRobot robot) throws IOException {
+  void apply_InlineJsonPenaltyDraw_parsesAmountOnPanel(FxRobot robot) throws IOException {
     String json = """
         {
           "cardEffects": {
@@ -67,7 +67,7 @@ class CardEffectMacroApplierTest {
   }
 
   @Test
-  void apply_nestedParams_isPickedUp(FxRobot robot) throws IOException {
+  void apply_NestedParamsObject_addScoreReadsAmount(FxRobot robot) throws IOException {
     String json = """
         {
           "cardEffects": {
@@ -86,7 +86,7 @@ class CardEffectMacroApplierTest {
   }
 
   @Test
-  void apply_mergesMultipleRanks(FxRobot robot) throws IOException {
+  void apply_AfterSeededLoad_mergesAdditionalRanks(FxRobot robot) throws IOException {
     Map<String, CardEffect> seed = new LinkedHashMap<>();
     seed.put("Skip",
         new CardEffect("onPlay", List.of(new EffectDescriptor("skipNext", Map.of()))));
@@ -114,14 +114,14 @@ class CardEffectMacroApplierTest {
   }
 
   @Test
-  void apply_missingCardEffectsKey_throws() {
+  void apply_JsonWithoutCardEffectsKey_throwsIOException() {
     String json = "{ \"foo\": {} }";
     assertThrows(IOException.class,
         () -> CardEffectMacroApplier.apply(stream(json), panel));
   }
 
   @Test
-  void allBundledMacroFiles_parseCleanly(FxRobot robot) {
+  void allBundledMacroJsonResources_applyWithoutValidationErrors(FxRobot robot) {
     String[] files = {
         "uno_skip.json",
         "uno_reverse.json",

@@ -40,7 +40,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void getTemplates_listsSixGamesInOrder() {
+  void getTemplates_StaticList_SixIdsInOrderWithCustomLast() {
     List<TemplatePickerScreen.TemplateInfo> templates = TemplatePickerScreen.getTemplates();
     assertEquals(6, templates.size());
     assertEquals("blackjack", templates.get(0).id());
@@ -54,7 +54,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void buildScene_returnsSceneWithRequestedDimensions() {
+  void buildScene_GivenSize_SceneWidthHeightMatch() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(s -> {}, () -> {}, 640, 480);
     assertEquals(640, scene.getWidth());
@@ -62,7 +62,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void buildScene_rootHasTemplatePickerStyleClass() {
+  void buildScene_Root_VBoxWithTemplatePickerStyle() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
@@ -70,7 +70,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void buildScene_topBarHasBackButton() {
+  void buildScene_TopBar_FirstControlIsBackButton() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
@@ -79,7 +79,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void buildScene_gridHasOneCardPerTemplate() {
+  void buildScene_Grid_TileCountEqualsTemplateList() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
@@ -88,21 +88,21 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void buildScene_nullOnTemplateSelected_throwsNullPointerException() {
+  void buildScene_NullOnSelect_ThrowsNullPointer() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     assertThrows(NullPointerException.class,
         () -> picker.buildScene(null, () -> {}, 100, 100));
   }
 
   @Test
-  void buildScene_nullOnBack_throwsNullPointerException() {
+  void buildScene_NullOnBack_ThrowsNullPointer() {
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     assertThrows(NullPointerException.class,
         () -> picker.buildScene(s -> {}, null, 100, 100));
   }
 
   @Test
-  void clickingFirstTemplateCard_invokesCallbackWithBlackjackPath() {
+  void buildScene_ClickFirstCard_InvokesWithBlackjackJson() {
     AtomicReference<String> selected = new AtomicReference<>();
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(selected::set, () -> {}, TEST_WIDTH, TEST_HEIGHT);
@@ -125,7 +125,7 @@ class TemplatePickerScreenTest {
   }
 
   @Test
-  void clickingCustomCard_invokesCallbackWithNull() {
+  void buildScene_ClickCustomCard_CallbackWithNullPath() {
     AtomicReference<String> selected = new AtomicReference<>("unset");
     TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
     Scene scene = picker.buildScene(selected::set, () -> {}, TEST_WIDTH, TEST_HEIGHT);

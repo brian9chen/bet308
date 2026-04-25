@@ -19,12 +19,12 @@ import org.junit.jupiter.api.Test;
 class ChipBettingPanelTest {
 
   @Test
-  void hasNumberInput_falseWhenEmpty() {
+  void hasNumberInput_EmptyList_ReturnsFalse() {
     assertFalse(ChipBettingPanel.hasNumberInput(List.of()));
   }
 
   @Test
-  void hasNumberInput_falseWhenNoNumberType() {
+  void hasNumberInput_OnlyNonNumberTypes_ReturnsFalse() {
     List<Map<String, Object>> inputs = List.of(
         Map.of("name", "x", "type", "card"),
         Map.of("name", "y", "type", "player"));
@@ -32,14 +32,14 @@ class ChipBettingPanelTest {
   }
 
   @Test
-  void hasNumberInput_trueWhenNumberPresent() {
+  void hasNumberInput_NumberTypeEntry_ReturnsTrue() {
     List<Map<String, Object>> inputs = List.of(
         Map.of("name", "amount", "type", "number", "min", 1, "max", 100));
     assertTrue(ChipBettingPanel.hasNumberInput(inputs));
   }
 
   @Test
-  void hasNumberInput_trueWhenMixedWithOtherTypes() {
+  void hasNumberInput_MixedWithCardPicker_ReturnsTrue() {
     List<Map<String, Object>> inputs = List.of(
         Map.of("name", "pick", "type", "card"),
         Map.of("name", "bet", "type", "number"));
@@ -49,14 +49,14 @@ class ChipBettingPanelTest {
   // ── resolveNumericMeta: numeric values, $params interpolation, optional max ──────────────
 
   @Test
-  void resolveNumericMeta_nullRaw_returnsFallback() {
+  void resolveNumericMeta_NullRaw_UsesFallback() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
     assertEquals(77, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), null, 77));
   }
 
   @Test
-  void resolveNumericMeta_missingMax_returnsNoMaxSentinel() {
+  void resolveNumericMeta_MissingMaxKey_UsesNoMaxSentinel() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
     Map<String, Object> input = Map.of("name", "raiseAmount", "type", "number", "min", 10);
 
@@ -68,21 +68,21 @@ class ChipBettingPanelTest {
   }
 
   @Test
-  void resolveNumericMeta_integerValue_returnsInt() {
+  void resolveNumericMeta_IntegerRaw_ReturnsValue() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
     assertEquals(42, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), 42, 0));
   }
 
   @Test
-  void resolveNumericMeta_numericString_returnsInt() {
+  void resolveNumericMeta_NumericString_ParsesToInt() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
     assertEquals(250, ChipBettingPanel.resolveNumericMeta(engine.expressionEvaluator(), "250", 0));
   }
 
   @Test
-  void resolveNumericMeta_paramInterpolation_resolvesFromGameState() {
+  void resolveNumericMeta_MinMaxParamStrings_ReadsFromParams() {
     AuthoredGameEngine engine = engineWithParams(Map.of(
         "minBet", new GameParameter("number", 25),
         "maxBet", new GameParameter("number", 750)));
@@ -94,7 +94,7 @@ class ChipBettingPanelTest {
   }
 
   @Test
-  void resolveNumericMeta_paramInterpolation_bigBlind_resolvesForPoker() {
+  void resolveNumericMeta_BigBlindParam_ResolvesFromEngine() {
     AuthoredGameEngine engine = engineWithParams(Map.of(
         "bigBlind", new GameParameter("number", 20)));
 
@@ -103,7 +103,7 @@ class ChipBettingPanelTest {
   }
 
   @Test
-  void resolveNumericMeta_unresolvedParam_fallsBack() {
+  void resolveNumericMeta_UnknownParamToken_UsesFallback() {
     AuthoredGameEngine engine = engineWithParams(Map.of());
 
     int resolved =

@@ -57,7 +57,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void handTotalComparedToParam_evaluates() {
+  void evaluateEmitterOutput_HandTotalBelowBustParam_returnsTrue() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "hand_total_current", Map.of(), null, "<", "$params.bustThreshold")));
@@ -65,7 +65,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void cardCountComparedToNumber_evaluates() {
+  void evaluateEmitterOutput_CardCountEqualsZero_returnsTrue() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "card_count_zone", Map.of("zone", "drawPile"), null, "==", "0")));
@@ -73,7 +73,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void playerBalanceComparedToNumber_evaluates() {
+  void evaluateEmitterOutput_BalancePositive_returnsTrue() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "player_balance", Map.of(), null, ">", "0")));
@@ -81,7 +81,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void compoundAnd_evaluates() {
+  void evaluateEmitterOutput_AndConjunction_bothClausesTrue() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "hand_total_current", Map.of(), null, "<", "$params.bustThreshold"),
@@ -91,7 +91,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void compoundOr_evaluates() {
+  void evaluateEmitterOutput_OrConjunction_oneClauseHolds() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "player_count", Map.of(), null, ">", "5"),
@@ -101,7 +101,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void playerActiveEqualsFalse_evaluates() {
+  void evaluateEmitterOutput_PlayerActiveTrue_returnsTrue() {
     String expr = mapper.emit(List.of(
         new ConditionExpressionMapper.ConditionRowModel(
             null, "player_active", Map.of(), null, "==", "true")));
@@ -109,7 +109,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void blackjackStyleCondition_handTotalAndVariable_failsParseInMapper_butEvaluatorAcceptsRaw() {
+  void evaluateRawString_BlackjackHandTotalAndPlayerDone_evaluatesToTrue() {
     String raw =
         "handTotal('hand_$player.id') < $params.bustThreshold && playerDone == false";
     assertDoesNotThrow(() -> evaluator.evaluateBoolean(raw));
@@ -117,7 +117,7 @@ class ConditionExpressionRuntimeSmokeTest {
   }
 
   @Test
-  void playerTypeHuman_rawFromGameJson_evaluates() {
+  void evaluateRawString_PlayerTypeEqualsHuman_returnsTrue() {
     state.setVariable("player", Map.of(
         "id", "Alice",
         "role", "Player",

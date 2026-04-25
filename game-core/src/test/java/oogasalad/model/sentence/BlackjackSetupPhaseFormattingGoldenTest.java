@@ -21,7 +21,7 @@ class BlackjackSetupPhaseFormattingGoldenTest {
       ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json");
 
   @Test
-  void setupPhaseStepLinesMatchSchemaSnapshot() throws IOException {
+  void formatStepList_BlackjackSetupPhase_MatchesGoldenLines() throws IOException {
     GameDefinition def = new GameDefinitionLoader().load(BLACKJACK);
     Phase setup = def.phases().get("setup");
     StepSentenceFormatter formatter = new StepSentenceFormatter();

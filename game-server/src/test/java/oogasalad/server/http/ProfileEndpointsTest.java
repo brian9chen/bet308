@@ -25,7 +25,7 @@ class ProfileEndpointsTest {
   private static final String PASSWORD = "hunter2hunter2";
 
   @Test
-  void newAccountStartsWithCatalogDefaults() throws Exception {
+  void getMe_NewlyRegisteredUser_ReturnsCatalogDefaultProfile() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -39,7 +39,7 @@ class ProfileEndpointsTest {
   }
 
   @Test
-  void patchMeUpdatesAllFieldsAndGetMeReflectsThem() throws Exception {
+  void patchGetMe_FullFieldUpdate_ReflectsInPatchBodyAndGetMe() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -62,7 +62,7 @@ class ProfileEndpointsTest {
   }
 
   @Test
-  void patchMeSupportsPartialUpdatesAndLeavesOmittedFieldsAlone() throws Exception {
+  void patchGetMe_PartialAvatarUpdate_KeepsLanguageAndChipBalance() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -85,22 +85,22 @@ class ProfileEndpointsTest {
   }
 
   @Test
-  void patchMeRejectsUnsupportedLanguage() throws Exception {
+  void patchMe_UnsupportedLanguage_Returns400AndPreservesDefaults() throws Exception {
     assertInvalidInput(Map.of("language", "xx"));
   }
 
   @Test
-  void patchMeRejectsUnknownAvatar() throws Exception {
+  void patchMe_UnknownAvatarId_Returns400AndPreservesDefaults() throws Exception {
     assertInvalidInput(Map.of("avatarId", "definitely-not-a-real-avatar"));
   }
 
   @Test
-  void patchMeRejectsNegativeChipBalance() throws Exception {
+  void patchMe_NegativeChipBalance_Returns400AndPreservesDefaults() throws Exception {
     assertInvalidInput(Map.of("chipBalance", -1));
   }
 
   @Test
-  void patchMeRequiresBearerToken() throws Exception {
+  void patchMe_MissingOrInvalidToken_Returns401() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());

@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Test;
 class PhaseMutationTest {
 
   @Test
-  void getStepsReturnsSameListAsStepsAccessor() {
+  void getSteps_AnyPhase_StepsSameReferenceAsAccessors() {
     Phase p = new Phase(List.of());
     assertSame(p.getSteps(), p.steps());
   }
 
   @Test
-  void setStepReplacesAtIndex() {
+  void setStep_ExistingIndex_ReplacesActionAtIndex() {
     Phase p =
         new Phase(
             new ArrayList<>(
@@ -30,7 +30,7 @@ class PhaseMutationTest {
   }
 
   @Test
-  void removeStepDropsEntry() {
+  void removeStep_FirstOfTwo_OnlySecondStepRemains() {
     Phase p =
         new Phase(
             new ArrayList<>(
@@ -43,7 +43,7 @@ class PhaseMutationTest {
   }
 
   @Test
-  void equalsUsesStepListContent() {
+  void equals_IdenticalStepContent_PhaseInstancesEqual() {
     Phase a = new Phase(List.of(new Step.Action("x", Map.of())));
     Phase b = new Phase(List.of(new Step.Action("x", Map.of())));
     assertEquals(a, b);

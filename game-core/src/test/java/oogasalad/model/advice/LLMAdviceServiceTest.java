@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class LLMAdviceServiceTest {
 
   @Test
-  void getAdviceFromGameState_buildsContextAndDelegates() {
+  void getAdvice_GameStatePath_FactoryContextThenAdvise() {
     LLMAdviceEngine engine = mock(LLMAdviceEngine.class);
     GameContext context = mock(GameContext.class);
     GameState gameState = mock(GameState.class);
@@ -40,7 +40,7 @@ class LLMAdviceServiceTest {
   }
 
   @Test
-  void getAdviceFromContext_directlyDelegates() {
+  void getAdvice_PrebuiltContext_PassesThroughToAdvise() {
     LLMAdviceEngine engine = mock(LLMAdviceEngine.class);
     LLMAdviceService service = new LLMAdviceService(engine, (gs, pid) -> mock(GameContext.class));
     GameContext context = mock(GameContext.class);

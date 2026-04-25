@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class PasswordHasherTest {
 
   @Test
-  void hashedPasswordDoesNotEqualPlaintextAndVerifies() {
+  void hash_PlaintextPassword_ProducesBcryptStringThatVerifies() {
     String raw = "correct horse battery staple";
     String hash = PasswordHasher.hash(raw);
 
@@ -19,19 +19,19 @@ class PasswordHasherTest {
   }
 
   @Test
-  void verifyReturnsFalseForWrongPassword() {
+  void verify_PasswordNotMatchingHash_ReturnsFalse() {
     String hash = PasswordHasher.hash("abcdefgh");
     assertFalse(PasswordHasher.verify("different", hash));
   }
 
   @Test
-  void verifyReturnsFalseForNullOrBlankHash() {
+  void verify_NullOrEmptyHashString_ReturnsFalse() {
     assertFalse(PasswordHasher.verify("password", null));
     assertFalse(PasswordHasher.verify("password", ""));
   }
 
   @Test
-  void twoHashesOfSamePasswordDifferButBothVerify() {
+  void hash_SamePasswordTwice_DistinctSaltsAndBothVerify() {
     String raw = "same-password";
     String a = PasswordHasher.hash(raw);
     String b = PasswordHasher.hash(raw);

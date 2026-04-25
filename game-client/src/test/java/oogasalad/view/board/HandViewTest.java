@@ -29,7 +29,7 @@ class HandViewTest {
   }
 
   @Test
-  void setCards_buildsFanInOrder() {
+  void setCards_StandardCards_createsCardViewsInOrder() {
     List<Card> three =
         StandardPlayingCards.singleDeckOrdered().subList(0, 3);
     HandView hand = new HandView(50);
@@ -43,7 +43,7 @@ class HandViewTest {
   }
 
   @Test
-  void setCardFaceUp_flipsSlot() {
+  void setCardFaceUp_FirstIndexFalse_marksOnlyThatSlotDown() {
     List<Card> two =
         StandardPlayingCards.singleDeckOrdered().subList(0, 2);
     HandView hand = new HandView(40);
@@ -54,7 +54,7 @@ class HandViewTest {
   }
 
   @Test
-  void clearCards_removesNodes() {
+  void clearCards_AfterDealing_emptiesChildren() {
     HandView hand = new HandView(30);
     hand.setCards(StandardPlayingCards.singleDeckOrdered().subList(0, 1));
     hand.clearCards();

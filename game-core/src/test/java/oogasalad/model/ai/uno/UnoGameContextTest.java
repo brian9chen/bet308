@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class UnoGameContextTest {
 
   @Test
-  void builder_buildsImmutableSnapshot() {
+  void builder_PopulatedFieldValues_ImmutableUnoStateAndActorLabels() {
     UnoGameContext ctx = new UnoGameContext.Builder()
         .activePlayerId("AI_1")
         .currentPhase("playRound")
@@ -59,7 +59,7 @@ class UnoGameContextTest {
   }
 
   @Test
-  void toPromptFragment_containsKeyInfo() {
+  void toPromptFragment_ConstructedState_ContainsUnoRulesAndStrings() {
     UnoGameContext ctx = new UnoGameContext.Builder()
         .activePlayerId("AI_1")
         .currentPhase("playRound")
@@ -84,13 +84,13 @@ class UnoGameContextTest {
   }
 
   @Test
-  void builder_requiresActivePlayerId() {
+  void builder_WithoutActivePlayer_ThrowsOnBuild() {
     assertThrows(NullPointerException.class,
         () -> new UnoGameContext.Builder().build());
   }
 
   @Test
-  void fromGameState_snapshotsUnoState() {
+  void fromGameState_MockedUnoState_SnapshotsKeyFields() {
     GameState gs = mockUnoGameState();
 
     UnoGameContext ctx = UnoGameContext.fromGameState(gs, "AI_1");
@@ -108,7 +108,7 @@ class UnoGameContextTest {
   }
 
   @Test
-  void fromGameState_computesPlayableCards() {
+  void fromGameState_StandardDiscard_ProducesRedMatchingPlayable() {
     GameState gs = mockUnoGameState();
 
     UnoGameContext ctx = UnoGameContext.fromGameState(gs, "AI_1");
@@ -120,7 +120,7 @@ class UnoGameContextTest {
   }
 
   @Test
-  void fromGameState_rejectsNulls() {
+  void fromGameState_NullStateOrViewId_ThrowsNullPointer() {
     assertThrows(NullPointerException.class,
         () -> UnoGameContext.fromGameState(null, "x"));
     assertThrows(NullPointerException.class,

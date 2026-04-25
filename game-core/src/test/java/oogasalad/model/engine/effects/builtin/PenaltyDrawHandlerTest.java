@@ -21,7 +21,7 @@ class PenaltyDrawHandlerTest {
   }
 
   @Test
-  void initializesPenaltyWhenVariableIsUnset() {
+  void apply_NullDrawPenalty_SetsToAmount() {
     GameState state = mock(GameState.class);
     when(state.getVariable("drawPenalty")).thenReturn(null);
 
@@ -31,7 +31,7 @@ class PenaltyDrawHandlerTest {
   }
 
   @Test
-  void stacksOntoExistingPenalty() {
+  void apply_ExistingDrawPenalty_AddsAmount() {
     GameState state = mock(GameState.class);
     when(state.getVariable("drawPenalty")).thenReturn(2);
 
@@ -41,7 +41,7 @@ class PenaltyDrawHandlerTest {
   }
 
   @Test
-  void respectsAuthoredVariableName() {
+  void apply_CustomVariableName_UpdatesThatKey() {
     GameState state = mock(GameState.class);
     when(state.getVariable("customPenalty")).thenReturn(1);
 
@@ -52,7 +52,7 @@ class PenaltyDrawHandlerTest {
   }
 
   @Test
-  void zeroOrNegativeAmountIsNoOp() {
+  void apply_NonPositiveAmount_DoesNotTouchState() {
     GameState state = mock(GameState.class);
 
     new PenaltyDrawHandler().apply(context(state, Map.of("amount", 0)));

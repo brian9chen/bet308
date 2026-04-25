@@ -24,7 +24,7 @@ class AuthEndpointsTest {
   private static final String PASSWORD = "hunter2hunter2";
 
   @Test
-  void registerThenLoginSucceedsAndTokenAllowsMe() throws Exception {
+  void registerLoginGetMe_ValidAccount_Returns201And200WithNewUserDefaults() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -67,7 +67,7 @@ class AuthEndpointsTest {
   }
 
   @Test
-  void loginWithWrongPasswordFailsWith401() throws Exception {
+  void postAuthLogin_WrongPassword_Returns401InvalidCredentials() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -83,7 +83,7 @@ class AuthEndpointsTest {
   }
 
   @Test
-  void registeringDuplicateEmailFailsWith409() throws Exception {
+  void postAuthRegister_DuplicateEmailCaseVariant_Returns409() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -100,7 +100,7 @@ class AuthEndpointsTest {
   }
 
   @Test
-  void registrationRejectsShortPasswordAndBadEmail() throws Exception {
+  void postAuthRegister_ShortPasswordOrInvalidEmail_Returns400() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -116,7 +116,7 @@ class AuthEndpointsTest {
   }
 
   @Test
-  void meRequiresBearerTokenAndRejectsInvalidTokens() throws Exception {
+  void getMe_MissingOrBogusToken_Returns401() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -132,7 +132,7 @@ class AuthEndpointsTest {
   }
 
   @Test
-  void loginForUnknownEmailFailsWith401WithoutLeakingWhetherAccountExists() throws Exception {
+  void postAuthLogin_UnknownEmail_Returns401InvalidCredentials() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());

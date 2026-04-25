@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class MacroStepLoaderTest {
 
   @Test
-  void blackjackSetupMatchesBlackjackJsonSetupPhase() throws Exception {
+  void loadStepsFromJson_BlackjackSetupWithDeckZoneSubs_BuildAndShuffleAsExpected() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/blackjack_setup_drawpile.json");
     String json =
         MacroTemplateSubstitutor.substitute(
@@ -27,7 +27,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void blackjackDealPlayersMacroSubstitutesAndParses() throws Exception {
+  void loadStepsFromJson_BlackjackDealPlayersSubstituted_YieldsForEach() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/blackjack_deal_players.json");
     String json =
         MacroTemplateSubstitutor.substitute(raw, Map.of("face", "up", "numCards", "2"));
@@ -37,7 +37,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void blackjackDealDealerMacroSubstitutesAndParses() throws Exception {
+  void loadStepsFromJson_BlackjackDealerSubstituted_YieldsForEach() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/blackjack_deal_dealer.json");
     String json =
         MacroTemplateSubstitutor.substitute(raw, Map.of("face", "down", "numCards", "1"));
@@ -47,7 +47,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerSetupLoadsAsActions() throws Exception {
+  void loadStepsFromJson_PokerSetupJson_ResetsPoolAndForEach() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/poker_setup.json"));
     assertInstanceOf(Step.Action.class, steps.get(0));
@@ -56,7 +56,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerPostBlindsLoadsAsActions() throws Exception {
+  void loadStepsFromJson_PokerPostBlindsJson_FiveActionSteps() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/poker_post_blinds.json"));
     assertEquals(5, steps.size());
@@ -65,7 +65,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerDealHoleCardsSubstitutesNumCards() throws Exception {
+  void loadStepsFromJson_PokerHoleCardsWithNumCards_ForEachOverRange() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_deal_hole_cards.json");
     String json = MacroTemplateSubstitutor.substitute(raw, Map.of("numCards", "2"));
     List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
@@ -75,7 +75,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerBettingRoundSubstitutesSkipPhase() throws Exception {
+  void loadStepsFromJson_PokerBettingWithSkipPhase_ThreeCallAndIf() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_betting_round.json");
     String json = MacroTemplateSubstitutor.substitute(raw, Map.of("skipToPhase", "showdown"));
     List<Step> steps = MacroStepLoader.loadStepsFromJson(json);
@@ -86,7 +86,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerStreetSubstitutesParams() throws Exception {
+  void loadStepsFromJson_PokerStreetWithParams_CallThenIf() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/poker_street.json");
     String json = MacroTemplateSubstitutor.substitute(
         raw, Map.of("cardsToDeal", "$params.flopCards", "skipToPhase", "showdown"));
@@ -97,7 +97,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerShowdownLoadsAsIf() throws Exception {
+  void loadStepsFromJson_PokerShowdown_SingleIfStep() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/poker_showdown.json"));
     assertEquals(1, steps.size());
@@ -105,7 +105,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void pokerCleanupLoadsAsComputeThenCall() throws Exception {
+  void loadStepsFromJson_PokerCleanup_ComputeAndCall() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/poker_cleanup.json"));
     assertEquals(2, steps.size());
@@ -115,7 +115,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void unoSetupMacroSubstitutesAndParses() throws Exception {
+  void loadStepsFromJson_UnoSetupWithSubstitutions_EightStepSequence() throws Exception {
     String raw = MacroStepLoader.readClasspathText("/macros/phases/uno_setup.json");
     String json =
         MacroTemplateSubstitutor.substitute(
@@ -129,7 +129,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void unoInitialDealLoadsFromGameShape() throws Exception {
+  void loadStepsFromJson_UnoInitialDeal_SixForEachOrActions() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/uno_initial_deal.json"));
     assertEquals(6, steps.size());
@@ -137,7 +137,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void unoPlayRoundLoadsAsWhileLoop() throws Exception {
+  void loadStepsFromJson_UnoPlayRound_SingleWhileStep() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/uno_play_round.json"));
     assertEquals(1, steps.size());
@@ -145,7 +145,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void unoResolutionLoadsAsForEach() throws Exception {
+  void loadStepsFromJson_UnoResolution_SingleForEach() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/uno_resolution.json"));
     assertEquals(1, steps.size());
@@ -153,7 +153,7 @@ class MacroStepLoaderTest {
   }
 
   @Test
-  void unoRunStandardCleanupLoadsAsCall() throws Exception {
+  void loadStepsFromJson_UnoRunStandardCleanup_SingleCallProcedure() throws Exception {
     List<Step> steps = MacroStepLoader.loadStepsFromJson(
         MacroStepLoader.readClasspathText("/macros/phases/uno_run_standard_cleanup.json"));
     assertEquals(1, steps.size());

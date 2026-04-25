@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class RoundEndOutcomeCatalogTest {
 
   @Test
-  void defaults_containsExpectedTokensInStableOrder() {
+  void defaults_Catalog_fiveEngineTokensInStableOrder() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     List<RoundEndOutcomeSpec> specs = catalog.specs();
     assertEquals(5, specs.size());
@@ -23,7 +23,7 @@ class RoundEndOutcomeCatalogTest {
   }
 
   @Test
-  void defaults_bannerStyleClassesAlignWithSpecs() {
+  void defaults_BannerStyleClasses_fiveTableRoundEndTagsInTokenOrder() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     List<String> classes = catalog.bannerStyleClasses();
     assertEquals(5, classes.size());
@@ -35,14 +35,14 @@ class RoundEndOutcomeCatalogTest {
   }
 
   @Test
-  void constructor_rejectsEmptySpecs() {
+  void constructor_EmptySpecList_throwsIllegalArgument() {
     IllegalArgumentException ex =
         assertThrows(IllegalArgumentException.class, () -> new RoundEndOutcomeCatalog(List.of()));
     assertEquals("specs must not be empty", ex.getMessage());
   }
 
   @Test
-  void constructor_rejectsDuplicateEngineTokens() {
+  void constructor_DuplicateEngineTokens_throwsIllegalArgument() {
     List<RoundEndOutcomeSpec> dup =
         List.of(
             new RoundEndOutcomeSpec("A", "a.png", "k.a", "style-a"),
@@ -53,12 +53,12 @@ class RoundEndOutcomeCatalogTest {
   }
 
   @Test
-  void constructor_rejectsNullSpecsList() {
+  void constructor_NullSpecList_throwsNullPointer() {
     assertThrows(NullPointerException.class, () -> new RoundEndOutcomeCatalog(null));
   }
 
   @Test
-  void isOverlayResult_falseForNullAndUnknown() {
+  void isOverlayResult_NullEmptyOrUnknown_returnsFalse() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     assertFalse(catalog.isOverlayResult(null));
     assertFalse(catalog.isOverlayResult(""));
@@ -66,7 +66,7 @@ class RoundEndOutcomeCatalogTest {
   }
 
   @Test
-  void isOverlayResult_trueForEachDefaultToken() {
+  void isOverlayResult_RegisteredDefaultTokens_returnsTrue() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     for (RoundEndOutcomeSpec s : catalog.specs()) {
       assertTrue(catalog.isOverlayResult(s.engineToken()), s.engineToken());
@@ -74,12 +74,12 @@ class RoundEndOutcomeCatalogTest {
   }
 
   @Test
-  void spec_returnsEmptyForUnknown() {
+  void spec_UnknownToken_returnsEmpty() {
     assertTrue(RoundEndOutcomeCatalog.defaults().spec("NOPE").isEmpty());
   }
 
   @Test
-  void spec_returnsMatchingSpecForKnownToken() {
+  void spec_WinToken_returnsImageKeysAndStyleClass() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     RoundEndOutcomeSpec win =
         catalog

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class GameServerClientTest {
 
   @Test
-  void getMe_parsesSuccessfulResponse() throws Exception {
+  void getMe_Http200WithMeJson_parsesMeAndChipBalance() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/me", ex -> {
       String body =
@@ -40,7 +40,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void getMe_errorResponse_throwsApiException() throws Exception {
+  void getMe_Http401WithErrorJson_throwsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/me", ex -> {
       String body = "{\"error\":\"unauthorized\",\"message\":\"bad token\"}";
@@ -64,7 +64,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createRoom_parsesResponse() throws Exception {
+  void createRoom_Http201WithRoomJson_parsesRoomIdGameTypeAndMaxPlayers() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/rooms", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -96,7 +96,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createRoom_invalidJson_throwsApiException() throws Exception {
+  void createRoom_Http201WithNonJsonBody_throwsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/rooms", ex -> {
       byte[] bytes = "not-json".getBytes(StandardCharsets.UTF_8);

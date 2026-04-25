@@ -68,7 +68,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void firesAllEffectsInDeclarationOrder() {
+  void fire_TwoOnPlayHandlers_AppliesInOrderWithParams() {
     CardEffect ce = new CardEffect("onPlay", List.of(
         new EffectDescriptor("alpha", Map.of("k", 1)),
         new EffectDescriptor("beta", Map.of("k", 2))));
@@ -82,7 +82,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void doesNothingWhenDeclaredTriggerDoesNotMatchFiredTrigger() {
+  void fire_MismatchedDeclaresOnPlayFiresOnDraw_NoopOnHandlers() {
     CardEffect ce = new CardEffect("onPlay", List.of(
         new EffectDescriptor("alpha", Map.of())));
 
@@ -92,7 +92,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void blankDeclaredTriggerMatchesAnyFiredTrigger() {
+  void fire_BlankCardEffectDeclares_FiresOnAnyTrigger() {
     CardEffect ce = new CardEffect(null, List.of(
         new EffectDescriptor("alpha", Map.of())));
 
@@ -102,7 +102,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void unknownEffectTypeThrows() {
+  void fire_UnregisteredTypeId_ThrowsWithGhostId() {
     CardEffect ce = new CardEffect("onPlay", List.of(
         new EffectDescriptor("ghost", Map.of())));
 
@@ -112,7 +112,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void rejectsTriggerNotSupportedByHandler() {
+  void fire_HandlerMissingTrigger_ThrowsNotSupported() {
     // beta only supports ON_PLAY; declaring onDraw should be rejected at dispatch time.
     CardEffect ce = new CardEffect("onDraw", List.of(
         new EffectDescriptor("beta", Map.of())));
@@ -123,21 +123,21 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void nullEffectIsNoOp() {
+  void fire_NullCardEffect_NoopOnHandlers() {
     engine.fire(null, CardEffectTrigger.ON_PLAY, builder());
     assertTrue(alpha.applied.isEmpty());
     assertTrue(beta.applied.isEmpty());
   }
 
   @Test
-  void emptyEffectListIsNoOp() {
+  void fire_EmptyEffectList_NoopOnHandlers() {
     CardEffect ce = new CardEffect("onPlay", List.of());
     engine.fire(ce, CardEffectTrigger.ON_PLAY, builder());
     assertTrue(alpha.applied.isEmpty());
   }
 
   @Test
-  void fireForRankLooksUpByRank() {
+  void fireForRank_MapByRank_InvokesForMatchingKeyOnly() {
     CardEffect ce = new CardEffect("onPlay", List.of(
         new EffectDescriptor("alpha", Map.of())));
     Map<String, CardEffect> byRank = Map.of("Skip", ce);
@@ -149,7 +149,7 @@ class CardEffectEngineTest {
   }
 
   @Test
-  void fireForRankNoOpForNullInputs() {
+  void fireForRank_NullMapOrNullRank_Noop() {
     engine.fireForRank(null, "Skip", CardEffectTrigger.ON_PLAY, builder());
     engine.fireForRank(Map.of(), null, CardEffectTrigger.ON_PLAY, builder());
     assertTrue(alpha.applied.isEmpty());

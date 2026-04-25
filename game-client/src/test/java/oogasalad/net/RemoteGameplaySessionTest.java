@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class RemoteGameplaySessionTest {
 
   @Test
-  void joined_setsGameTypeAndLocalPlayerId() throws IOException {
+  void receiveJoined_PayloadWithGameType_setsGameTypeAndLocalPlayerId() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -42,7 +42,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void joined_withoutGameType_reportsError() throws IOException {
+  void receiveJoined_PayloadWithoutGameType_recordsMissingGameTypeError() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -58,7 +58,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void lobby_deliversPayloadToLobbyListeners() throws IOException {
+  void receiveLobby_PayloadWithCounts_deliversToRegisteredListener() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -80,7 +80,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void roomClosed_invokesOnErrorWithReason() throws IOException {
+  void receiveRoomClosed_ReasonInPayload_forwardsReasonToErrorHandler() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -96,7 +96,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void gameStarted_buildsLocalGameState() throws IOException {
+  void receiveGameStarted_AfterJoinMessage_buildsRenderableStateWithPlayerOrder() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(

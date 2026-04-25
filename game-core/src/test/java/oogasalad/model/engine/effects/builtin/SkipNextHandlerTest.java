@@ -20,21 +20,21 @@ class SkipNextHandlerTest {
   }
 
   @Test
-  void usesDefaultVariableWhenNoneSpecified() {
+  void apply_EmptyParams_SetsDefaultSkipNextTrue() {
     GameState state = mock(GameState.class);
     new SkipNextHandler().apply(context(state, Map.of()));
     verify(state).setVariable("skipNext", true);
   }
 
   @Test
-  void usesAuthoredVariableNameWhenProvided() {
+  void apply_VariableParam_UsesCustomFlagName() {
     GameState state = mock(GameState.class);
     new SkipNextHandler().apply(context(state, Map.of("variable", "myFlag")));
     verify(state).setVariable("myFlag", true);
   }
 
   @Test
-  void descriptorIdentifiesAsSkipNextOnPlay() {
+  void describe_SkipNextHandler_IdAndOnPlaySupport() {
     SkipNextHandler h = new SkipNextHandler();
     assertEquals("skipNext", h.describe().id());
     assertEquals(true, h.describe().supports(CardEffectTrigger.ON_PLAY));
