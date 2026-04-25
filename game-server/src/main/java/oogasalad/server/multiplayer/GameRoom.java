@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.net.GameTableSnapshot;
@@ -30,6 +32,8 @@ import oogasalad.net.GameWire;
  * @author Brian Chen
  */
 public final class GameRoom {
+
+  private static final Logger LOG = Logger.getLogger(GameRoom.class.getName());
 
   private static final Gson GSON = new Gson();
   private static final Type MAP_TYPE = new TypeToken<Map<String, Object>>() {}.getType();
@@ -98,6 +102,11 @@ public final class GameRoom {
     if (removed == null) {
       return;
     }
+    LOG.log(
+        Level.INFO,
+        "[DISCONNECT]\nroomId={0}\nplayerId={1}\ndisplayName={2}\nclient={3}",
+        new Object[] {
+          roomId, removed.playerId, removed.displayName, wsClientLabel(ctx)});
     if (roomShutDown.compareAndSet(false, true)) {
       shutdownEntireRoom("player_left");
     }
@@ -113,12 +122,24 @@ public final class GameRoom {
       sendError(ctx, "empty_displayName");
       return;
     }
+    LOG.log(
+        Level.INFO,
+        "[JOIN REQUEST]\nroomId={0}\ndisplayName={1}\nclient={2}",
+        new Object[] {roomId, displayName, wsClientLabel(ctx)});
     synchronized (seats) {
       if (ctxToSeat.containsKey(ctx)) {
+        LOG.log(
+            Level.INFO,
+            "[JOIN DENIED]\nroomId={0}\ncode=already_joined\nclient={1}",
+            new Object[] {roomId, wsClientLabel(ctx)});
         sendError(ctx, "already_joined");
         return;
       }
       if (seats.size() >= config.maxPlayers()) {
+        LOG.log(
+            Level.INFO,
+            "[JOIN DENIED]\nroomId={0}\ncode=room_full\nseated={1}/{2}\nclient={3}",
+            new Object[] {roomId, seats.size(), config.maxPlayers(), wsClientLabel(ctx)});
         sendError(ctx, "room_full");
         return;
       }
@@ -143,6 +164,17 @@ public final class GameRoom {
       }
       joined.add("players", playersSoFar);
       ctx.send(GSON.toJson(joined));
+
+      LOG.log(
+          Level.INFO,
+          "[JOIN SUCCESS]\nroomId={0}\nplayerId={1}\nslot={2}\nseated={3}/{4}\nclient={5}",
+          new Object[] {
+            roomId,
+            playerId,
+            seats.size() - 1,
+            seats.size(),
+            config.maxPlayers(),
+            wsClientLabel(ctx)});
 
       broadcastLobby();
       if (seats.size() < config.maxPlayers()) {
@@ -266,6 +298,10 @@ public final class GameRoom {
     synchronized (seats) {
       snapshot = List.copyOf(seats);
     }
+    LOG.log(
+        Level.INFO,
+        "[ROOM CLOSED]\nroomId={0}\nreason={1}\nremainingSeatsNotified={2}",
+        new Object[] {roomId, reason, snapshot.size()});
     JsonObject msg = new JsonObject();
     msg.addProperty("type", GameWire.ROOM_CLOSED);
     msg.addProperty("reason", reason);
@@ -302,6 +338,10 @@ public final class GameRoom {
     o.addProperty("type", GameWire.ERROR);
     o.addProperty("code", code);
     ctx.send(GSON.toJson(o));
+  }
+
+  private static String wsClientLabel(WsContext ctx) {
+    return "sessionId=" + ctx.sessionId() + " host=" + ctx.host();
   }
 
   private static String sanitizePlayerId(String displayName, int slot) {

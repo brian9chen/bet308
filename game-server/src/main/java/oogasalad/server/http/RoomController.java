@@ -9,6 +9,8 @@ import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import oogasalad.net.NetworkGameRegistry;
 import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.server.multiplayer.RoomConfig;
@@ -20,6 +22,8 @@ import oogasalad.server.multiplayer.RoomConfig;
  * @author Brian Chen
  */
 public final class RoomController {
+
+  private static final Logger LOG = Logger.getLogger(RoomController.class.getName());
 
   private static final int MIN_PLAYERS = 2;
   private static final int MAX_PLAYERS = 8;
@@ -74,6 +78,11 @@ public final class RoomController {
     maxPlayers = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, maxPlayers));
     String id = UUID.randomUUID().toString();
     roomManager.registerRoom(new RoomConfig(id, gameType, maxPlayers, params));
+    String xff = ctx.header("X-Forwarded-For");
+    LOG.log(
+        Level.INFO,
+        "[ROOM CREATED]\nroomId={0}\ngameType={1}\nmaxPlayers={2}\nclientIp={3}\nxForwardedFor={4}",
+        new Object[] {id, gameType, maxPlayers, ctx.ip(), xff != null && !xff.isBlank() ? xff : "-"});
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("roomId", id);
     body.put("gameType", gameType);

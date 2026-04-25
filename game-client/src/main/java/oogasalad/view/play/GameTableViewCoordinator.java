@@ -71,12 +71,17 @@ final class GameTableViewCoordinator {
     TextField roomIdField = new TextField(roomId);
     roomIdField.setEditable(false);
     roomIdField.setPrefWidth(280);
+    roomIdField.getStyleClass().add("lobby-room-id-field");
+
+    Label roomIdCaption = new Label(uiText.getString("multiplayer.roomIdLabel"));
+    roomIdCaption.getStyleClass().add("lobby-room-id-caption");
 
     HBox bar = new HBox(12,
-        new Label(uiText.getString("multiplayer.roomIdLabel")),
+        roomIdCaption,
         roomIdField,
         buildCopyRoomIdButton(roomId),
         statusLabel);
+    bar.getStyleClass().add("multiplayer-lobby-bar");
     bar.setAlignment(Pos.CENTER_LEFT);
     bar.setPadding(new Insets(8, 12, 8, 12));
     return bar;

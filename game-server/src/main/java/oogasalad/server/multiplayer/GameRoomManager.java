@@ -1,5 +1,7 @@
 package oogasalad.server.multiplayer;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.javalin.websocket.WsContext;
 import io.javalin.websocket.WsMessageContext;
 import java.io.IOException;
@@ -7,8 +9,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.net.GameWire;
 import oogasalad.net.NetworkGameRegistry;
 import oogasalad.util.ResourcePaths;
 
@@ -18,6 +23,8 @@ import oogasalad.util.ResourcePaths;
  * @author Brian Chen
  */
 public final class GameRoomManager {
+
+  private static final Logger LOG = Logger.getLogger(GameRoomManager.class.getName());
 
   private final ConcurrentHashMap<String, RoomConfig> configs = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, GameRoom> rooms = new ConcurrentHashMap<>();
@@ -31,6 +38,10 @@ public final class GameRoomManager {
    */
   public void registerRoom(RoomConfig config) {
     Objects.requireNonNull(config, "config");
+    LOG.log(
+        Level.INFO,
+        "[ROOM MANAGER IDs]\ncontext=registerRoom\nmanagerInstance={0}\nconfigsMap={1}",
+        new Object[] {System.identityHashCode(this), System.identityHashCode(configs)});
     configs.put(config.roomId(), config);
   }
 
@@ -51,12 +62,24 @@ public final class GameRoomManager {
     String id = roomId.trim();
     rooms.remove(id);
     configs.remove(id);
+    LOG.log(
+        Level.INFO,
+        "[ROOM REGISTRY CLEARED]\nroomId={0}\nnote=in-memory config and live room instance removed",
+        id);
   }
 
   public void onMessage(WsMessageContext ctx, String roomIdRaw, String message) {
     String rid = roomIdRaw.trim();
+    LOG.log(
+        Level.INFO,
+        "[ROOM MANAGER IDs]\ncontext=onMessage\nroomId={0}\nmanagerInstance={1}\nconfigsMap={2}",
+        new Object[] {rid, System.identityHashCode(this), System.identityHashCode(configs)});
     RoomConfig cfg = configs.get(rid);
     if (cfg == null) {
+      LOG.log(
+          Level.WARNING,
+          "[JOIN REQUEST - UNKNOWN ROOM]\nroomId={0}\nclient={1}\nmessageSummary={2}",
+          new Object[] {rid, wsClientLabel(ctx), summarizeWsMessage(message)});
       GameRoom.sendUnknownRoom(ctx);
       return;
     }
@@ -97,5 +120,37 @@ public final class GameRoomManager {
               }
             });
     return GameDefinitionParamOverrides.withParamDefaults(base, cfg.params());
+  }
+
+  private static String wsClientLabel(WsContext ctx) {
+    return "sessionId=" + ctx.sessionId() + " host=" + ctx.host();
+  }
+
+  /**
+   * Short, log-safe summary of the first WS text frame (usually {@link GameWire#JOIN}).
+   */
+  private static String summarizeWsMessage(String raw) {
+    if (raw == null) {
+      return "null";
+    }
+    String trimmed = raw.trim();
+    if (trimmed.isEmpty()) {
+      return "empty";
+    }
+    try {
+      JsonObject o = JsonParser.parseString(trimmed).getAsJsonObject();
+      String type = o.has("type") && !o.get("type").isJsonNull() ? o.get("type").getAsString() : "?";
+      if (GameWire.JOIN.equals(type) && o.has("displayName") && !o.get("displayName").isJsonNull()) {
+        String dn = o.get("displayName").getAsString().trim();
+        if (dn.length() > 48) {
+          dn = dn.substring(0, 48) + "...";
+        }
+        return "type=join displayName=" + dn;
+      }
+      return "type=" + type;
+    } catch (RuntimeException e) {
+      String snippet = trimmed.length() > 120 ? trimmed.substring(0, 120) + "..." : trimmed;
+      return "non-json snippet=" + snippet;
+    }
   }
 }
