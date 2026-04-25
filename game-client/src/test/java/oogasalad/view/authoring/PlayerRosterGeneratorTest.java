@@ -3,6 +3,7 @@ package oogasalad.view.authoring;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -44,5 +45,60 @@ class PlayerRosterGeneratorTest {
     assertEquals("Dealer", r.players().get("dealer").role());
     assertTrue(r.players().containsKey("AI_1"));
     assertFalse(r.players().containsKey("Human_1"));
+  }
+
+  @Test
+  void fromRecipe_missingStrategy_throwsIOException() {
+    String recipe = """
+        { "template": { "role": "Player", "type": "human", "balance": 1000 } }
+        """;
+    assertThrows(IOException.class, () -> PlayerRosterGenerator.fromRecipe(recipe, 1));
+  }
+
+  @Test
+  void fromRecipe_unknownStrategy_throwsIOException() {
+    String recipe = """
+        {
+          "strategy": "mystery",
+          "template": { "role": "Player", "type": "human", "balance": 1000 }
+        }
+        """;
+    assertThrows(IOException.class, () -> PlayerRosterGenerator.fromRecipe(recipe, 1));
+  }
+
+  @Test
+  void fromRecipe_vsDealerMissingDealer_throwsIOException() {
+    String recipe = """
+        {
+          "strategy": "vsDealer",
+          "template": { "role": "Player", "type": "human", "balance": 1000 }
+        }
+        """;
+    assertThrows(IOException.class, () -> PlayerRosterGenerator.fromRecipe(recipe, 1));
+  }
+
+  @Test
+  void fromRecipe_negativeKAis_throwsIOException() {
+    String recipe = """
+        {
+          "strategy": "pvp",
+          "template": { "role": "Player", "type": "human", "balance": 1000 }
+        }
+        """;
+    assertThrows(IOException.class, () -> PlayerRosterGenerator.fromRecipe(recipe, -1));
+  }
+
+  @Test
+  void fromRecipe_templateMissingRoleAndType_defaultsToPlayerHuman() throws IOException {
+    String recipe = """
+        {
+          "strategy": "pvp",
+          "template": { "balance": 123 }
+        }
+        """;
+    PlayerRosterGenerator.PlayerMacroResult r = PlayerRosterGenerator.fromRecipe(recipe, 0);
+    PlayerDefinition t = r.playerTemplate();
+    assertEquals("Player", t.role());
+    assertEquals("human", t.type());
   }
 }

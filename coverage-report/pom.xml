@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>CompSci308_2026Spring</groupId>
+        <artifactId>oogasalad_team02</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>coverage-report</artifactId>
+    <packaging>pom</packaging>
+    <name>coverage-report</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>CompSci308_2026Spring</groupId>
+            <artifactId>game-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>CompSci308_2026Spring</groupId>
+            <artifactId>game-client</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>CompSci308_2026Spring</groupId>
+            <artifactId>game-server</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>report-aggregate</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report-aggregate</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${maven.multiModuleProjectDirectory}/target/site/jacoco-aggregate</outputDirectory>
+                            <includeCurrentProject>false</includeCurrentProject>
+                            <title>oogasalad_team02</title>
+                            <excludes>
+                                <exclude>**/oogasalad/view/**</exclude>
+                                <exclude>**/oogasalad/app/**</exclude>
+                                <exclude>**/oogasalad/net/**</exclude>
+                                <exclude>**/oogasalad/Main*</exclude>
+                                <exclude>**/oogasalad/model/ai/OpenAIClient*</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+

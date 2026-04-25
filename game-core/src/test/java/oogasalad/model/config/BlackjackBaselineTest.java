@@ -74,15 +74,15 @@ class BlackjackBaselineTest {
     }
     int n = 0;
     for (Step s : steps) {
-      n +=
-          1
-              + switch (s) {
-                case Step.ForEach f -> countStepsDeep(f.steps());
-                case Step.If i ->
-                    countStepsDeep(i.thenSteps()) + countStepsDeep(i.elseSteps());
-                case Step.While w -> countStepsDeep(w.steps());
-                case Step.Action _, Step.Call _ -> 0;
-              };
+      n += 1;
+      if (s instanceof Step.ForEach f) {
+        n += countStepsDeep(f.steps());
+      } else if (s instanceof Step.If i) {
+        n += countStepsDeep(i.thenSteps());
+        n += countStepsDeep(i.elseSteps());
+      } else if (s instanceof Step.While w) {
+        n += countStepsDeep(w.steps());
+      }
     }
     return n;
   }

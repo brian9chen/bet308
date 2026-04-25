@@ -28,6 +28,15 @@ class SessionStoreTest {
   }
 
   @Test
+  void saveToken_blankBaseUrl_omitsBaseFromProperties(@TempDir Path dir) throws IOException {
+    Path f = dir.resolve("session.properties");
+    SessionStore store = new SessionStore(f);
+    store.saveToken("tok-only", "   ");
+    assertNull(store.loadSavedBaseUrlOrNull());
+    assertEquals("tok-only", store.loadToken());
+  }
+
+  @Test
   void clear_AfterSave_removesFileAndNullsToken(@TempDir Path dir) throws IOException {
     Path f = dir.resolve("session.properties");
     SessionStore store = new SessionStore(f);

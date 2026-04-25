@@ -1,6 +1,7 @@
 package oogasalad.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
@@ -120,5 +121,121 @@ class RemoteGameplaySessionTest {
 
     assertTrue(session.hasRenderableState());
     assertEquals(2, session.gameState().players().size());
+  }
+
+  @Test
+  void gameTypeHintWhenNull_defaultsToPoker() throws IOException {
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            null, URI.create("ws://unused"), null, "Name", null, m -> {}, Runnable::run);
+    assertEquals("poker", session.gameType());
+  }
+
+  @Test
+  void receiveJoined_WithoutPreloadedDefinition_loadsFromNetwork() throws IOException {
+    List<String> errors = new CopyOnWriteArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            null, URI.create("ws://unused"), null, "Glen", "poker", errors::add, Runnable::run);
+
+    JsonObject joined = new JsonObject();
+    joined.addProperty("type", GameWire.JOINED);
+    joined.addProperty("gameType", "poker");
+    joined.addProperty("playerId", "Glen_0");
+    joined.addProperty("roomId", "room-1");
+    joined.addProperty("maxPlayers", 2);
+    session.deliverTestMessage(joined.toString());
+
+    assertTrue(errors.isEmpty(), errors::toString);
+    assertEquals("poker", session.gameType());
+    assertEquals("Glen_0", session.localPlayerId());
+  }
+
+  @Test
+  void receiveError_WithCodeForwardsToHandler() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    List<String> errors = new CopyOnWriteArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Hal", "poker", errors::add, Runnable::run);
+
+    JsonObject err = new JsonObject();
+    err.addProperty("type", GameWire.ERROR);
+    err.addProperty("code", "turn_timeout");
+    session.deliverTestMessage(err.toString());
+
+    assertEquals("turn_timeout", errors.getFirst());
+  }
+
+  @Test
+  void receiveError_WithoutCode_usesErrorDefault() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    List<String> errors = new CopyOnWriteArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Iris", "poker", errors::add, Runnable::run);
+
+    JsonObject err = new JsonObject();
+    err.addProperty("type", GameWire.ERROR);
+    session.deliverTestMessage(err.toString());
+
+    assertEquals("error", errors.getFirst());
+  }
+
+  @Test
+  void gameStarted_WithoutDefinition_recordsDefinitionNotReady() throws IOException {
+    List<String> errors = new CopyOnWriteArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            null, URI.create("ws://unused"), null, "Jay", "poker", errors::add, Runnable::run);
+
+    JsonObject started = new JsonObject();
+    started.addProperty("type", GameWire.GAME_STARTED);
+    JsonArray order = new JsonArray();
+    order.add("Jay_0");
+    started.add("playerOrder", order);
+    session.deliverTestMessage(started.toString());
+
+    assertEquals("definition_not_ready", errors.getFirst());
+  }
+
+  @Test
+  void deliverTestMessage_InvalidJson_producesErrorMessage() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    List<String> errors = new CopyOnWriteArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Kim", "poker", errors::add, Runnable::run);
+    session.deliverTestMessage("not valid json {");
+    assertTrue(errors.getFirst() != null && !errors.getFirst().isEmpty());
+  }
+
+  @Test
+  void receiveSnapshot_BeforeGameStarted_doesNotCrash() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Lou", "poker", m -> {}, Runnable::run);
+    JsonObject snap = new JsonObject();
+    snap.addProperty("type", GameWire.SNAPSHOT);
+    session.deliverTestMessage(snap.toString());
+  }
+
+  @Test
+  void addStateListener_rejectsNull() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Mo", "poker", m -> {}, Runnable::run);
+    assertThrows(NullPointerException.class, () -> session.addStateListener(null));
+  }
+
+  @Test
+  void addLobbyListener_rejectsNull() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Pat", "poker", m -> {}, Runnable::run);
+    assertThrows(NullPointerException.class, () -> session.addLobbyListener(null));
   }
 }

@@ -16,6 +16,8 @@
     <!-- this is necessary to get surefire, jacoco, and testfx to all play nicely -->
     <properties>
         <argLine></argLine>
+        <!-- Default empty so surefire never sees a literal ${jacocoArgLine}. -->
+        <jacocoArgLine></jacocoArgLine>
     </properties>
 
     <dependencies>
@@ -139,7 +141,7 @@
                     <failIfNoTests>true</failIfNoTests>
                     <skipTests>false</skipTests>
                     <argLine>
-                        @{argLine}
+                        ${jacocoArgLine}
                         -XX:+EnableDynamicAgentLoading
                         --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED
                         --add-exports javafx.graphics/com.sun.javafx.util=ALL-UNNAMED
