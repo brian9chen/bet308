@@ -40,6 +40,15 @@ class AccountProfileScreenTest {
     return (VBox) centerStack.getChildren().getFirst();
   }
 
+  private static Button firstDirectChildButtonWithText(VBox inner, String buttonText) {
+    for (var child : inner.getChildren()) {
+      if (child instanceof Button button && buttonText.equals(button.getText())) {
+        return button;
+      }
+    }
+    throw new AssertionError("No direct child button with text: " + buttonText);
+  }
+
   @Test
   void signedIn_cloudSavesLogoutAndBackInvokeRunnables() {
     AtomicBoolean cloudSavesOpened = new AtomicBoolean(false);
@@ -94,8 +103,10 @@ class AccountProfileScreenTest {
             600);
 
     VBox inner = profileInnerContent(scene);
-    Button signInButton = (Button) inner.getChildren().get(1);
-    Button backButton = (Button) inner.getChildren().get(2);
+    ResourceBundle bundle = englishBundle();
+    Button signInButton =
+        firstDirectChildButtonWithText(inner, bundle.getString("profile.signIn"));
+    Button backButton = firstDirectChildButtonWithText(inner, bundle.getString("profile.back"));
     signInButton.fire();
     assertTrue(signInFired.get());
     backButton.fire();

@@ -37,6 +37,14 @@ class ConditionExpressionMapperTest {
   }
 
   @Test
+  void emit_usesDefaultEqualityOperatorWhenOperatorTokenIsNull() {
+    var row =
+        new ConditionExpressionMapper.ConditionRowModel(
+            null, "active_players", Map.of(), null, null, "2");
+    assertEquals("activePlayers() == 2", mapper.emit(List.of(row)));
+  }
+
+  @Test
   void emit_handTotalAndParam() {
     var row = new ConditionExpressionMapper.ConditionRowModel(
         null,

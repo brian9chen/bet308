@@ -11,6 +11,7 @@ import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.SelectionModel;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -96,17 +97,10 @@ public class DukeApplicationTest extends ApplicationTest {
      */
     protected void writeInputTo (TextInputControl t, String text) {
         simulateAction(t, () -> {
-            t.clear();  // NOTE: not always a good assumption
+            t.clear();
             t.requestFocus();
-            // System.out.println(t.isFocused());
             t.appendText(text);
-            // FIXME: should be just this instead of the hack below :(
-            // write(text);
-            if (text.endsWith("\n") && t instanceof TextField) {
-                t.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED,
-                                             "\n", KeyCode.ENTER.toString(), KeyCode.ENTER,
-                                             false, false, false, false));
-            }
+            fireSyntheticEnterKeyPressedWhenTrailingNewlineWasAppendedToTextField(t, text);
         });
     }
 
@@ -146,24 +140,21 @@ public class DukeApplicationTest extends ApplicationTest {
      * Simulate selecting given value from a ComboBox
      */
     protected void select (ComboBox<String> cb, String value) {
-        // FIXME: duplicated code - but no common ancestor defines getSelectionModel()
-        simulateAction(cb, () -> cb.getSelectionModel().select(value));
+        selectDisplayedStringUsingSelectionModel(cb, cb.getSelectionModel(), value);
     }
 
     /**
      * Simulate selecting given value from a ChoiceBox
      */
     protected void select (ChoiceBox<String> cb, String value) {
-        // FIXME: duplicated code - but no common ancestor defines getSelectionModel()
-        simulateAction(cb, () -> cb.getSelectionModel().select(value));
+        selectDisplayedStringUsingSelectionModel(cb, cb.getSelectionModel(), value);
     }
 
     /**
      * Simulate selecting given value from a ListView
      */
     protected void select (ListView<String> lv, String value) {
-        // FIXME: duplicated code - but no common ancestor defines getSelectionModel()
-        simulateAction(lv, () -> lv.getSelectionModel().select(value));
+        selectDisplayedStringUsingSelectionModel(lv, lv.getSelectionModel(), value);
     }
 
     /**
@@ -186,18 +177,37 @@ public class DukeApplicationTest extends ApplicationTest {
     }
 
 
-    // HACKs: needed to get simulating UI action working :(
     protected void simulateAction (Node n, Runnable action) {
-        // simulate robot motion, not strictly necessary but helps show what test is being run
         moveTo(n);
-        // fire event using given action on the given node
         runAsJFXAction(action);
     }
 
     protected void simulateAction (double x, double y, Runnable action) {
-        // simulate robot motion, not strictly necessary but helps show what test is being run
         moveTo(x, y);
-        // fire event using given action on the given node
         runAsJFXAction(action);
+    }
+
+    private void selectDisplayedStringUsingSelectionModel(
+        Node control,
+        SelectionModel<String> selectionModel,
+        String displayedValue) {
+        simulateAction(control, () -> selectionModel.select(displayedValue));
+    }
+
+    private static void fireSyntheticEnterKeyPressedWhenTrailingNewlineWasAppendedToTextField(
+        TextInputControl textInputControl,
+        String appendedText) {
+        if (appendedText.endsWith("\n") && textInputControl instanceof TextField) {
+            textInputControl.fireEvent(
+                new KeyEvent(
+                    KeyEvent.KEY_PRESSED,
+                    "\n",
+                    KeyCode.ENTER.toString(),
+                    KeyCode.ENTER,
+                    false,
+                    false,
+                    false,
+                    false));
+        }
     }
 }
