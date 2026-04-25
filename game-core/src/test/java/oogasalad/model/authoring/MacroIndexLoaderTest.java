@@ -12,13 +12,13 @@ import org.junit.jupiter.api.Test;
 class MacroIndexLoaderTest {
 
   @Test
-  void missingScopeReturnsEmpty() {
+  void load_UnknownScopePath_EmptyList() {
     assertTrue(MacroIndexLoader.load("macros/nonexistent").isEmpty(),
         "missing scope should yield empty list");
   }
 
   @Test
-  void decksIndexListsBlackjackUnoAndPokerDeckMacros() {
+  void load_DecksScope_ThreeStandardDeckFilesPresent() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.DECKS);
     Set<String> files = fileSet(entries);
     assertEquals(3, entries.size(), "expected 3 deck macros");
@@ -28,7 +28,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void zonesIndexListsBlackjackUnoAndHoldemMacros() {
+  void load_ZonesScope_ThreeLayoutMacroFilesPresent() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.ZONES);
     Set<String> files = fileSet(entries);
     assertEquals(3, entries.size(), "expected 3 zone macros");
@@ -38,7 +38,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void playersIndexListsPvpAndVsDealerMacrosWithParameters() {
+  void load_PlayersScope_TwoRecipesWithKaisParameter() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PLAYERS);
     assertEquals(2, entries.size(), "expected 2 player macros");
     Set<String> files = fileSet(entries);
@@ -51,7 +51,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void poolsIndexListsPokerPotMacro() {
+  void load_PoolsScope_SingleLabeledPokerPotMacro() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.POOLS);
     assertEquals(1, entries.size(), "expected 1 pool macro");
     assertEquals("poker_pot.json", entries.get(0).file());
@@ -60,7 +60,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void paramsIndexListsBlackjackUnoAndPokerMacros() {
+  void load_ParamsScope_ThreeParamMacroFilesPresent() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PARAMS);
     Set<String> files = fileSet(entries);
     assertEquals(3, entries.size(), "expected 3 param macros");
@@ -70,7 +70,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void phasesIndexListsBlackjackPokerAndUnoMacros() {
+  void load_PhasesScope_ExpectedFileSetsAndParamShapes() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     Set<String> files = fileSet(entries);
     assertEquals(20, entries.size(), "expected 20 phase macros");
@@ -147,7 +147,7 @@ class MacroIndexLoaderTest {
   }
 
   @Test
-  void phasesIndexIncludesGameTags() {
+  void load_PhasesScope_MacroGameTagMatchesFilePrefix() {
     List<MacroIndexItem> entries = MacroIndexLoader.load(MacroScopes.PHASES);
     for (MacroIndexItem e : entries) {
       if (e.file().startsWith("blackjack_")) {

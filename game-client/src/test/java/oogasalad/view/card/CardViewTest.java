@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class CardViewTest {
 
   @Test
-  void faceImagePathFor_everyStandardCard_hasClasspathResource() {
+  void faceImagePathFor_Standard52Deck_resolvesOnClasspath() {
     for (var card : StandardPlayingCards.singleDeckOrdered()) {
       String path = Standard52CardImagePaths.faceImagePathFor(card);
       assertNotNull(
@@ -25,12 +25,12 @@ class CardViewTest {
   }
 
   @Test
-  void faceDownImagePath_resourcePresent() {
+  void faceDownImagePath_Standard_deckPngResolvesOnClasspath() {
     assertNotNull(CardView.class.getResource(Standard52CardImagePaths.faceDownImagePath()));
   }
 
   @Test
-  void unoFaceImagePaths_allBundled() {
+  void faceImagePathIfApplicable_UnoRanksAndWilds_resolvesOnClasspath() {
     for (String color : new String[] {"Red", "Yellow", "Green", "Blue"}) {
       for (int n = 0; n <= 9; n++) {
         Card c = new Card("probe", color, String.valueOf(n));

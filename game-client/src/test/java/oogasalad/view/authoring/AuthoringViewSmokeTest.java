@@ -31,7 +31,7 @@ class AuthoringViewSmokeTest {
   }
 
   @Test
-  void constructAndAttachSceneOnFxThread() throws Exception {
+  void construct_MinimalStubsWithSession_attachesSceneOnFxThreadWithoutError() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -52,7 +52,7 @@ class AuthoringViewSmokeTest {
   }
 
   @Test
-  void loadAsTemplate_populatesViewWithoutThrowing() throws Exception {
+  void loadAsTemplate_BlackjackJson_completesOnFxThreadWithoutError() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -77,7 +77,7 @@ class AuthoringViewSmokeTest {
   }
 
   @Test
-  void fullConstructor_includesSplitPaneWithLivePreview() throws Exception {
+  void fullConstructor_WithStage_SplitPaneSecondItemIsLivePreview() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(

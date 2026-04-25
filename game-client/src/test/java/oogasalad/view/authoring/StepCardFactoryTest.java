@@ -29,7 +29,7 @@ class StepCardFactoryTest {
   }
 
   @Test
-  void buildCard_actionStep_returnsNonNullNode() throws Exception {
+  void buildCard_ShuffleActionStep_returnsNonNullNode() throws Exception {
     runOnFx(
         () -> {
           StepSentenceFormatter formatter = new StepSentenceFormatter();
@@ -44,7 +44,7 @@ class StepCardFactoryTest {
   }
 
   @Test
-  void buildCard_ifStep_returnsNonNullNode() throws Exception {
+  void buildCard_IfWithSetVarBranch_returnsNonNullNode() throws Exception {
     runOnFx(
         () -> {
           StepSentenceFormatter formatter = new StepSentenceFormatter();

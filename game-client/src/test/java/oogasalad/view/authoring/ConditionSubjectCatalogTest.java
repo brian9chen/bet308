@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ConditionSubjectCatalogTest {
 
   @Test
-  void loadDefault_hasOperatorsAndSubjects() {
+  void loadDefault_Catalog_nonEmptyOperatorsAndSubjects() {
     ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
     assertFalse(cat.operators().isEmpty(), "expected comparison operators");
     assertTrue(cat.operators().size() >= 4);
@@ -22,7 +22,7 @@ class ConditionSubjectCatalogTest {
   }
 
   @Test
-  void operators_includeExpectedTokens() {
+  void operatorByToken_StandardComparators_presentInDefaultCatalog() {
     ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
     assertTrue(cat.operatorByToken(">").isPresent());
     assertTrue(cat.operatorByToken("==").isPresent());
@@ -30,7 +30,7 @@ class ConditionSubjectCatalogTest {
   }
 
   @Test
-  void expandLeft_substitutesZoneAndCardProp() {
+  void expandLeft_CardCountAndTopCard_fillsZoneAndPropertySlots() {
     ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
     var sub = cat.subjectById("card_count_zone").orElseThrow();
     assertEquals("count('drawPile')", sub.expandLeft(Map.of("zone", "drawPile")));
@@ -40,7 +40,7 @@ class ConditionSubjectCatalogTest {
   }
 
   @Test
-  void handTotal_hasNoSlotExpansion() {
+  void expandLeft_HandTotalCurrent_ignoresEmptySlotMap() {
     ConditionSubjectCatalog cat = ConditionSubjectCatalog.loadDefault();
     var sub = cat.subjectById("hand_total_current").orElseThrow();
     assertEquals("handTotal('hand_$player.id')", sub.expandLeft(Map.of()));

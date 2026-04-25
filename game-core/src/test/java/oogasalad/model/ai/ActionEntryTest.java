@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class ActionEntryTest {
 
   @Test
-  void compactConstructor_rejectsNulls() {
+  void actionEntry_NullFieldArguments_ThrowNullPointer() {
     assertThrows(NullPointerException.class,
         () -> new ActionEntry(null, "x", OptionalInt.empty(), "p", 0));
     assertThrows(NullPointerException.class,

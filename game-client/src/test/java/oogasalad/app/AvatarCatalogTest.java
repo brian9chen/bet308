@@ -9,13 +9,13 @@ import org.junit.jupiter.api.Test;
 class AvatarCatalogTest {
 
   @Test
-  void selectableAvatarIds_containsFoxOwlPandaInOrder() {
+  void selectableAvatarIds_StableList_FoxOwlPandaOrder() {
     assertEquals(
         java.util.List.of("fox", "owl", "panda"), AvatarCatalog.selectableAvatarIds());
   }
 
   @Test
-  void imageClasspathUrl_resolvesForCatalogIds() {
+  void imageClasspathUrl_FoxOwlPanda_ExpectedResourcePaths() {
     assertTrue(AvatarCatalog.imageClasspathUrlForAvatarId("fox").isPresent());
     assertEquals("/avatars/poker_king.jpg", AvatarCatalog.imageClasspathUrlForAvatarId("fox").get());
     assertEquals("/avatars/lucky_rabbit.jpg", AvatarCatalog.imageClasspathUrlForAvatarId("owl").get());
@@ -23,7 +23,7 @@ class AvatarCatalogTest {
   }
 
   @Test
-  void imageClasspathUrl_emptyForUnknownOrNull() {
+  void imageClasspathUrl_UnknownIdOrNull_EmptyOptional() {
     assertTrue(AvatarCatalog.imageClasspathUrlForAvatarId("robot").isEmpty());
     assertTrue(AvatarCatalog.imageClasspathUrlForAvatarId(null).isEmpty());
   }

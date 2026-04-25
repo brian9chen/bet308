@@ -19,7 +19,7 @@ class GameValidatorTest {
   private final GameValidator validator = new GameValidator();
 
   @Test
-  void emptyPhaseOrderIsError() {
+  void validate_EmptyPhaseOrder_ProducesEmptyPhaseOrderError() {
     GameDefinition def =
         new GameDefinition(
             Map.of(),
@@ -36,7 +36,7 @@ class GameValidatorTest {
   }
 
   @Test
-  void minPlayersBelowOneIsError() {
+  void validate_MinPlayersZero_ProducesMinPlayersError() {
     GameDefinition def =
         new GameDefinition(
             Map.of(),
@@ -59,7 +59,7 @@ class GameValidatorTest {
   }
 
   @Test
-  void maxPlayersLessThanMinPlayersIsError() {
+  void validate_MaxBelowMin_ProducesPlayerRangeError() {
     GameDefinition def =
         new GameDefinition(
             Map.of(),
@@ -82,7 +82,7 @@ class GameValidatorTest {
   }
 
   @Test
-  void phaseDefinedButNotInOrderIsWarningNotError() {
+  void validate_OrphanPhaseNotInOrder_WarningNoErrors() {
     GameDefinition def =
         new GameDefinition(
             Map.of(),
@@ -107,7 +107,7 @@ class GameValidatorTest {
   }
 
   @Test
-  void unreachableProcedureWithPoolActionsDoesNotWarn() {
+  void validate_DepositInUnreachableProcedure_DoesNotSurfacePoolOrReachability() {
     Step.Action badPool =
         new Step.Action("depositToPool", Map.of("pool", "neverDefined"));
     Procedure unreachable = new Procedure(List.of(), List.of(badPool));
@@ -143,7 +143,7 @@ class GameValidatorTest {
   }
 
   @Test
-  void reachableProcedureWithBadPoolStillWarns() {
+  void validate_ReachableProcUnknownPool_ProducesPoolNameWarnings() {
     Step.Action badPool =
         new Step.Action("depositToPool", Map.of("pool", "missingPool"));
     Procedure reachableProc = new Procedure(List.of(), List.of(badPool));

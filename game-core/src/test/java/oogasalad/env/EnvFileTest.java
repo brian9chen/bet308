@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class EnvFileTest {
 
   @Test
-  void get_unknownKey_returnsNullUnlessSetInEnvironment() {
+  void get_MadeUpKey_AbsentInEnvFileAndGetReturnsNull() {
     String key = "OOGASALAD_TEST_NO_SUCH_KEY_" + UUID.randomUUID();
     assertNull(System.getenv(key));
     assertNull(EnvFile.get(key));
@@ -23,7 +23,7 @@ class EnvFileTest {
   }
 
   @Test
-  void pathKey_normallyExistsOnUnix() {
+  void get_PathKeyWhenSet_NonBlankProcessEnv() {
     String path = EnvFile.get("PATH");
     if (path != null) {
       assertFalse(path.isBlank());
@@ -32,7 +32,7 @@ class EnvFileTest {
   }
 
   @Test
-  void parsesKeyValuePairsAndIgnoresCommentsAndQuotes(@TempDir Path dir) throws Exception {
+  void loadFromPath_SampleFile_StripsCommentQuotesAndBlanks(@TempDir Path dir) throws Exception {
     Path env = dir.resolve(".env");
     Files.writeString(env, """
         # a comment

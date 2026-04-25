@@ -11,14 +11,14 @@ import org.junit.jupiter.api.Test;
 class StepPaletteTest {
 
   @Test
-  void categoriesAreNonEmpty() {
+  void categories_DefaultMap_hasNonEmptyCategoryLists() {
     LinkedHashMap<String, List<StepPalette.Entry>> map = StepPalette.categories();
     assertFalse(map.isEmpty());
     assertFalse(map.values().stream().allMatch(List::isEmpty));
   }
 
   @Test
-  void dealCardsEntryBuildsDealAction() {
+  void create_DealCardsEntry_producesDealFromDrawPile() {
     StepPalette.Entry deal =
         StepPalette.categories().get("Cards").stream()
             .filter(e -> e.label().equals("Deal cards"))

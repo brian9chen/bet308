@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 class CardConfigTest {
 
   @Test
-  void placeholder() {
+  void placeholder_Reserved_SkeletonTest() {
   }
 
 }

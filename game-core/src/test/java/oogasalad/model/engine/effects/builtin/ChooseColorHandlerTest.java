@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class ChooseColorHandlerTest {
 
   @Test
-  void enqueuesAskActionStepForActingPlayer() {
+  void apply_ActorIdPresent_EnqueuesAskColorActionForPlayer() {
     List<Step> enqueued = new ArrayList<>();
     CardEffectContext ctx = new CardEffectContext(
         CardEffectTrigger.ON_PLAY, null, "alice", null, null, Map.of(),
@@ -38,7 +38,7 @@ class ChooseColorHandlerTest {
   }
 
   @Test
-  void noActorIsNoOp() {
+  void apply_NullActivePlayerId_NoStepsEnqueued() {
     List<Step> enqueued = new ArrayList<>();
     CardEffectContext ctx = new CardEffectContext(
         CardEffectTrigger.ON_PLAY, null, null, null, null, Map.of(),
@@ -50,7 +50,7 @@ class ChooseColorHandlerTest {
   }
 
   @Test
-  void usesAuthoredVariableNameAsInputName() {
+  void apply_VariableParamOverride_InputBindingUsesCustomName() {
     List<Step> enqueued = new ArrayList<>();
     CardEffectContext ctx = new CardEffectContext(
         CardEffectTrigger.ON_PLAY, null, "alice", null, null,

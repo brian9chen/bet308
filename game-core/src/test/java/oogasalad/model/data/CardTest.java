@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class CardTest {
 
   @Test
-  void getters_reflectConstructorArgs() {
+  void constructor_IdSuitAndRankAccessors_ExposeConstructorValues() {
     Card c = new Card("2_of_clubs", "Clubs", "2");
     assertEquals("2_of_clubs", c.getId());
     assertEquals("Clubs", c.getSuit());
@@ -21,7 +21,7 @@ class CardTest {
   }
 
   @Test
-  void equals_and_hashCode_useIdOnly() {
+  void equals_SameIdDifferentOtherFields_InstancesEqualWithMatchingHash() {
     Card a = new Card("same_id", "Hearts", "Ace");
     Card b = new Card("same_id", "Spades", "King");
     assertEquals(a, b);
@@ -29,14 +29,14 @@ class CardTest {
   }
 
   @Test
-  void equals_differentId_notEqualEvenWhenSuitAndRankMatch() {
+  void equals_DifferentIds_NotEqualWithSameSuitAndRank() {
     Card a = new Card("a", "Hearts", "Ace");
     Card b = new Card("b", "Hearts", "Ace");
     assertNotEquals(a, b);
   }
 
   @Test
-  void equals_reflexive_notEqualToNullOrWrongType() {
+  void equals_ReflexiveAndIncompatibleType_NullAndStringNotEqual() {
     Card c = new Card("id", "S", "R");
     assertEquals(c, c);
     assertNotEquals(null, c);
@@ -44,7 +44,7 @@ class CardTest {
   }
 
   @Test
-  void toString_usesRankAndSuit() {
+  void toString_QueenOfHeartsExample_FormatsRankOfSuit() {
     Card c = new Card("x", "Hearts", "Queen");
     assertEquals("Queen of Hearts", c.toString());
   }

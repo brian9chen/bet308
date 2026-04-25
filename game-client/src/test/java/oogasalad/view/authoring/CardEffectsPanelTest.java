@@ -42,7 +42,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void load_thenBuild_isRoundTrip(FxRobot robot) {
+  void loadThenBuild_RegisteredSkipsAndDraws_producesEqualEffects(FxRobot robot) {
     Map<String, CardEffect> effects = new LinkedHashMap<>();
     effects.put("Skip",
         new CardEffect("onPlay", List.of(new EffectDescriptor("skipNext", Map.of()))));
@@ -59,7 +59,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void validationErrors_emptyForCleanInput(FxRobot robot) {
+  void validationOnLoad_CleanOnPlayEffect_hasNoErrors(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
         "Skip", new CardEffect("onPlay", List.of(new EffectDescriptor("skipNext", Map.of()))));
     robot.interact(() -> panel.load(effects));
@@ -69,7 +69,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void validationErrors_flagsUnknownType(FxRobot robot) {
+  void validationOnLoad_UnknownEffectType_reportsMentioningTypeName(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
         "Bogus", new CardEffect("onPlay", List.of(new EffectDescriptor("noSuchEffect", Map.of()))));
     robot.interact(() -> panel.load(effects));
@@ -80,7 +80,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void validationErrors_flagsMissingRequiredParam(FxRobot robot) {
+  void validationOnLoad_MissingAddScoreParam_reportsAmount(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
         "Score", new CardEffect("onPlay", List.of(new EffectDescriptor("addScore", Map.of()))));
     robot.interact(() -> panel.load(effects));
@@ -90,7 +90,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void validationErrors_flagsTriggerIncompatibility(FxRobot robot) {
+  void validationOnLoad_OnDiscardWithSkipNext_reportsTriggerCompatibility(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
         "Skip", new CardEffect(CardEffectTrigger.ON_DISCARD.jsonName(),
             List.of(new EffectDescriptor("skipNext", Map.of()))));
@@ -101,7 +101,7 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void validationErrors_flagsUnknownTrigger(FxRobot robot) {
+  void validationOnLoad_UnknownTriggerName_reportsTriggerKey(FxRobot robot) {
     Map<String, CardEffect> effects = Map.of(
         "Skip", new CardEffect("onAfterParty",
             List.of(new EffectDescriptor("skipNext", Map.of()))));
@@ -112,13 +112,13 @@ class CardEffectsPanelTest {
   }
 
   @Test
-  void noArgConstructor_uses_builtins() {
+  void defaultConstructor_BuiltinsRegistry_createsUsablePanel() {
     CardEffectsPanel p = new CardEffectsPanel();
     assertNotNull(p, "default ctor must produce a panel using builtin registry");
   }
 
   @Test
-  void merge_addsNewRanksAndOverwritesExisting(FxRobot robot) {
+  void merge_IncomingRanks_mergesNewAndOverwritesSkip(FxRobot robot) {
     Map<String, CardEffect> initial = Map.of(
         "Skip", new CardEffect("onPlay", List.of(new EffectDescriptor("skipNext", Map.of()))));
     robot.interact(() -> panel.load(initial));

@@ -20,7 +20,7 @@ class GameDefinitionAuthoringLayoutTest {
   private final GameDefinitionWriter writer = new GameDefinitionWriter();
 
   @Test
-  void loadFromString_parsesAuthoringZoneLayout() {
+  void loadFromString_JsonWithAuthoringZoneLayout_ParsesCoordinates() {
     String json =
         """
         {
@@ -53,7 +53,7 @@ class GameDefinitionAuthoringLayoutTest {
   }
 
   @Test
-  void loadFromString_omittedAuthoringZoneLayout_isEmptyMap() {
+  void loadFromString_NoAuthoringLayoutField_ResultsInEmptyMap() {
     String json =
         """
         {
@@ -74,7 +74,7 @@ class GameDefinitionAuthoringLayoutTest {
   }
 
   @Test
-  void writerRoundTrip_preservesAuthoringZoneLayout() {
+  void toJsonAndLoad_PresetAuthoringLayout_AfterRoundTripMatches() {
     GameDefinition original =
         new GameDefinition(
             Map.of(),

@@ -21,7 +21,7 @@ class TexasHoldemStreetRefactorTest {
 
   /** Loads bundled heads-up Hold'em JSON (includes {@code runStreet} in procedures). */
   @Test
-  void texasHoldemLoadsWithRunStreet() throws IOException {
+  void gameDefinitionLoader_HeadsUpPokerPath_ValidatesWithoutErrors() throws IOException {
     assertGameJsonValidates(
         ResourcePaths.resolveDataPrefixPath("data/games/poker_real_ai_heads_up.json"));
   }

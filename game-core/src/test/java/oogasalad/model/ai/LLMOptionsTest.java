@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class LLMOptionsTest {
 
   @Test
-  void defaults_allFieldsNull() {
+  void defaults_FreshInstance_AllOptionalFieldsNull() {
     LLMOptions opts = LLMOptions.defaults();
     assertNull(opts.maxTokens());
     assertNull(opts.temperature());
@@ -20,7 +20,7 @@ class LLMOptionsTest {
   }
 
   @Test
-  void withMaxTokens_setsOnlyThatField() {
+  void withMaxTokens_Only_UpdatesMaxTokens() {
     LLMOptions opts = LLMOptions.defaults().withMaxTokens(20000);
     assertEquals(20000, opts.maxTokens());
     assertNull(opts.temperature());
@@ -29,7 +29,7 @@ class LLMOptionsTest {
   }
 
   @Test
-  void withTemperature_setsOnlyThatField() {
+  void withTemperature_Only_UpdatesTemperature() {
     LLMOptions opts = LLMOptions.defaults().withTemperature(0.9);
     assertEquals(0.9, opts.temperature());
     assertNull(opts.maxTokens());
@@ -38,7 +38,7 @@ class LLMOptionsTest {
   }
 
   @Test
-  void withTimeoutSeconds_setsOnlyThatField() {
+  void withTimeoutSeconds_Only_UpdatesTimeoutSeconds() {
     LLMOptions opts = LLMOptions.defaults().withTimeoutSeconds(300);
     assertEquals(300, opts.timeoutSeconds());
     assertNull(opts.maxTokens());
@@ -47,7 +47,7 @@ class LLMOptionsTest {
   }
 
   @Test
-  void withStream_setsOnlyThatField() {
+  void withStream_Only_UpdatesStream() {
     LLMOptions opts = LLMOptions.defaults().withStream(true);
     assertEquals(true, opts.stream());
     assertNull(opts.maxTokens());
@@ -56,7 +56,7 @@ class LLMOptionsTest {
   }
 
   @Test
-  void chained_retainsAllFields() {
+  void withMethodsChained_ProducesOptionsWithAllFields() {
     LLMOptions opts = LLMOptions.defaults()
         .withMaxTokens(8000)
         .withTemperature(0.2)

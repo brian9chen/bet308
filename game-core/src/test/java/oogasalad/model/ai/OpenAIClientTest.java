@@ -18,25 +18,25 @@ import org.junit.jupiter.api.Test;
 class OpenAIClientTest {
 
   @Test
-  void constructor_rejectsNullKey() {
+  void OpenAIClient_NullApiKey_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> new OpenAIClient(null));
   }
 
   @Test
-  void constructor_rejectsNullModelOrEndpoint() {
+  void OpenAIClient_NullModelOrBaseUrl_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> new OpenAIClient("k", null, "http://x"));
     assertThrows(NullPointerException.class, () -> new OpenAIClient("k", "m", null));
   }
 
   @Test
-  void complete_rejectsNullUserMessage() {
+  void complete_NullOrMissingMessageFragment_ThrowsNullPointer() {
     OpenAIClient client = new OpenAIClient("dummy-key", "m", "http://127.0.0.1:9/nope");
     assertThrows(NullPointerException.class, () -> client.complete((String) null));
     assertThrows(NullPointerException.class, () -> client.complete("sys", null));
   }
 
   @Test
-  void llmException_wrapsCause() {
+  void LLMException_ChainedConstructor_PreservesMessageAndCause() {
     Exception cause = new IllegalStateException("x");
     LLMException ex = new LLMException("m", cause);
     assertEquals("m", ex.getMessage());
@@ -44,7 +44,7 @@ class OpenAIClientTest {
   }
 
   @Test
-  void parseSseStream_emitsDeltaFragments() throws Exception {
+  void parseSseStream_StreamingDeltas_CollectsToConcatenatedText() throws Exception {
     String sse =
         "data: {\"choices\":[{\"delta\":{\"content\":\"He\"}}]}\n"
             + "\n"

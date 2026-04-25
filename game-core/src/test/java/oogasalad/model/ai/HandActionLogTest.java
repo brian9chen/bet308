@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class HandActionLogTest {
 
   @Test
-  void record_sequencesAndClears() {
+  void recordAndClear_SequentialEntries_ResequenceFromZeroAfterClear() {
     HandActionLog log = new HandActionLog();
     assertTrue(log.isEmpty());
     log.record("a", "fold", "preFlop");
@@ -27,14 +27,14 @@ class HandActionLogTest {
   }
 
   @Test
-  void entries_unmodifiable() {
+  void entries_AlwaysUnmodifiable_ThrowsOnClear() {
     HandActionLog log = new HandActionLog();
     log.record("p", "x", "ph");
     assertThrows(UnsupportedOperationException.class, () -> log.entries().clear());
   }
 
   @Test
-  void record_rejectsNulls() {
+  void record_NullIdActionOrPhase_ThrowsNullPointer() {
     HandActionLog log = new HandActionLog();
     assertThrows(NullPointerException.class, () -> log.record(null, "a", "p"));
     assertThrows(NullPointerException.class, () -> log.record("p", null, "ph"));

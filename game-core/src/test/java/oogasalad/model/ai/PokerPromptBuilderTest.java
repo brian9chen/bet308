@@ -17,14 +17,14 @@ class PokerPromptBuilderTest {
   private final PokerPromptBuilder builder = new PokerPromptBuilder();
 
   @Test
-  void buildSystemMessage_nonBlank() {
+  void buildSystemMessage_Text_ReferencesHoldEmPoker() {
     String sys = builder.buildSystemMessage();
     assertTrue(sys != null && sys.length() > 50);
     assertTrue(sys.contains("Texas Hold'em"));
   }
 
   @Test
-  void buildPrompt_requiresContextAndLegalActions() {
+  void buildPrompt_NullContextOrNullActions_ThrowsNullPointer() {
     HandActionLog log = new HandActionLog();
     assertThrows(NullPointerException.class,
         () -> builder.buildPrompt(null, log, List.of("call")));
@@ -33,7 +33,7 @@ class PokerPromptBuilderTest {
   }
 
   @Test
-  void buildPrompt_includesStateLegalActionsAndHistory() {
+  void buildPrompt_ContextLogAndActions_IncludesStateHistoryAndList() {
     GameContext ctx = new MinimalCtx();
     HandActionLog log = new HandActionLog();
     log.record("You", "call", 20, "preFlop");
@@ -48,7 +48,7 @@ class PokerPromptBuilderTest {
   }
 
   @Test
-  void buildPrompt_skipsHistoryWhenEmptyAndLogNull() {
+  void buildPrompt_NullLog_ExcludesHandActionHistory() {
     String p = builder.buildPrompt(new MinimalCtx(), null, List.of("check"));
     assertFalse(p.contains("HAND ACTION HISTORY"));
   }

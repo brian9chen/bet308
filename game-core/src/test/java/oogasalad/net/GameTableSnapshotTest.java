@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class GameTableSnapshotTest {
 
   @Test
-  void applySnapshot_usesGameAgnosticPlaceholderWhenCardTypeOmitted() throws IOException {
+  void applySnapshotToGameState_MissingTypeJson_UsesRedactedTypeId() throws IOException {
     Path path = ResourcePaths.resolveDataPrefixPath("data/games/network/uno_network.json");
     GameDefinition def = new GameDefinitionLoader().load(path);
     GameState gs = new GameState(def, List.of("Alice", "Bob"), new Random(0));

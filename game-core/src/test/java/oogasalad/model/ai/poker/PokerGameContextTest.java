@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class PokerGameContextTest {
 
   @Test
-  void builder_buildsImmutableSnapshot() {
+  void builder_PopulatedFieldValues_ImmutableContextWithPokerTypeAndFragment() {
     PokerGameContext ctx = new PokerGameContext.Builder()
         .activePlayerId("hero")
         .currentPhase("river")
@@ -55,7 +55,7 @@ class PokerGameContextTest {
   }
 
   @Test
-  void builder_requiresIdsAndPhase() {
+  void builder_MissingActiveIdOrPlayerSet_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> new PokerGameContext.Builder()
         .currentPhase("x")
         .build());
@@ -65,7 +65,7 @@ class PokerGameContextTest {
   }
 
   @Test
-  void fromGameState_mapsPlayersPotAndCards() {
+  void fromGameState_PokerViewForPlayer_MapsBetsPotHoleAndLabels() {
     GameState gameState = mock(GameState.class);
     GameDefinition def = new GameDefinition(
         Map.of(),
@@ -119,7 +119,7 @@ class PokerGameContextTest {
   }
 
   @Test
-  void fromGameState_rejectsNulls() {
+  void fromGameState_NullStateOrViewId_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> PokerGameContext.fromGameState(mock(GameState.class), null));
     assertThrows(NullPointerException.class, () -> PokerGameContext.fromGameState(null, "x"));
   }

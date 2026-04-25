@@ -24,7 +24,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void reset_clearsPendingFeltAndEngineTracking() {
+  void reset_AfterBetState_ClearsPendingFeltAndCounters() {
     model.updateChipState(10_000, 0);
     model.addPendingChip(100);
     model.commitPendingToFeltAndClear();
@@ -39,7 +39,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void updateChipState_whenEngineBetDropsToZeroFromPositive_clearsFelt() {
+  void updateChipState_EngineBetToZeroFromPositive_ClearsFelt() {
     model.updateChipState(50_000, 0);
     model.addPendingChip(100);
     model.commitPendingToFeltAndClear();
@@ -53,7 +53,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void updateChipState_engineZeroWhenLastWasZero_doesNotClearByTransition() {
+  void updateChipState_ZeroBetNoTransition_KeepsFelt() {
     model.updateChipState(10_000, 0);
     model.addPendingChip(100);
     model.commitPendingToFeltAndClear();
@@ -65,7 +65,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void addUndoClear_pendingStackAndBetAmount() {
+  void pendingChips_UndoThenClear_UpdatesBetTotal() {
     model.updateChipState(5_000, 0);
     model.addPendingChip(50);
     model.addPendingChip(10);
@@ -80,7 +80,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void commitPendingToFeltAndClear_copiesToFeltAndReturnsAmount() {
+  void commitPendingToFeltAndClear_TwoChips_ReturnsTotalAndUpdatesFelt() {
     model.updateChipState(5_000, 0);
     model.addPendingChip(100);
     model.addPendingChip(50);
@@ -91,7 +91,7 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void applyExchange_adjustsAvailableCounts() {
+  void applyExchange_OneHundredForTwoFifties_AdjustsStacks() {
     model.updateChipState(5_000, 0);
     int before100 = model.getAvailableCount(100);
     int before50 = model.getAvailableCount(50);
@@ -102,13 +102,13 @@ class ChipBettingStateTest {
   }
 
   @Test
-  void chipToneClassForValue_returnsExpectedTier() {
+  void chipToneClassForValue_HighAndJackpot_ReturnsCssClass() {
     assertEquals("chip-tone-high", ChipStyleResolver.chipToneClassForValue(25));
     assertEquals("chip-tone-jackpot", ChipStyleResolver.chipToneClassForValue(500));
   }
 
   @Test
-  void formatChipBreakdown_emptyShowsDash() {
+  void formatChipBreakdown_NoSelection_ContainsDashPlaceholder() {
     String line = ChipBettingFormatter.formatChipBreakdown(model, uiText);
     assertTrue(line.contains("-"));
   }

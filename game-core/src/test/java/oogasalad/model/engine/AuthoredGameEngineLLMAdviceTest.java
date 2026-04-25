@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class AuthoredGameEngineLLMAdviceTest {
 
   @Test
-  void requestLLMAdvice_whenNotAwaitingInput_returnsUnavailable() throws IOException {
+  void requestLLMAdvice_NotInAwaitingInputState_ReturnsUnknownUnavailableRationale() throws IOException {
     GameDefinition definition =
         new GameDefinitionLoader()
             .load(ResourcePaths.resolveDataPrefixPath("data/games/poker_real_ai_heads_up.json"));

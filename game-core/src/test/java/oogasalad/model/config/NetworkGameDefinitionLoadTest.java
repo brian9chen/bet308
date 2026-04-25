@@ -27,7 +27,7 @@ class NetworkGameDefinitionLoadTest {
   }
 
   @Test
-  void pokerNetwork_loadsWithMaxEightPlayers() throws IOException {
+  void load_PokerNetworkJson_ValidatesWithTwoToEightPlayers() throws IOException {
     Path path =
         ResourcePaths.resolveDataPrefixPath("data/games/network/poker_network.json");
     assertLoadsAndValidates(path);
@@ -37,7 +37,7 @@ class NetworkGameDefinitionLoadTest {
   }
 
   @Test
-  void unoNetwork_loadsWithHumansOnlyAndMaxEight() throws IOException {
+  void load_UnoNetworkJson_ValidatesWithEmptyStaticSeats() throws IOException {
     Path path = ResourcePaths.resolveDataPrefixPath("data/games/network/uno_network.json");
     assertLoadsAndValidates(path);
     GameDefinition def = new GameDefinitionLoader().load(path);

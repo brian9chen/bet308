@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class PlayerRosterGeneratorTest {
 
   @Test
-  void pvpGeneratesOnlyAis() throws IOException {
+  void fromRecipe_pvpWithThreeRosterSlots_generatesOnlyAisWithHumanTemplate() throws IOException {
     String recipe =
         new String(
             getClass()
@@ -32,7 +32,7 @@ class PlayerRosterGeneratorTest {
   }
 
   @Test
-  void vsDealerIncludesDealerThenAis() throws IOException {
+  void fromRecipe_vsDealerOneOpponent_includesDealerAndAi() throws IOException {
     String recipe =
         new String(
             getClass()

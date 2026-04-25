@@ -28,19 +28,19 @@ class BlackjackBaselineTest {
       ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json");
 
   @Test
-  void blackjackExists() {
+  void defaultBlackjackDataJson_FileExistsAtResolvedPath() {
     assertTrue(Files.exists(BLACKJACK), "Expected " + BLACKJACK.toAbsolutePath());
   }
 
   @Test
-  void blackjackLoadsWithNoValidationErrors() throws IOException {
+  void gameValidator_LoadedDefaultBlackjack_NoErrorSeverityIssues() throws IOException {
     GameDefinition def = new GameDefinitionLoader().load(BLACKJACK);
     List<String> issues = new GameValidator().validate(def);
     assertFalse(GameValidator.hasErrors(issues), () -> String.join("\n", issues));
   }
 
   @Test
-  void blackjackRoundTripsThroughWriter(@TempDir Path tempDir) throws IOException {
+  void gameDefinitionWriter_BlackjackRoundTrip_SamePhasesAndStepCounts(@TempDir Path tempDir) throws IOException {
     GameDefinitionLoader loader = new GameDefinitionLoader();
     GameDefinition original = loader.load(BLACKJACK);
     Path out = tempDir.resolve("blackjack-roundtrip.json");
@@ -60,7 +60,7 @@ class BlackjackBaselineTest {
   }
 
   @Test
-  void blackjackEngineStarts() throws IOException {
+  void authoredGameEngine_BlackjackDefinition_StartYieldsNonNullState() throws IOException {
     GameDefinition def = new GameDefinitionLoader().load(BLACKJACK);
     AuthoredGameEngine engine =
         new AuthoredGameEngine(def, List.of("TestPlayer"), new Random(1));

@@ -102,7 +102,7 @@ class AuthoringViewLivePreviewResetTest {
   }
 
   @Test
-  void reset_rebuildsPreviewFromCurrentGameRulesParameter() {
+  void resetButtonPressed_AfterBustParamEdit_rebuildsEngineWithNewBust() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();

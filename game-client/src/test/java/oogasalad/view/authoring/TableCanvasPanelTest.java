@@ -38,7 +38,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadEmpty_buildMethodsMatch() throws Exception {
+  void load_EmptyModel_allBuildMapsAndRanksEmpty() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -63,7 +63,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadZonesAndDecks_buildMapsRoundTrip() throws Exception {
+  void load_ZonesDecksAndRanks_buildOutputMatchesInput() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -105,7 +105,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadWithLayout_buildAuthoringZoneLayoutReturnsNormalizedCoords() throws Exception {
+  void load_ZoneWithLayoutMap_buildLayoutRoundTripsCoords() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -133,7 +133,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadZonesWithEffectRole_roundTripsThroughBuild() throws Exception {
+  void load_ZonesWithEffectRoles_roundTripsPlayHandAndNone() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -187,7 +187,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadZoneWithoutEffectRole_defaultsToNone() throws Exception {
+  void load_LegacyZoneWithoutEffectRole_buildsWithNone() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(
@@ -213,7 +213,7 @@ class TableCanvasPanelTest {
   }
 
   @Test
-  void loadDeckSourceFromTempFile_getDiscoveredRanksOrdered(@TempDir Path dir)
+  void load_MiniCardJsonFile_discoverRanksInFileOrder(@TempDir Path dir)
       throws Exception {
     Path cardFile = dir.resolve("mini_cards.json");
     Files.writeString(

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GameFileProviderTest {
 
   @Test
-  void getDefaultPlayableGames_returnsThreeEntriesInOrder() {
+  void getDefaultPlayableGames_ThreeDefaults_OrderedLabelKeys() {
     GameFileProvider provider = new GameFileProvider();
     List<GameFileProvider.PlayableDefault> games = provider.getDefaultPlayableGames();
     assertEquals(3, games.size());
@@ -25,7 +25,7 @@ class GameFileProviderTest {
   }
 
   @Test
-  void findAllAvailableGameConfigurations_includesDefaultFolderJson() {
+  void findAllAvailableGameConfigurations_GamesRoot_IncludesDefaultBlackjack() {
     List<String> paths =
         GameFileProvider.findAllAvailableGameConfigurations(GameFileProvider.GAMES_ROOT);
     assertTrue(
@@ -34,19 +34,19 @@ class GameFileProviderTest {
   }
 
   @Test
-  void resolveRelativeToGamesRoot_joinsUnderDataGames() {
+  void resolveRelativeToGamesRoot_DefaultPath_EndsWithDataGamesJson() {
     Path full = GameFileProvider.resolveRelativeToGamesRoot("default/blackjack.json");
     assertTrue(full.toString().replace('\\', '/').endsWith("data/games/default/blackjack.json"));
   }
 
   @Test
-  void isDefaultGamesRelativePath_trueForDefaultFolderJson() {
+  void isDefaultGamesRelativePath_DefaultJsonTrue_CustomFalse() {
     assertTrue(GameFileProvider.isDefaultGamesRelativePath("default/blackjack.json"));
     assertFalse(GameFileProvider.isDefaultGamesRelativePath("custom/foo.json"));
   }
 
   @Test
-  void dataGamePickerLabel_shortensDefaultFolderPaths() {
+  void dataGamePickerLabel_StandardPaths_ReadableLabels() {
     assertEquals("blackjack.json", GameFileProvider.dataGamePickerLabel("default/blackjack.json"));
     assertEquals("poker_network.json", GameFileProvider.dataGamePickerLabel("network/poker_network.json"));
     assertEquals(
@@ -55,7 +55,7 @@ class GameFileProviderTest {
   }
 
   @Test
-  void isNetworkGamesRelativePath_trueUnderNetworkPrefix() {
+  void isNetworkGamesRelativePath_NetworkTrue_DefaultFalse() {
     assertTrue(GameFileProvider.isNetworkGamesRelativePath("network/uno_network.json"));
     assertFalse(GameFileProvider.isNetworkGamesRelativePath("default/blackjack.json"));
   }

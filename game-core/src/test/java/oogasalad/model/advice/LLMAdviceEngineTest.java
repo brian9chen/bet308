@@ -25,7 +25,7 @@ class LLMAdviceEngineTest {
   private final HandActionLog log = new HandActionLog();
 
   @Test
-  void validJsonResponse_returnsStructuredAdvice() throws LLMException {
+  void advise_LlmJsonResponse_PopulatesActionDataAndConfidence() throws LLMException {
     LLMClient client = mock(LLMClient.class);
     LLMAdviceEngine.AdvicePromptBuilder promptBuilder = mock(LLMAdviceEngine.AdvicePromptBuilder.class);
     when(promptBuilder.buildSystemMessage()).thenReturn("SYS");
@@ -45,7 +45,7 @@ class LLMAdviceEngineTest {
   }
 
   @Test
-  void malformedJson_returnsSafeFallbackAction() throws LLMException {
+  void advise_NonJsonResponse_UsesHeuristicCheckWithParseErrorRationale() throws LLMException {
     LLMClient client = mock(LLMClient.class);
     LLMAdviceEngine.AdvicePromptBuilder promptBuilder = mock(LLMAdviceEngine.AdvicePromptBuilder.class);
     when(promptBuilder.buildSystemMessage()).thenReturn(null);
@@ -61,7 +61,7 @@ class LLMAdviceEngineTest {
   }
 
   @Test
-  void noLegalActions_returnsUnavailableAdvice() {
+  void advise_EmptyLegalActions_UnknownWithNoneConfidence() {
     LLMAdviceEngine engine = new LLMAdviceEngine(mock(LLMClient.class), mock(LLMAdviceEngine.AdvicePromptBuilder.class));
     LLMAdviceResult result = engine.advise(ctx, log, List.of());
     assertEquals("unknown", result.suggestedAction());
@@ -69,7 +69,7 @@ class LLMAdviceEngineTest {
   }
 
   @Test
-  void llmFailure_returnsUnavailableAdvice() throws LLMException {
+  void advise_LlmThrowsException_UnknownWithNoneConfidence() throws LLMException {
     LLMClient client = mock(LLMClient.class);
     LLMAdviceEngine.AdvicePromptBuilder promptBuilder = mock(LLMAdviceEngine.AdvicePromptBuilder.class);
     when(promptBuilder.buildSystemMessage()).thenReturn(null);

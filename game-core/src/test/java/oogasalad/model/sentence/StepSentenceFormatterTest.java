@@ -20,7 +20,7 @@ class StepSentenceFormatterTest {
   private final StepSentenceFormatter formatter = new StepSentenceFormatter();
 
   @Test
-  void actionDealUsesSchemaDescriptionAndParams() {
+  void formatStepSummary_DealAction_IncludesSchemaAndParameterNames() {
     Step.Action deal =
         new Step.Action(
             "deal",
@@ -36,14 +36,14 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void actionClearAllZonesNoParams() {
+  void formatStepSummary_ClearAllZones_UsesNoParamWording() {
     Step.Action clear = new Step.Action("clearAllZones", Map.of());
     String line = formatter.formatStepSummary(clear);
     assertTrue(line.contains("Remove all cards from every zone"), line);
   }
 
   @Test
-  void unknownActionFallsBackToGeneric() {
+  void formatStepSummary_UnknownActionName_ListsNameAndParamKeys() {
     Step.Action odd = new Step.Action("totallyUnknownAction", Map.of("x", 1));
     String line = formatter.formatStepSummary(odd);
     assertTrue(line.contains("totallyUnknownAction"), line);
@@ -51,7 +51,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void ifBranchFormatting() {
+  void formatStepList_IfWithThenElse_IncludesBranchLabels() {
     List<Step> steps =
         List.of(
             new Step.If(
@@ -66,7 +66,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void forEachWithWhere() {
+  void formatStepList_ForEachWithFilter_ShowsTargetAndWhereClause() {
     Step.ForEach fe =
         new Step.ForEach(
             "players",
@@ -80,7 +80,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void whileLoop() {
+  void formatStepList_WhileBody_IncludesConditionAndInnerDeal() {
     Step.While w =
         new Step.While(
             "total < 21",
@@ -91,7 +91,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void callWithAndWithoutArgs() {
+  void formatStepSummary_ProcedureCall_WithAndWithoutArgMap() {
     Step.Call noArgs = new Step.Call("standardCleanup", Map.of());
     assertTrue(formatter.formatStepSummary(noArgs).contains("standardCleanup"));
 
@@ -102,7 +102,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void nestedControlFlow() {
+  void formatStepList_ForEachNestedIf_ShowsOutermostControlFlow() {
     Step innerIf =
         new Step.If(
             "x > 0",
@@ -117,7 +117,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void formatStepSummaryCoversAllStepKinds() {
+  void formatStepSummary_AllConcreteStepSubtypes_ProducesNonBlank() {
     assertFalse(
         formatter.formatStepSummary(new Step.Action("shuffle", Map.of("zone", "d"))).isBlank());
     assertFalse(formatter.formatStepSummary(new Step.Call("p", Map.of())).isBlank());
@@ -137,7 +137,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void everySchemaActionProducesNonBlankSummary() {
+  void formatStepSummary_EverySchemaActionKey_NoEmptySummary() {
     Map<String, StepSentenceFormatter.ActionSchemaEntry> schema =
         StepSentenceFormatter.loadDefaultActionSchema();
     assertFalse(schema.isEmpty(), "action_schema.json should load from test classpath");
@@ -149,7 +149,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void blackjackDefinitionFormatsAllPhases() throws IOException {
+  void formatGame_DefaultBlackjackJson_EachPhaseAndProcedureNonEmpty() throws IOException {
     Path blackjack = ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json");
     GameDefinition def = new GameDefinitionLoader().load(blackjack);
     var formatted = formatter.formatGame(def);
@@ -163,7 +163,7 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void formatPhasesPreservesOrder() throws IOException {
+  void formatPhases_BlackjackDefinition_KeyOrderMatchesPhaseOrder() throws IOException {
     GameDefinition def =
         new GameDefinitionLoader()
             .load(ResourcePaths.resolveDataPrefixPath("data/games/default/blackjack.json"));
@@ -175,19 +175,19 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void formatHeaderIfUsesRawCondition() {
+  void formatHeader_IfStep_RawConditionInHeader() {
     Step.If s = new Step.If("hand.total > 21", List.of(), List.of());
     assertEquals("If hand.total > 21", formatter.formatHeader(s));
   }
 
   @Test
-  void formatHeaderWhileUsesRawCondition() {
+  void formatHeader_WhileStep_RawConditionInHeader() {
     Step.While w = new Step.While("count < 5", List.of());
     assertEquals("While count < 5", formatter.formatHeader(w));
   }
 
   @Test
-  void formatHeaderForEachUsesVariableAndTarget() {
+  void formatHeader_ForEachWithWhere_TargetAndFilterInHeader() {
     Step.ForEach f = new Step.ForEach("players", "p", "p.active", List.of());
     String h = formatter.formatHeader(f);
     assertTrue(h.contains("For each p in players"), h);
@@ -195,19 +195,19 @@ class StepSentenceFormatterTest {
   }
 
   @Test
-  void formatHeaderActionDelegatesToFormatStepSummary() {
+  void formatHeader_ActionStep_SameTextAsFormatStepSummary() {
     Step.Action a = new Step.Action("shuffle", Map.of("zone", "drawPile"));
     assertEquals(formatter.formatStepSummary(a), formatter.formatHeader(a));
   }
 
   @Test
-  void formatHeaderCallDelegatesToFormatStepSummary() {
+  void formatHeader_CallStep_SameTextAsFormatStepSummary() {
     Step.Call c = new Step.Call("foo", Map.of());
     assertEquals(formatter.formatStepSummary(c), formatter.formatHeader(c));
   }
 
   @Test
-  void customSchemaEntryUsedWhenInjected() {
+  void formatStepSummary_InjectedSchemaEntry_OverridesDefaultWording() {
     var custom =
         new LinkedHashMap<String, StepSentenceFormatter.ActionSchemaEntry>();
     custom.put(

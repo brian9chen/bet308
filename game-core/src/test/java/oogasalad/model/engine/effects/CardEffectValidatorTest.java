@@ -42,14 +42,14 @@ class CardEffectValidatorTest {
   }
 
   @Test
-  void validDescriptorReturnsNoErrors() {
+  void errors_FullyPopulatedTestDescriptor_ReturnsNoMessages() {
     EffectDescriptor d = new EffectDescriptor("test",
         Map.of("requiredText", "hello", "optionalNumber", 5, "color", "blue"));
     assertTrue(validator.errors(d).isEmpty());
   }
 
   @Test
-  void unknownTypeReportsError() {
+  void errors_UnknownHandlerId_SingleErrorMentionsId() {
     EffectDescriptor d = new EffectDescriptor("nope", Map.of());
     List<String> errors = validator.errors(d);
     assertEquals(1, errors.size());
@@ -57,14 +57,14 @@ class CardEffectValidatorTest {
   }
 
   @Test
-  void missingRequiredParamReportsError() {
+  void errors_MissingRequiredTextParam_ListIncludesRequiredText() {
     EffectDescriptor d = new EffectDescriptor("test", Map.of("optionalNumber", 5));
     List<String> errors = validator.errors(d);
     assertTrue(errors.stream().anyMatch(e -> e.contains("requiredText")));
   }
 
   @Test
-  void wrongTypeReportsError() {
+  void errors_StringForNumberParam_ListIncludesParamName() {
     EffectDescriptor d = new EffectDescriptor("test",
         Map.of("requiredText", "ok", "optionalNumber", "not-a-number"));
     List<String> errors = validator.errors(d);
@@ -72,14 +72,14 @@ class CardEffectValidatorTest {
   }
 
   @Test
-  void numericStringIsAcceptedForNumberType() {
+  void errors_NumericStringForNumberParam_Passes() {
     EffectDescriptor d = new EffectDescriptor("test",
         Map.of("requiredText", "ok", "optionalNumber", "42"));
     assertTrue(validator.errors(d).isEmpty());
   }
 
   @Test
-  void enumValueOutsideListReportsError() {
+  void errors_EnumValueNotInList_ListIncludesColorParam() {
     EffectDescriptor d = new EffectDescriptor("test",
         Map.of("requiredText", "ok", "color", "purple"));
     List<String> errors = validator.errors(d);
@@ -87,13 +87,13 @@ class CardEffectValidatorTest {
   }
 
   @Test
-  void validateThrowsOnError() {
+  void validate_IncompleteParams_ThrowsIllegalArgument() {
     EffectDescriptor d = new EffectDescriptor("test", Map.of());
     assertThrows(IllegalArgumentException.class, () -> validator.validate(d));
   }
 
   @Test
-  void validateDoesNotThrowOnValid() {
+  void validate_RequiredTextOnly_ThrowsNothingAndNoRequiredErrors() {
     EffectDescriptor d = new EffectDescriptor("test",
         Map.of("requiredText", "ok"));
     validator.validate(d);

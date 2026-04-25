@@ -42,7 +42,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void constructor_acceptsNonNullStage() {
+  void SceneManager_ValidStage_ConstructsOnFxThread() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -51,12 +51,12 @@ class SceneManagerTest {
   }
 
   @Test
-  void constructor_rejectsNullStage() {
+  void SceneManager_NullStage_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> new SceneManager(null));
   }
 
   @Test
-  void showAuthoredGame_invalidDefinitionPath_wrapsIOException() {
+  void showAuthoredGame_MissingJsonPath_ThrowsRuntimeWithCause() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -69,7 +69,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showTemplatePicker_setsSceneRootWithTemplatePickerStyle() {
+  void showTemplatePicker_Root_VBoxWithTemplatePickerStyle() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -83,7 +83,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showAuthoringFromTemplate_blackjack_loadsAuthoringView() {
+  void showAuthoringFromTemplate_BlackjackPath_RootIsAuthoringView() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -97,7 +97,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showAuthoringFromTemplate_missingFile_opensBlankAuthoringView() {
+  void showAuthoringFromTemplate_MissingFile_StillAuthoringViewRoot() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
