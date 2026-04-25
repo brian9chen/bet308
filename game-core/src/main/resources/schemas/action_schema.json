@@ -237,6 +237,14 @@
     "params": [],
     "visual": false
   },
+  "clearZone": {
+    "description": "Remove all cards from a single zone",
+    "category": "setup",
+    "params": [
+      {"name": "zone", "type": "zone", "required": true, "description": "Zone to clear"}
+    ],
+    "visual": false
+  },
   "clearResults": {
     "description": "Clear all round result strings",
     "category": "setup",
@@ -261,6 +269,17 @@
     "interpreterOnly": true,
     "params": [
       {"name": "phase", "type": "phase", "required": true, "description": "Target phase name to jump to"}
+    ],
+    "visual": false
+  },
+  "triggerEffect": {
+    "description": "Fire a card effect explicitly by zone top card, card id, or rank",
+    "category": "effects",
+    "params": [
+      {"name": "trigger", "type": "enum", "required": false, "default": "onPlay", "values": ["onPlay", "onDraw", "onDiscard"], "description": "Trigger name to fire"},
+      {"name": "zone",    "type": "zone",   "required": false, "description": "Use the top card in this zone"},
+      {"name": "cardId",  "type": "string", "required": false, "description": "Card instance id or card type id to search for"},
+      {"name": "rank",    "type": "string", "required": false, "description": "Rank whose effect should be fired without an associated card instance"}
     ],
     "visual": false
   },
