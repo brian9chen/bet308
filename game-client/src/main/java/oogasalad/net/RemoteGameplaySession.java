@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import oogasalad.model.authoring.GameDefinition;
@@ -55,6 +56,7 @@ public final class RemoteGameplaySession implements GameplaySession {
       new GameTableSnapshot.InterpreterSync(false, null, List.of(), Map.of());
 
   private final AtomicReference<String> localPlayerId = new AtomicReference<>();
+  private final AtomicBoolean disconnectNotified = new AtomicBoolean(false);
 
   private GameplaySocketClient socket;
   private String displayName;
@@ -131,7 +133,7 @@ public final class RemoteGameplaySession implements GameplaySession {
         case GameWire.ROOM_CLOSED -> {
           String reason =
               msg.has("reason") ? msg.get("reason").getAsString() : GameWire.ROOM_CLOSED;
-          onError.accept(reason);
+          notifyDisconnectOnce(reason);
         }
         case GameWire.LOBBY -> notifyLobby(msg);
         default -> { /* waiting */ }
@@ -203,6 +205,12 @@ public final class RemoteGameplaySession implements GameplaySession {
     onSocketMessage(raw);
   }
 
+  private void notifyDisconnectOnce(String reason) {
+    if (disconnectNotified.compareAndSet(false, true)) {
+      onError.accept(reason);
+    }
+  }
+
   /**
    * Receives {@link GameWire#LOBBY} payloads (seating counts, player list) on the thread determined
    * by the {@code uiRunner} supplied at construction time.
@@ -272,7 +280,7 @@ public final class RemoteGameplaySession implements GameplaySession {
     }
   }
 
-  private static final class GameplaySocketClient extends WebSocketClient {
+  private final class GameplaySocketClient extends WebSocketClient {
 
     private final String joinDisplayName;
     private final Consumer<String> onMessage;
@@ -309,11 +317,20 @@ public final class RemoteGameplaySession implements GameplaySession {
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-      // no-op; user returns via Back
+      if (!remote) {
+        return;
+      }
+      String closeReason = (reason == null || reason.isBlank())
+          ? "websocket_closed_" + code
+          : reason.trim();
+      notifyDisconnectOnce(GameWire.ROOM_CLOSED + ": " + closeReason);
     }
 
     @Override
     public void onError(Exception ex) {
+      if (disconnectNotified.get()) {
+        return;
+      }
       onError.accept(ex.getMessage() != null ? ex.getMessage() : "websocket_error");
     }
   }
