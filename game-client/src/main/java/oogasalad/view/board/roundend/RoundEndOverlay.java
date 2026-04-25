@@ -1,4 +1,4 @@
-package oogasalad.view.board;
+package oogasalad.view.board.roundend;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,6 +28,8 @@ import oogasalad.view.audio.GameSoundEffects;
  * <p>SceneManager keeps this visible after a result until the player submits a rail action (next
  * round) or exits; it is not tied to roundResults being cleared in the engine. Covers only the
  * center stack in GameView so the action rail stays usable.
+ *
+ * @author Michael Setji
  */
 public final class RoundEndOverlay extends StackPane implements TableRoundEndPopup {
 

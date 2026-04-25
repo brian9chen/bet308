@@ -1,4 +1,4 @@
-package oogasalad.view.board;
+package oogasalad.view.board.roundend;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,6 +11,8 @@ import java.util.Optional;
 /**
  * Registry of round-end popup outcomes. Adding a new supported token is done by extending the
  * default spec list only here (or by constructing a custom catalog for tests or alternate games).
+ *
+ * @author Michael Setji
  */
 public final class RoundEndOutcomeCatalog {
 

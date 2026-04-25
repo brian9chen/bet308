@@ -449,9 +449,13 @@ public final class LivePreviewPanel extends BorderPane {
     if ("raise".equalsIgnoreCase(actionName)) {
       return uiText.getString("action.bet");
     }
-    String key = "action." + actionName.toLowerCase(Locale.ROOT);
-    if (uiText.containsKey(key)) {
-      return uiText.getString(key);
+    String camelKey = "action." + actionName;
+    String lowerKey = "action." + actionName.toLowerCase(Locale.ROOT);
+    if (uiText.containsKey(camelKey)) {
+      return uiText.getString(camelKey);
+    }
+    if (uiText.containsKey(lowerKey)) {
+      return uiText.getString(lowerKey);
     }
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < actionName.length(); i++) {

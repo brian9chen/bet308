@@ -129,6 +129,7 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>oogasalad.Main</mainClass>
+                    <skip>false</skip>
                 </configuration>
             </plugin>
             <plugin>

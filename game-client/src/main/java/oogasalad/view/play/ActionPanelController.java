@@ -135,7 +135,7 @@ final class ActionPanelController {
       column.getChildren().add(
           buildActionButton(actionName, resolveInputsFor(inputsMeta, actionName), colW));
     }
-    if (session instanceof AuthoredGameEngine engine) {
+    if (session instanceof AuthoredGameEngine engine && !isEndOfHandActions(actions)) {
       column.getChildren().add(createAskAIButton(engine, playerId, colW));
     }
     actionPanel.getChildren().add(column);
@@ -215,6 +215,10 @@ final class ActionPanelController {
         actionWithDialogsHandler,
         ignored -> onActionApplied.run()));
     return btn;
+  }
+
+  private static boolean isEndOfHandActions(List<String> actions) {
+    return actions.stream().anyMatch(a -> "playAgain".equals(a) || "exit".equals(a));
   }
 
   @SuppressWarnings("unchecked")

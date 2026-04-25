@@ -28,7 +28,7 @@ import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
 import oogasalad.view.SceneTheme;
 import oogasalad.view.board.GameView;
-import oogasalad.view.board.TableRoundEndPopup;
+import oogasalad.view.board.roundend.TableRoundEndPopup;
 
 /**
  * Owns all UI for an active game session: builds the game scene, manages the dynamic action rail,
@@ -38,6 +38,7 @@ import oogasalad.view.board.TableRoundEndPopup;
  * layer; never navigates or touches auth state directly.
  *
  * @author Allen Yao
+ * @author Michael Setji
  */
 public final class GameSessionPresenter {
 
@@ -285,12 +286,16 @@ public final class GameSessionPresenter {
   // ---------------------------------------------------------------------------
 
   private String formatActionLabel(String actionName) {
-    String bundleKey = "action." + actionName.toLowerCase(Locale.ROOT);
     if ("raise".equalsIgnoreCase(actionName)) {
       return uiText.getString("action.bet");
     }
-    if (uiText.containsKey(bundleKey)) {
-      return uiText.getString(bundleKey);
+    String camelKey = "action." + actionName;
+    String lowerKey = "action." + actionName.toLowerCase(Locale.ROOT);
+    if (uiText.containsKey(camelKey)) {
+      return uiText.getString(camelKey);
+    }
+    if (uiText.containsKey(lowerKey)) {
+      return uiText.getString(lowerKey);
     }
     return String.format(uiText.getString("game.actionFallbackFormat"), actionName);
   }
