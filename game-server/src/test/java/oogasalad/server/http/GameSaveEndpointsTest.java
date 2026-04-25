@@ -28,7 +28,7 @@ class GameSaveEndpointsTest {
   private static final String PASSWORD = "hunter2hunter2";
 
   @Test
-  void createListGetRoundTripPreservesPayloadAndSchemaVersion() throws Exception {
+  void postGetListGames_RegisteredUser_CreateListGetRoundTripEchoesPayloadAndQuota() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -64,7 +64,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void updateReplacesContentAndGetReflectsIt() throws Exception {
+  void putGetGames_ExistingSave_UpdateReplacesNameSchemaVersionAndPayload() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -88,7 +88,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void deleteRemovesSaveAndFreesQuotaSlot() throws Exception {
+  void deletePostGames_QuotaFullThenDeleteFreedSlot_ThirdCreateSucceeds() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -120,7 +120,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void thirdCreateIsRejectedWithQuotaExceededError() throws Exception {
+  void postGames_ThirdCreateAtQuota_Returns409QuotaExceededError() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -146,7 +146,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void savesAreScopedToOwnerForReadUpdateAndDelete() throws Exception {
+  void getPutDeleteGames_OtherUserToken_CannotReadModifyOrDeleteAndOwnerDataUnchanged() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -181,7 +181,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void writesRejectInvalidInput() throws Exception {
+  void postGames_AuthenticatedUser_MalformedOrInvalidJsonReturns400() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());
@@ -205,7 +205,7 @@ class GameSaveEndpointsTest {
   }
 
   @Test
-  void unauthenticatedRequestsAreRejected() throws Exception {
+  void gamesEndpoints_UnauthenticatedListPostGetDelete_Returns401() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       TestHttpClient http = new TestHttpClient(app.port());

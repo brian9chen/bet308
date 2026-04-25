@@ -50,7 +50,7 @@ class AccountProfileScreenTest {
   }
 
   @Test
-  void signedIn_cloudSavesLogoutAndBackInvokeRunnables() {
+  void buildScene_SignedInSession_CloudSavesLogoutAndBackRunnablesInvoked() {
     AtomicBoolean cloudSavesOpened = new AtomicBoolean(false);
     AtomicBoolean logoutFired = new AtomicBoolean(false);
     AtomicBoolean backFired = new AtomicBoolean(false);
@@ -84,7 +84,7 @@ class AccountProfileScreenTest {
   }
 
   @Test
-  void guest_signInAndBackInvokeRunnables() {
+  void buildScene_GuestSession_SignInAndBackRunnablesInvoked() {
     AtomicBoolean signInFired = new AtomicBoolean(false);
     AtomicBoolean backFired = new AtomicBoolean(false);
 

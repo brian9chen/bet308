@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class GameDefinitionParamOverridesTest {
 
   @Test
-  void overridesReplaceExistingParamDefaults() throws IOException {
+  void withParamDefaults_PokerNetworkDefinition_ReplacesBlindDefaults() throws IOException {
     Path path = ResourcePaths.resolveDataPrefixPath("data/games/network/poker_network.json");
     GameDefinition base = new GameDefinitionLoader().load(path);
     GameDefinition merged =

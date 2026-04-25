@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class HealthEndpointTest {
 
   @Test
-  void healthReturns200AndReportsDbOk() throws Exception {
+  void getHealth_RunningServer_Returns200WithOkStatusAndDbOk() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       HttpClient client = HttpClient.newBuilder()

@@ -104,7 +104,7 @@ class MultiplayerRoomWsIntegrationTest {
   }
 
   @Test
-  void twoPokerPlayers_receiveGameStarted() throws Exception {
+  void wsGameJoin_TwoPokerPlayers_BothReceiveGameStarted() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       int port = app.port();
@@ -127,7 +127,7 @@ class MultiplayerRoomWsIntegrationTest {
   }
 
   @Test
-  void playerDisconnect_roomClosedForPeer() throws Exception {
+  void wsGameJoin_OnePlayerDisconnects_PeerReceivesRoomClosed() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       int port = app.port();
@@ -153,7 +153,7 @@ class MultiplayerRoomWsIntegrationTest {
   }
 
   @Test
-  void unknownRoom_joinReturnsError() throws Exception {
+  void wsGameJoin_UnknownRoomId_ReceivesErrorWithUnknownRoomCode() throws Exception {
     ServerConfig cfg = TestConfigs.h2RandomPort();
     try (GameServerApp app = new GameServerApp(cfg).start()) {
       int port = app.port();
