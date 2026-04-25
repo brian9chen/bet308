@@ -31,6 +31,11 @@ public final class GameRoomManager {
   private final ConcurrentHashMap<String, GameDefinition> definitionCache =
       new ConcurrentHashMap<>();
 
+  public GameRoomManager() {
+    System.out.println("GameRoomManager instance: " + System.identityHashCode(this));
+    System.out.println("Configs map identity: " + System.identityHashCode(configs));
+  }
+
   /**
    * Registers a room for WebSocket joins; called from {@code POST /rooms} after a new id is minted.
    *
@@ -60,7 +65,7 @@ public final class GameRoomManager {
     configs.remove(id);
     LOG.log(
         Level.INFO,
-        "[multiplayer] room_registry_cleared roomId={0} (in-memory config and live room instance removed)",
+        "[ROOM REGISTRY CLEARED]\nroomId={0}\nnote=in-memory config and live room instance removed",
         id);
   }
 
@@ -70,7 +75,7 @@ public final class GameRoomManager {
     if (cfg == null) {
       LOG.log(
           Level.WARNING,
-          "[multiplayer] ws_message_unknown_room roomId={0} client={1} messageSummary={2}",
+          "[JOIN REQUEST - UNKNOWN ROOM]\nroomId={0}\nclient={1}\nmessageSummary={2}",
           new Object[] {rid, wsClientLabel(ctx), summarizeWsMessage(message)});
       GameRoom.sendUnknownRoom(ctx);
       return;

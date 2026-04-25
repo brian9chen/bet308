@@ -104,7 +104,7 @@ public final class GameRoom {
     }
     LOG.log(
         Level.INFO,
-        "[multiplayer] seat_ws_closed roomId={0} playerId={1} displayName={2} client={3}",
+        "[DISCONNECT]\nroomId={0}\nplayerId={1}\ndisplayName={2}\nclient={3}",
         new Object[] {
           roomId, removed.playerId, removed.displayName, wsClientLabel(ctx)});
     if (roomShutDown.compareAndSet(false, true)) {
@@ -124,13 +124,13 @@ public final class GameRoom {
     }
     LOG.log(
         Level.INFO,
-        "[multiplayer] join_requested roomId={0} displayName={1} client={2}",
+        "[JOIN REQUEST]\nroomId={0}\ndisplayName={1}\nclient={2}",
         new Object[] {roomId, displayName, wsClientLabel(ctx)});
     synchronized (seats) {
       if (ctxToSeat.containsKey(ctx)) {
         LOG.log(
             Level.INFO,
-            "[multiplayer] join_denied roomId={0} code=already_joined client={1}",
+            "[JOIN DENIED]\nroomId={0}\ncode=already_joined\nclient={1}",
             new Object[] {roomId, wsClientLabel(ctx)});
         sendError(ctx, "already_joined");
         return;
@@ -138,7 +138,7 @@ public final class GameRoom {
       if (seats.size() >= config.maxPlayers()) {
         LOG.log(
             Level.INFO,
-            "[multiplayer] join_denied roomId={0} code=room_full seated={1} max={2} client={3}",
+            "[JOIN DENIED]\nroomId={0}\ncode=room_full\nseated={1}/{2}\nclient={3}",
             new Object[] {roomId, seats.size(), config.maxPlayers(), wsClientLabel(ctx)});
         sendError(ctx, "room_full");
         return;
@@ -167,7 +167,7 @@ public final class GameRoom {
 
       LOG.log(
           Level.INFO,
-          "[multiplayer] player_joined roomId={0} playerId={1} slot={2} seatedCount={3} maxPlayers={4} client={5}",
+          "[JOIN SUCCESS]\nroomId={0}\nplayerId={1}\nslot={2}\nseated={3}/{4}\nclient={5}",
           new Object[] {
             roomId,
             playerId,
@@ -300,7 +300,7 @@ public final class GameRoom {
     }
     LOG.log(
         Level.INFO,
-        "[multiplayer] room_closed roomId={0} reason={1} remainingSeatsNotified={2}",
+        "[ROOM CLOSED]\nroomId={0}\nreason={1}\nremainingSeatsNotified={2}",
         new Object[] {roomId, reason, snapshot.size()});
     JsonObject msg = new JsonObject();
     msg.addProperty("type", GameWire.ROOM_CLOSED);

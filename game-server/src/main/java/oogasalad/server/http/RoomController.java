@@ -81,7 +81,7 @@ public final class RoomController {
     String xff = ctx.header("X-Forwarded-For");
     LOG.log(
         Level.INFO,
-        "[multiplayer] room_created roomId={0} gameType={1} maxPlayers={2} clientIp={3} xForwardedFor={4}",
+        "[ROOM CREATED]\nroomId={0}\ngameType={1}\nmaxPlayers={2}\nclientIp={3}\nxForwardedFor={4}",
         new Object[] {id, gameType, maxPlayers, ctx.ip(), xff != null && !xff.isBlank() ? xff : "-"});
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("roomId", id);
