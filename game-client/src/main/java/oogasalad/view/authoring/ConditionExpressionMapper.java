@@ -17,6 +17,8 @@ import java.util.regex.Pattern;
  */
 public final class ConditionExpressionMapper {
 
+  private static final String DEFAULT_EQUALITY_OPERATOR_TOKEN = "==";
+
   private static final Pattern COMPARISON =
       Pattern.compile("^\\s*(.+?)\\s*(==|!=|>=|<=|>|<)\\s*(.+?)\\s*$");
 
@@ -46,7 +48,8 @@ public final class ConditionExpressionMapper {
         }
       }
       String left = resolveLeft(r).trim();
-      String op = r.operatorToken() != null ? r.operatorToken() : "==";
+      String op =
+          r.operatorToken() != null ? r.operatorToken() : DEFAULT_EQUALITY_OPERATOR_TOKEN;
       String right = formatRightSide(r.rightRaw() != null ? r.rightRaw().trim() : "");
       sb.append(left).append(' ').append(op).append(' ').append(right);
     }
@@ -206,7 +209,8 @@ public final class ConditionExpressionMapper {
     }
 
     public static ConditionRowModel empty() {
-      return new ConditionRowModel(null, null, Map.of(), "", "==", "");
+      return new ConditionRowModel(
+          null, null, Map.of(), "", DEFAULT_EQUALITY_OPERATOR_TOKEN, "");
     }
   }
 }
