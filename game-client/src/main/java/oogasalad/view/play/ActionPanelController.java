@@ -20,7 +20,6 @@ import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.PlayerState;
-import oogasalad.net.RemoteGameplaySession;
 import oogasalad.view.betting.ChipBettingPanel;
 
 /**
@@ -87,7 +86,7 @@ final class ActionPanelController {
   }
 
   private boolean isActionInputReady() {
-    if (session instanceof RemoteGameplaySession r && !r.hasRenderableState()) {
+    if (!session.hasRenderableState()) {
       return false;
     }
     return session.isAwaitingInput();

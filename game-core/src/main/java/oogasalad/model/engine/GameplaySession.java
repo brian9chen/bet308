@@ -15,6 +15,8 @@ public interface GameplaySession {
 
   ExpressionEvaluator expressionEvaluator();
 
+  boolean hasRenderableState();
+
   boolean isAwaitingInput();
 
   String pendingPlayerId();

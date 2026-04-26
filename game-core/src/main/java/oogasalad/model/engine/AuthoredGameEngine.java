@@ -151,6 +151,16 @@ public class AuthoredGameEngine implements GameplaySession {
     return gameState;
   }
 
+  /**
+   * Returns whether this local engine has a renderable state available.
+   *
+   * @return true because authored engines initialize state during construction
+   */
+  @Override
+  public boolean hasRenderableState() {
+    return true;
+  }
+
   public GameDefinition definition() {
     return definition;
   }

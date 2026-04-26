@@ -1,7 +1,6 @@
 package oogasalad.net;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -223,6 +222,12 @@ public final class RemoteGameplaySession implements GameplaySession {
     return localPlayerId.get();
   }
 
+  /**
+   * Returns whether the server has started the game and sent enough state to render.
+   *
+   * @return true when game state and expression evaluation are available
+   */
+  @Override
   public boolean hasRenderableState() {
     return gameState != null;
   }

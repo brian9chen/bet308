@@ -50,6 +50,11 @@ class ChipBettingPanelUiSmokeTest {
       }
 
       @Override
+      public boolean hasRenderableState() {
+        return true;
+      }
+
+      @Override
       public boolean isAwaitingInput() {
         return true;
       }
