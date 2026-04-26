@@ -1,15 +1,9 @@
 package oogasalad.model.ai;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import oogasalad.env.EnvFile;
-import oogasalad.model.ai.poker.PokerGameContext;
-import oogasalad.model.ai.poker.PokerPromptBuilder;
-import oogasalad.model.ai.uno.UnoFallbackEngine;
-import oogasalad.model.ai.uno.UnoGameContext;
-import oogasalad.model.ai.uno.UnoPromptBuilder;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.profile.AiProfile;
 import oogasalad.model.runtime.GameState;
@@ -38,17 +32,22 @@ public class AIPlayerHandler {
 
   private static final Logger LOG = LogManager.getLogger(AIPlayerHandler.class);
 
-  private final Map<AiProfile, AIDecisionEngine> fallbackEngines;
+  private final AiProfileSupportRegistry supportRegistry;
   private final Map<AiProfile, LLMDecisionEngine> llmEngines;
   private final HandActionLog actionLog = new HandActionLog();
 
   public AIPlayerHandler() {
-    this.fallbackEngines = new EnumMap<>(AiProfile.class);
-    AIDecisionEngine pokerFallback = new AlwaysCallEngine();
-    AIDecisionEngine unoFallback = new UnoFallbackEngine();
-    this.fallbackEngines.put(AiProfile.POKER, pokerFallback);
-    this.fallbackEngines.put(AiProfile.UNO, unoFallback);
-    this.llmEngines = createLLMEngines(pokerFallback, unoFallback);
+    this(AiProfileSupportRegistry.withBuiltins());
+  }
+
+  /**
+   * Creates a handler with injected AI profile support.
+   *
+   * @param supportRegistry registry for profile-specific AI behavior
+   */
+  public AIPlayerHandler(AiProfileSupportRegistry supportRegistry) {
+    this.supportRegistry = Objects.requireNonNull(supportRegistry, "supportRegistry");
+    this.llmEngines = createLLMEngines();
   }
 
   /**
@@ -67,8 +66,9 @@ public class AIPlayerHandler {
     Objects.requireNonNull(legalActions, "legalActions");
 
     AiProfile profile = aiProfileOf(gameState);
-    GameContext context = buildContext(profile, gameState, aiPlayerId);
-    AIDecisionEngine fallback = selectFallback(profile);
+    AiProfileSupport support = supportFor(profile);
+    GameContext context = support.createContext(gameState, aiPlayerId);
+    AIDecisionEngine fallback = support.fallbackEngine();
     AIDecisionEngine engine = selectEngine(playerType, profile, fallback);
 
     LOG.info("AI '{}' (type={}, aiProfile={}) deciding from actions {} via {}",
@@ -112,16 +112,9 @@ public class AIPlayerHandler {
     return meta != null ? meta.aiProfile() : AiProfile.NONE;
   }
 
-  private GameContext buildContext(AiProfile profile, GameState gameState, String aiPlayerId) {
-    return switch (profile) {
-      case UNO -> UnoGameContext.fromGameState(gameState, aiPlayerId);
-      case POKER, NONE -> PokerGameContext.fromGameState(gameState, aiPlayerId);
-    };
-  }
-
-  private AIDecisionEngine selectFallback(AiProfile profile) {
-    AIDecisionEngine engine = fallbackEngines.get(profile);
-    return engine != null ? engine : fallbackEngines.get(AiProfile.POKER);
+  private AiProfileSupport supportFor(AiProfile profile) {
+    return supportRegistry.find(profile)
+        .orElseGet(() -> supportRegistry.require(AiProfile.POKER));
   }
 
   private AIDecisionEngine selectEngine(
@@ -144,8 +137,7 @@ public class AIPlayerHandler {
     }
   }
 
-  private Map<AiProfile, LLMDecisionEngine> createLLMEngines(
-      AIDecisionEngine pokerFallback, AIDecisionEngine unoFallback) {
+  private Map<AiProfile, LLMDecisionEngine> createLLMEngines() {
     if (!EnvFile.isPresent("API_KEY")) {
       LOG.info("No API_KEY found — LLM engines unavailable, will use fallbacks for 'llm' players");
       return Map.of();
@@ -154,11 +146,14 @@ public class AIPlayerHandler {
       String apiKey = EnvFile.get("API_KEY");
       OpenAIClient client = new OpenAIClient(apiKey);
 
-      Map<AiProfile, LLMDecisionEngine> engines = new EnumMap<>(AiProfile.class);
-      engines.put(AiProfile.POKER,
-          new LLMDecisionEngine(new PokerPromptBuilder(), client, pokerFallback));
-      engines.put(AiProfile.UNO,
-          new LLMDecisionEngine(new UnoPromptBuilder(), client, unoFallback));
+      Map<AiProfile, LLMDecisionEngine> engines =
+          new java.util.EnumMap<>(AiProfile.class);
+      for (AiProfileSupport support : supportRegistry.all()) {
+        AIDecisionEngine fallback = support.fallbackEngine();
+        engines.put(
+            support.profile(),
+            new LLMDecisionEngine(support.promptBuilder(), client, fallback));
+      }
 
       LOG.info("LLM engines initialized for AI profiles: {}", engines.keySet());
       return engines;
