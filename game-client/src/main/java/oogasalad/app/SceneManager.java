@@ -1,26 +1,19 @@
 package oogasalad.app;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.logging.Logger;
-import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.DialogPane;
 import javafx.stage.Stage;
 import oogasalad.net.AccountSession;
-import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
-import oogasalad.net.GameWire;
-import oogasalad.net.NetworkGameDefinitions;
 import oogasalad.net.RemoteGameplaySession;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
@@ -48,6 +41,7 @@ import oogasalad.view.authoring.AuthoringView;
  * @author Allen Yao
  * @author Michael Setji
  * @author Brian Chen
+ * @author Lydia Jung
  */
 public class SceneManager {
 
@@ -59,10 +53,29 @@ public class SceneManager {
   private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * 0.75;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
+  private record PrimarySceneOptions(
+      boolean applyGameTheme,
+      boolean installButtonClickSound,
+      boolean setPrimaryMinToDefaultFraction,
+      boolean showStage) {}
+
+  private static final PrimarySceneOptions PRIMARY_SCENE_AUTH =
+      new PrimarySceneOptions(true, false, false, true);
+  private static final PrimarySceneOptions PRIMARY_SCENE_SPLASH =
+      new PrimarySceneOptions(true, true, true, true);
+  private static final PrimarySceneOptions PRIMARY_SCENE_PROFILE =
+      new PrimarySceneOptions(true, true, false, true);
+  private static final PrimarySceneOptions PRIMARY_SCENE_NAV_HUB =
+      new PrimarySceneOptions(true, false, false, false);
+  private static final PrimarySceneOptions PRIMARY_SCENE_GAMEPLAY =
+      new PrimarySceneOptions(false, false, false, false);
+
   private final Stage primaryStage;
   private final AccountSessionManager accountSessionManager;
   private final GameplaySessionManager gameplaySessionManager;
   private final AccountInteractionCoordinator accountInteractionCoordinator;
+  private final WindowSceneCoordinator windowSceneCoordinator;
+  private final MultiplayerFlowCoordinator multiplayerFlowCoordinator;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -75,6 +88,14 @@ public class SceneManager {
     this.gameplaySessionManager = new GameplaySessionManager();
     this.accountInteractionCoordinator =
         new AccountInteractionCoordinator(primaryStage, accountSessionManager);
+    this.windowSceneCoordinator =
+        new WindowSceneCoordinator(
+            primaryStage,
+            SCENE_WIDTH,
+            SCENE_HEIGHT,
+            MIN_PRIMARY_SCENE_W,
+            MIN_PRIMARY_SCENE_H);
+    this.multiplayerFlowCoordinator = new MultiplayerFlowCoordinator();
   }
 
   // ---------------------------------------------------------------------------
@@ -107,11 +128,9 @@ public class SceneManager {
           accountSessionManager.logoutToGuest(DEFAULT_UI_BUNDLE);
           showSplashInternal();
         },
-        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    primaryStage.setTitle(uiText().getString("window.title.app"));
-    setPrimaryScene(scene);
-    primaryStage.show();
+        windowSceneCoordinator.primarySceneWidthForNavigation(),
+        windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(scene, uiText().getString("window.title.app"), PRIMARY_SCENE_AUTH);
   }
 
   private void onLoginSuccess(AccountSession auth, GameServerClient client) {
@@ -168,14 +187,9 @@ public class SceneManager {
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
-        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    ButtonClickSound.install(scene.getRoot());
-    primaryStage.setTitle(uiText().getString("window.title.app"));
-    primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
-    primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
-    setPrimaryScene(scene);
-    primaryStage.show();
+        windowSceneCoordinator.primarySceneWidthForNavigation(),
+        windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(scene, uiText().getString("window.title.app"), PRIMARY_SCENE_SPLASH);
   }
 
   private void showAccountProfile() {
@@ -189,12 +203,9 @@ public class SceneManager {
         () -> accountInteractionCoordinator.openChipWalletDemoDialog(this::showAccountProfile),
         avatarId -> accountInteractionCoordinator.applyAvatarSelectionIfChanged(
             avatarId, this::showAccountProfile),
-        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    ButtonClickSound.install(scene.getRoot());
-    primaryStage.setTitle(uiText().getString("profile.windowTitle"));
-    setPrimaryScene(scene);
-    primaryStage.show();
+        windowSceneCoordinator.primarySceneWidthForNavigation(),
+        windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(scene, uiText().getString("profile.windowTitle"), PRIMARY_SCENE_PROFILE);
   }
 
   /**
@@ -205,10 +216,10 @@ public class SceneManager {
     Scene scene = hub.buildScene(
         () -> showTemplatePicker(this::showAuthoringEntry),
         this::showAuthoring, this::showLLMAuthoringDialog, this::showSplash,
-        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    primaryStage.setTitle(uiText().getString("authoringEntry.windowTitle"));
-    setPrimaryScene(scene);
+        windowSceneCoordinator.primarySceneWidthForNavigation(),
+        windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(
+        scene, uiText().getString("authoringEntry.windowTitle"), PRIMARY_SCENE_NAV_HUB);
   }
 
   private void showLLMAuthoringDialog() {
@@ -224,10 +235,10 @@ public class SceneManager {
     TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler,
-        primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    primaryStage.setTitle(uiText().getString("templatePicker.windowTitle"));
-    setPrimaryScene(scene);
+        windowSceneCoordinator.primarySceneWidthForNavigation(),
+        windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(
+        scene, uiText().getString("templatePicker.windowTitle"), PRIMARY_SCENE_NAV_HUB);
   }
 
   /**
@@ -286,10 +297,10 @@ public class SceneManager {
   private void showAuthoringView(AuthoringView view) {
     Scene scene =
         new Scene(
-            view, primarySceneWidthForNavigation(), primarySceneHeightForNavigation());
-    SceneTheme.applyGameStylesheet(scene);
-    primaryStage.setTitle(uiText().getString("authoring.windowTitle"));
-    setPrimaryScene(scene);
+            view,
+            windowSceneCoordinator.primarySceneWidthForNavigation(),
+            windowSceneCoordinator.primarySceneHeightForNavigation());
+    presentPrimaryScene(scene, uiText().getString("authoring.windowTitle"), PRIMARY_SCENE_NAV_HUB);
   }
 
   // ---------------------------------------------------------------------------
@@ -317,10 +328,12 @@ public class SceneManager {
           engine, playerName, definitionPath, uiText(), primaryStage, this::exitFromGameToSplash);
       presenter.configureEngine(engine);
 
-      primaryStage.setTitle(fileNameFromPath(definitionPath));
-      setPrimaryScene(
+      presentPrimaryScene(
           presenter.buildScene(
-              primarySceneWidthForNavigation(), primarySceneHeightForNavigation()));
+              windowSceneCoordinator.primarySceneWidthForNavigation(),
+              windowSceneCoordinator.primarySceneHeightForNavigation()),
+          fileNameFromPath(definitionPath),
+          PRIMARY_SCENE_GAMEPLAY);
       engine.start();
     } catch (IOException e) {
       throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
@@ -351,10 +364,12 @@ public class SceneManager {
         engine, playerName, pathHint, uiText(), primaryStage, this::exitFromGameToSplash);
     presenter.configureEngine(engine);
 
-    primaryStage.setTitle(resolveGameTitle(definition, pathHint));
-    setPrimaryScene(
+    presentPrimaryScene(
         presenter.buildScene(
-            primarySceneWidthForNavigation(), primarySceneHeightForNavigation()));
+            windowSceneCoordinator.primarySceneWidthForNavigation(),
+            windowSceneCoordinator.primarySceneHeightForNavigation()),
+        resolveGameTitle(definition, pathHint),
+        PRIMARY_SCENE_GAMEPLAY);
     engine.start();
   }
 
@@ -362,39 +377,30 @@ public class SceneManager {
       String roomId, String displayName, GameServerClient.CreateRoomResponse createdRoomMeta) {
     try {
       gameplaySessionManager.chipBetting().reset();
-      RemoteGameplaySession session = buildRemoteSession(roomId, displayName, createdRoomMeta);
+      String token = accountSession().isGuest() ? null : accountSession().token();
+      RemoteGameplaySession session =
+          multiplayerFlowCoordinator.buildRemoteSession(
+              roomId,
+              displayName,
+              token,
+              createdRoomMeta,
+              this::handleRemoteSessionDisconnect);
       gameplaySessionManager.activateSession(session, displayName);
 
       GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
           session, displayName, session.gameType(), uiText(), primaryStage, this::exitFromGameToSplash);
-      primaryStage.setTitle(uiText().getString("multiplayer.sessionTitle"));
-      setPrimaryScene(
+      presentPrimaryScene(
           presenter.buildNetworkScene(
               roomId,
               session,
-              primarySceneWidthForNavigation(),
-              primarySceneHeightForNavigation()));
+              windowSceneCoordinator.primarySceneWidthForNavigation(),
+              windowSceneCoordinator.primarySceneHeightForNavigation()),
+          uiText().getString("multiplayer.sessionTitle"),
+          PRIMARY_SCENE_GAMEPLAY);
       session.start();
     } catch (IOException e) {
       throw new RuntimeException("Network game failed to start", e);
     }
-  }
-
-  private RemoteGameplaySession buildRemoteSession(
-      String roomId, String displayName, GameServerClient.CreateRoomResponse meta)
-      throws IOException {
-    GameDefinition preloaded = null;
-    String gameTypeHint = "poker";
-    if (meta != null) {
-      gameTypeHint = meta.gameType();
-      preloaded = NetworkGameDefinitions.load(meta.gameType());
-    }
-    String token = accountSession().isGuest() ? null : accountSession().token();
-    URI wsUri = URI.create(ClientSettings.serverWebSocketBaseUrl() + "/ws/game/" + roomId);
-    return new RemoteGameplaySession(
-        preloaded, wsUri, token, displayName, gameTypeHint,
-        msg -> Platform.runLater(() -> handleRemoteSessionDisconnect(msg)),
-        Platform::runLater);
   }
 
   /**
@@ -419,8 +425,7 @@ public class SceneManager {
    * @author Brian Chen
    */
   private void handleRemoteSessionDisconnect(String code) {
-    String normalized = code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
-    if (isRoomEndedByPeer(normalized)) {
+    if (multiplayerFlowCoordinator.shouldTreatAsRoomEndedByPeer(code)) {
       showRoomEndedAlert();
       exitFromGameToSplash();
     } else {
@@ -428,31 +433,43 @@ public class SceneManager {
     }
   }
 
-  private static boolean isRoomEndedByPeer(String normalizedCode) {
-    return "player_left".equals(normalizedCode)
-        || GameWire.ROOM_CLOSED.equals(normalizedCode)
-        || normalizedCode.contains("room_closed");
-  }
-
   private void showRoomEndedAlert() {
     Alert alert = new Alert(Alert.AlertType.INFORMATION);
     alert.setTitle(uiText().getString("multiplayer.roomEndedTitle"));
     alert.setHeaderText(uiText().getString("multiplayer.roomEndedTitle"));
     alert.setContentText(uiText().getString("multiplayer.roomEndedDetail"));
-    applyDialogCss(alert.getDialogPane());
+    windowSceneCoordinator.applyDialogCss(alert.getDialogPane());
     alert.showAndWait();
   }
 
   private void showNetworkErrorAlert(String code) {
     Alert err = new Alert(Alert.AlertType.ERROR, code != null ? code : "");
     err.setHeaderText(uiText().getString("multiplayer.networkErrorTitle"));
-    applyDialogCss(err.getDialogPane());
+    windowSceneCoordinator.applyDialogCss(err.getDialogPane());
     err.showAndWait();
   }
 
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  private void presentPrimaryScene(Scene scene, String windowTitle, PrimarySceneOptions options) {
+    if (options.applyGameTheme()) {
+      SceneTheme.applyGameStylesheet(scene);
+    }
+    if (options.installButtonClickSound()) {
+      ButtonClickSound.install(scene.getRoot());
+    }
+    if (options.setPrimaryMinToDefaultFraction()) {
+      primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
+      primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
+    }
+    primaryStage.setTitle(windowTitle);
+    windowSceneCoordinator.setPrimaryScene(scene);
+    if (options.showStage()) {
+      primaryStage.show();
+    }
+  }
 
   private GameDefinition loadDefinition(String definitionPath) throws IOException {
     Path path = ResourcePaths.resolveDataPrefixPath(definitionPath);
@@ -466,68 +483,6 @@ public class SceneManager {
         .map(m -> m.name())
         .filter(name -> name != null && !name.isBlank())
         .orElse(fileNameFromPath(pathHint));
-  }
-
-  /**
-   * Preferred initial {@link Scene} width when replacing the primary scene: matches the current
-   * stage width when the window is already visible so {@link Stage#setScene(Scene)} does not
-   * briefly adopt the default 1280×960 scene size (which reads as a resize flash).
-   */
-  private double primarySceneWidthForNavigation() {
-    if (primaryStage.isShowing()) {
-      double w = primaryStage.getWidth();
-      if (!Double.isNaN(w) && w > 0) {
-        return Math.max(MIN_PRIMARY_SCENE_W, w);
-      }
-    }
-    return SCENE_WIDTH;
-  }
-
-  private double primarySceneHeightForNavigation() {
-    if (primaryStage.isShowing()) {
-      double h = primaryStage.getHeight();
-      if (!Double.isNaN(h) && h > 0) {
-        return Math.max(MIN_PRIMARY_SCENE_H, h);
-      }
-    }
-    return SCENE_HEIGHT;
-  }
-
-  /**
-   * Replaces the primary stage scene without snapping the window back to the scene's initial
-   * dimensions. JavaFX otherwise resizes the stage to match each new scene's constructor width
-   * and height.
-   */
-  private void setPrimaryScene(Scene scene) {
-    double w = primaryStage.getWidth();
-    double h = primaryStage.getHeight();
-    boolean maximized = primaryStage.isMaximized();
-    boolean fullscreen = primaryStage.isFullScreen();
-    boolean preserveBounds =
-        primaryStage.isShowing()
-            && !fullscreen
-            && !maximized
-            && !Double.isNaN(w)
-            && !Double.isNaN(h)
-            && w > 0
-            && h > 0;
-
-    primaryStage.setScene(scene);
-
-    if (fullscreen) {
-      primaryStage.setFullScreen(true);
-    } else if (maximized) {
-      primaryStage.setMaximized(true);
-    } else if (preserveBounds) {
-      primaryStage.setWidth(w);
-      primaryStage.setHeight(h);
-    }
-  }
-
-  private void applyDialogCss(DialogPane pane) {
-    if (primaryStage.getScene() != null) {
-      pane.getStylesheets().addAll(primaryStage.getScene().getStylesheets());
-    }
   }
 
   private void showValidationAlert(List<String> issues) {

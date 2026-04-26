@@ -12,6 +12,11 @@ import oogasalad.view.authoring.AuthoringView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests {@link SceneManager} construction and primary navigation paths.
+ *
+ * @author Lydia Jung
+ */
 class SceneManagerTest {
 
   @BeforeAll
@@ -22,7 +27,6 @@ class SceneManagerTest {
     }
   }
 
-  /** Runs {@code action} on the JavaFX application thread and waits for completion. */
   private static void runOnFxThread(Runnable action) {
     if (Platform.isFxApplicationThread()) {
       action.run();
@@ -42,7 +46,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void SceneManager_ValidStage_ConstructsOnFxThread() {
+  void constructor_ValidStageOnFxThread_Constructs() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -51,12 +55,12 @@ class SceneManagerTest {
   }
 
   @Test
-  void SceneManager_NullStage_ThrowsNullPointer() {
+  void constructor_NullStage_ThrowsNullPointer() {
     assertThrows(NullPointerException.class, () -> new SceneManager(null));
   }
 
   @Test
-  void showAuthoredGame_MissingJsonPath_ThrowsRuntimeWithCause() {
+  void showAuthoredGame_MissingJsonPath_ThrowsRuntimeException() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -69,7 +73,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showTemplatePicker_Root_VBoxWithTemplatePickerStyle() {
+  void showTemplatePicker_Root_HasTemplatePickerScreenStyleClass() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -83,7 +87,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showAuthoringFromTemplate_BlackjackPath_RootIsAuthoringView() {
+  void showAuthoringFromTemplate_BlackjackJson_RootIsAuthoringView() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -97,7 +101,7 @@ class SceneManagerTest {
   }
 
   @Test
-  void showAuthoringFromTemplate_MissingFile_StillAuthoringViewRoot() {
+  void showAuthoringFromTemplate_MissingFile_RootIsAuthoringView() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
