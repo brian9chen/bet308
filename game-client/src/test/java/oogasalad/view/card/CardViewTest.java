@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
  * Tests the CardView class.
  * 
  * @author Brian Chen
+ * @author Lydia Jung
  */
 class CardViewTest {
 
@@ -27,6 +28,11 @@ class CardViewTest {
   @Test
   void faceDownImagePath_Standard_deckPngResolvesOnClasspath() {
     assertNotNull(CardView.class.getResource(Standard52CardImagePaths.faceDownImagePath()));
+  }
+
+  @Test
+  void faceDownImagePath_UnoBack_resolvesOnClasspath() {
+    assertNotNull(CardView.class.getResource(StandardUnoCardImagePaths.faceDownImagePath()));
   }
 
   @Test

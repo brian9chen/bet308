@@ -10,7 +10,7 @@ import oogasalad.model.engine.GameplaySession;
 import oogasalad.view.play.GameSessionPresenter;
 
 /**
- * Shared activate → presenter → scene → primary-stage attach → start sequence for gameplay.
+ * Shared activate -> presenter -> scene -> primary-stage attach -> start sequence for gameplay.
  *
  * @author Lydia Jung
  */

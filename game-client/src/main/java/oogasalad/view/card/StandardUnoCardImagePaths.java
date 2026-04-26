@@ -9,6 +9,8 @@ import oogasalad.model.data.Card;
  * data/images/standarduno via pom.xml resources).
  *
  * <p>Asset naming mostly follows {@code {Color}_{part}.jpg}; red reverse uses {@code RED_Reverse.jpg}.
+ *
+ * @author Lydia Jung
  */
 public final class StandardUnoCardImagePaths {
 
@@ -46,6 +48,19 @@ public final class StandardUnoCardImagePaths {
       return null;
     }
     return RESOURCE_DIR + fileName;
+  }
+
+  /** Classpath path for the UNO card back image. */
+  public static String faceDownImagePath() {
+    return RESOURCE_DIR + "UNO_back.jpg";
+  }
+
+  /** @return true when the card suit belongs to the UNO deck */
+  public static boolean isUnoCard(Card card) {
+    if (card == null || card.getSuit() == null) {
+      return false;
+    }
+    return UNO_SUITS.contains(capitalizeSuit(card.getSuit()));
   }
 
   private static String capitalizeSuit(String suit) {

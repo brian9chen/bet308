@@ -35,6 +35,7 @@ import oogasalad.view.audio.CardMovementSoundTracker;
  * card-movement sounds.
  *
  * @author Michael Lei
+ * @author Lydia Jung
  */
 public class AuthoredTableView extends VBox implements GameStateRefreshable {
 
@@ -43,6 +44,9 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
   private static final double ZONE_SPACING = 8;
   private static final int DEALER_BUTTON_SIZE = 24;
   private static final String STYLE_ACTIVE_HAND = "poker-hand-active";
+  private static final String VISIBILITY_FACE_UP = "faceup";
+  private static final String VISIBILITY_FACE_DOWN = "facedown";
+  private static final String VISIBILITY_OWNER_ONLY = "owneronly";
 
   private final double cardFitWidth;
   private final double opponentCardFitWidth;
@@ -440,35 +444,39 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
       return;
     }
     ZoneState zone = gameState.zone(zoneId);
-    boolean ownerOnly = isOwnerOnly(zoneId, zoneDefs);
+    String visibilityMode = resolveVisibilityMode(zoneId, zoneDefs);
 
     for (CardInstance ci : zone.cards()) {
       Card card = toCard(ci, gameState);
       oogasalad.view.card.CardView cv = new oogasalad.view.card.CardView(card, cardWidth);
-      cv.setFaceUp(resolveVisibility(ci, ownerOnly, ownerPlayerId));
+      cv.setFaceUp(resolveVisibility(ci, visibilityMode, ownerPlayerId));
       hv.getChildren().add(cv);
     }
   }
 
-  private boolean isOwnerOnly(String zoneId, Map<String, ZoneDefinition> zoneDefs) {
+  private String resolveVisibilityMode(String zoneId, Map<String, ZoneDefinition> zoneDefs) {
     for (ZoneDefinition zd : zoneDefs.values()) {
-      if (zd.perPlayer() && zoneId.startsWith(zd.id() + "_")) {
-        return "ownerOnly".equals(zd.visibility().get("default"));
+      if ((zd.perPlayer() && zoneId.startsWith(zd.id() + "_")) || zd.id().equals(zoneId)) {
+        Object raw = zd.visibility() != null ? zd.visibility().get("default") : null;
+        return raw == null ? "" : String.valueOf(raw).toLowerCase(Locale.ROOT);
       }
     }
-    return false;
+    return "";
   }
 
   /**
    * Determines whether a card should be shown face-up to the viewer. For ownerOnly zones the
    * viewer always sees their own cards; opponents' cards render by face-up state until showdown.
    */
-  private boolean resolveVisibility(CardInstance ci, boolean ownerOnly, String owner) {
-    if (!ownerOnly) {
-      return ci.isFaceUp();
-    }
-    if (viewerPlayerId != null && viewerPlayerId.equals(owner)) {
+  private boolean resolveVisibility(CardInstance ci, String visibilityMode, String owner) {
+    if (VISIBILITY_FACE_UP.equals(visibilityMode)) {
       return true;
+    }
+    if (VISIBILITY_FACE_DOWN.equals(visibilityMode)) {
+      return false;
+    }
+    if (VISIBILITY_OWNER_ONLY.equals(visibilityMode)) {
+      return viewerPlayerId != null && viewerPlayerId.equals(owner);
     }
     return ci.isFaceUp();
   }

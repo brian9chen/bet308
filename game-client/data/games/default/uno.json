@@ -87,7 +87,7 @@
     "hand": {
       "id": "hand",
       "owner": null,
-      "visibility": { "default": "faceUp" },
+      "visibility": { "default": "ownerOnly" },
       "ordering": "list",
       "perPlayer": true
     }

@@ -15,10 +15,11 @@ import oogasalad.model.data.Card;
 
 /**
  * JavaFX node that shows a playing card using bundled standard-52 PNGs, UNO JPEGs when suit/rank match
- * {@link StandardUnoCardImagePaths}, or a text fallback when no asset exists; face-down uses the shared
- * standard-52 back image.
+ * {@link StandardUnoCardImagePaths}, or a text fallback when no asset exists; face-down uses UNO back
+ * art for UNO cards and standard-52 back art otherwise.
  *
  * @author Brian Chen
+ * @author Lydia Jung
  */
 public class CardView extends StackPane {
 
@@ -33,7 +34,7 @@ public class CardView extends StackPane {
   );
 
   private final ImageView imageView;
-  private final Image backImage;
+  private Image backImage;
   private final double fitWidth;
   private Image faceImage;
   private Node faceNode;
@@ -50,7 +51,7 @@ public class CardView extends StackPane {
     this.fitWidth = fitWidth;
     getStyleClass().add("card-view");
 
-    backImage = loadRequired(Standard52CardImagePaths.faceDownImagePath());
+    backImage = loadRequired(resolveBackClasspathPath(card));
     faceImage = loadRequired(resolveFaceClasspathPath(card));
 
     imageView = new ImageView(backImage);
@@ -104,6 +105,14 @@ public class CardView extends StackPane {
     return Standard52CardImagePaths.faceImagePathFor(c);
   }
 
+  private static String resolveBackClasspathPath(Card c) {
+    if (StandardUnoCardImagePaths.isUnoCard(c)
+        && CardView.class.getResource(StandardUnoCardImagePaths.faceDownImagePath()) != null) {
+      return StandardUnoCardImagePaths.faceDownImagePath();
+    }
+    return Standard52CardImagePaths.faceDownImagePath();
+  }
+
   private static Image loadRequired(String classpathPath) {
     var url = CardView.class.getResource(classpathPath);
     if (url == null) {
@@ -124,6 +133,7 @@ public class CardView extends StackPane {
    */
   public void setCard(Card newCard) {
     this.card = Objects.requireNonNull(newCard, "newCard");
+    backImage = loadRequired(resolveBackClasspathPath(newCard));
     faceImage = loadRequired(resolveFaceClasspathPath(newCard));
     if (faceImage != null) {
       faceNode = null;
@@ -137,7 +147,14 @@ public class CardView extends StackPane {
         getChildren().add(imageView);
       } else if (faceNode != null) {
         getChildren().add(faceNode);
+      } else {
+        imageView.setImage(backImage);
+        getChildren().add(imageView);
       }
+    } else {
+      imageView.setImage(backImage);
+      getChildren().clear();
+      getChildren().add(imageView);
     }
   }
 
