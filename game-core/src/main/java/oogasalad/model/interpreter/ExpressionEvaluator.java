@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import oogasalad.model.authoring.CardTemplate;
+import oogasalad.model.interpreter.functions.ExpressionFunctionContext;
+import oogasalad.model.interpreter.functions.ExpressionFunctionRegistry;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -35,12 +37,26 @@ public class ExpressionEvaluator {
       Pattern.compile("\\$([a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*)");
 
   private final GameState state;
+  private final ExpressionFunctionRegistry functionRegistry;
+  private final ExpressionFunctionContext functionContext;
 
   private List<Token> tokens;
   private int pos;
 
   public ExpressionEvaluator(GameState state) {
+    this(state, ExpressionFunctionRegistry.withBuiltins());
+  }
+
+  /**
+   * Creates an evaluator with an injected function registry.
+   *
+   * @param state runtime game state
+   * @param functionRegistry registry used to dispatch expression function calls
+   */
+  public ExpressionEvaluator(GameState state, ExpressionFunctionRegistry functionRegistry) {
     this.state = state;
+    this.functionRegistry = java.util.Objects.requireNonNull(functionRegistry, "functionRegistry");
+    this.functionContext = new ExpressionFunctionContext(state, this);
   }
 
   /** Evaluates an expression and returns the result as an arbitrary object. */
@@ -287,7 +303,6 @@ public class ExpressionEvaluator {
     return parsePrimary();
   }
 
-  @SuppressWarnings("unchecked")
   private Object parsePrimary() {
     if (check(TokenType.NUMBER)) {
       String val = advance().value;
@@ -379,7 +394,6 @@ public class ExpressionEvaluator {
 
   // ── Property resolution ────────────────────────────────────────────────────
 
-  @SuppressWarnings("unchecked")
   private Object resolvePropertyPath(String[] parts) {
     if (parts.length == 0) {
       return null;
@@ -417,7 +431,6 @@ public class ExpressionEvaluator {
     return current;
   }
 
-  @SuppressWarnings("unchecked")
   private Map<String, Object> playerAsMap(PlayerState ps) {
     return Map.of(
         "id", ps.playerId(),
@@ -430,7 +443,14 @@ public class ExpressionEvaluator {
         "active", ps.isActive());
   }
 
-  private Object getPlayerProperty(PlayerState ps, String key) {
+  /**
+   * Reads a supported player property by authored key.
+   *
+   * @param ps player state to inspect
+   * @param key property key
+   * @return property value, or null when unsupported
+   */
+  public Object getPlayerProperty(PlayerState ps, String key) {
     return switch (key) {
       case "id" -> ps.playerId();
       case "role" -> ps.role();
@@ -454,46 +474,7 @@ public class ExpressionEvaluator {
   // ── Built-in functions ─────────────────────────────────────────────────────
 
   private Object callFunction(String name, List<Object> args) {
-    return switch (name) {
-      case "handTotal", "evaluate" -> computeHandTotal(resolveZoneName(args.getFirst()));
-      case "count" -> countCards(resolveZoneName(args.getFirst()));
-      case "range" -> buildRange(toInt(args.getFirst()));
-      case "hasMatch" -> hasMatch(
-          resolveZoneName(args.get(0)), toString(args.get(1)), toString(args.get(2)));
-      case "countMatch" -> countMatch(
-          resolveZoneName(args.get(0)), toString(args.get(1)), toString(args.get(2)));
-      case "topCardProp" -> topCardProp(resolveZoneName(args.get(0)), toString(args.get(1)));
-      case "hasGroup" -> hasGroup(resolveZoneName(args.get(0)), toInt(args.get(1)));
-      case "findGroupRank" -> findGroupRank(resolveZoneName(args.get(0)), toInt(args.get(1)));
-      case "min" -> Math.min(toDouble(args.get(0)), toDouble(args.get(1)));
-      case "max" -> Math.max(toDouble(args.get(0)), toDouble(args.get(1)));
-      case "playerCount" -> playerCount();
-      case "playerAt" -> playerAt(toInt(args.getFirst()));
-      case "pokerHand" -> evaluatePokerHand(resolveZoneName(args.getFirst()));
-      case "bestPokerHand" -> bestPokerHand(
-          resolveZoneName(args.get(0)), resolveZoneName(args.get(1)));
-      case "activePlayers" -> countActivePlayers();
-      case "activePlayerList" -> getActivePlayerList();
-      case "pool" -> state.poolValue(toString(args.getFirst()));
-      case "concat" -> toString(args.get(0)) + toString(args.get(1));
-      case "findMatch" -> findMatch(
-          resolveZoneName(args.get(0)), toString(args.get(1)), toString(args.get(2)));
-      case "mostCommonSuit" -> mostCommonSuit(resolveZoneName(args.getFirst()));
-      case "playerProp" -> {
-        String pid = toString(args.get(0));
-        String prop = toString(args.get(1));
-        PlayerState target = state.players().get(pid);
-        yield target != null ? getPlayerProperty(target, prop) : null;
-      }
-      default -> throw new RuntimeException("Unknown function: " + name);
-    };
-  }
-
-  private String resolveZoneName(Object arg) {
-    if (arg instanceof String s) {
-      return interpolate(s);
-    }
-    return String.valueOf(arg);
+    return functionRegistry.require(name).apply(functionContext, args);
   }
 
   /**
@@ -531,15 +512,37 @@ public class ExpressionEvaluator {
     return total;
   }
 
-  private int countCards(String zoneId) {
+  /**
+   * Counts cards in a runtime zone.
+   *
+   * @param zoneId runtime zone id
+   * @return card count
+   */
+  public int countCards(String zoneId) {
     return state.zone(zoneId).size();
   }
 
-  private boolean hasMatch(String zoneId, String property, String value) {
+  /**
+   * Returns whether a zone contains a card matching a property value.
+   *
+   * @param zoneId runtime zone id
+   * @param property card property name
+   * @param value expected property value
+   * @return true when at least one card matches
+   */
+  public boolean hasMatch(String zoneId, String property, String value) {
     return countMatch(zoneId, property, value) > 0;
   }
 
-  private int countMatch(String zoneId, String property, String value) {
+  /**
+   * Counts cards in a zone matching a property value.
+   *
+   * @param zoneId runtime zone id
+   * @param property card property name
+   * @param value expected property value
+   * @return matching card count
+   */
+  public int countMatch(String zoneId, String property, String value) {
     ZoneState zone = state.zone(zoneId);
     int count = 0;
     for (CardInstance ci : zone.cards()) {
@@ -551,7 +554,14 @@ public class ExpressionEvaluator {
     return count;
   }
 
-  private Object topCardProp(String zoneId, String property) {
+  /**
+   * Reads a property from the top card in a zone.
+   *
+   * @param zoneId runtime zone id
+   * @param property card property name
+   * @return property value, or null when unavailable
+   */
+  public Object topCardProp(String zoneId, String property) {
     ZoneState zone = state.zone(zoneId);
     if (zone.isEmpty()) {
       return null;
@@ -563,7 +573,7 @@ public class ExpressionEvaluator {
   /**
    * Returns true if any rank in the zone has at least {@code groupSize} cards.
    */
-  private boolean hasGroup(String zoneId, int groupSize) {
+  public boolean hasGroup(String zoneId, int groupSize) {
     return findGroupRank(zoneId, groupSize) != null;
   }
 
@@ -571,7 +581,7 @@ public class ExpressionEvaluator {
    * Returns the rank of the first group with at least {@code groupSize} same-rank cards,
    * or null if no such group exists.
    */
-  private String findGroupRank(String zoneId, int groupSize) {
+  public String findGroupRank(String zoneId, int groupSize) {
     ZoneState zone = state.zone(zoneId);
     Map<String, Integer> rankCounts = new java.util.LinkedHashMap<>();
     for (CardInstance ci : zone.cards()) {
@@ -588,7 +598,12 @@ public class ExpressionEvaluator {
     return null;
   }
 
-  private int playerCount() {
+  /**
+   * Counts non-dealer players.
+   *
+   * @return non-dealer player count
+   */
+  public int playerCount() {
     int count = 0;
     for (PlayerState ps : state.players().values()) {
       if (!"Dealer".equals(ps.role())) {
@@ -601,7 +616,7 @@ public class ExpressionEvaluator {
   /**
    * Returns the player id at the given turn order index, wrapping for out-of-bounds indices.
    */
-  private String playerAt(int index) {
+  public String playerAt(int index) {
     List<String> order = state.turnOrder();
     if (order.isEmpty()) {
       return "";
@@ -615,7 +630,7 @@ public class ExpressionEvaluator {
    * Evaluates a 5-card poker hand and returns a numeric score. Higher is better.
    * Encoding: handRank (0-9) * 10^8, then card values in group-priority order.
    */
-  private int evaluatePokerHand(String zoneId) {
+  public int evaluatePokerHand(String zoneId) {
     ZoneState zone = state.zone(zoneId);
     List<CardInstance> cards = zone.cards();
     if (cards.size() < 5) {
@@ -692,7 +707,7 @@ public class ExpressionEvaluator {
    * Uses C(n,5) combination search. Returns 200,000,000 when fewer than 5 total cards
    * (pre-flop), signaling "don't fold yet" to AI.
    */
-  private int bestPokerHand(String holeZoneId, String communityZoneId) {
+  public int bestPokerHand(String holeZoneId, String communityZoneId) {
     ZoneState holeZone = state.zone(holeZoneId);
     ZoneState communityZone = state.zone(communityZoneId);
     List<CardInstance> allCards = new java.util.ArrayList<>();
@@ -796,7 +811,12 @@ public class ExpressionEvaluator {
     }
   }
 
-  private int countActivePlayers() {
+  /**
+   * Counts active non-dealer players.
+   *
+   * @return active player count
+   */
+  public int countActivePlayers() {
     int count = 0;
     for (PlayerState ps : state.players().values()) {
       if (ps.isActive() && !"Dealer".equals(ps.role())) {
@@ -806,7 +826,12 @@ public class ExpressionEvaluator {
     return count;
   }
 
-  private List<String> getActivePlayerList() {
+  /**
+   * Lists active non-dealer player ids.
+   *
+   * @return active player ids
+   */
+  public List<String> getActivePlayerList() {
     List<String> result = new java.util.ArrayList<>();
     for (PlayerState ps : state.players().values()) {
       if (ps.isActive() && !"Dealer".equals(ps.role())) {
@@ -820,7 +845,7 @@ public class ExpressionEvaluator {
    * Returns the instanceId of the first card in a zone matching the given property/value,
    * or empty string if none found.
    */
-  private String findMatch(String zoneId, String property, String value) {
+  public String findMatch(String zoneId, String property, String value) {
     ZoneState zone = state.zone(zoneId);
     for (CardInstance ci : zone.cards()) {
       CardTemplate t = state.getCardTemplate(ci.cardTypeId());
@@ -835,7 +860,7 @@ public class ExpressionEvaluator {
    * Returns the most common suit among cards in a zone, excluding "Wild" suits.
    * Useful for AI color selection in UNO.
    */
-  private String mostCommonSuit(String zoneId) {
+  public String mostCommonSuit(String zoneId) {
     ZoneState zone = state.zone(zoneId);
     Map<String, Integer> suitCounts = new java.util.LinkedHashMap<>();
     for (CardInstance ci : zone.cards()) {
@@ -870,7 +895,13 @@ public class ExpressionEvaluator {
     };
   }
 
-  private List<Integer> buildRange(int n) {
+  /**
+   * Builds the integer range [0, n).
+   *
+   * @param n exclusive upper bound
+   * @return integer range
+   */
+  public List<Integer> buildRange(int n) {
     List<Integer> list = new ArrayList<>();
     for (int i = 0; i < n; i++) {
       list.add(i);
@@ -879,10 +910,6 @@ public class ExpressionEvaluator {
   }
 
   // ── Type coercion ──────────────────────────────────────────────────────────
-
-  private String toString(Object o) {
-    return o == null ? "" : String.valueOf(o);
-  }
 
   private boolean toBoolean(Object o) {
     if (o instanceof Boolean b) {
@@ -906,10 +933,6 @@ public class ExpressionEvaluator {
       }
     }
     return 0;
-  }
-
-  private int toInt(Object o) {
-    return (int) toDouble(o);
   }
 
   private boolean compareEqual(Object a, Object b) {

@@ -1,0 +1,82 @@
+package oogasalad.model.interpreter.turn;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Tests the registries backing turn AI and win-condition dispatch.
+ *
+ * @author Allen Yao
+ */
+class TurnRegistryTest {
+
+  @Test
+  void aiRegistry_WithBuiltins_RegistersStandardStrategies() {
+    TurnAiStrategyRegistry registry = TurnAiStrategyRegistry.withBuiltins();
+
+    for (String type : BuiltinTurnAiStrategies.standardTypes()) {
+      assertTrue(registry.contains(type), "expected strategy '" + type + "' to be registered");
+    }
+    assertEquals(BuiltinTurnAiStrategies.standardTypes().size(), registry.size());
+  }
+
+  @Test
+  void aiRegistry_DuplicateType_ThrowsIllegalState() {
+    TurnAiStrategyRegistry registry = new TurnAiStrategyRegistry();
+
+    registry.register(new StubAiStrategy("dup"));
+
+    assertThrows(IllegalStateException.class, () -> registry.register(new StubAiStrategy("dup")));
+  }
+
+  @Test
+  void aiRegistry_UnknownType_EmptyOrFalseContains() {
+    TurnAiStrategyRegistry registry = new TurnAiStrategyRegistry();
+
+    assertTrue(registry.find("missing").isEmpty());
+    assertFalse(registry.contains("missing"));
+  }
+
+  @Test
+  void winRegistry_WithBuiltins_RegistersStandardConditions() {
+    TurnWinConditionRegistry registry = TurnWinConditionRegistry.withBuiltins();
+
+    for (String type : BuiltinTurnWinConditions.standardTypes()) {
+      assertTrue(registry.contains(type), "expected condition '" + type + "' to be registered");
+    }
+    assertEquals(BuiltinTurnWinConditions.standardTypes().size(), registry.size());
+  }
+
+  @Test
+  void winRegistry_DuplicateType_ThrowsIllegalState() {
+    TurnWinConditionRegistry registry = new TurnWinConditionRegistry();
+
+    registry.register(new StubWinCondition("dup"));
+
+    assertThrows(IllegalStateException.class, () -> registry.register(new StubWinCondition("dup")));
+  }
+
+  private record StubAiStrategy(String type) implements TurnAiStrategyHandler {
+    @Override
+    public String execute(
+        TurnExecutionContext ctx,
+        oogasalad.model.authoring.TurnStructure turnStructure,
+        oogasalad.model.authoring.AiStrategy ai,
+        String playerId) {
+      return "";
+    }
+  }
+
+  private record StubWinCondition(String type) implements TurnWinConditionHandler {
+    @Override
+    public void check(
+        TurnExecutionContext ctx,
+        oogasalad.model.authoring.TurnStructure.WinCondition condition,
+        String playerId,
+        String handZone) {}
+  }
+}

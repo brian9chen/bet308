@@ -7,6 +7,9 @@ import java.util.Map;
 import oogasalad.model.authoring.AiStrategy;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.TurnStructure;
+import oogasalad.model.interpreter.turn.TurnAiStrategyRegistry;
+import oogasalad.model.interpreter.turn.TurnExecutionContext;
+import oogasalad.model.interpreter.turn.TurnWinConditionRegistry;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -28,12 +31,41 @@ public class TurnStructureExecutor {
   private final GameState state;
   private final ExpressionEvaluator evaluator;
   private final ActionExecutor actionExecutor;
+  private final TurnAiStrategyRegistry aiStrategyRegistry;
+  private final TurnWinConditionRegistry winConditionRegistry;
+  private final TurnExecutionContext turnContext;
 
   public TurnStructureExecutor(
       GameState state, ExpressionEvaluator evaluator, ActionExecutor actionExecutor) {
+    this(
+        state,
+        evaluator,
+        actionExecutor,
+        TurnAiStrategyRegistry.withBuiltins(),
+        TurnWinConditionRegistry.withBuiltins());
+  }
+
+  /**
+   * Creates a turn executor with injected AI strategy and win-condition registries.
+   *
+   * @param state runtime game state
+   * @param evaluator expression evaluator
+   * @param actionExecutor authored action executor
+   * @param aiStrategyRegistry registry for AI strategy handlers
+   * @param winConditionRegistry registry for win-condition handlers
+   */
+  public TurnStructureExecutor(
+      GameState state,
+      ExpressionEvaluator evaluator,
+      ActionExecutor actionExecutor,
+      TurnAiStrategyRegistry aiStrategyRegistry,
+      TurnWinConditionRegistry winConditionRegistry) {
     this.state = state;
     this.evaluator = evaluator;
     this.actionExecutor = actionExecutor;
+    this.aiStrategyRegistry = aiStrategyRegistry;
+    this.winConditionRegistry = winConditionRegistry;
+    this.turnContext = new TurnExecutionContext(state, evaluator, actionExecutor, this);
   }
 
   /**
@@ -314,129 +346,9 @@ public class TurnStructureExecutor {
       return "";
     }
 
-    return switch (ai.type()) {
-      case "thresholdHit" -> executeThresholdHitAi(ts, ai, playerId);
-      case "priorityMatch" -> executePriorityMatchAi(ts, ai, playerId);
-      case "handScoreThreshold" -> executeHandScoreThresholdAi(ts, ai, playerId);
-      default -> executeDefaultAi(ts, playerId);
-    };
-  }
-
-  private String executeThresholdHitAi(TurnStructure ts, AiStrategy ai, String playerId) {
-    String handZone = "hand_" + playerId;
-    String thresholdParam = ai.stringParam("standAt", "$params.dealerStandThreshold");
-    int threshold;
-    if (thresholdParam.startsWith("$params.")) {
-      String paramName = thresholdParam.substring(8);
-      Object val = state.getParam(paramName);
-      threshold = val instanceof Number n ? n.intValue() : 17;
-    } else {
-      threshold = ai.intParam("standAt", 17);
-    }
-
-    int total = evaluator.computeHandTotal(handZone);
-    if (total < threshold && ts.turnActions().containsKey("hit")) {
-      executeTurnAction(ts, "hit", playerId, Map.of());
-      return "hit";
-    } else if (ts.turnActions().containsKey("stand")) {
-      executeTurnAction(ts, "stand", playerId, Map.of());
-      return "stand";
-    }
-    return "";
-  }
-
-  private String executePriorityMatchAi(TurnStructure ts, AiStrategy ai, String playerId) {
-    String handZone = "hand_" + playerId;
-    ZoneState hand = state.zone(handZone);
-
-    // Try to find a playable card
-    Object colorObj = state.getVariable("currentColor");
-    String currentColor = colorObj != null ? String.valueOf(colorObj) : "";
-
-    String discardPile = ai.stringParam("discardPile", "discardPile");
-    ZoneState discard = state.zone(discardPile);
-    String topRank = "";
-    if (!discard.isEmpty()) {
-      CardTemplate topTemplate = state.getCardTemplate(discard.peekTop().cardTypeId());
-      if (topTemplate != null) {
-        topRank = topTemplate.rank();
-      }
-    }
-
-    // Priority: color match, then rank match, then wild
-    CardInstance bestCard = null;
-    for (CardInstance ci : hand.cards()) {
-      CardTemplate t = state.getCardTemplate(ci.cardTypeId());
-      if (t == null) {
-        continue;
-      }
-      if (currentColor.equals(t.suit())) {
-        bestCard = ci;
-        break;
-      }
-    }
-    if (bestCard == null) {
-      for (CardInstance ci : hand.cards()) {
-        CardTemplate t = state.getCardTemplate(ci.cardTypeId());
-        if (t != null && topRank.equals(t.rank())) {
-          bestCard = ci;
-          break;
-        }
-      }
-    }
-    if (bestCard == null) {
-      for (CardInstance ci : hand.cards()) {
-        CardTemplate t = state.getCardTemplate(ci.cardTypeId());
-        if (t != null && "Wild".equalsIgnoreCase(t.suit())) {
-          bestCard = ci;
-          break;
-        }
-      }
-    }
-
-    if (bestCard != null && ts.turnActions().containsKey("playCard")) {
-      Map<String, Object> data = new LinkedHashMap<>();
-      data.put("cardId", bestCard.instanceId());
-      executeTurnAction(ts, "playCard", playerId, data);
-
-      // Handle wild color choice
-      CardTemplate played = state.getCardTemplate(bestCard.cardTypeId());
-      if (played != null && "Wild".equalsIgnoreCase(played.suit())) {
-        String chosenColor = evaluator.evaluate(
-            "mostCommonSuit('" + handZone + "')").toString();
-        state.setVariable("currentColor", chosenColor);
-      }
-      return "playCard";
-    } else if (ts.turnActions().containsKey("drawCard")) {
-      executeTurnAction(ts, "drawCard", playerId, Map.of());
-      return "drawCard";
-    }
-    return "";
-  }
-
-  private String executeHandScoreThresholdAi(TurnStructure ts, AiStrategy ai, String playerId) {
-    String handZone = "hand_" + playerId;
-    int threshold = ai.intParam("foldBelow", 100000000);
-    int handScore = (int) evaluator.evaluateNumber("pokerHand('" + handZone + "')");
-
-    if (handScore < threshold && ts.turnActions().containsKey("fold")) {
-      executeTurnAction(ts, "fold", playerId, Map.of());
-      return "fold";
-    } else if (ts.turnActions().containsKey("call")) {
-      executeTurnAction(ts, "call", playerId, Map.of());
-      return "call";
-    }
-    return "";
-  }
-
-  private String executeDefaultAi(TurnStructure ts, String playerId) {
-    for (Map.Entry<String, TurnStructure.TurnAction> entry : ts.turnActions().entrySet()) {
-      if (entry.getValue().endsTurn()) {
-        executeTurnAction(ts, entry.getKey(), playerId, Map.of());
-        return entry.getKey();
-      }
-    }
-    return "";
+    return aiStrategyRegistry.find(ai.type())
+        .map(handler -> handler.execute(turnContext, ts, ai, playerId))
+        .orElseGet(() -> turnContext.executeDefaultAi(ts, playerId));
   }
 
   /**
@@ -464,15 +376,8 @@ public class TurnStructureExecutor {
   }
 
   private void checkWinCondition(TurnStructure.WinCondition wc, String playerId, String handZone) {
-    switch (wc.type()) {
-      case "emptyHand" -> {
-        if (state.zone(handZone).isEmpty()) {
-          state.setVariable("gameOver", true);
-          state.setVariable("winnerPlayer", playerId);
-        }
-      }
-      default -> { /* extensible */ }
-    }
+    winConditionRegistry.find(wc.type())
+        .ifPresent(handler -> handler.check(turnContext, wc, playerId, handZone));
   }
 
   private void checkBustCondition(

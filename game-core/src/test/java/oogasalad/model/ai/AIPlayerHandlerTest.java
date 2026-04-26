@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
@@ -73,6 +74,18 @@ class AIPlayerHandlerTest {
         () -> handler.decide(gs, null, List.of("call"), "ai"));
     assertThrows(NullPointerException.class,
         () -> handler.decide(gs, "bot1", null, "ai"));
+  }
+
+  @Test
+  void decide_CustomProfileSupport_UsesRegisteredFallback() {
+    AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
+    registry.register(customSupport(AiProfile.POKER, "customAction"));
+    AIPlayerHandler handler = new AIPlayerHandler(registry);
+
+    AIDecisionResult result =
+        handler.decide(mockPokerGameState(), "bot1", List.of("customAction"), "ai");
+
+    assertEquals("customAction", result.action());
   }
 
   private static GameState mockUnoGameState() {
@@ -163,5 +176,61 @@ class AIPlayerHandlerTest {
     when(gameState.hasZone("hand_bot1")).thenReturn(false);
     when(gameState.hasZone("communityCards")).thenReturn(false);
     return gameState;
+  }
+
+  static AiProfileSupport customSupport(AiProfile profile, String fallbackAction) {
+    return new AiProfileSupport() {
+      @Override
+      public AiProfile profile() {
+        return profile;
+      }
+
+      @Override
+      public GameContext createContext(GameState gameState, String playerId) {
+        return new StubGameContext(profile.id(), playerId);
+      }
+
+      @Override
+      public AIDecisionEngine fallbackEngine() {
+        return (context, actionLog, legalActions) -> AIDecisionResult.of(fallbackAction);
+      }
+
+      @Override
+      public PromptBuilder promptBuilder() {
+        return (context, actionLog, legalActions) -> "";
+      }
+
+      @Override
+      public AdvicePromptBuilder advicePromptBuilder() {
+        return (context, actionLog, legalActions) -> "";
+      }
+
+      @Override
+      public oogasalad.model.advice.LLMAdviceService.GameContextFactory adviceContextFactory() {
+        return (gameState, playerId) -> new StubGameContext(profile.id(), playerId);
+      }
+    };
+  }
+
+  private record StubGameContext(String gameType, String activePlayerId) implements GameContext {
+    @Override
+    public String currentPhase() {
+      return "phase";
+    }
+
+    @Override
+    public List<String> allPlayerIds() {
+      return List.of(activePlayerId);
+    }
+
+    @Override
+    public Map<String, Integer> playerBalances() {
+      return Map.of(activePlayerId, 0);
+    }
+
+    @Override
+    public String toPromptFragment() {
+      return "";
+    }
   }
 }
