@@ -9,7 +9,7 @@ import oogasalad.app.SceneManager;
  * preview cards and panels before the full engine is wired. Replace the demo state in start() with
  * GameController-driven updates when the backend is ready.
  *
- * @author Allen Yao, Brian Chen
+ * @author Allen Yao, Brian Chen, Andrew Li
  */
 public class Main extends Application {
 

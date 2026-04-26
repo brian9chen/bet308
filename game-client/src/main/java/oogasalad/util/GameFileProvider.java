@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import oogasalad.util.ResourcePaths;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -14,6 +13,7 @@ import java.util.stream.Stream;
  * data/games}. Keeps file-system details out of UI classes.
  * 
  * @author Michael Setji
+ * @author Andrew Li
  */
 public final class GameFileProvider {
 

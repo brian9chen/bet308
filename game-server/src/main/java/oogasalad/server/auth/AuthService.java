@@ -10,6 +10,8 @@ import oogasalad.server.users.UserRepository;
 /**
  * Orchestrates account lifecycle: register, login, token resolution. Validation lives here so the
  * HTTP layer can stay dumb and translate results into status codes.
+ *
+ * @author Andrew Li
  */
 public final class AuthService {
 

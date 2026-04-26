@@ -7,6 +7,8 @@ import oogasalad.server.users.User;
 /**
  * Returns profile info for the currently authenticated user. Relies on {@link AuthFilter} having
  * populated the current-user attribute, so this handler need not touch tokens or the DB directly.
+ *
+ * @author Andrew Li
  */
 public final class MeController {
 

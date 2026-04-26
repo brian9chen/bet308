@@ -29,6 +29,7 @@ import oogasalad.server.users.UserRepository;
  * releases the pool.
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class GameServerApp implements AutoCloseable {
 

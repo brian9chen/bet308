@@ -6,6 +6,8 @@ import oogasalad.server.http.GameServerApp;
  * Entry point for the HTTP game server. Reads configuration from environment variables (see
  * {@link ServerConfig#fromEnv()}) and serves a minimal {@code /health} endpoint backed by a real
  * JDBC connection.
+ *
+ * @author Andrew Li
  */
 public final class GameServerMain {
 

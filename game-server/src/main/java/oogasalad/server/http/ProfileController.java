@@ -12,6 +12,8 @@ import oogasalad.server.users.User;
  * class only has to translate the JSON patch into a service call and map each sealed result to a
  * status code. The response shape matches {@code GET /me} so clients can treat either endpoint as
  * the source of truth for the current profile.
+ *
+ * @author Andrew Li
  */
 public final class ProfileController {
 

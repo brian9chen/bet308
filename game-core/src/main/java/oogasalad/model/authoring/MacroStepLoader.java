@@ -20,6 +20,8 @@ import java.util.List;
  *
  * <p>Parsing errors from malformed JSON will surface as {@link com.google.gson.JsonSyntaxException}
  * (unchecked).
+ *
+ * @author Andrew Li
  */
 public final class MacroStepLoader {
 

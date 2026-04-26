@@ -21,6 +21,8 @@ import oogasalad.model.sentence.StepSentenceFormatter;
  * Shows each top-level step in a phase as sentence cards, including nested bodies for control-flow
  * steps. Top-level steps can be reordered with move buttons. Nested order is changed only through
  * Edit.
+ *
+ * @author Andrew Li
  */
 public class StepCardView extends VBox {
 

@@ -5,6 +5,8 @@ import javafx.scene.control.Alert;
 /**
  * Shared alert helpers for macro authoring dialogs. Centralizes the error-display pattern used
  * by macro runners to avoid duplication.
+ *
+ * @author Andrew Li
  */
 final class MacroAlerts {
 

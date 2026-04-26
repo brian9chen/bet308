@@ -13,10 +13,15 @@ import oogasalad.env.EnvFile;
  * </ul>
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class ClientSettings {
 
   private static final String PROP = "oogasalad.server.url";
+  /** When set, overrides .env and points multiplayer HTTP/WebSocket at this origin. Blank = use
+   * {@link #serverBaseUrl()} (ignores {@code OOGASALAD_MULTIPLAYER_URL}) so unit tests and CI can
+   * isolate from a developer {@code .env} file. */
+  private static final String MP_PROP = "oogasalad.multiplayer.url";
   private static final String ENV = "OOGASALAD_SERVER_URL";
   private static final String MP_ENV = "OOGASALAD_MULTIPLAYER_URL";
   private static final String DEFAULT = "http://localhost:7070";
@@ -46,10 +51,18 @@ public final class ClientSettings {
   }
 
   /**
-   * Base URL for multiplayer HTTP ({@code POST /rooms}) and WebSocket connections. Checks
-   * {@code OOGASALAD_MULTIPLAYER_URL} first, then falls back to {@link #serverBaseUrl()}.
+   * Base URL for multiplayer HTTP ({@code POST /rooms}) and WebSocket connections. Resolution
+   * order: JVM {@code oogasalad.multiplayer.url} (if set; blank means {@link #serverBaseUrl()}),
+   * then {@code OOGASALAD_MULTIPLAYER_URL}, then {@link #serverBaseUrl()}.
    */
   public static String multiplayerBaseUrl() {
+    String mpOverride = System.getProperty(MP_PROP);
+    if (mpOverride != null) {
+      if (mpOverride.isBlank()) {
+        return serverBaseUrl();
+      }
+      return stripTrailingSlash(mpOverride.trim());
+    }
     String mp = EnvFile.get(MP_ENV);
     if (mp != null && !mp.isBlank()) {
       return stripTrailingSlash(mp.trim());

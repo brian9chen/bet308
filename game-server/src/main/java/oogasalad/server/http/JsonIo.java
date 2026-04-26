@@ -15,6 +15,8 @@ import java.time.format.DateTimeParseException;
 /**
  * Minimal JSON read/write helper used by the HTTP layer. Wraps Gson so controllers do not
  * sprinkle {@code new Gson()} everywhere and so invalid JSON becomes a 400 instead of a 500.
+ *
+ * @author Andrew Li
  */
 public final class JsonIo {
 

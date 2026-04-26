@@ -3,6 +3,8 @@ package oogasalad.model.authoring;
 /**
  * Classpath prefixes under {@code /macros/…} for tab-scoped authoring macros. Each folder contains
  * {@code index.json} plus macro payload files.
+ *
+ * @author Andrew Li
  */
 public final class MacroScopes {
 

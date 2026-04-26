@@ -10,6 +10,8 @@ import oogasalad.server.http.AuthDtos.RegisterRequest;
  * HTTP handlers for {@code /auth/register} and {@code /auth/login}. Both endpoints translate
  * {@link AuthService} sealed results into status codes; the HTTP layer stays free of business
  * logic or validation rules.
+ *
+ * @author Andrew Li
  */
 public final class AuthController {
 

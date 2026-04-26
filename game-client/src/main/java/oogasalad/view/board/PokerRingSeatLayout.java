@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
  * {@code tableLayout: "poker_ring"} in its meta.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public final class PokerRingSeatLayout implements SeatLayoutStrategy {
 

@@ -9,6 +9,8 @@ import oogasalad.server.saves.GameSave;
  * Wire types for the {@code /games} endpoints. {@link SaveResponse} is reused by every handler
  * (list, create, read, update) so clients can parse a single shape regardless of which route
  * produced it.
+ *
+ * @author Andrew Li
  */
 public final class GameSaveDtos {
 

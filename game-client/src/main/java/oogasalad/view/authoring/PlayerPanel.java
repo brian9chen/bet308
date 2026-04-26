@@ -3,11 +3,14 @@ package oogasalad.view.authoring;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -28,10 +31,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import oogasalad.model.authoring.MacroAuthoringContext;
 import oogasalad.model.authoring.MacroScopes;
 import oogasalad.model.authoring.MacroSelection;
-import javafx.scene.shape.Circle;
 import oogasalad.model.authoring.PlayerDefinition;
 
 /**
@@ -39,6 +42,7 @@ import oogasalad.model.authoring.PlayerDefinition;
  * metaphor; order in the ring is the authored static play order (LinkedHashMap iteration order).
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class PlayerPanel extends VBox {
 
@@ -69,7 +73,7 @@ public class PlayerPanel extends VBox {
   private final ObservableList<AuthorSeat> seats = FXCollections.observableArrayList();
   private final Pane seatLayer = new Pane();
   private final StackPane tableRoot = new StackPane();
-  private final Map<String, javafx.scene.Node> seatNodes = new LinkedHashMap<>();
+  private final Map<String, Node> seatNodes = new LinkedHashMap<>();
 
   private AuthorSeat selectedSeat;
   private int defaultBalanceForNew = 1000;
@@ -119,13 +123,7 @@ public class PlayerPanel extends VBox {
     balanceSlider.setShowTickLabels(false);
     balanceSlider.setMajorTickUnit(10_000);
     balanceSlider.setBlockIncrement(100);
-    balanceSlider.valueProperty().addListener((obs, o, n) -> {
-      int snapped = (int) (Math.round(n.doubleValue() / 100.0) * 100);
-      snapped = Math.max(0, Math.min(100_000, snapped));
-      if (snapped != n.intValue()) {
-        balanceSlider.setValue(snapped);
-        return;
-      }
+    installBalanceSnapListener(balanceSlider, snapped -> {
       balanceValueLabel.setText("$" + snapped);
       refreshChipPreview(snapped);
       if (selectedSeat != null) {
@@ -162,15 +160,8 @@ public class PlayerPanel extends VBox {
     Label templateHeading = new Label("Players joining at runtime (template)");
     templateHeading.getStyleClass().add("authoring-heading");
 
-    templateBalanceSlider.valueProperty().addListener((obs, o, n) -> {
-      int snapped = (int) (Math.round(n.doubleValue() / 100.0) * 100);
-      snapped = Math.max(0, Math.min(100_000, snapped));
-      if (snapped != n.intValue()) {
-        templateBalanceSlider.setValue(snapped);
-        return;
-      }
-      templateBalanceLabel.setText("$" + snapped);
-    });
+    installBalanceSnapListener(
+        templateBalanceSlider, snapped -> templateBalanceLabel.setText("$" + snapped));
     templateBalanceLabel.setText("$1000");
     templateBalanceLabel.getStyleClass().add("authoring-seat-balance-readout");
 
@@ -181,7 +172,7 @@ public class PlayerPanel extends VBox {
     templateProps.addRow(1, label("Type"), templateTypeBox);
     templateProps.addRow(2, label("Balance"), new HBox(10, templateBalanceSlider, templateBalanceLabel));
 
-    seats.addListener((javafx.collections.ListChangeListener<AuthorSeat>) c -> {
+    seats.addListener((ListChangeListener<AuthorSeat>) c -> {
       while (c.next()) {
         // drain change
       }
@@ -395,7 +386,7 @@ public class PlayerPanel extends VBox {
     int n = seats.size();
     for (int i = 0; i < n; i++) {
       AuthorSeat s = seats.get(i);
-      javafx.scene.Node node = seatNodes.get(s.id);
+      Node node = seatNodes.get(s.id);
       if (node == null) {
         continue;
       }
@@ -409,10 +400,10 @@ public class PlayerPanel extends VBox {
 
   private void selectSeat(AuthorSeat seat) {
     selectedSeat = seat;
-    for (javafx.scene.Node n : seatNodes.values()) {
+    for (Node n : seatNodes.values()) {
       n.getStyleClass().remove("authoring-seat-selected");
     }
-    javafx.scene.Node node = seatNodes.get(seat.id);
+    Node node = seatNodes.get(seat.id);
     if (node != null) {
       node.getStyleClass().add("authoring-seat-selected");
     }
@@ -487,6 +478,23 @@ public class PlayerPanel extends VBox {
         return candidate;
       }
     }
+  }
+
+  /**
+   * Installs a value listener that snaps the slider to the nearest 100, clamps it to the supported
+   * balance range, and forwards the resulting integer to {@code onValue}. The self-correcting
+   * setValue triggers the listener again, so {@code onValue} only sees stable, snapped values.
+   */
+  private static void installBalanceSnapListener(Slider slider, IntConsumer onValue) {
+    slider.valueProperty().addListener((obs, o, n) -> {
+      int snapped = Math.max(0, Math.min(100_000,
+          (int) (Math.round(n.doubleValue() / 100.0) * 100)));
+      if (snapped != n.intValue()) {
+        slider.setValue(snapped);
+        return;
+      }
+      onValue.accept(snapped);
+    });
   }
 
   private void refreshChipPreview(int amount) {

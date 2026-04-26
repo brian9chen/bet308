@@ -5,6 +5,8 @@ import java.util.List;
 /**
  * Read-only snapshot of authoring state from other tabs, used to populate macro parameter dialogs.
  * Built by the authoring shell (e.g. {@code AuthoringView}) whenever a parameterized macro runs.
+ *
+ * @author Andrew Li
  */
 public record MacroAuthoringContext(
     List<String> deckIds,

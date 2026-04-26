@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Function;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
@@ -23,7 +24,7 @@ import oogasalad.model.runtime.GameState;
  * JavaFX UI for authored-game actions that use a {@code number} input: chip tray, pending/felt
  * display, and submit to the engine.
  *
- * @author andrewli
+ * @author Andrew Li
  */
 public final class ChipBettingPanel {
 
@@ -139,17 +140,8 @@ public final class ChipBettingPanel {
     List<Integer> denoms = ChipBettingState.DEFAULT_CHIP_DENOMINATIONS;
     List<Button> chipButtons = new ArrayList<>();
 
-    HBox chipRowTop = new HBox(6);
-    chipRowTop.setAlignment(Pos.CENTER);
-    chipRowTop.setMaxWidth(PANEL_COLUMN_WIDTH);
-    chipRowTop.setPrefWidth(PANEL_COLUMN_WIDTH);
-    chipRowTop.getStyleClass().add("chip-tray");
-
-    HBox chipRowBottom = new HBox(6);
-    chipRowBottom.setAlignment(Pos.CENTER);
-    chipRowBottom.setMaxWidth(PANEL_COLUMN_WIDTH);
-    chipRowBottom.setPrefWidth(PANEL_COLUMN_WIDTH);
-    chipRowBottom.getStyleClass().add("chip-tray");
+    HBox chipRowTop = chipTrayRow();
+    HBox chipRowBottom = chipTrayRow();
 
     for (int i = 0; i < denoms.size(); i++) {
       int denomination = denoms.get(i);
@@ -219,8 +211,7 @@ public final class ChipBettingPanel {
 
     Button submitBtn = new Button(formatActionLabel.apply(actionName));
     submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
-    submitBtn.setMaxWidth(Double.MAX_VALUE);
-    HBox.setHgrow(submitBtn, Priority.ALWAYS);
+    expandHorizontally(submitBtn);
     submitBtn.setOnAction(e -> {
       if (chipBetting.getChipCurrentBet() < minVal || chipBetting.getChipCurrentBet() > maxVal) {
         ChipBetAnimations.triggerBetErrorAnimation(betAmountLabel);
@@ -239,22 +230,12 @@ public final class ChipBettingPanel {
     betSummaryRow.setAlignment(Pos.CENTER_LEFT);
     betSummaryRow.setMaxWidth(PANEL_COLUMN_WIDTH);
 
-    undoBtn.setMaxWidth(Double.MAX_VALUE);
-    clearBtn.setMaxWidth(Double.MAX_VALUE);
-    exchangeBtn.setMaxWidth(Double.MAX_VALUE);
-    HBox.setHgrow(undoBtn, Priority.ALWAYS);
-    HBox.setHgrow(clearBtn, Priority.ALWAYS);
-    HBox.setHgrow(exchangeBtn, Priority.ALWAYS);
+    expandHorizontally(undoBtn);
+    expandHorizontally(clearBtn);
+    expandHorizontally(exchangeBtn);
 
-    HBox controlRowTop = new HBox(6, undoBtn, clearBtn, exchangeBtn);
-    controlRowTop.setAlignment(Pos.CENTER);
-    controlRowTop.setMaxWidth(PANEL_COLUMN_WIDTH);
-    controlRowTop.setPrefWidth(PANEL_COLUMN_WIDTH);
-
-    HBox controlRowBottom = new HBox(0, submitBtn);
-    controlRowBottom.setAlignment(Pos.CENTER);
-    controlRowBottom.setMaxWidth(PANEL_COLUMN_WIDTH);
-    controlRowBottom.setPrefWidth(PANEL_COLUMN_WIDTH);
+    HBox controlRowTop = panelWidthHBox(6, undoBtn, clearBtn, exchangeBtn);
+    HBox controlRowBottom = panelWidthHBox(0, submitBtn);
 
     VBox headerBlock =
         new VBox(6, betSummaryRow, controlRowTop, controlRowBottom);
@@ -300,6 +281,31 @@ public final class ChipBettingPanel {
     pane.setAlignment(Pos.CENTER_LEFT);
     pane.setPrefWrapLength(CHIP_FLOW_WRAP);
     return pane;
+  }
+
+  /** Builds an empty {@link HBox} sized to the action-rail column for chip-tray button rows. */
+  private static HBox chipTrayRow() {
+    HBox row = new HBox(6);
+    row.setAlignment(Pos.CENTER);
+    row.setMaxWidth(PANEL_COLUMN_WIDTH);
+    row.setPrefWidth(PANEL_COLUMN_WIDTH);
+    row.getStyleClass().add("chip-tray");
+    return row;
+  }
+
+  /** Builds an action-rail-width {@link HBox} (centered, fixed at {@link #PANEL_COLUMN_WIDTH}). */
+  private static HBox panelWidthHBox(double spacing, Node... children) {
+    HBox row = new HBox(spacing, children);
+    row.setAlignment(Pos.CENTER);
+    row.setMaxWidth(PANEL_COLUMN_WIDTH);
+    row.setPrefWidth(PANEL_COLUMN_WIDTH);
+    return row;
+  }
+
+  /** Lets a button consume all remaining horizontal space inside its parent {@link HBox}. */
+  private static void expandHorizontally(Button btn) {
+    btn.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(btn, Priority.ALWAYS);
   }
 
   private static void updateChipTrayButtons(

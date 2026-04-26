@@ -11,6 +11,7 @@ import oogasalad.util.ResourcePaths;
  * {@link NetworkGameRegistry}.
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class NetworkGameDefinitions {
 

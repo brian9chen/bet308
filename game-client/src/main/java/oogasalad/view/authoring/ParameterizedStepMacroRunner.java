@@ -16,6 +16,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Loads phase (step-list) macros: static JSON or template JSON with {@code ${parameter}}
  * placeholders resolved via {@link MacroParameterDialog} and {@link MacroAuthoringContext}.
+ *
+ * @author Andrew Li
  */
 public final class ParameterizedStepMacroRunner {
 

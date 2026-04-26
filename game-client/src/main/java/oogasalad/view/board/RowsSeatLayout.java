@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
  * declaring {@code tableLayout: "rows"} in its meta.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public final class RowsSeatLayout implements SeatLayoutStrategy {
 

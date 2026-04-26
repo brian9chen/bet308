@@ -2,6 +2,8 @@ package oogasalad.server.http;
 
 /**
  * Standard JSON error body returned for non-2xx responses.
+ *
+ * @author Andrew Li
  */
 public record ApiError(String error, String message) {
 

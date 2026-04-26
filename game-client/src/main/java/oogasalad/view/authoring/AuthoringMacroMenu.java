@@ -15,6 +15,8 @@ import oogasalad.model.authoring.MacroSelection;
 /**
  * Builds a tab-scoped {@link MenuButton} from {@code macros/&lt;tab&gt;/index.json}. Only macros
  * registered for that folder appear (e.g. deck macros never appear on the Zones tab).
+ *
+ * @author Andrew Li
  */
 public final class AuthoringMacroMenu {
 

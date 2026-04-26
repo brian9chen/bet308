@@ -15,6 +15,8 @@ import oogasalad.model.authoring.PoolDefinition;
 /**
  * Applies a pools-tab macro JSON fragment: top-level {@code pools} object (same shape as in a
  * full game definition).
+ *
+ * @author Andrew Li
  */
 public final class PoolMacroApplier {
 

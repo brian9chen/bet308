@@ -24,6 +24,7 @@ import oogasalad.view.board.roundend.TableRoundEndPopup;
  *
  * @author Brian Chen
  * @author Michael Setji
+ * @author Andrew Li
  */
 public class GameView extends BorderPane {
 

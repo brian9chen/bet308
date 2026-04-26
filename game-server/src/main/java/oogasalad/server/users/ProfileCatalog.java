@@ -6,6 +6,8 @@ import java.util.Set;
  * Static catalog of values accepted for profile fields. Avatars are preset (we only store the id),
  * so the server refuses to persist unknown ids; the same holds for language codes. Keeping the
  * allowed sets here lets both validation and tests share a single source of truth.
+ *
+ * @author Andrew Li
  */
 public final class ProfileCatalog {
 

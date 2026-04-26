@@ -12,6 +12,8 @@ import oogasalad.server.ServerConfig;
 /**
  * Thin wrapper around a HikariCP pool: the rest of the server talks to {@link #dataSource()} or
  * uses {@link #healthCheck()} to confirm connectivity.
+ *
+ * @author Andrew Li
  */
 public final class Database implements AutoCloseable {
 

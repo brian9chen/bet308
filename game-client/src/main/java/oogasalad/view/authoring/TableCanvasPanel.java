@@ -68,6 +68,8 @@ import oogasalad.view.card.Standard52CardImagePaths;
 /**
  * Unified table authoring: zones on a schematic canvas, palette drag-and-drop, card source and rank
  * values, and deck configuration when a draw pile is selected.
+ *
+ * @author Andrew Li
  */
 public class TableCanvasPanel extends VBox {
 

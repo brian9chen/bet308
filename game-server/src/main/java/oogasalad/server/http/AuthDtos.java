@@ -7,6 +7,8 @@ import oogasalad.server.users.User;
  * Wire types for the auth and profile endpoints. Kept as simple records / nested types so Gson
  * handles them without custom adapters. {@link AuthResponse} is identical for register and login
  * so clients can treat both flows the same way.
+ *
+ * @author Andrew Li
  */
 public final class AuthDtos {
 

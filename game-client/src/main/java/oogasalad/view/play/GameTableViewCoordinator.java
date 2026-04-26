@@ -28,6 +28,7 @@ import oogasalad.view.board.GameStateRefreshable;
  * filename or game-name sniffing happens here.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 final class GameTableViewCoordinator {
 

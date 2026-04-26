@@ -28,6 +28,7 @@ import oogasalad.model.authoring.ZoneDefinition;
  * would otherwise only surface at runtime.
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class GameValidator {
 

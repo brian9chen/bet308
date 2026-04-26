@@ -6,6 +6,8 @@ import javafx.scene.paint.Color;
 /**
  * Shared JavaFX scene appearance for the app: loads the main stylesheet and sets the scene
  * letterbox fill so transitions do not flash the default white {@link Scene} background.
+ *
+ * @author Andrew Li
  */
 public final class SceneTheme {
 

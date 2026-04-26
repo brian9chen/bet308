@@ -17,6 +17,8 @@ import javax.sql.DataSource;
  * duplicate detection and lookup are case-insensitive. Profile fields ({@code language},
  * {@code avatar_id}, {@code chip_balance}) always round-trip alongside the identity/auth columns
  * because callers treat a user and their profile as one aggregate.
+ *
+ * @author Andrew Li
  */
 public final class UserRepository {
 

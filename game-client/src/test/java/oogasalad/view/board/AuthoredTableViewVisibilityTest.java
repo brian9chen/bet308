@@ -76,9 +76,9 @@ class AuthoredTableViewVisibilityTest {
 
   private static AuthoredTableView createView(String viewerPlayerId) {
     GameState gameState = mock(GameState.class);
-    GameDefinition definition = mock(GameDefinition.class);
+    GameDefinition definition =
+        new GameDefinition(Map.of(), Map.of(), Map.of(), Map.of(), null, Map.of(), List.of(), Map.of());
     when(gameState.definition()).thenReturn(definition);
-    when(definition.zones()).thenReturn(Map.of());
     when(gameState.turnOrder()).thenReturn(List.of());
     when(gameState.roundResults()).thenReturn(Map.of());
     when(gameState.activePlayerId()).thenReturn(null);

@@ -8,6 +8,8 @@ import java.time.Instant;
  * service layer can round-trip arbitrary client-supplied JSON without stringifying it repeatedly.
  * The {@code schemaVersion} travels with the row so future migrations (or clients) can reason
  * about payload shape without a second database column.
+ *
+ * @author Andrew Li
  */
 public record GameSave(
     long id,

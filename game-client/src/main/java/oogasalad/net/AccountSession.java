@@ -6,6 +6,8 @@ import oogasalad.net.ApiModels.MeResponse;
 /**
  * Snapshot of who is signed in. When {@link #isGuest()} is true there is no server session;
  * profile and cloud saves are unavailable until the user signs in from the auth gate.
+ *
+ * @author Andrew Li
  */
 public record AccountSession(
     boolean isGuest,

@@ -13,6 +13,8 @@ import java.util.Objects;
  * @param defaultValue optional default (may be null); used to pre-select or pre-fill
  * @param options for {@link MacroParameterType#CHOICE}, the allowed values (from {@code
  *     index.json} {@code options} array); empty for other types
+ *
+ * @author Andrew Li
  */
 public record MacroParameterSpec(
     String key, MacroParameterType type, String label, String defaultValue, List<String> options) {
