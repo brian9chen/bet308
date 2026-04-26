@@ -180,6 +180,20 @@
           "face": "up"
         },
         {
+          "type": "while",
+          "condition": "topCardProp('discardPile', 'rank') == 'Skip' || topCardProp('discardPile', 'rank') == 'Reverse' || topCardProp('discardPile', 'rank') == 'DrawTwo' || topCardProp('discardPile', 'suit') == 'Wild'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "discardPile",
+              "amount": 1,
+              "face": "up"
+            }
+          ]
+        },
+        {
           "type": "action",
           "action": "compute",
           "variable": "currentColor",
