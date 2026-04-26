@@ -21,6 +21,8 @@ public final class ConditionExpressionMapper {
 
   private static final Pattern COMPARISON =
       Pattern.compile("^\\s*(.+?)\\s*(==|!=|>=|<=|>|<)\\s*(.+?)\\s*$");
+  private static final Pattern CONNECTOR = Pattern.compile("&&|\\|\\|");
+  private static final Pattern CLAUSE_SPLIT = Pattern.compile("\\s*(?:&&|\\|\\|)\\s*");
 
   private final ConditionSubjectCatalog catalog;
 
@@ -74,16 +76,12 @@ public final class ConditionExpressionMapper {
       return Optional.of(List.of(ConditionRowModel.empty()));
     }
 
-    String[] parts = expression.split("\\s*(&&|\\|\\|)\\s*");
-    List<String> connectors = new ArrayList<>();
-    Matcher connMatcher = Pattern.compile("(&&|\\|\\|)").matcher(expression);
-    while (connMatcher.find()) {
-      connectors.add(connMatcher.group(1).equals("||") ? "OR (||)" : "AND (&&)");
-    }
+    List<String> parts = parseClauses(expression);
+    List<String> connectors = parseConnectorTokens(expression);
 
     List<ConditionRowModel> out = new ArrayList<>();
-    for (int i = 0; i < parts.length; i++) {
-      String part = parts[i].trim();
+    for (int i = 0; i < parts.size(); i++) {
+      String part = parts.get(i).trim();
       String conn = i > 0 && i - 1 < connectors.size() ? connectors.get(i - 1) : null;
 
       Matcher m = COMPARISON.matcher(part);
@@ -106,6 +104,19 @@ public final class ConditionExpressionMapper {
       return Optional.of(List.of(ConditionRowModel.empty()));
     }
     return Optional.of(List.copyOf(out));
+  }
+
+  private static List<String> parseClauses(String expression) {
+    return List.of(CLAUSE_SPLIT.split(expression));
+  }
+
+  private static List<String> parseConnectorTokens(String expression) {
+    List<String> connectors = new ArrayList<>();
+    Matcher connectorMatcher = CONNECTOR.matcher(expression);
+    while (connectorMatcher.find()) {
+      connectors.add("||".equals(connectorMatcher.group()) ? "OR (||)" : "AND (&&)");
+    }
+    return connectors;
   }
 
   private Optional<SubjectMatch> matchSubject(String left) {
