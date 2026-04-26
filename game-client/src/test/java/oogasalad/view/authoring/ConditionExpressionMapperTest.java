@@ -134,4 +134,13 @@ class ConditionExpressionMapperTest {
     String expr = "handTotal('dealerHand') < $params.dealerStandThreshold";
     assertTrue(mapper.parseStructured(expr).isEmpty());
   }
+
+  @Test
+  void parseStructured_MixedConjunctions_PreservesConnectorSemanticsOnEmit() {
+    String expr = "playerCount() > 1 || activePlayers() == 2 && player.balance < 100";
+    Optional<List<ConditionExpressionMapper.ConditionRowModel>> parsed = mapper.parseStructured(expr);
+    assertTrue(parsed.isPresent());
+    assertEquals("playerCount() > 1 || activePlayers() == 2 && player.balance < 100",
+        mapper.emit(parsed.get()));
+  }
 }
