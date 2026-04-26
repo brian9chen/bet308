@@ -39,6 +39,7 @@ import oogasalad.model.authoring.PlayerDefinition;
  * metaphor; order in the ring is the authored static play order (LinkedHashMap iteration order).
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class PlayerPanel extends VBox {
 

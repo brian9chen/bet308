@@ -22,6 +22,7 @@ import oogasalad.util.ResourcePaths;
  * Registers room configs from HTTP and serves {@link GameRoom} instances for WebSocket paths.
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class GameRoomManager {
 

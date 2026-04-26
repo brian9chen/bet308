@@ -3,6 +3,8 @@ package oogasalad.model.authoring;
 /**
  * Declares how a macro parameter is collected in the UI and which {@link MacroAuthoringContext}
  * list backs the default choices.
+ *
+ * @author Andrew Li
  */
 public enum MacroParameterType {
 

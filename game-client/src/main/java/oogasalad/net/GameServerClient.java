@@ -34,6 +34,7 @@ import oogasalad.net.ApiModels.SaveWriteRequest;
  * {@link javafx.concurrent.Task} or an executor where appropriate).
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class GameServerClient {
 

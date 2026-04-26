@@ -7,6 +7,8 @@ import java.util.regex.Pattern;
 /**
  * Replaces {@code ${key}} placeholders in macro JSON text before parsing. Keys must match {@link
  * MacroParameterSpec#key()} values.
+ *
+ * @author Andrew Li
  */
 public final class MacroTemplateSubstitutor {
 

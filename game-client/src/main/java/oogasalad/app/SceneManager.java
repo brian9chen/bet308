@@ -44,6 +44,7 @@ import oogasalad.view.authoring.AuthoringView;
  * @author Michael Setji
  * @author Brian Chen
  * @author Lydia Jung
+ * @author Andrew Li
  */
 public class SceneManager {
 

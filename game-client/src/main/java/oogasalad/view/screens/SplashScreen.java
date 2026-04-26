@@ -37,6 +37,7 @@ import javafx.scene.control.Tooltip;
  *
  * @author Michael Setji
  * @author Brian Chen
+ * @author Andrew Li
  */
 public class SplashScreen {
 

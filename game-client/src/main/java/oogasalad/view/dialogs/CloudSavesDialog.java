@@ -42,6 +42,8 @@ import oogasalad.net.GameServerClient;
  * enforces a small quota (two slots); this UI surfaces {@code quota} / {@code used} so players
  * know before they upload. Uploaded JSON is validated client-side against
  * {@link GameValidator} so malformed files never reach the server.
+ *
+ * @author Andrew Li
  */
 public final class CloudSavesDialog {
 

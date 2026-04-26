@@ -13,6 +13,8 @@ import java.util.Optional;
  *   <li>{@code chipBalance} (if present) must be {@code >= 0}</li>
  * </ul>
  * A null field means "do not change this column", enabling PATCH semantics.
+ *
+ * @author Andrew Li
  */
 public final class ProfileService {
 

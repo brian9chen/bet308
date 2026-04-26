@@ -21,6 +21,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Projects {@link Step} trees into plain-English lines for authoring and tooling. Action wording is
  * driven primarily by {@code /schemas/action_schema.json} descriptions and parameter metadata.
+ *
+ * @author Andrew Li
  */
 public final class StepSentenceFormatter {
 

@@ -14,6 +14,7 @@ import java.util.stream.Stream;
  * data/games}. Keeps file-system details out of UI classes.
  * 
  * @author Michael Setji
+ * @author Andrew Li
  */
 public final class GameFileProvider {
 

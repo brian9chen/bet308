@@ -11,6 +11,7 @@ import java.util.List;
  * updated in place during sentence-card editing.
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public final class Phase {
 

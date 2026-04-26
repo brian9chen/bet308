@@ -12,6 +12,8 @@ import java.util.Optional;
  *
  * <p>The quota is intentionally a small constant (see {@link #SAVE_QUOTA}) because this course
  * project runs on a free-tier Postgres instance; relaxing it later is a one-line change here.
+ *
+ * @author Andrew Li
  */
 public final class GameSaveService {
 

@@ -53,6 +53,7 @@ import oogasalad.model.authoring.ZoneDefinition;
  * class is purely responsible for rendering panels and capturing user input.
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class AuthoringView extends VBox {
 

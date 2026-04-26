@@ -7,6 +7,8 @@ import java.time.Instant;
  * that can safely be persisted. Profile fields ({@code language}, {@code avatarId},
  * {@code chipBalance}) live alongside auth fields because they are 1:1 with the account and
  * always loaded together.
+ *
+ * @author Andrew Li
  */
 public record User(
     long id,

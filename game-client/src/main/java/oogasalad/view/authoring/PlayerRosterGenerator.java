@@ -12,6 +12,8 @@ import oogasalad.model.authoring.PlayerDefinition;
  * Builds static {@link PlayerDefinition} maps from authoring recipe JSON ({@code *.recipe.json})
  * and {@code kAis} (count of {@code AI_1..AI_k}). Humans are represented only by the returned
  * {@link PlayerMacroResult#playerTemplate()}.
+ *
+ * @author Andrew Li
  */
 public final class PlayerRosterGenerator {
 

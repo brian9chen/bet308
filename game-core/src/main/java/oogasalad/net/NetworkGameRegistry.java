@@ -17,6 +17,7 @@ import java.util.Set;
  * up automatically.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public final class NetworkGameRegistry {
 

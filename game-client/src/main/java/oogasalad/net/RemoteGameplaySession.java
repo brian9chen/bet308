@@ -27,6 +27,7 @@ import org.java_websocket.handshake.ServerHandshake;
  * over the WebSocket opened by {@link #start()}.
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class RemoteGameplaySession implements GameplaySession {
 

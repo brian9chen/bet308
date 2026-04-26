@@ -13,6 +13,7 @@ import oogasalad.env.EnvFile;
  * </ul>
  *
  * @author Brian Chen
+ * @author Andrew Li
  */
 public final class ClientSettings {
 

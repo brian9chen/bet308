@@ -10,6 +10,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Named palette entries grouped by authoring category. Each entry builds a single top-level step
  * with conservative placeholder values designers can refine in the edit dialog.
+ *
+ * @author Andrew Li
  */
 public final class StepPalette {
 

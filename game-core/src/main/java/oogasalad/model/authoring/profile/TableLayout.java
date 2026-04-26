@@ -8,6 +8,7 @@ import java.util.Locale;
  * strategy from the definition itself instead of sniffing filenames or game names.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public enum TableLayout {
   /** Default: shared zones at top, player rows stacked below in turn order. */

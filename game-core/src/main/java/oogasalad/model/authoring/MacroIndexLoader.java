@@ -20,6 +20,8 @@ import java.util.logging.Logger;
  *
  * <p>Returns an empty list when the resource is missing or the JSON is malformed. Individual items
  * with invalid fields are skipped (logged at WARNING) rather than failing the entire load.
+ *
+ * @author Andrew Li
  */
 public final class MacroIndexLoader {
 

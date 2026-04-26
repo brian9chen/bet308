@@ -27,6 +27,8 @@ import oogasalad.net.GameServerClient;
  * background {@link Task} so the UI thread stays responsive. The server URL is resolved from
  * environment / system properties via {@link GameServerClient#fromSettings()} — it is not
  * exposed in the UI.
+ *
+ * @author Andrew Li
  */
 public final class AuthGateScreen {
 

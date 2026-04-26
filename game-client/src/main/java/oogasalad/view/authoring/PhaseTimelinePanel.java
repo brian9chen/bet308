@@ -32,6 +32,8 @@ import oogasalad.model.authoring.Step;
  * Phases tab layout: a horizontal scrollable timeline of phase chips, reorder controls, and a
  * detail area that lists sentence cards for the selected phase. Procedure definitions are kept in
  * memory for save and load but are not edited here.
+ *
+ * @author Andrew Li
  */
 public class PhaseTimelinePanel extends BorderPane {
 

@@ -10,7 +10,7 @@ import javafx.util.Duration;
 /**
  * JavaFX motion for chip tray interactions.
  *
- * @author andrewli
+ * @author Andrew Li
  */
 public final class ChipBetAnimations {
 

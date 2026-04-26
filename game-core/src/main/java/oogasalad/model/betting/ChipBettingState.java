@@ -11,6 +11,7 @@ import java.util.Map;
  * and on-felt display.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public class ChipBettingState {
 

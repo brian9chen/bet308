@@ -14,6 +14,7 @@ import java.util.Locale;
  * codebase.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public enum EngineProfile {
   /** Default for authored card games that need no engine-specific hooks (e.g. blackjack, war). */

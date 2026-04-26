@@ -12,6 +12,8 @@ import javax.sql.DataSource;
 /**
  * JDBC access to the {@code sessions} table. Callers pass raw tokens; this repository hashes them
  * before any DB read or write so raw tokens never leave memory.
+ *
+ * @author Andrew Li
  */
 public final class SessionRepository {
 

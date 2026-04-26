@@ -8,6 +8,7 @@ import oogasalad.model.interpreter.GameflowInterpreter;
  * Encapsulates authored-engine phase progression and preview pause state.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 final class EnginePhaseFlowCoordinator {
 

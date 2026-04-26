@@ -11,6 +11,8 @@ import java.util.Objects;
  * @param file file name under the scope folder (non-null, non-blank)
  * @param game optional game/category tag for grouping in menus (nullable)
  * @param parameters ordered parameter specs; empty for static macros
+ *
+ * @author Andrew Li
  */
 public record MacroIndexItem(
     String label, String file, String game, List<MacroParameterSpec> parameters) {

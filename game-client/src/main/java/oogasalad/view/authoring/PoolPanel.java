@@ -31,6 +31,7 @@ import oogasalad.model.authoring.PoolDefinition;
  * Authoring panel for money pool definitions with tile and chip-stack metaphor.
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class PoolPanel extends VBox {
 

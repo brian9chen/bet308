@@ -23,7 +23,7 @@ import oogasalad.model.runtime.GameState;
  * JavaFX UI for authored-game actions that use a {@code number} input: chip tray, pending/felt
  * display, and submit to the engine.
  *
- * @author andrewli
+ * @author Andrew Li
  */
 public final class ChipBettingPanel {
 

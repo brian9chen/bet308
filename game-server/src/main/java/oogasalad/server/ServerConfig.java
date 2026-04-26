@@ -6,6 +6,8 @@ import oogasalad.env.EnvFile;
 /**
  * Runtime configuration for the HTTP + DB server. Values come from environment variables with
  * local-dev-friendly defaults; never hardcode production secrets here.
+ *
+ * @author Andrew Li
  */
 public record ServerConfig(
     int port,

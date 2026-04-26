@@ -30,6 +30,7 @@ import oogasalad.model.authoring.MacroSelection;
  * Authoring panel for game parameters as rule cards, templates, and custom entries.
  *
  * @author Michael Lei
+ * @author Andrew Li
  */
 public class ParamPanel extends VBox {
 

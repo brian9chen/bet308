@@ -17,6 +17,8 @@ import org.apache.logging.log4j.Logger;
  *
  * <p>Single shared loader for the JavaFX client, HTTP server, and LLM/AI code—no third-party
  * dotenv dependency.
+ *
+ * @author Andrew Li
  */
 public final class EnvFile {
 

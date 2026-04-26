@@ -20,6 +20,8 @@ import javax.sql.DataSource;
  *
  * <p>To add a migration, drop a new file under {@code /db/migrations/} and append its script name
  * to {@link #SCRIPTS} in the intended order.
+ *
+ * @author Andrew Li
  */
 public final class Migrations {
 

@@ -25,6 +25,8 @@ import oogasalad.model.sentence.StepSentenceFormatter;
 /**
  * Builds sentence-card nodes for steps, including nested bodies for control-flow steps. Stateless
  * aside from formatter and editor context references supplied at construction.
+ *
+ * @author Andrew Li
  */
 public final class StepCardFactory {
 
