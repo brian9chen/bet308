@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.Random;
 import java.util.ResourceBundle;
 import java.util.logging.Logger;
 import javafx.scene.Scene;
@@ -80,6 +79,7 @@ public class SceneManager {
   private final WindowSceneCoordinator windowSceneCoordinator;
   private final MultiplayerFlowCoordinator multiplayerFlowCoordinator;
   private final GameplaySessionLauncher gameplaySessionLauncher;
+  private final AuthoredGameplayCoordinator authoredGameplayCoordinator;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -102,6 +102,8 @@ public class SceneManager {
     this.multiplayerFlowCoordinator = new MultiplayerFlowCoordinator();
     this.gameplaySessionLauncher =
         new GameplaySessionLauncher(gameplaySessionManager, primaryStage, this::exitFromGameToSplash);
+    this.authoredGameplayCoordinator =
+        new AuthoredGameplayCoordinator(gameplaySessionManager, SceneManager::createLlmClient);
   }
 
   // ---------------------------------------------------------------------------
@@ -324,9 +326,8 @@ public class SceneManager {
       GameDefinition definition = loadDefinition(definitionPath);
       String playerName = uiText().getString("player.you");
       AuthoredGameEngine engine =
-          new AuthoredGameEngine(definition, List.of(playerName), new Random(), createLlmClient());
-      gameplaySessionManager.applyChipBalanceToEngine(
-          engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
+          authoredGameplayCoordinator.createEngine(
+              definition, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
       double w = windowSceneCoordinator.primarySceneWidthForNavigation();
       double h = windowSceneCoordinator.primarySceneHeightForNavigation();
@@ -360,9 +361,8 @@ public class SceneManager {
     gameplaySessionManager.chipBetting().reset();
     String playerName = uiText().getString("player.you");
     AuthoredGameEngine engine =
-        new AuthoredGameEngine(definition, List.of(playerName), new Random(), createLlmClient());
-    gameplaySessionManager.applyChipBalanceToEngine(
-        engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
+        authoredGameplayCoordinator.createEngine(
+            definition, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
     String pathHint = layoutHintPath != null ? layoutHintPath.toString() : "memory/game.json";
     double w = windowSceneCoordinator.primarySceneWidthForNavigation();
