@@ -3,7 +3,6 @@ package oogasalad.model.ai;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import oogasalad.env.EnvFile;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.profile.AiProfile;
 import oogasalad.model.runtime.GameState;
@@ -22,7 +21,7 @@ import org.apache.logging.log4j.Logger;
  * <p>Engine selection:
  * <ul>
  *   <li>{@code "llm"} player type — uses {@link LLMDecisionEngine} with game-specific
- *       {@link PromptBuilder} (requires {@code API_KEY} from {@link EnvFile} or the process env)
+ *       {@link PromptBuilder} when an {@link LLMClient} is injected
  *   <li>{@code "ai"} player type — uses the game-specific fallback engine (no network needed)
  * </ul>
  *
@@ -36,8 +35,20 @@ public class AIPlayerHandler {
   private final Map<AiProfile, LLMDecisionEngine> llmEngines;
   private final HandActionLog actionLog = new HandActionLog();
 
+  /**
+   * Creates a handler with builtin AI profile support and no LLM client.
+   */
   public AIPlayerHandler() {
-    this(AiProfileSupportRegistry.withBuiltins());
+    this(AiProfileSupportRegistry.withBuiltins(), null);
+  }
+
+  /**
+   * Creates a handler with builtin AI profile support and optional LLM support.
+   *
+   * @param llmClient LLM client used for {@code "llm"} players, or null to use fallbacks
+   */
+  public AIPlayerHandler(LLMClient llmClient) {
+    this(AiProfileSupportRegistry.withBuiltins(), llmClient);
   }
 
   /**
@@ -46,8 +57,18 @@ public class AIPlayerHandler {
    * @param supportRegistry registry for profile-specific AI behavior
    */
   public AIPlayerHandler(AiProfileSupportRegistry supportRegistry) {
+    this(supportRegistry, null);
+  }
+
+  /**
+   * Creates a handler with injected AI profile support and optional LLM support.
+   *
+   * @param supportRegistry registry for profile-specific AI behavior
+   * @param llmClient LLM client used for {@code "llm"} players, or null to use fallbacks
+   */
+  public AIPlayerHandler(AiProfileSupportRegistry supportRegistry, LLMClient llmClient) {
     this.supportRegistry = Objects.requireNonNull(supportRegistry, "supportRegistry");
-    this.llmEngines = createLLMEngines();
+    this.llmEngines = createLLMEngines(llmClient);
   }
 
   /**
@@ -137,15 +158,12 @@ public class AIPlayerHandler {
     }
   }
 
-  private Map<AiProfile, LLMDecisionEngine> createLLMEngines() {
-    if (!EnvFile.isPresent("API_KEY")) {
-      LOG.info("No API_KEY found — LLM engines unavailable, will use fallbacks for 'llm' players");
+  private Map<AiProfile, LLMDecisionEngine> createLLMEngines(LLMClient client) {
+    if (client == null) {
+      LOG.info("No LLM client provided — LLM engines unavailable, will use fallbacks");
       return Map.of();
     }
     try {
-      String apiKey = EnvFile.get("API_KEY");
-      OpenAIClient client = new OpenAIClient(apiKey);
-
       Map<AiProfile, LLMDecisionEngine> engines =
           new java.util.EnumMap<>(AiProfile.class);
       for (AiProfileSupport support : supportRegistry.all()) {

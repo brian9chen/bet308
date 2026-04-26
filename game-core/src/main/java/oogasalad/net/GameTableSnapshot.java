@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
@@ -72,12 +72,12 @@ public final class GameTableSnapshot {
   /**
    * Serializes authoritative engine state for one viewer (hole cards redacted for others).
    *
-   * @param engine authoritative server engine
+   * @param session authoritative gameplay session
    * @param viewerPlayerId seat receiving this payload
    * @return JSON object with {@link GameWire#SNAPSHOT} type
    */
-  public static JsonObject buildForViewer(AuthoredGameEngine engine, String viewerPlayerId) {
-    GameState s = engine.gameState();
+  public static JsonObject buildForViewer(GameplaySession session, String viewerPlayerId) {
+    GameState s = session.gameState();
     JsonObject root = new JsonObject();
     root.addProperty("type", GameWire.SNAPSHOT);
     root.addProperty("viewerPlayerId", viewerPlayerId);
@@ -90,15 +90,15 @@ public final class GameTableSnapshot {
     }
 
     JsonObject interp = new JsonObject();
-    interp.addProperty("awaitingInput", engine.isAwaitingInput());
-    if (engine.pendingPlayerId() != null) {
-      interp.addProperty("pendingPlayerId", engine.pendingPlayerId());
+    interp.addProperty("awaitingInput", session.isAwaitingInput());
+    if (session.pendingPlayerId() != null) {
+      interp.addProperty("pendingPlayerId", session.pendingPlayerId());
     } else {
       interp.add("pendingPlayerId", JsonNull.INSTANCE);
     }
-    List<String> allowed = engine.allowedActions();
+    List<String> allowed = session.allowedActions();
     interp.add("allowedActions", GSON.toJsonTree(allowed == null ? List.of() : allowed));
-    interp.add("pendingActionInputs", GSON.toJsonTree(engine.pendingActionInputs()));
+    interp.add("pendingActionInputs", GSON.toJsonTree(session.pendingActionInputs()));
     root.add("interpreter", interp);
 
     root.add("variables", GSON.toJsonTree(new LinkedHashMap<>(s.variables())));

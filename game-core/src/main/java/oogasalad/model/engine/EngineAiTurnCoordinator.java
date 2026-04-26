@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
+import oogasalad.model.ai.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.interpreter.GameflowInterpreter;
 import oogasalad.model.runtime.GameState;
@@ -25,7 +26,11 @@ final class EngineAiTurnCoordinator {
   private final AIPlayerHandler aiHandler;
 
   EngineAiTurnCoordinator(GameDefinition definition) {
-    this.aiHandler = hasAnyAIPlayers(definition) ? new AIPlayerHandler() : null;
+    this(definition, null);
+  }
+
+  EngineAiTurnCoordinator(GameDefinition definition, LLMClient llmClient) {
+    this.aiHandler = hasAnyAIPlayers(definition) ? new AIPlayerHandler(llmClient) : null;
   }
 
   boolean isCurrentPlayerAI(GameflowInterpreter interpreter, GameState gameState) {

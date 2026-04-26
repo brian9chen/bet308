@@ -12,6 +12,9 @@ import java.util.logging.Logger;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import oogasalad.env.EnvFile;
+import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.OpenAIClient;
 import oogasalad.net.AccountSession;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.RemoteGameplaySession;
@@ -318,7 +321,7 @@ public class SceneManager {
       GameDefinition definition = loadDefinition(definitionPath);
       String playerName = uiText().getString("player.you");
       AuthoredGameEngine engine =
-          new AuthoredGameEngine(definition, List.of(playerName), new Random());
+          new AuthoredGameEngine(definition, List.of(playerName), new Random(), createLlmClient());
       gameplaySessionManager.applyChipBalanceToEngine(
           engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
@@ -353,7 +356,7 @@ public class SceneManager {
     gameplaySessionManager.chipBetting().reset();
     String playerName = uiText().getString("player.you");
     AuthoredGameEngine engine =
-        new AuthoredGameEngine(definition, List.of(playerName), new Random());
+        new AuthoredGameEngine(definition, List.of(playerName), new Random(), createLlmClient());
     gameplaySessionManager.applyChipBalanceToEngine(
         engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
@@ -401,6 +404,13 @@ public class SceneManager {
     } catch (IOException e) {
       throw new RuntimeException("Network game failed to start", e);
     }
+  }
+
+  private static LLMClient createLlmClient() {
+    if (!EnvFile.isPresent("API_KEY")) {
+      return null;
+    }
+    return new OpenAIClient(EnvFile.get("API_KEY"));
   }
 
   /**

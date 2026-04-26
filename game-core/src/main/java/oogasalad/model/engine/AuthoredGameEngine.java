@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.effects.CardEffectEngine;
 import oogasalad.model.engine.effects.CardEffectRegistry;
@@ -65,6 +66,19 @@ public class AuthoredGameEngine implements GameplaySession {
    */
   public AuthoredGameEngine(
       GameDefinition definition, List<String> playerNames, Random random) {
+    this(definition, playerNames, random, null);
+  }
+
+  /**
+   * Creates a new authored game engine with optional LLM support.
+   *
+   * @param definition the game definition loaded from JSON
+   * @param playerNames human player names (provided at runtime from the UI)
+   * @param random entropy source
+   * @param llmClient LLM client for AI decisions and advice, or null to use non-LLM fallbacks
+   */
+  public AuthoredGameEngine(
+      GameDefinition definition, List<String> playerNames, Random random, LLMClient llmClient) {
     this.definition = Objects.requireNonNull(definition, "definition");
     this.gameState = new GameState(definition, playerNames, random);
     this.evaluator = new ExpressionEvaluator(gameState);
@@ -73,8 +87,8 @@ public class AuthoredGameEngine implements GameplaySession {
         new ActionExecutor(gameState, evaluator, cardEffectEngine, step -> {});
     this.interpreter = new GameflowInterpreter(gameState, evaluator, actionExecutor);
     actionExecutor.setStepEnqueuer(interpreter::enqueueStep);
-    this.aiTurnCoordinator = new EngineAiTurnCoordinator(definition);
-    this.adviceCoordinator = new EngineAdviceCoordinator(definition);
+    this.aiTurnCoordinator = new EngineAiTurnCoordinator(definition, llmClient);
+    this.adviceCoordinator = new EngineAdviceCoordinator(definition, llmClient);
     this.phaseFlowCoordinator = new EnginePhaseFlowCoordinator(definition);
 
     interpreter.addEventListener(this::onInterpreterEvent);

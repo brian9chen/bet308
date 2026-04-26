@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import oogasalad.model.ai.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.net.GameWire;
@@ -30,6 +31,23 @@ public final class GameRoomManager {
   private final ConcurrentHashMap<String, GameRoom> rooms = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, GameDefinition> definitionCache =
       new ConcurrentHashMap<>();
+  private final LLMClient llmClient;
+
+  /**
+   * Creates a room manager with no LLM support for authored game engines.
+   */
+  public GameRoomManager() {
+    this(null);
+  }
+
+  /**
+   * Creates a room manager with optional LLM support for authored game engines.
+   *
+   * @param llmClient LLM client used by room engines, or null to use non-LLM fallbacks
+   */
+  public GameRoomManager(LLMClient llmClient) {
+    this.llmClient = llmClient;
+  }
 
   /**
    * Registers a room for WebSocket joins; called from {@code POST /rooms} after a new id is minted.
@@ -84,7 +102,7 @@ public final class GameRoomManager {
       return;
     }
     GameRoom room =
-        rooms.computeIfAbsent(rid, k -> new GameRoom(k, this, configs.get(k)));
+        rooms.computeIfAbsent(rid, k -> new GameRoom(k, this, configs.get(k), llmClient));
     room.onMessage(ctx, message);
   }
 

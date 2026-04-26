@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
+import oogasalad.model.ai.LLMClient.LLMException;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
@@ -86,6 +88,33 @@ class AIPlayerHandlerTest {
         handler.decide(mockPokerGameState(), "bot1", List.of("customAction"), "ai");
 
     assertEquals("customAction", result.action());
+  }
+
+  @Test
+  void decide_LlmPlayerWithoutClient_UsesRegisteredFallback() {
+    AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
+    registry.register(customSupport(AiProfile.POKER, "fallbackAction"));
+    AIPlayerHandler handler = new AIPlayerHandler(registry);
+
+    AIDecisionResult result =
+        handler.decide(mockPokerGameState(), "bot1", List.of("fallbackAction", "llmAction"), "llm");
+
+    assertEquals("fallbackAction", result.action());
+  }
+
+  @Test
+  void decide_LlmPlayerWithInjectedClient_UsesLlmEngine() throws LLMException {
+    AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
+    registry.register(customSupport(AiProfile.POKER, "fallbackAction"));
+    LLMClient client = mock(LLMClient.class);
+    when(client.complete("")).thenReturn("llmAction");
+    AIPlayerHandler handler = new AIPlayerHandler(registry, client);
+
+    AIDecisionResult result =
+        handler.decide(mockPokerGameState(), "bot1", List.of("fallbackAction", "llmAction"), "llm");
+
+    assertEquals("llmAction", result.action());
+    verify(client).complete("");
   }
 
   private static GameState mockUnoGameState() {
