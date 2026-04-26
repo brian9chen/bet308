@@ -25,6 +25,22 @@ import org.junit.jupiter.api.Test;
 class RemoteGameplaySessionTest {
 
   @Test
+  void throwableMessageOrFallbackWhenAbsent_nullMessage_returnsFallback() {
+    assertEquals(
+        "parse_error",
+        RemoteGameplaySession.throwableMessageOrFallbackWhenAbsent(
+            new RuntimeException(), "parse_error"));
+  }
+
+  @Test
+  void throwableMessageOrFallbackWhenAbsent_nonNullMessage_returnsThatMessage() {
+    assertEquals(
+        "boom",
+        RemoteGameplaySession.throwableMessageOrFallbackWhenAbsent(
+            new RuntimeException("boom"), "ignored"));
+  }
+
+  @Test
   void receiveJoined_PayloadWithGameType_setsGameTypeAndLocalPlayerId() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();

@@ -138,7 +138,7 @@ public final class RemoteGameplaySession implements GameplaySession {
         default -> { /* waiting */ }
       }
     } catch (RuntimeException ex) {
-      onError.accept(ex.getMessage() != null ? ex.getMessage() : "parse_error");
+      onError.accept(throwableMessageOrFallbackWhenAbsent(ex, "parse_error"));
     }
   }
 
@@ -284,6 +284,12 @@ public final class RemoteGameplaySession implements GameplaySession {
     }
   }
 
+  static String throwableMessageOrFallbackWhenAbsent(
+      Throwable throwable, String fallbackWhenMessageIsNull) {
+    String message = throwable.getMessage();
+    return message != null ? message : fallbackWhenMessageIsNull;
+  }
+
   private final class GameplaySocketClient extends WebSocketClient {
 
     private final String joinDisplayName;
@@ -335,7 +341,7 @@ public final class RemoteGameplaySession implements GameplaySession {
       if (disconnectNotified.get()) {
         return;
       }
-      onError.accept(ex.getMessage() != null ? ex.getMessage() : "websocket_error");
+      onError.accept(throwableMessageOrFallbackWhenAbsent(ex, "websocket_error"));
     }
   }
 }
