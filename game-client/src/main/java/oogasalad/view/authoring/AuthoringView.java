@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -94,7 +95,7 @@ public class AuthoringView extends VBox {
       Runnable onBack,
       AuthoringSession session) {
     this.session = session;
-    this.uiText = java.util.Objects.requireNonNull(uiText, "uiText");
+    this.uiText = Objects.requireNonNull(uiText, "uiText");
     this.onPlayGame = onPlayGame;
     this.onQuickPlay = onQuickPlay;
     this.metaPanel = new MetaPanel();
@@ -109,10 +110,7 @@ public class AuthoringView extends VBox {
     this.phaseTimelinePanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
     this.playerPanel.setMacroContextSupplier(this::buildMacroAuthoringContext);
 
-    Runnable markDirtyAndRefresh =
-        () -> {
-          scheduleDebouncedRefresh();
-        };
+    Runnable markDirtyAndRefresh = this::scheduleDebouncedRefresh;
     this.phaseTimelinePanel.setOnPhaseOrderMutated(markDirtyAndRefresh);
     this.phaseTimelinePanel.setOnStepsMutated(markDirtyAndRefresh);
 

@@ -1,6 +1,5 @@
 package oogasalad.view.screens;
 
-import oogasalad.util.GameFileProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,17 +8,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
-import javafx.application.Platform;
+import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.Group;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -29,7 +29,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.control.Tooltip;
+import oogasalad.util.GameFileProvider;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, entry to authoring, and
@@ -227,49 +227,15 @@ public class SplashScreen {
     Button playDataGameButton = new Button(uiText.getString("splash.dataGamesPlayButton"));
     playDataGameButton.getStyleClass().addAll("action-btn", "btn-active");
     playDataGameButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
-    playDataGameButton.setOnAction(e -> {
-      String relative = selectedDataGameRelativePath(dataGamePicker);
-      if (relative == null || relative.isBlank()) {
-        return;
-      }
-      Path resolved = GameFileProvider.resolveRelativeToGamesRoot(relative);
-      String normalized = resolved.toString().replace('\\', '/');
-      if (!Files.isRegularFile(resolved)) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(uiText.getString("splash.missingGameTitle"));
-        alert.setHeaderText(null);
-        alert.setContentText(
-            uiText.getString("splash.missingGameMessage") + "\n" + normalized);
-        alert.showAndWait();
-        return;
-      }
-      onGameSelected.accept(normalized);
-    });
+    playDataGameButton.setOnAction(e -> dispatchSelectedDataGame(dataGamePicker, onGameSelected));
 
     Button loadAuthoringButton = null;
     if (onDataGameLoadedIntoAuthoring != null) {
       loadAuthoringButton = new Button(uiText.getString("splash.dataGamesLoadAuthoringButton"));
       loadAuthoringButton.getStyleClass().add("action-btn");
       loadAuthoringButton.setDisable(dataGamesRelativeToGamesRoot.isEmpty());
-      Button buttonRef = loadAuthoringButton;
-      loadAuthoringButton.setOnAction(e -> {
-        String relative = selectedDataGameRelativePath(dataGamePicker);
-        if (relative == null || relative.isBlank()) {
-          return;
-        }
-        Path resolved = GameFileProvider.resolveRelativeToGamesRoot(relative);
-        String normalized = resolved.toString().replace('\\', '/');
-        if (!Files.isRegularFile(resolved)) {
-          Alert alert = new Alert(Alert.AlertType.ERROR);
-          alert.setTitle(uiText.getString("splash.missingGameTitle"));
-          alert.setHeaderText(null);
-          alert.setContentText(
-              uiText.getString("splash.missingGameMessage") + "\n" + normalized);
-          alert.showAndWait();
-          return;
-        }
-        onDataGameLoadedIntoAuthoring.accept(normalized);
-      });
+      loadAuthoringButton.setOnAction(
+          e -> dispatchSelectedDataGame(dataGamePicker, onDataGameLoadedIntoAuthoring));
     }
 
     HBox dataGamesRow = new HBox(ROOT_SPACING, dataGamesLabel, dataGamePicker, playDataGameButton);
@@ -413,17 +379,41 @@ public class SplashScreen {
     tile.setMaxWidth(Double.MAX_VALUE);
     tile.setOnAction(e -> {
       if (!Files.isRegularFile(game.definitionPath())) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(uiText.getString("splash.missingGameTitle"));
-        alert.setHeaderText(null);
-        alert.setContentText(
-            uiText.getString("splash.missingGameMessage") + "\n" + game.pathStringNormalized());
-        alert.showAndWait();
+        showMissingGameAlert(game.pathStringNormalized());
         return;
       }
       onGameSelected.accept(game.pathStringNormalized());
     });
     return tile;
+  }
+
+  /**
+   * Resolves the picker's current row to a normalized path under {@link GameFileProvider#GAMES_ROOT}
+   * and forwards it to {@code onResolved}. Shows the standard "missing game" alert and returns
+   * silently when no row is selected or the file no longer exists on disk.
+   */
+  private void dispatchSelectedDataGame(
+      ComboBox<DataGamePickerRow> dataGamePicker, Consumer<String> onResolved) {
+    String relative = selectedDataGameRelativePath(dataGamePicker);
+    if (relative == null || relative.isBlank()) {
+      return;
+    }
+    Path resolved = GameFileProvider.resolveRelativeToGamesRoot(relative);
+    String normalized = resolved.toString().replace('\\', '/');
+    if (!Files.isRegularFile(resolved)) {
+      showMissingGameAlert(normalized);
+      return;
+    }
+    onResolved.accept(normalized);
+  }
+
+  private void showMissingGameAlert(String pathDisplayed) {
+    Alert alert = new Alert(Alert.AlertType.ERROR);
+    alert.setTitle(uiText.getString("splash.missingGameTitle"));
+    alert.setHeaderText(null);
+    alert.setContentText(
+        uiText.getString("splash.missingGameMessage") + "\n" + pathDisplayed);
+    alert.showAndWait();
   }
 
   private Label createLanguageLabel() {

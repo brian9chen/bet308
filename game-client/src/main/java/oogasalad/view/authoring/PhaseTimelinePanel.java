@@ -233,12 +233,7 @@ public class PhaseTimelinePanel extends BorderPane {
     centerPane.getChildren().clear();
     phaseHeading.setText("Phase: " + phaseName);
     Phase phase = phaseModels.computeIfAbsent(phaseName, k -> new Phase(List.of()));
-    StepCardView cards =
-        new StepCardView(
-            phase,
-            () -> {
-              onStepsMutated.run();
-            });
+    StepCardView cards = new StepCardView(phase, () -> onStepsMutated.run());
     cards.setContextSupplier(
         () -> {
           StepEditorContext base = baseContextSupplier.get();
@@ -302,11 +297,8 @@ public class PhaseTimelinePanel extends BorderPane {
       return;
     }
     if (phaseOrder.contains(name)) {
-      Alert alert = new Alert(Alert.AlertType.WARNING);
-      alert.setTitle("Duplicate phase");
-      alert.setHeaderText(null);
-      alert.setContentText("A phase named \"" + name + "\" already exists.");
-      alert.showAndWait();
+      MacroAlerts.showWarning("Duplicate phase",
+          "A phase named \"" + name + "\" already exists.");
       return;
     }
     phaseOrder.add(name);

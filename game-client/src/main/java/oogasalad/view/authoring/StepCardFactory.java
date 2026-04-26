@@ -212,11 +212,11 @@ public final class StepCardFactory {
   }
 
   private static Label furtherNestingLabel(int depth) {
-    Label L = new Label("(further nesting — use Edit to view)");
-    L.setStyle("-fx-text-fill: #888888;");
-    L.setWrapText(true);
-    L.setPadding(new Insets(4, 8, 4, (depth + 1) * 24.0 + 8));
-    return L;
+    Label label = new Label("(further nesting — use Edit to view)");
+    label.setStyle("-fx-text-fill: #888888;");
+    label.setWrapText(true);
+    label.setPadding(new Insets(4, 8, 4, (depth + 1) * 24.0 + 8));
+    return label;
   }
 
   private Node buildLeafCard(

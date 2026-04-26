@@ -245,7 +245,6 @@ public final class StepPalette {
     return map;
   }
 
-  @SafeVarargs
   private static Map<String, Object> linked(Object... keysAndValues) {
     LinkedHashMap<String, Object> m = new LinkedHashMap<>();
     for (int i = 0; i + 1 < keysAndValues.length; i += 2) {

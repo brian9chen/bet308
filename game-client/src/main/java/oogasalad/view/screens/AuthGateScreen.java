@@ -3,6 +3,7 @@ package oogasalad.view.screens;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -16,10 +17,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
+import oogasalad.net.AccountSession;
 import oogasalad.net.ApiException;
+import oogasalad.net.ApiModels.AuthResponse;
 import oogasalad.net.ApiModels.LoginRequest;
 import oogasalad.net.ApiModels.RegisterRequest;
-import oogasalad.net.AccountSession;
 import oogasalad.net.GameServerClient;
 
 /**
@@ -67,37 +69,18 @@ public final class AuthGateScreen {
     Button guestBtn = new Button(uiText.getString("auth.playAsGuest"));
     guestBtn.getStyleClass().add("action-btn");
 
-    Runnable runLogin = () -> {
-      status.setText("");
-      Task<AccountSession> task = new Task<>() {
-        @Override
-        protected AccountSession call() {
-          var auth = client.login(new LoginRequest(email.getText().trim(), password.getText()));
-          var me = client.getMe(auth.token());
-          return AccountSession.fromAuthAndProfile(auth, me);
-        }
-      };
-      wireAuthTask(task, status, loginBtn, registerBtn, guestBtn, client, onAuthenticated);
-      new Thread(task, "oogasalad-auth-login").start();
-    };
+    Runnable runLogin = () -> startAuthFlow(
+        "oogasalad-auth-login",
+        () -> client.login(new LoginRequest(email.getText().trim(), password.getText())),
+        status, loginBtn, registerBtn, guestBtn, onAuthenticated);
 
-    Runnable runRegister = () -> {
-      status.setText("");
-      Task<AccountSession> task = new Task<>() {
-        @Override
-        protected AccountSession call() {
-          String e = email.getText().trim();
-          // Display name is no longer collected in the UI; derive it from the email so the
-          // server's non-blank constraint is satisfied without an extra form field.
-          String derivedName = e.contains("@") ? e.substring(0, e.indexOf('@')) : e;
-          var auth = client.register(new RegisterRequest(e, derivedName, password.getText()));
-          var me = client.getMe(auth.token());
-          return AccountSession.fromAuthAndProfile(auth, me);
-        }
-      };
-      wireAuthTask(task, status, loginBtn, registerBtn, guestBtn, client, onAuthenticated);
-      new Thread(task, "oogasalad-auth-register").start();
-    };
+    Runnable runRegister = () -> startAuthFlow(
+        "oogasalad-auth-register",
+        () -> {
+          String addr = email.getText().trim();
+          return client.register(new RegisterRequest(addr, deriveDisplayName(addr), password.getText()));
+        },
+        status, loginBtn, registerBtn, guestBtn, onAuthenticated);
 
     loginBtn.setOnAction(e -> runLogin.run());
     registerBtn.setOnAction(e -> runRegister.run());
@@ -134,31 +117,58 @@ public final class AuthGateScreen {
     return new Scene(root, width, height);
   }
 
-  private void wireAuthTask(
-      Task<AccountSession> task,
+  /**
+   * Runs an auth call ({@code login} or {@code register}) on a background thread, then fetches the
+   * profile and dispatches the resulting session. Buttons are disabled for the duration so the
+   * user cannot stack overlapping requests.
+   */
+  private void startAuthFlow(
+      String threadName,
+      Supplier<AuthResponse> authCall,
       Label status,
       Button loginBtn,
       Button registerBtn,
       Button guestBtn,
-      GameServerClient usedClient,
       BiConsumer<AccountSession, GameServerClient> onAuthenticated) {
-    loginBtn.setDisable(true);
-    registerBtn.setDisable(true);
-    guestBtn.setDisable(true);
+    status.setText("");
+    Task<AccountSession> task = new Task<>() {
+      @Override
+      protected AccountSession call() {
+        AuthResponse auth = authCall.get();
+        return AccountSession.fromAuthAndProfile(auth, client.getMe(auth.token()));
+      }
+    };
+    setAuthButtonsDisabled(true, loginBtn, registerBtn, guestBtn);
     task.setOnSucceeded(ev -> {
-      loginBtn.setDisable(false);
-      registerBtn.setDisable(false);
-      guestBtn.setDisable(false);
-      onAuthenticated.accept(task.getValue(), usedClient);
+      setAuthButtonsDisabled(false, loginBtn, registerBtn, guestBtn);
+      onAuthenticated.accept(task.getValue(), client);
     });
     task.setOnFailed(ev -> {
-      loginBtn.setDisable(false);
-      registerBtn.setDisable(false);
-      guestBtn.setDisable(false);
-      Throwable t = task.getException();
-      String msg = t instanceof ApiException ae ? ae.getMessage()
-          : (t != null ? t.getMessage() : "unknown error");
-      status.setText(msg);
+      setAuthButtonsDisabled(false, loginBtn, registerBtn, guestBtn);
+      status.setText(failureMessage(task.getException()));
     });
+    new Thread(task, threadName).start();
+  }
+
+  private static void setAuthButtonsDisabled(boolean disabled, Button... buttons) {
+    for (Button b : buttons) {
+      b.setDisable(disabled);
+    }
+  }
+
+  private static String failureMessage(Throwable t) {
+    if (t instanceof ApiException ae) {
+      return ae.getMessage();
+    }
+    return t != null ? t.getMessage() : "unknown error";
+  }
+
+  /**
+   * Display name is not collected in the UI; the server requires a non-blank value, so derive one
+   * from the local part of the email address.
+   */
+  private static String deriveDisplayName(String email) {
+    int at = email.indexOf('@');
+    return at > 0 ? email.substring(0, at) : email;
   }
 }

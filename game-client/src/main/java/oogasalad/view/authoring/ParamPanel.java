@@ -124,11 +124,7 @@ public class ParamPanel extends VBox {
       ParamMacroApplier.apply(in, this);
       onMacroApplied.run();
     } catch (IOException ex) {
-      Alert alert = new Alert(Alert.AlertType.ERROR);
-      alert.setTitle("Macro failed");
-      alert.setHeaderText(null);
-      alert.setContentText(ex.getMessage());
-      alert.showAndWait();
+      MacroAlerts.showError("Macro failed", ex);
     }
   }
 
@@ -190,13 +186,7 @@ public class ParamPanel extends VBox {
     head.setAlignment(Pos.CENTER_LEFT);
     Region grow = new Region();
     HBox.setHgrow(grow, Priority.ALWAYS);
-    Button remove = new Button("Remove");
-    remove.getStyleClass().add("action-btn");
-    remove.setOnAction(ev -> {
-      params.remove(key);
-      rebuildCards();
-    });
-    head.getChildren().addAll(title, grow, remove);
+    head.getChildren().addAll(title, grow, removeRuleButton(key));
 
     HBox row = new HBox(12, new Label(meta.currency() ? "Amount" : "Value"), spin, valueCaption);
     row.setAlignment(Pos.CENTER_LEFT);
@@ -234,18 +224,22 @@ public class ParamPanel extends VBox {
     grid.addRow(1, label("Type"), typeBox);
     grid.addRow(2, label("Default"), defField);
 
-    Button remove = new Button("Remove");
-    remove.getStyleClass().add("action-btn");
-    remove.setOnAction(ev -> {
-      params.remove(key);
-      rebuildCards();
-    });
-
-    HBox foot = new HBox(remove);
+    HBox foot = new HBox(removeRuleButton(key));
     foot.setAlignment(Pos.CENTER_RIGHT);
 
     card.getChildren().addAll(title, grid, foot);
     return card;
+  }
+
+  /** "Remove" button used by both card variants; deletes {@code key} and rebuilds the card list. */
+  private Button removeRuleButton(String key) {
+    Button btn = new Button("Remove");
+    btn.getStyleClass().add("action-btn");
+    btn.setOnAction(ev -> {
+      params.remove(key);
+      rebuildCards();
+    });
+    return btn;
   }
 
   private void applyBlackjackTemplate() {

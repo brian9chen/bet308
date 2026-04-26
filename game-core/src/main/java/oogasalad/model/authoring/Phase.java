@@ -7,9 +7,6 @@ import java.util.List;
  * A gameflow phase containing an ordered list of steps to execute. Steps live in a modifiable list
  * so authoring UIs can replace or remove entries without rebuilding the whole phase.
  *
- * <p>Phase 4: this type changed from an immutable record to a mutable class so steps can be
- * updated in place during sentence-card editing.
- *
  * @author Michael Lei
  * @author Andrew Li
  */
@@ -38,7 +35,8 @@ public final class Phase {
   }
 
   /**
-   * Same list as getSteps. Kept for call sites that used the old record accessor name.
+   * Alias of {@link #getSteps()} matching the JavaBean record-accessor style used at some call
+   * sites. Returns the same modifiable list.
    *
    * @return the modifiable step list
    */

@@ -10,7 +10,6 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -119,11 +118,7 @@ public class PoolPanel extends VBox {
       PoolMacroApplier.apply(in, this);
       onMacroApplied.run();
     } catch (IOException ex) {
-      Alert alert = new Alert(Alert.AlertType.ERROR);
-      alert.setTitle("Macro failed");
-      alert.setHeaderText(null);
-      alert.setContentText(ex.getMessage());
-      alert.showAndWait();
+      MacroAlerts.showError("Macro failed", ex);
     }
   }
 
@@ -141,9 +136,7 @@ public class PoolPanel extends VBox {
     if (!pools.isEmpty()) {
       select(pools.keySet().iterator().next());
     } else {
-      suppressWriteBack = true;
-      valueSpinner.getValueFactory().setValue(0);
-      suppressWriteBack = false;
+      setSpinnerValueQuietly(0);
     }
   }
 
@@ -155,10 +148,18 @@ public class PoolPanel extends VBox {
     selectedId = pools.containsKey(id) ? id : null;
     refreshTiles();
     if (selectedId != null) {
-      suppressWriteBack = true;
-      valueSpinner.getValueFactory().setValue(pools.get(selectedId).initialValue());
-      suppressWriteBack = false;
+      setSpinnerValueQuietly(pools.get(selectedId).initialValue());
     }
+  }
+
+  /**
+   * Sets the value spinner without re-entering the change listener (which would mutate the pool
+   * model and rebuild tiles). Used whenever the panel — not the user — drives the spinner value.
+   */
+  private void setSpinnerValueQuietly(int value) {
+    suppressWriteBack = true;
+    valueSpinner.getValueFactory().setValue(value);
+    suppressWriteBack = false;
   }
 
   private void refreshTiles() {
@@ -211,9 +212,7 @@ public class PoolPanel extends VBox {
     if (!pools.isEmpty()) {
       select(pools.keySet().iterator().next());
     } else {
-      suppressWriteBack = true;
-      valueSpinner.getValueFactory().setValue(0);
-      suppressWriteBack = false;
+      setSpinnerValueQuietly(0);
     }
     refreshTiles();
   }

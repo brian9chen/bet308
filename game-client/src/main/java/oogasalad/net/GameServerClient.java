@@ -232,8 +232,7 @@ public final class GameServerClient {
       }
       throw parseError(res.statusCode(), res.body());
     } catch (IOException | InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(-1, "io_error", e.getMessage());
+      throw asApiIoError(e);
     }
   }
 
@@ -245,9 +244,19 @@ public final class GameServerClient {
       }
       throw parseError(res.statusCode(), res.body());
     } catch (IOException | InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(-1, "io_error", e.getMessage());
+      throw asApiIoError(e);
     }
+  }
+
+  /**
+   * Wraps a transport exception in {@link ApiException}, preserving thread interrupt status only
+   * when the cause was {@link InterruptedException}.
+   */
+  private static ApiException asApiIoError(Exception e) {
+    if (e instanceof InterruptedException) {
+      Thread.currentThread().interrupt();
+    }
+    return new ApiException(-1, "io_error", e.getMessage());
   }
 
   private static String abbreviate(String s) {
