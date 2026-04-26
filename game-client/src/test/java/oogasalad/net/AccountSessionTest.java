@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class AccountSessionTest {
 
   @Test
-  void guestSession_hasDefaultLocaleAndIsGuest() {
+  void guestSession_HasDefaultLocaleAndIsGuest() {
     AccountSession g = AccountSession.guestSession();
     assertTrue(g.isGuest());
     assertEquals("en", g.languageCode());
@@ -22,7 +22,7 @@ class AccountSessionTest {
   }
 
   @Test
-  void fromAuthAndProfile_mapsFields() {
+  void fromAuthAndProfile_MapsFields() {
     Instant exp = Instant.parse("2030-01-01T00:00:00Z");
     AuthResponse auth = new AuthResponse(1, "a@b.c", "A", "tok", exp);
     MeResponse me =
@@ -36,7 +36,7 @@ class AccountSessionTest {
   }
 
   @Test
-  void withProfile_replacesUserFields_keepingTokenAndGuestFlag() {
+  void withProfile_ReplacesUserFields_KeepingTokenAndGuestFlag() {
     AccountSession a =
         AccountSession.fromAuthAndProfile(
             new AuthResponse(1, "a@b.c", "A", "tok", Instant.EPOCH),

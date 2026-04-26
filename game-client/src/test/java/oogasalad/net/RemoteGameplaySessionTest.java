@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class RemoteGameplaySessionTest {
 
   @Test
-  void throwableMessageOrFallbackWhenAbsent_nullMessage_returnsFallback() {
+  void throwableMessageOrFallbackWhenAbsent_NullMessage_ReturnsFallback() {
     assertEquals(
         "parse_error",
         RemoteGameplaySession.throwableMessageOrFallbackWhenAbsent(
@@ -33,7 +33,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void throwableMessageOrFallbackWhenAbsent_nonNullMessage_returnsThatMessage() {
+  void throwableMessageOrFallbackWhenAbsent_NonNullMessage_ReturnsThatMessage() {
     assertEquals(
         "boom",
         RemoteGameplaySession.throwableMessageOrFallbackWhenAbsent(
@@ -41,7 +41,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveJoined_PayloadWithGameType_setsGameTypeAndLocalPlayerId() throws IOException {
+  void receiveJoined_PayloadWithGameType_SetsGameTypeAndLocalPlayerId() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -62,7 +62,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveJoined_PayloadWithoutGameType_recordsMissingGameTypeError() throws IOException {
+  void receiveJoined_PayloadWithoutGameType_RecordsMissingGameTypeError() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -78,7 +78,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveLobby_PayloadWithCounts_deliversToRegisteredListener() throws IOException {
+  void receiveLobby_PayloadWithCounts_DeliversToRegisteredListener() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -100,7 +100,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveRoomClosed_ReasonInPayload_forwardsReasonToErrorHandler() throws IOException {
+  void receiveRoomClosed_ReasonInPayload_ForwardsReasonToErrorHandler() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -116,7 +116,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveGameStarted_AfterJoinMessage_buildsRenderableStateWithPlayerOrder() throws IOException {
+  void receiveGameStarted_AfterJoinMessage_BuildsRenderableStateWithPlayerOrder() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -144,7 +144,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void gameTypeHintWhenNull_defaultsToPoker() throws IOException {
+  void gameTypeHintWhenNull_DefaultsToPoker() throws IOException {
     RemoteGameplaySession session =
         new RemoteGameplaySession(
             null, URI.create("ws://unused"), null, "Name", null, m -> {}, Runnable::run);
@@ -152,7 +152,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveJoined_WithoutPreloadedDefinition_loadsFromNetwork() throws IOException {
+  void receiveJoined_WithoutPreloadedDefinition_LoadsFromNetwork() throws IOException {
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -172,7 +172,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveError_WithCodeForwardsToHandler() throws IOException {
+  void receiveError_WithCode_ForwardsToHandler() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -188,7 +188,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveError_WithoutCode_usesErrorDefault() throws IOException {
+  void receiveError_WithoutCode_UsesErrorDefault() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -203,7 +203,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void gameStarted_WithoutDefinition_recordsDefinitionNotReady() throws IOException {
+  void gameStarted_WithoutDefinition_RecordsDefinitionNotReady() throws IOException {
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -220,7 +220,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void deliverTestMessage_InvalidJson_producesErrorMessage() throws IOException {
+  void deliverTestMessage_InvalidJson_ProducesErrorMessage() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     List<String> errors = new CopyOnWriteArrayList<>();
     RemoteGameplaySession session =
@@ -231,7 +231,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void receiveSnapshot_BeforeGameStarted_doesNotCrash() throws IOException {
+  void receiveSnapshot_BeforeGameStarted_DoesNotCrash() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -242,7 +242,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void addStateListener_rejectsNull() throws IOException {
+  void addStateListener_RejectsNull() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(
@@ -251,7 +251,7 @@ class RemoteGameplaySessionTest {
   }
 
   @Test
-  void addLobbyListener_rejectsNull() throws IOException {
+  void addLobbyListener_RejectsNull() throws IOException {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     RemoteGameplaySession session =
         new RemoteGameplaySession(

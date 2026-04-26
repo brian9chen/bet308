@@ -25,7 +25,7 @@ class CardEffectsPanelUiSmokeTest {
   }
 
   @Test
-  void loadMergeBuildAndValidate_runsWithoutThrowing() {
+  void loadMergeBuildAndValidate_RunsWithoutThrowing() {
     CardEffectsPanel panel = new CardEffectsPanel();
 
     CardEffect skip =

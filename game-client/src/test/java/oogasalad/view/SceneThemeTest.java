@@ -39,7 +39,7 @@ class SceneThemeTest {
   }
 
   @Test
-  void applyGameStylesheet_NewScene_setsAppFillAndAppliesGameStylesheet() {
+  void applyGameStylesheet_NewScene_SetsAppFillAndAppliesGameStylesheet() {
     runOnFx(
         () -> {
           Scene scene = new Scene(new StackPane(), 80, 60);

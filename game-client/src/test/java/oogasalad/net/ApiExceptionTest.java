@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class ApiExceptionTest {
 
   @Test
-  void constructor_nullMessage_fallsBackToStatusMessage() {
+  void constructor_NullMessage_FallsBackToStatusMessage() {
     ApiException ex = new ApiException(500, "server_error", null);
     assertEquals("HTTP 500", ex.getMessage());
     assertEquals(500, ex.statusCode());

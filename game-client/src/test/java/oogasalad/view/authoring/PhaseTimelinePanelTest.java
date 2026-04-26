@@ -24,7 +24,7 @@ class PhaseTimelinePanelTest {
   }
 
   @Test
-  void load_EmptyPhasesOnFxThread_completesWithoutThrowable() throws Exception {
+  void load_EmptyPhasesOnFxThread_CompletesWithoutThrowable() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     AtomicReference<Throwable> err = new AtomicReference<>();
     Platform.runLater(

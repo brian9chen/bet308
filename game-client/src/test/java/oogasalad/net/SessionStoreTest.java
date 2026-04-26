@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SessionStoreTest {
 
   @Test
-  void saveToken_HappyPath_loadReturnsSameTokenAndBaseUrl(@TempDir Path dir) throws IOException {
+  void saveToken_HappyPath_LoadReturnsSameTokenAndBaseUrl(@TempDir Path dir) throws IOException {
     Path f = dir.resolve("session.properties");
     SessionStore store = new SessionStore(f);
     store.saveToken("abc-token", "http://localhost:9999");
@@ -22,13 +22,13 @@ class SessionStoreTest {
   }
 
   @Test
-  void loadToken_MissingSessionFile_returnsNull(@TempDir Path dir) throws IOException {
+  void loadToken_MissingSessionFile_ReturnsNull(@TempDir Path dir) throws IOException {
     SessionStore store = new SessionStore(dir.resolve("nope.properties"));
     assertNull(store.loadToken());
   }
 
   @Test
-  void saveToken_blankBaseUrl_omitsBaseFromProperties(@TempDir Path dir) throws IOException {
+  void saveToken_BlankBaseUrl_OmitsBaseFromProperties(@TempDir Path dir) throws IOException {
     Path f = dir.resolve("session.properties");
     SessionStore store = new SessionStore(f);
     store.saveToken("tok-only", "   ");
@@ -37,7 +37,7 @@ class SessionStoreTest {
   }
 
   @Test
-  void clear_AfterSave_removesFileAndNullsToken(@TempDir Path dir) throws IOException {
+  void clear_AfterSave_RemovesFileAndNullsToken(@TempDir Path dir) throws IOException {
     Path f = dir.resolve("session.properties");
     SessionStore store = new SessionStore(f);
     store.saveToken("x", "http://h");

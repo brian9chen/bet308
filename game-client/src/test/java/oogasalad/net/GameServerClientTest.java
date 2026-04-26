@@ -21,13 +21,13 @@ import org.junit.jupiter.api.Test;
 class GameServerClientTest {
 
   @Test
-  void constructor_stripsTrailingSlash() {
+  void constructor_StripsTrailingSlash() {
     GameServerClient c = new GameServerClient("http://localhost:8080/");
     assertEquals("http://localhost:8080", c.baseUrl());
   }
 
   @Test
-  void getMe_Http200WithMeJson_parsesMeAndChipBalance() throws Exception {
+  void getMe_Http200WithMeJson_ParsesMeAndChipBalance() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/me", ex -> {
       String body =
@@ -53,7 +53,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void getMe_Http401WithErrorJson_throwsApiException() throws Exception {
+  void getMe_Http401WithErrorJson_ThrowsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/me", ex -> {
       String body = "{\"error\":\"unauthorized\",\"message\":\"bad token\"}";
@@ -77,7 +77,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createRoom_Http201WithRoomJson_parsesRoomIdGameTypeAndMaxPlayers() throws Exception {
+  void createRoom_Http201WithRoomJson_ParsesRoomIdGameTypeAndMaxPlayers() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/rooms", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -109,7 +109,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createRoom_Http201WithNonJsonBody_throwsApiException() throws Exception {
+  void createRoom_Http201WithNonJsonBody_ThrowsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/rooms", ex -> {
       byte[] bytes = "not-json".getBytes(StandardCharsets.UTF_8);
@@ -133,7 +133,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createRoom_Http201WithJsonButMissingRoomId_throwsApiException() throws Exception {
+  void createRoom_Http201WithJsonButMissingRoomId_ThrowsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/rooms", ex -> {
       String body = "{\"gameType\":\"poker\"}";
@@ -158,7 +158,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void register_Http201_parsesAuth() throws Exception {
+  void register_Http201_ParsesAuth() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/auth/register", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -189,7 +189,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void listSaves_Http200_parsesSaveList() throws Exception {
+  void listSaves_Http200_ParsesSaveList() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games", ex -> {
       String body = "{\"quota\":10,\"used\":0,\"saves\":[]}";
@@ -212,7 +212,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void deleteSave_Http204_succeedsWithoutJson() throws Exception {
+  void deleteSave_Http204_SucceedsWithoutJson() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games/55", ex -> {
       ex.sendResponseHeaders(204, -1);
@@ -228,7 +228,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void login_Http200_parsesAuth() throws Exception {
+  void login_Http200_ParsesAuth() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/auth/login", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -259,7 +259,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void createSave_Http201_parsesSave() throws Exception {
+  void createSave_Http201_ParsesSave() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games", ex -> {
       if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -293,7 +293,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void getSave_Http200_parsesSave() throws Exception {
+  void getSave_Http200_ParsesSave() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games/12", ex -> {
       String body =
@@ -320,7 +320,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void updateSave_Http200_returnsSave() throws Exception {
+  void updateSave_Http200_ReturnsSave() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games/3", ex -> {
       if (!"PUT".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -353,7 +353,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void deleteSave_wrongStatus_throwsApiException() throws Exception {
+  void deleteSave_WrongStatus_ThrowsApiException() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/games/9", ex -> {
       byte[] bytes = "{\"error\":\"gone\",\"message\":\"missing\"}".getBytes(StandardCharsets.UTF_8);
@@ -376,7 +376,7 @@ class GameServerClientTest {
   }
 
   @Test
-  void patchMe_Http200_updatesProfile() throws Exception {
+  void patchMe_Http200_UpdatesProfile() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
     server.createContext("/me", ex -> {
       if (!"PATCH".equalsIgnoreCase(ex.getRequestMethod())) {

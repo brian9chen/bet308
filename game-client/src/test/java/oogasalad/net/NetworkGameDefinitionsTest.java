@@ -9,19 +9,19 @@ import org.junit.jupiter.api.Test;
 class NetworkGameDefinitionsTest {
 
   @Test
-  void load_poker_succeeds() throws Exception {
+  void load_Poker_Succeeds() throws Exception {
     GameDefinition def = NetworkGameDefinitions.load("poker");
     assertNotNull(def);
   }
 
   @Test
-  void load_uno_succeeds() throws Exception {
+  void load_Uno_Succeeds() throws Exception {
     GameDefinition def = NetworkGameDefinitions.load("uno");
     assertNotNull(def);
   }
 
   @Test
-  void load_unknownGameType_throwsIllegalArgumentException() {
+  void load_UnknownGameType_ThrowsIllegalArgumentException() {
     assertThrows(
         IllegalArgumentException.class,
         () -> NetworkGameDefinitions.load("definitely_not_a_registered_game_type"));

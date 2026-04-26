@@ -61,7 +61,7 @@ class GameplaySessionLauncherTest {
   }
 
   @Test
-  void presentGameplay_afterPresenterBeforeSceneThenAttachThenStart() {
+  void presentGameplay_AfterPresenterBeforeSceneThenAttachThenStart_OrderCompletes() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();
@@ -113,7 +113,7 @@ class GameplaySessionLauncherTest {
   }
 
   @Test
-  void presentGameplay_localBuildScene_sceneDimensionsMatch() {
+  void presentGameplay_LocalBuildScene_SceneDimensionsMatch() {
     runOnFxThread(
         () -> {
           Stage stage = new Stage();

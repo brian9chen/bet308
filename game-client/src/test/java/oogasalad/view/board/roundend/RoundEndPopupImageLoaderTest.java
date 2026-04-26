@@ -23,7 +23,7 @@ class RoundEndPopupImageLoaderTest {
   }
 
   @Test
-  void load_knownBannerFromClasspath_returnsImage(FxRobot robot) {
+  void load_KnownBannerFromClasspath_ReturnsImage(FxRobot robot) {
     robot.interact(
         () -> {
           Image img = RoundEndPopupImageLoader.load("win.png");
@@ -32,7 +32,7 @@ class RoundEndPopupImageLoaderTest {
   }
 
   @Test
-  void load_missingFile_returnsNull(FxRobot robot) {
+  void load_MissingFile_ReturnsNull(FxRobot robot) {
     robot.interact(
         () -> {
           Image img = RoundEndPopupImageLoader.load("no_such_popup_xyz.png");

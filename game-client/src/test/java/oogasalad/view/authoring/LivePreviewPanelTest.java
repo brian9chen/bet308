@@ -94,7 +94,7 @@ class LivePreviewPanelTest {
   }
 
   @Test
-  void rebuildFromEditor_BlackjackDefinition_usesTableViewAndSingleStepMode() {
+  void rebuildFromEditor_BlackjackDefinition_UsesTableViewAndSingleStepMode() {
     AtomicReference<GameDefinition> ref = new AtomicReference<>(loadBlackjack());
 
     runOnFxThread(
@@ -122,7 +122,7 @@ class LivePreviewPanelTest {
   }
 
   @Test
-  void rebuildFromEditor_PokerDefinition_usesTableScrollWithAuthoredTable() {
+  void rebuildFromEditor_PokerDefinition_UsesTableScrollWithAuthoredTable() {
     AtomicReference<GameDefinition> ref = new AtomicReference<>(loadPoker());
 
     runOnFxThread(
@@ -141,7 +141,7 @@ class LivePreviewPanelTest {
   }
 
   @Test
-  void rebuildFromEditor_InvalidGameDefinition_showsLabelAndNoEngine() {
+  void rebuildFromEditor_InvalidGameDefinition_ShowsLabelAndNoEngine() {
     GameDefinition invalid =
         new GameDefinition(
             Map.of(),
@@ -176,7 +176,7 @@ class LivePreviewPanelTest {
   }
 
   @Test
-  void quickPlayButtonClicked_passesCurrentDefinitionAndPathToHandler() {
+  void quickPlayButtonClicked_PassesCurrentDefinitionAndPathToHandler() {
     AtomicReference<GameDefinition> defRef = new AtomicReference<>(loadBlackjack());
     AtomicReference<GameDefinition> capturedDef = new AtomicReference<>();
     AtomicReference<Path> capturedPath = new AtomicReference<>();
