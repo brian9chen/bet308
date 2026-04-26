@@ -79,6 +79,7 @@ public class SceneManager {
   private final AccountInteractionCoordinator accountInteractionCoordinator;
   private final WindowSceneCoordinator windowSceneCoordinator;
   private final MultiplayerFlowCoordinator multiplayerFlowCoordinator;
+  private final GameplaySessionLauncher gameplaySessionLauncher;
 
   /**
    * Creates a scene manager for the app's primary stage.
@@ -99,6 +100,8 @@ public class SceneManager {
             MIN_PRIMARY_SCENE_W,
             MIN_PRIMARY_SCENE_H);
     this.multiplayerFlowCoordinator = new MultiplayerFlowCoordinator();
+    this.gameplaySessionLauncher =
+        new GameplaySessionLauncher(gameplaySessionManager, primaryStage, this::exitFromGameToSplash);
   }
 
   // ---------------------------------------------------------------------------
@@ -325,19 +328,20 @@ public class SceneManager {
       gameplaySessionManager.applyChipBalanceToEngine(
           engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
-      gameplaySessionManager.activateSession(engine, playerName);
-
-      GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
-          engine, playerName, definitionPath, uiText(), primaryStage, this::exitFromGameToSplash);
-      presenter.configureEngine(engine);
-
-      presentPrimaryScene(
-          presenter.buildScene(
-              windowSceneCoordinator.primarySceneWidthForNavigation(),
-              windowSceneCoordinator.primarySceneHeightForNavigation()),
+      double w = windowSceneCoordinator.primarySceneWidthForNavigation();
+      double h = windowSceneCoordinator.primarySceneHeightForNavigation();
+      gameplaySessionLauncher.presentGameplay(
+          uiText(),
+          engine,
+          playerName,
+          definitionPath,
+          p -> p.configureEngine(engine),
+          GameSessionPresenter::buildScene,
           fileNameFromPath(definitionPath),
-          PRIMARY_SCENE_GAMEPLAY);
-      engine.start();
+          w,
+          h,
+          this::attachGameplayPrimaryScene,
+          engine::start);
     } catch (IOException e) {
       throw new RuntimeException("Failed to load game definition: " + definitionPath, e);
     }
@@ -360,20 +364,21 @@ public class SceneManager {
     gameplaySessionManager.applyChipBalanceToEngine(
         engine, playerName, accountSession().chipBalance(), accountSession().isGuest());
 
-    gameplaySessionManager.activateSession(engine, playerName);
-
     String pathHint = layoutHintPath != null ? layoutHintPath.toString() : "memory/game.json";
-    GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
-        engine, playerName, pathHint, uiText(), primaryStage, this::exitFromGameToSplash);
-    presenter.configureEngine(engine);
-
-    presentPrimaryScene(
-        presenter.buildScene(
-            windowSceneCoordinator.primarySceneWidthForNavigation(),
-            windowSceneCoordinator.primarySceneHeightForNavigation()),
+    double w = windowSceneCoordinator.primarySceneWidthForNavigation();
+    double h = windowSceneCoordinator.primarySceneHeightForNavigation();
+    gameplaySessionLauncher.presentGameplay(
+        uiText(),
+        engine,
+        playerName,
+        pathHint,
+        p -> p.configureEngine(engine),
+        GameSessionPresenter::buildScene,
         resolveGameTitle(definition, pathHint),
-        PRIMARY_SCENE_GAMEPLAY);
-    engine.start();
+        w,
+        h,
+        this::attachGameplayPrimaryScene,
+        engine::start);
   }
 
   private void showNetworkGame(
@@ -388,19 +393,20 @@ public class SceneManager {
               token,
               createdRoomMeta,
               this::handleRemoteSessionDisconnect);
-      gameplaySessionManager.activateSession(session, displayName);
-
-      GameSessionPresenter presenter = gameplaySessionManager.buildPresenter(
-          session, displayName, session.gameType(), uiText(), primaryStage, this::exitFromGameToSplash);
-      presentPrimaryScene(
-          presenter.buildNetworkScene(
-              roomId,
-              session,
-              windowSceneCoordinator.primarySceneWidthForNavigation(),
-              windowSceneCoordinator.primarySceneHeightForNavigation()),
+      double w = windowSceneCoordinator.primarySceneWidthForNavigation();
+      double h = windowSceneCoordinator.primarySceneHeightForNavigation();
+      gameplaySessionLauncher.presentGameplay(
+          uiText(),
+          session,
+          displayName,
+          session.gameType(),
+          presenter -> {},
+          (p, width, height) -> p.buildNetworkScene(roomId, session, width, height),
           uiText().getString("multiplayer.sessionTitle"),
-          PRIMARY_SCENE_GAMEPLAY);
-      session.start();
+          w,
+          h,
+          this::attachGameplayPrimaryScene,
+          session::start);
     } catch (IOException e) {
       throw new RuntimeException("Network game failed to start", e);
     }
@@ -462,6 +468,10 @@ public class SceneManager {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  private void attachGameplayPrimaryScene(Scene scene, String windowTitle) {
+    presentPrimaryScene(scene, windowTitle, PRIMARY_SCENE_GAMEPLAY);
+  }
 
   private void presentPrimaryScene(Scene scene, String windowTitle, PrimarySceneOptions options) {
     if (options.applyGameTheme()) {
