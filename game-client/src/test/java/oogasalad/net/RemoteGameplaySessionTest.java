@@ -1,6 +1,7 @@
 package oogasalad.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,6 +9,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -237,5 +239,57 @@ class RemoteGameplaySessionTest {
         new RemoteGameplaySession(
             def, URI.create("ws://unused"), null, "Pat", "poker", m -> {}, Runnable::run);
     assertThrows(NullPointerException.class, () -> session.addLobbyListener(null));
+  }
+
+  @Test
+  void receiveLobby_UsesUiRunnerForDispatch() throws IOException {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    List<Runnable> scheduledTasks = new ArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Ray", "poker", m -> {}, scheduledTasks::add);
+
+    AtomicReference<JsonObject> received = new AtomicReference<>();
+    session.addLobbyListener(received::set);
+
+    JsonObject lobby = new JsonObject();
+    lobby.addProperty("type", GameWire.LOBBY);
+    lobby.addProperty("roomId", "r1");
+    lobby.addProperty("currentPlayers", 2);
+    session.deliverTestMessage(lobby.toString());
+
+    assertEquals(1, scheduledTasks.size());
+    assertNull(received.get());
+    scheduledTasks.getFirst().run();
+    assertEquals(2, received.get().get("currentPlayers").getAsInt());
+  }
+
+  @Test
+  void notifyListeners_UsesUiRunnerForDispatch() throws Exception {
+    GameDefinition def = NetworkGameDefinitions.load("poker");
+    List<Runnable> scheduledTasks = new ArrayList<>();
+    RemoteGameplaySession session =
+        new RemoteGameplaySession(
+            def, URI.create("ws://unused"), null, "Sam", "poker", m -> {}, scheduledTasks::add);
+
+    AtomicReference<Integer> playerCount = new AtomicReference<>();
+    session.addStateListener(state -> playerCount.set(state.players().size()));
+
+    JsonObject started = new JsonObject();
+    started.addProperty("type", GameWire.GAME_STARTED);
+    JsonArray order = new JsonArray();
+    order.add("Sam_0");
+    order.add("Tia_1");
+    started.add("playerOrder", order);
+    session.deliverTestMessage(started.toString());
+
+    var notifyMethod = RemoteGameplaySession.class.getDeclaredMethod("notifyListeners");
+    notifyMethod.setAccessible(true);
+    notifyMethod.invoke(session);
+
+    assertEquals(1, scheduledTasks.size());
+    assertNull(playerCount.get());
+    scheduledTasks.getFirst().run();
+    assertEquals(2, playerCount.get());
   }
 }

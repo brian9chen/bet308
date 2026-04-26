@@ -180,19 +180,18 @@ public final class RemoteGameplaySession implements GameplaySession {
     if (gs == null) {
       return;
     }
-    uiRunner.accept(
-        () -> {
-          for (Consumer<GameState> c : listeners) {
-            c.accept(gs);
-          }
-        });
+    notifyOnUiThread(listeners, gs);
   }
 
   private void notifyLobby(JsonObject lobbyMsg) {
+    notifyOnUiThread(lobbyListeners, lobbyMsg);
+  }
+
+  private <T> void notifyOnUiThread(List<Consumer<T>> targetListeners, T payload) {
     uiRunner.accept(
         () -> {
-          for (Consumer<JsonObject> c : lobbyListeners) {
-            c.accept(lobbyMsg);
+          for (Consumer<T> listener : targetListeners) {
+            listener.accept(payload);
           }
         });
   }
