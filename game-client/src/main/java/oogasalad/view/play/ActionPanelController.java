@@ -175,12 +175,10 @@ final class ActionPanelController {
     }
   }
 
-  @SuppressWarnings("unchecked")
   private void addChipPanels(
       VBox actionPanel, List<String> chipActions, Map<String, Object> inputsMeta) {
     for (String actionName : chipActions) {
-      List<Map<String, Object>> inputs =
-          (List<Map<String, Object>>) inputsMeta.get(actionName);
+      List<Map<String, Object>> inputs = resolveInputsFor(inputsMeta, actionName);
       Node panel = ChipBettingPanel.build(
           session, chipBetting, uiText, primaryStage,
           actionName, inputs, actionLabelFormatter::apply, onActionApplied);
