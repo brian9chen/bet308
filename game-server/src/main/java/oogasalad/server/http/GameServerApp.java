@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import oogasalad.server.ServerConfig;
 import oogasalad.env.EnvFile;
+import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.OpenAIClient;
 import oogasalad.server.multiplayer.GameRoomManager;
 import oogasalad.util.ResourcePaths;
 import oogasalad.server.auth.AuthService;
@@ -51,7 +53,7 @@ public final class GameServerApp implements AutoCloseable {
     MeController meController = new MeController();
     ProfileController profileController = new ProfileController(profileService);
     GameSaveController gameSaveController = new GameSaveController(gameSaveService);
-    GameRoomManager gameRoomManager = new GameRoomManager();
+    GameRoomManager gameRoomManager = new GameRoomManager(createLlmClient());
     RoomController roomController = new RoomController(gameRoomManager);
 
     this.app = Javalin.create(cfg -> {
@@ -113,6 +115,13 @@ public final class GameServerApp implements AutoCloseable {
     if (Files.isDirectory(flat.resolve("games"))) {
       ResourcePaths.setDataRootOverride(flat);
     }
+  }
+
+  private static LLMClient createLlmClient() {
+    if (!EnvFile.isPresent("API_KEY")) {
+      return null;
+    }
+    return new OpenAIClient(EnvFile.get("API_KEY"));
   }
 
   private void registerErrorHandling() {

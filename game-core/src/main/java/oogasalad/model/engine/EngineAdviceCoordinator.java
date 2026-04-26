@@ -3,7 +3,6 @@ package oogasalad.model.engine;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import oogasalad.env.EnvFile;
 import oogasalad.model.advice.LLMAdviceEngine;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.advice.LLMAdviceService;
@@ -11,7 +10,7 @@ import oogasalad.model.ai.AIPlayerHandler;
 import oogasalad.model.ai.AiProfileSupport;
 import oogasalad.model.ai.AiProfileSupportRegistry;
 import oogasalad.model.ai.HandActionLog;
-import oogasalad.model.ai.OpenAIClient;
+import oogasalad.model.ai.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.profile.AiProfile;
@@ -33,13 +32,23 @@ final class EngineAdviceCoordinator {
   private final LLMAdviceService llmAdviceService;
 
   EngineAdviceCoordinator(GameDefinition definition) {
-    this(definition, AiProfileSupportRegistry.withBuiltins());
+    this(definition, AiProfileSupportRegistry.withBuiltins(), null);
+  }
+
+  EngineAdviceCoordinator(GameDefinition definition, LLMClient llmClient) {
+    this(definition, AiProfileSupportRegistry.withBuiltins(), llmClient);
   }
 
   EngineAdviceCoordinator(GameDefinition definition, AiProfileSupportRegistry supportRegistry) {
+    this(definition, supportRegistry, null);
+  }
+
+  EngineAdviceCoordinator(
+      GameDefinition definition, AiProfileSupportRegistry supportRegistry, LLMClient llmClient) {
     this.llmAdviceService = createLLMAdviceService(
         Objects.requireNonNull(definition, "definition"),
-        Objects.requireNonNull(supportRegistry, "supportRegistry"));
+        Objects.requireNonNull(supportRegistry, "supportRegistry"),
+        llmClient);
   }
 
   LLMAdviceResult requestAdvice(
@@ -102,9 +111,9 @@ final class EngineAdviceCoordinator {
   }
 
   private static LLMAdviceService createLLMAdviceService(
-      GameDefinition definition, AiProfileSupportRegistry supportRegistry) {
-    if (!EnvFile.isPresent("API_KEY")) {
-      LOG.info("No API_KEY found — LLM advice service unavailable");
+      GameDefinition definition, AiProfileSupportRegistry supportRegistry, LLMClient llmClient) {
+    if (llmClient == null) {
+      LOG.info("No LLM client provided — LLM advice service unavailable");
       return null;
     }
     GameMeta meta = definition.meta();
@@ -116,8 +125,7 @@ final class EngineAdviceCoordinator {
     try {
       AiProfileSupport support = supportRegistry.require(profile);
 
-      OpenAIClient client = new OpenAIClient(EnvFile.get("API_KEY"));
-      LLMAdviceEngine engine = new LLMAdviceEngine(client, support.advicePromptBuilder());
+      LLMAdviceEngine engine = new LLMAdviceEngine(llmClient, support.advicePromptBuilder());
       return new LLMAdviceService(engine, support.adviceContextFactory());
     } catch (Exception e) {
       LOG.warn("Failed to create LLM advice service: {}", e.getMessage());

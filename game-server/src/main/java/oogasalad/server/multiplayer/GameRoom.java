@@ -19,14 +19,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import oogasalad.model.ai.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.AuthoredGameEngine;
+import oogasalad.model.engine.GameplaySession;
 import oogasalad.net.GameTableSnapshot;
 import oogasalad.net.GameWire;
 
 /**
  * One multiplayer table: waits for {@link RoomConfig#maxPlayers()} WebSocket clients, runs a single
- * {@link AuthoredGameEngine}, and broadcasts per-viewer snapshots. If any seated player
+ * {@link GameplaySession}, and broadcasts per-viewer snapshots. If any seated player
  * disconnects, the room closes for everyone.
  *
  * @author Brian Chen
@@ -41,19 +43,25 @@ public final class GameRoom {
   private final String roomId;
   private final GameRoomManager manager;
   private final RoomConfig config;
+  private final LLMClient llmClient;
 
   private final List<Seat> seats = new ArrayList<>();
   private final Map<WsContext, Seat> ctxToSeat = new ConcurrentHashMap<>();
 
   private final AtomicBoolean roomShutDown = new AtomicBoolean(false);
 
-  private AuthoredGameEngine engine;
+  private GameplaySession engine;
   private List<String> playerOrder;
 
   GameRoom(String roomId, GameRoomManager manager, RoomConfig config) {
+    this(roomId, manager, config, null);
+  }
+
+  GameRoom(String roomId, GameRoomManager manager, RoomConfig config, LLMClient llmClient) {
     this.roomId = Objects.requireNonNull(roomId, "roomId");
     this.manager = Objects.requireNonNull(manager, "manager");
     this.config = Objects.requireNonNull(config, "config");
+    this.llmClient = llmClient;
   }
 
   /** WebSocket connected; join is driven by the client's first {@link GameWire#JOIN} message. */
@@ -192,8 +200,10 @@ public final class GameRoom {
         playerOrder.add(s.playerId);
       }
       GameDefinition def = manager.definitionForRoom(config);
-      engine = new AuthoredGameEngine(def, playerOrder, new SecureRandom());
-      engine.start();
+      AuthoredGameEngine authoredEngine =
+          new AuthoredGameEngine(def, playerOrder, new SecureRandom(), llmClient);
+      authoredEngine.start();
+      engine = authoredEngine;
 
       JsonObject started = new JsonObject();
       started.addProperty("type", GameWire.GAME_STARTED);
@@ -209,7 +219,7 @@ public final class GameRoom {
       sendError(ctx, "not_joined");
       return;
     }
-    AuthoredGameEngine eng;
+    GameplaySession eng;
     synchronized (seats) {
       eng = engine;
     }
@@ -242,7 +252,7 @@ public final class GameRoom {
   }
 
   private void broadcastSnapshots() {
-    AuthoredGameEngine eng;
+    GameplaySession eng;
     List<Seat> copy;
     synchronized (seats) {
       eng = engine;
