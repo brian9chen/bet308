@@ -64,6 +64,7 @@ class BlackjackBaselineTest {
     GameDefinition def = new GameDefinitionLoader().load(BLACKJACK);
     AuthoredGameEngine engine =
         new AuthoredGameEngine(def, List.of("TestPlayer"), new Random(1));
+    assertTrue(engine.hasRenderableState());
     engine.start();
     assertNotNull(engine.gameState());
   }

@@ -1,6 +1,7 @@
 package oogasalad.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,6 +105,7 @@ class RemoteGameplaySessionTest {
     RemoteGameplaySession session =
         new RemoteGameplaySession(
             def, URI.create("ws://unused"), null, "Eve", "poker", m -> {}, Runnable::run);
+    assertFalse(session.hasRenderableState());
 
     JsonObject joined = new JsonObject();
     joined.addProperty("type", GameWire.JOINED);
