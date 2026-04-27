@@ -48,13 +48,18 @@ final class BuiltinExpressionFunctions {
 
   static void registerAll(ExpressionFunctionRegistry registry) {
     STANDARD_FUNCTIONS.forEach(registry::register);
+    BuiltinPokemonFunctions.functions().forEach(registry::register);
   }
 
   static List<String> standardFunctionNames() {
-    return STANDARD_FUNCTIONS.stream()
-        .flatMap(function -> java.util.stream.Stream.concat(
-            java.util.stream.Stream.of(function.id()), function.aliases().stream()))
-        .toList();
+    List<String> names = new java.util.ArrayList<>();
+    java.util.stream.Stream.concat(
+            STANDARD_FUNCTIONS.stream(), BuiltinPokemonFunctions.functions().stream())
+        .forEach(function -> {
+          names.add(function.id());
+          names.addAll(function.aliases());
+        });
+    return List.copyOf(names);
   }
 
   private static Object playerProp(ExpressionFunctionContext ctx, List<Object> args) {

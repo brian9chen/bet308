@@ -177,6 +177,152 @@
     ]
   },
 
+  "cardHp": {
+    "description": "Current HP of a battle card",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card instance id or card type id"}
+    ]
+  },
+  "cardMaxHp": {
+    "description": "Maximum HP of a battle card",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card instance id or card type id"}
+    ]
+  },
+  "cardFainted": {
+    "description": "True when a battle card's HP is zero",
+    "category": "battle",
+    "returnType": "boolean",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card instance id or card type id"}
+    ]
+  },
+  "cardHasStatus": {
+    "description": "True when a battle card has the named status effect",
+    "category": "battle",
+    "returnType": "boolean",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card instance id"},
+      {"name": "status", "type": "string", "description": "Status id (poison/burn/paralyze)"}
+    ]
+  },
+  "activeCardId": {
+    "description": "Card instance id of the top card in a zone (active card), or empty string",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "zoneId", "type": "zone", "description": "Zone to inspect"}
+    ]
+  },
+  "firstNonFainted": {
+    "description": "Card instance id of the first non-fainted card in a zone, or empty string",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "zoneId", "type": "zone", "description": "Zone to scan"}
+    ]
+  },
+  "allFainted": {
+    "description": "True when every card across the listed zones is fainted (or zones are empty)",
+    "category": "battle",
+    "returnType": "boolean",
+    "params": [
+      {"name": "zones", "type": "zone", "description": "One or more zone ids"}
+    ]
+  },
+  "cardType": {
+    "description": "First tag of a card template (used as the Pokémon type)",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card instance id or card type id"}
+    ]
+  },
+  "typeMul": {
+    "description": "Type effectiveness multiplier of a move type against a defender card",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "moveType", "type": "string", "description": "Attacking move type"},
+      {"name": "defenderCardId", "type": "string", "description": "Defender card id"}
+    ]
+  },
+  "stageMul": {
+    "description": "Stat-stage multiplier (1.0 baseline)",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "stat", "type": "string", "description": "Stat name (atk/def)"}
+    ]
+  },
+  "moveCount": {
+    "description": "Number of move tags on a card template",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"}
+    ]
+  },
+  "moveName": {
+    "description": "Name of the nth move (0-indexed) on a card template",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+  "moveType": {
+    "description": "Type of the nth move (0-indexed) on a card template",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+  "movePower": {
+    "description": "Power of the nth move (0-indexed)",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+  "moveKind": {
+    "description": "Kind of the nth move: damage, heal, status, etc.",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+  "moveStatus": {
+    "description": "Status id applied by the nth move (or empty string)",
+    "category": "battle",
+    "returnType": "string",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+  "moveChance": {
+    "description": "Chance the nth move's secondary effect triggers (defaults to 1.0)",
+    "category": "battle",
+    "returnType": "number",
+    "params": [
+      {"name": "cardId", "type": "string", "description": "Card id"},
+      {"name": "index",  "type": "number", "description": "Move index"}
+    ]
+  },
+
   "_operators": {
     "description": "Operators supported in expressions",
     "items": [
