@@ -9,8 +9,6 @@ import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
-import oogasalad.util.GameFileProvider;
-import oogasalad.view.screens.AuthoringEntryScreen;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;

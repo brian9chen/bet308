@@ -1,4 +1,4 @@
-package oogasalad.model.ai;
+package oogasalad.model.ai.profile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.util.List;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
 import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
+import oogasalad.model.ai.AlwaysCallEngine;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
 import oogasalad.model.ai.uno.UnoFallbackEngine;
 import oogasalad.model.ai.uno.UnoPromptBuilder;

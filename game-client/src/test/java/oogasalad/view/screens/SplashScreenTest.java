@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.ResourceBundle;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
-import oogasalad.view.screens.SplashScreen;
 import oogasalad.view.screens.SplashScreen.DataGamePickerRow;
 import javafx.scene.control.ComboBox;
 import java.util.concurrent.atomic.AtomicBoolean;

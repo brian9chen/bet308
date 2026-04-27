@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import oogasalad.model.authoring.macro.MacroIndexItem;
+import oogasalad.model.authoring.macro.MacroSelection;
 import org.junit.jupiter.api.Test;
 
 class MacroSelectionTest {

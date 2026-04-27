@@ -5,6 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroIndexItem;
+import oogasalad.model.authoring.macro.MacroParameterSpec;
+import oogasalad.model.authoring.macro.MacroParameterType;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

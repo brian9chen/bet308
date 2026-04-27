@@ -3,6 +3,7 @@ package oogasalad.model.authoring;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import oogasalad.model.authoring.macro.MacroScopes;
 import org.junit.jupiter.api.Test;
 
 class MacroScopesTest {

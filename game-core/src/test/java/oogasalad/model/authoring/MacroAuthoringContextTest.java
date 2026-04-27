@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroParameterType;
 import org.junit.jupiter.api.Test;
 
 class MacroAuthoringContextTest {

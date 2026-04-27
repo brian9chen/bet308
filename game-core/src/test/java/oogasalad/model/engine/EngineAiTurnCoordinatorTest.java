@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 import oogasalad.model.ai.AIDecisionResult;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.interpreter.GameflowInterpreter;
