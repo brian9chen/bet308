@@ -22,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
@@ -55,6 +56,7 @@ import oogasalad.model.authoring.ZoneDefinition;
  *
  * @author Michael Lei
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class AuthoringView extends VBox {
 
@@ -75,6 +77,7 @@ public class AuthoringView extends VBox {
   private boolean suppressSwitcherEvent;
 
   private final Label validationStrip = new Label();
+  private final AuthoringTutorialController tutorialController;
 
   /**
    * Minimal constructor used in headless / test contexts (no live preview).
@@ -96,6 +99,7 @@ public class AuthoringView extends VBox {
       AuthoringSession session) {
     this.session = session;
     this.uiText = Objects.requireNonNull(uiText, "uiText");
+    this.tutorialController = new AuthoringTutorialController(this.uiText);
     this.onPlayGame = onPlayGame;
     this.onQuickPlay = onQuickPlay;
     this.metaPanel = new MetaPanel();
@@ -162,6 +166,7 @@ public class AuthoringView extends VBox {
                         () -> performSave(false));
               }
             });
+    tutorialController.attach(this);
     refreshLivePreviewAfterLoad();
   }
 
@@ -283,6 +288,7 @@ public class AuthoringView extends VBox {
     Button backBtn = new Button(t("authoring.toolbar.back"));
     backBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     backBtn.setOnAction(e -> onBack.run());
+    AuthoringTutorial.register(backBtn, "authoring.tutorial.toolbar.back");
 
     populateGameSwitcher();
     gameSwitcher.getStyleClass().add("game-switcher");
@@ -307,6 +313,19 @@ public class AuthoringView extends VBox {
     Button refreshBtn = new Button("\u21BB");
     refreshBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     refreshBtn.setOnAction(e -> populateGameSwitcher());
+    AuthoringTutorial.register(refreshBtn, "authoring.tutorial.toolbar.refreshList");
+
+    ToggleButton tutorialToggle = new ToggleButton(t("authoring.toolbar.tutorial"));
+    tutorialToggle
+        .getStyleClass()
+        .addAll("action-btn", "authoring-toolbar-btn", "authoring-tutorial-toggle");
+    tutorialToggle
+        .selectedProperty()
+        .bindBidirectional(tutorialController.enabledProperty());
+    Tooltip.install(
+        tutorialToggle, new Tooltip(t("authoring.toolbar.tutorialTooltip")));
+    AuthoringTutorial.register(
+        tutorialToggle, "authoring.tutorial.toolbar.tutorialToggle");
 
     Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -314,8 +333,10 @@ public class AuthoringView extends VBox {
     Button validateBtn = new Button(t("authoring.toolbar.validate"));
     validateBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     validateBtn.setOnAction(e -> runValidation());
+    AuthoringTutorial.register(validateBtn, "authoring.tutorial.toolbar.validate");
 
     validationStrip.getStyleClass().add("authoring-validation-strip");
+    AuthoringTutorial.register(validationStrip, "authoring.tutorial.toolbar.validationStrip");
 
     Button saveBtn = new Button(t("authoring.toolbar.save"));
     saveBtn.getStyleClass().addAll("action-btn", "btn-place-bet", "authoring-toolbar-btn");
@@ -324,11 +345,21 @@ public class AuthoringView extends VBox {
         saveBtn,
         new Tooltip(
             t("authoring.toolbar.saveTooltip")));
+    AuthoringTutorial.register(saveBtn, "authoring.tutorial.toolbar.save");
 
     Button playBtn = buildPlayButton();
+    AuthoringTutorial.register(playBtn, "authoring.tutorial.toolbar.play");
 
     HBox toolbar = new HBox(10,
-        backBtn, gameSwitcher, refreshBtn, spacer, validateBtn, validationStrip, saveBtn, playBtn);
+        backBtn,
+        gameSwitcher,
+        refreshBtn,
+        tutorialToggle,
+        spacer,
+        validateBtn,
+        validationStrip,
+        saveBtn,
+        playBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
     toolbar.setPadding(new Insets(10, 16, 10, 16));
     toolbar.getStyleClass().add("authoring-toolbar");
@@ -449,20 +480,34 @@ public class AuthoringView extends VBox {
     tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
     tabs.getStyleClass().add("authoring-tabs");
     tabs.getTabs().addAll(
-        makeTab(t("authoring.tab.gameInfo"), metaPanel),
-        makeTab(t("authoring.tab.table"), tableCanvasPanel),
-        makeTab(t("authoring.tab.players"), playerPanel),
-        makeTab(t("authoring.tab.gameRules"), paramPanel),
-        makeTab(t("authoring.tab.pools"), poolPanel),
-        makeTab(t("authoring.tab.cardEffects"), cardEffectsPanel),
-        makeTab(t("authoring.tab.phasesProcedures"), phaseTimelinePanel));
+        makeTab("authoring.tab.gameInfo", metaPanel),
+        makeTab("authoring.tab.table", tableCanvasPanel),
+        makeTab("authoring.tab.players", playerPanel),
+        makeTab("authoring.tab.gameRules", paramPanel),
+        makeTab("authoring.tab.pools", poolPanel),
+        makeTab("authoring.tab.cardEffects", cardEffectsPanel),
+        makeTab("authoring.tab.phasesProcedures", phaseTimelinePanel));
     return tabs;
   }
 
-  private Tab makeTab(String title, javafx.scene.Node content) {
-    Tab tab = new Tab(title);
+  private Tab makeTab(String titleBundleKey, javafx.scene.Node content) {
+    String title = t(titleBundleKey);
+    Tab tab = new Tab();
+    Label tabTitle = new Label(title);
+    tabTitle.getStyleClass().add("authoring-tab-title");
+    AuthoringTutorial.register(tabTitle, tabTutorialKey(titleBundleKey));
+    tab.setGraphic(tabTitle);
+    tab.setText("");
+    tab.setTooltip(new Tooltip(title));
     tab.setContent(content);
     return tab;
+  }
+
+  private static String tabTutorialKey(String titleBundleKey) {
+    if (titleBundleKey != null && titleBundleKey.startsWith("authoring.tab.")) {
+      return titleBundleKey.replace("authoring.tab.", "authoring.tutorial.tab.");
+    }
+    return "authoring.tutorial.tab.generic";
   }
 
   private void runValidation() {

@@ -43,6 +43,7 @@ import oogasalad.model.authoring.PlayerDefinition;
  *
  * @author Michael Lei
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class PlayerPanel extends VBox {
 
@@ -102,11 +103,13 @@ public class PlayerPanel extends VBox {
 
     Label heading = new Label("Player Setup");
     heading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(heading, "authoring.tutorial.players.heading");
 
     Label orderHint = new Label(
         "Seat order (clockwise) is the authored order for static non-dealer players in JSON.");
     orderHint.getStyleClass().add("authoring-hint");
     orderHint.setWrapText(true);
+    AuthoringTutorial.register(orderHint, "authoring.tutorial.players.orderHint");
 
     Region felt = new Region();
     felt.getStyleClass().add("authoring-player-table");
@@ -136,10 +139,12 @@ public class PlayerPanel extends VBox {
     Button addSeatBtn = new Button("+ Seat");
     addSeatBtn.getStyleClass().addAll("action-btn", "btn-active");
     addSeatBtn.setOnAction(e -> showSeatDialog(null));
+    AuthoringTutorial.register(addSeatBtn, "authoring.tutorial.players.addSeat");
 
     Button removeBtn = new Button("Remove selected");
     removeBtn.getStyleClass().add("action-btn");
     removeBtn.setOnAction(e -> removeSelected());
+    AuthoringTutorial.register(removeBtn, "authoring.tutorial.players.removeSeat");
 
     HBox topBar = new HBox(10, addSeatBtn, removeBtn);
     topBar.setAlignment(Pos.CENTER_LEFT);
@@ -148,9 +153,11 @@ public class PlayerPanel extends VBox {
     balHeading.getStyleClass().add("authoring-label");
     balHeading.setMinWidth(0);
     HBox.setHgrow(balHeading, Priority.ALWAYS);
+    AuthoringTutorial.register(balHeading, "authoring.tutorial.players.balanceHeading");
 
     balanceValueLabel.setText("$1000");
     balanceValueLabel.getStyleClass().add("authoring-seat-balance-readout");
+    AuthoringTutorial.register(balanceValueLabel, "authoring.tutorial.players.balanceReadout");
     chipPreview.setAlignment(Pos.CENTER_LEFT);
     refreshChipPreview(1000);
 
@@ -159,6 +166,7 @@ public class PlayerPanel extends VBox {
 
     Label templateHeading = new Label("Players joining at runtime (template)");
     templateHeading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(templateHeading, "authoring.tutorial.players.templateHeading");
 
     installBalanceSnapListener(
         templateBalanceSlider, snapped -> templateBalanceLabel.setText("$" + snapped));
@@ -168,9 +176,12 @@ public class PlayerPanel extends VBox {
     GridPane templateProps = new GridPane();
     templateProps.setHgap(10);
     templateProps.setVgap(8);
-    templateProps.addRow(0, label("Role"), templateRoleBox);
-    templateProps.addRow(1, label("Type"), templateTypeBox);
-    templateProps.addRow(2, label("Balance"), new HBox(10, templateBalanceSlider, templateBalanceLabel));
+    templateProps.addRow(0, label("Role", "authoring.tutorial.players.templateRole"), templateRoleBox);
+    templateProps.addRow(1, label("Type", "authoring.tutorial.players.templateType"), templateTypeBox);
+    templateProps.addRow(
+        2,
+        label("Balance", "authoring.tutorial.players.templateBalance"),
+        new HBox(10, templateBalanceSlider, templateBalanceLabel));
 
     seats.addListener((ListChangeListener<AuthorSeat>) c -> {
       while (c.next()) {
@@ -271,9 +282,10 @@ public class PlayerPanel extends VBox {
         bal);
   }
 
-  private Label label(String text) {
+  private static Label label(String text, String tutorialBundleKey) {
     Label l = new Label(text);
     l.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(l, tutorialBundleKey);
     return l;
   }
 
@@ -298,11 +310,14 @@ public class PlayerPanel extends VBox {
     inner.setAlignment(Pos.CENTER);
     Label roleL = new Label(shortRole(seat.role));
     roleL.getStyleClass().add("authoring-seat-role");
+    AuthoringTutorial.register(roleL, "authoring.tutorial.players.seatRole");
     Label typeL = new Label(seat.type);
     typeL.getStyleClass().add("authoring-seat-type");
+    AuthoringTutorial.register(typeL, "authoring.tutorial.players.seatType");
     Label idL = new Label(seat.id);
     idL.getStyleClass().add("authoring-seat-id");
     idL.setTooltip(new Tooltip(seat.id));
+    AuthoringTutorial.register(idL, "authoring.tutorial.players.seatId");
     inner.getChildren().addAll(roleL, typeL, idL);
     card.getChildren().add(inner);
 

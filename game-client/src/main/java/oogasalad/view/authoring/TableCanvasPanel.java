@@ -70,6 +70,7 @@ import oogasalad.view.card.Standard52CardImagePaths;
  * values, and deck configuration when a draw pile is selected.
  *
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class TableCanvasPanel extends VBox {
 
@@ -176,6 +177,7 @@ public class TableCanvasPanel extends VBox {
   private HBox buildPalette() {
     Label hint = new Label("Drag a zone type onto the table.");
     hint.getStyleClass().add("authoring-hint");
+    AuthoringTutorial.register(hint, "authoring.tutorial.table.paletteHint");
 
     HBox row = new HBox(8);
     row.setAlignment(Pos.CENTER_LEFT);
@@ -185,6 +187,7 @@ public class TableCanvasPanel extends VBox {
       chip.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
       chip.setPadding(new Insets(8, 12, 8, 12));
       chip.getStyleClass().add("authoring-palette-chip");
+      AuthoringTutorial.register(chip, paletteTutorialKey(k));
       chip.setTooltip(new Tooltip("Drag to place " + k.label));
       chip.setOnDragDetected(
           e -> {
@@ -197,6 +200,16 @@ public class TableCanvasPanel extends VBox {
       row.getChildren().add(chip);
     }
     return new HBox(12, hint, row);
+  }
+
+  private static String paletteTutorialKey(PaletteKind k) {
+    return switch (k) {
+      case DRAW_PILE -> "authoring.tutorial.table.palette.drawPile";
+      case DISCARD_PILE -> "authoring.tutorial.table.palette.discardPile";
+      case PLAYER_HAND -> "authoring.tutorial.table.palette.playerHand";
+      case COMMUNITY_CARDS -> "authoring.tutorial.table.palette.community";
+      case DEALER_HAND -> "authoring.tutorial.table.palette.dealerHand";
+    };
   }
 
   private void setupCanvasDnD() {
@@ -282,11 +295,13 @@ public class TableCanvasPanel extends VBox {
     VBox box = new VBox(12);
     Label sourceHeading = new Label("Card Source");
     sourceHeading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(sourceHeading, "authoring.tutorial.table.cardSourceHeading");
     Label sourceHint =
         new Label(
             "Choose a card file (data/cards/*.json). Used with rank values to build card types.");
     sourceHint.getStyleClass().add("authoring-hint");
     sourceHint.setWrapText(true);
+    AuthoringTutorial.register(sourceHint, "authoring.tutorial.table.cardSourceHint");
     populateSourceSelector();
     sourceSelector.setEditable(true);
     sourceSelector.setPrefWidth(280);
@@ -294,16 +309,19 @@ public class TableCanvasPanel extends VBox {
     Button refreshBtn = new Button("\u21BB Refresh");
     refreshBtn.getStyleClass().add("action-btn");
     refreshBtn.setOnAction(e -> populateSourceSelector());
+    AuthoringTutorial.register(refreshBtn, "authoring.tutorial.table.refreshCardSources");
     HBox sourceRow = new HBox(8, sourceSelector, refreshBtn);
     sourceRow.setAlignment(Pos.CENTER_LEFT);
 
     Label rankHeading = new Label("Rank Values");
     rankHeading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(rankHeading, "authoring.tutorial.table.rankValuesHeading");
     Label rankHint =
         new Label(
             "Click a rank card to add values. Chips show assigned numbers; remove with \u00D7.");
     rankHint.getStyleClass().add("authoring-hint");
     rankHint.setWrapText(true);
+    AuthoringTutorial.register(rankHint, "authoring.tutorial.table.rankValuesHint");
     rankFlow.setPrefWrapLength(300);
     rankFlow.setOrientation(Orientation.HORIZONTAL);
     ScrollPane rankScroll = new ScrollPane(rankFlow);
@@ -313,18 +331,22 @@ public class TableCanvasPanel extends VBox {
 
     Label deckHeading = new Label("Deck configuration");
     deckHeading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(deckHeading, "authoring.tutorial.table.deckConfigHeading");
     deckHint.getStyleClass().add("authoring-hint");
     deckHint.setWrapText(true);
     deckHint.setText("Select a draw pile on the canvas to edit decks.");
+    AuthoringTutorial.register(deckHint, "authoring.tutorial.table.deckHint");
 
     shuffleBox.getItems().addAll("random", "none");
     shuffleBox.setValue("random");
     drawBox.getItems().addAll("top", "bottom", "random");
     drawBox.setValue("top");
+    AuthoringTutorial.register(reshuffleCheck, "authoring.tutorial.table.reshuffleWhenEmpty");
     newDeckId.setPromptText("New deck id");
     newDeckId.setPrefWidth(140);
     Button addDeckBtn = new Button("Add");
     addDeckBtn.getStyleClass().addAll("action-btn", "btn-active");
+    AuthoringTutorial.register(addDeckBtn, "authoring.tutorial.table.addDeck");
     addDeckBtn.setOnAction(
         e -> {
           String raw = newDeckId.getText().trim();
@@ -345,6 +367,7 @@ public class TableCanvasPanel extends VBox {
         });
     Button removeDeckBtn = new Button("Remove");
     removeDeckBtn.getStyleClass().add("action-btn");
+    AuthoringTutorial.register(removeDeckBtn, "authoring.tutorial.table.removeDeck");
     removeDeckBtn.setOnAction(
         e -> {
           String sel = deckList.getSelectionModel().getSelectedItem();
@@ -410,10 +433,11 @@ public class TableCanvasPanel extends VBox {
     GridPane deckProps = new GridPane();
     deckProps.setHgap(10);
     deckProps.setVgap(8);
-    deckProps.addRow(0, propLabel("Active deck"), deckIdCombo);
-    deckProps.addRow(1, propLabel("Shuffle"), shuffleBox);
-    deckProps.addRow(2, propLabel("Draw from"), drawBox);
-    deckProps.addRow(3, propLabel(""), reshuffleCheck);
+    deckProps.addRow(
+        0, propLabel("Active deck", "authoring.tutorial.table.activeDeck"), deckIdCombo);
+    deckProps.addRow(1, propLabel("Shuffle", "authoring.tutorial.table.shuffle"), shuffleBox);
+    deckProps.addRow(2, propLabel("Draw from", "authoring.tutorial.table.drawFrom"), drawBox);
+    deckProps.addRow(3, new Label(), reshuffleCheck);
 
     HBox addRow = new HBox(8, newDeckId, addDeckBtn, removeDeckBtn);
     addRow.setAlignment(Pos.CENTER_LEFT);
@@ -437,9 +461,10 @@ public class TableCanvasPanel extends VBox {
     return box;
   }
 
-  private Label propLabel(String t) {
+  private static Label propLabel(String t, String tutorialBundleKey) {
     Label l = new Label(t);
     l.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(l, tutorialBundleKey);
     return l;
   }
 
@@ -533,7 +558,9 @@ public class TableCanvasPanel extends VBox {
   private void rebuildRankGrid() {
     rankFlow.getChildren().clear();
     if (discoveredRanks.isEmpty()) {
-      rankFlow.getChildren().add(new Label("Select a card source to see ranks."));
+      Label emptyRanks = new Label("Select a card source to see ranks.");
+      AuthoringTutorial.register(emptyRanks, "authoring.tutorial.table.rankGridPlaceholder");
+      rankFlow.getChildren().add(emptyRanks);
       return;
     }
     boolean standard =
@@ -584,6 +611,7 @@ public class TableCanvasPanel extends VBox {
 
     Label rankLbl = new Label(rank);
     rankLbl.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(rankLbl, "authoring.tutorial.table.rankLabel");
 
     FlowPane chips = new FlowPane(4, 4);
     chips.setPrefWrapLength(120);
@@ -610,6 +638,7 @@ public class TableCanvasPanel extends VBox {
     bg.setStyle("-fx-background-color: #2a2a2a; -fx-background-radius: 4;");
     Label t = new Label(rank.length() > 4 ? rank.substring(0, 4) : rank);
     t.setStyle("-fx-text-fill: #ddd; -fx-font-size: 10px;");
+    AuthoringTutorial.register(t, "authoring.tutorial.table.rankThumbAbbrev");
     p.getChildren().addAll(bg, t);
     return p;
   }
@@ -622,6 +651,7 @@ public class TableCanvasPanel extends VBox {
       int val = vals.get(i);
       Label l = new Label(String.valueOf(val));
       l.getStyleClass().add("authoring-rank-chip-label");
+      AuthoringTutorial.register(l, "authoring.tutorial.table.rankValueChip");
       Button x = new Button("\u00D7");
       x.getStyleClass().add("authoring-rank-chip-remove");
       x.setOnAction(
@@ -789,6 +819,7 @@ public class TableCanvasPanel extends VBox {
 
     Label title = new Label(zoneId);
     title.getStyleClass().add("authoring-zone-title");
+    AuthoringTutorial.register(title, "authoring.tutorial.table.zoneTitle");
     title.setMaxWidth(NODE_W - 12);
     title.setOnMouseClicked(
         e -> {
@@ -810,6 +841,7 @@ public class TableCanvasPanel extends VBox {
     perChk.setTooltip(
         new Tooltip("When on, one instance of this zone is created per non-dealer player."));
     perChk.getStyleClass().add("authoring-hint");
+    AuthoringTutorial.register(perChk, "authoring.tutorial.table.zonePerPlayer");
     perChk.setOnAction(
         e -> {
           ZoneDefinition cur = zones.get(zoneId);
@@ -837,6 +869,7 @@ public class TableCanvasPanel extends VBox {
     Label kindLbl = new Label(kind.label);
     kindLbl.getStyleClass().add("authoring-hint");
     kindLbl.setWrapText(true);
+    AuthoringTutorial.register(kindLbl, "authoring.tutorial.table.zoneKindLabel");
     shell.setBottom(kindLbl);
     BorderPane.setMargin(kindLbl, new Insets(0, 8, 6, 8));
 

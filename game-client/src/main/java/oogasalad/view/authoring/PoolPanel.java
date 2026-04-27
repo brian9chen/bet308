@@ -31,6 +31,7 @@ import oogasalad.model.authoring.PoolDefinition;
  *
  * @author Michael Lei
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class PoolPanel extends VBox {
 
@@ -52,11 +53,13 @@ public class PoolPanel extends VBox {
 
     Label heading = new Label("Money pools");
     heading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(heading, "authoring.tutorial.pools.heading");
 
     Label hint = new Label(
         "Pools hold chips between steps. Use depositToPool, awardPool, resetPool in phases.");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
+    AuthoringTutorial.register(hint, "authoring.tutorial.pools.hint");
 
     tilePane.setPadding(new Insets(8, 0, 8, 0));
     tilePane.setPrefWrapLength(520);
@@ -64,16 +67,19 @@ public class PoolPanel extends VBox {
     Button addBtn = new Button("Add pool…");
     addBtn.getStyleClass().addAll("action-btn", "btn-active");
     addBtn.setOnAction(e -> showAddDialog());
+    AuthoringTutorial.register(addBtn, "authoring.tutorial.pools.add");
 
     Button removeBtn = new Button("Remove selected");
     removeBtn.getStyleClass().add("action-btn");
     removeBtn.setOnAction(e -> removeSelected());
+    AuthoringTutorial.register(removeBtn, "authoring.tutorial.pools.remove");
 
     HBox bar = new HBox(10, addBtn, removeBtn);
     bar.setAlignment(Pos.CENTER_LEFT);
 
     Label editHeading = new Label("Initial value (selected pool)");
     editHeading.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(editHeading, "authoring.tutorial.pools.initialValue");
 
     valueSpinner.setEditable(true);
     valueSpinner.valueProperty().addListener((obs, o, n) -> {
