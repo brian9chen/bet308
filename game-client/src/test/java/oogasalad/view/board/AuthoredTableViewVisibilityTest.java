@@ -46,8 +46,16 @@ class AuthoredTableViewVisibilityTest {
   void resolveVisibility_ownerOnly_OpponentSeesFaceDown() throws Exception {
     AuthoredTableView tableView = createView("P1");
     boolean visible = invokeResolveVisibility(
-        tableView, new CardInstance("c1", "1_of_red", true), "owneronly", "P2");
+        tableView, new CardInstance("c1", "1_of_red", false), "owneronly", "P2");
     assertFalse(visible);
+  }
+
+  @Test
+  void resolveVisibility_ownerOnly_OpponentSeesFaceUpWhenCardIsFaceUp() throws Exception {
+    AuthoredTableView tableView = createView("P1");
+    boolean visible = invokeResolveVisibility(
+        tableView, new CardInstance("c1", "1_of_red", true), "owneronly", "P2");
+    assertTrue(visible);
   }
 
   @Test
