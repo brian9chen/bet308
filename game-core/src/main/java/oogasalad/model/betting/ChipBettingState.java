@@ -140,6 +140,21 @@ public class ChipBettingState {
     chipCurrentBet -= removed;
   }
 
+  /**
+   * Removes one pending chip at the given index in the selection order (0 = first placed, size-1 =
+   * most recent). No-op if the index is out of range.
+   *
+   * @param index index into {@link #selectedChipHistory()}
+   */
+  public void removePendingAt(int index) {
+    if (index < 0 || index >= selectedChipHistory.size()) {
+      return;
+    }
+    int removed = selectedChipHistory.remove(index);
+    pendingChipCounts.computeIfPresent(removed, (k, v) -> Math.max(v - 1, 0));
+    chipCurrentBet -= removed;
+  }
+
   /** Clears all pending chips and resets pending bet to zero. */
   public void clearPendingChipSelection() {
     selectedChipHistory.clear();

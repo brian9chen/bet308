@@ -7,9 +7,12 @@ import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Function;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -22,7 +25,8 @@ import oogasalad.model.runtime.GameState;
 
 /**
  * JavaFX UI for authored-game actions that use a {@code number} input: chip tray, pending/felt
- * display, and submit to the engine.
+ * display, and submit to the engine. Pending (pre-submit) stack chips are clickable to remove that
+ * chip from the bet.
  *
  * @author Andrew Li
  */
@@ -117,7 +121,6 @@ public final class ChipBettingPanel {
     inventoryLabel.setWrapText(true);
 
     FlowPane pendingChipsPane = createChipFlowPane();
-    renderPendingChips(chipBetting, pendingChipsPane);
 
     Label feltLabel = new Label(uiText.getString("action.onFelt"));
     feltLabel.getStyleClass().add("bet-label");
@@ -130,12 +133,7 @@ public final class ChipBettingPanel {
     FlowPane feltChipsPane = createChipFlowPane();
     renderFeltChips(chipBetting, feltChipsPane);
 
-    Runnable refreshAll = () -> {
-      betAmountLabel.setText(String.valueOf(chipBetting.getChipCurrentBet()));
-      chipBreakdownLabel.setText(ChipBettingFormatter.formatChipBreakdown(chipBetting, uiText));
-      inventoryLabel.setText(ChipBettingFormatter.formatInventoryLabel(chipBetting, uiText));
-      renderPendingChips(chipBetting, pendingChipsPane);
-    };
+    final Runnable[] fullRefresh = new Runnable[1];
 
     List<Integer> denoms = ChipBettingState.DEFAULT_CHIP_DENOMINATIONS;
     List<Button> chipButtons = new ArrayList<>();
@@ -156,14 +154,13 @@ public final class ChipBettingPanel {
           return;
         }
         chipBetting.addPendingChip(denomination);
-        refreshAll.run();
+        fullRefresh[0].run();
         if (!pendingChipsPane.getChildren().isEmpty()) {
           ChipBetAnimations.animatePlacedChip(
               (Label) pendingChipsPane.getChildren().get(
                   pendingChipsPane.getChildren().size() - 1));
           ChipBetAnimations.animateBetAmountPulse(betAmountLabel);
         }
-        updateChipTrayButtons(chipBetting, chipButtons, maxVal);
       });
       chipButtons.add(chipBtn);
       if (i < 2) {
@@ -183,9 +180,7 @@ public final class ChipBettingPanel {
     undoBtn.setOnAction(e -> {
       if (!chipBetting.isPendingSelectionEmpty()) {
         chipBetting.undoLastPending();
-        refreshAll.run();
-        updateChipTrayButtons(chipBetting, chipButtons, maxVal);
-        undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
+        fullRefresh[0].run();
       }
     });
 
@@ -194,10 +189,7 @@ public final class ChipBettingPanel {
     clearBtn.setDisable(chipBetting.isPendingSelectionEmpty());
     clearBtn.setOnAction(e -> {
       chipBetting.clearPendingChipSelection();
-      refreshAll.run();
-      updateChipTrayButtons(chipBetting, chipButtons, maxVal);
-      undoBtn.setDisable(true);
-      clearBtn.setDisable(true);
+      fullRefresh[0].run();
     });
 
     Button exchangeBtn = new Button(uiText.getString("action.exchangeChips"));
@@ -205,9 +197,21 @@ public final class ChipBettingPanel {
     exchangeBtn.setDisable(!chipBetting.isPendingSelectionEmpty());
     exchangeBtn.setOnAction(e -> {
       ChipExchangeDialog.show(primaryStage, chipBetting, uiText);
-      refreshAll.run();
-      updateChipTrayButtons(chipBetting, chipButtons, maxVal);
+      fullRefresh[0].run();
     });
+
+    fullRefresh[0] =
+        () -> {
+      betAmountLabel.setText(String.valueOf(chipBetting.getChipCurrentBet()));
+      chipBreakdownLabel.setText(ChipBettingFormatter.formatChipBreakdown(chipBetting, uiText));
+      inventoryLabel.setText(ChipBettingFormatter.formatInventoryLabel(chipBetting, uiText));
+      renderPendingChips(chipBetting, pendingChipsPane, fullRefresh[0], uiText);
+      undoBtn.setDisable(chipBetting.isPendingSelectionEmpty());
+      clearBtn.setDisable(chipBetting.isPendingSelectionEmpty());
+      exchangeBtn.setDisable(!chipBetting.isPendingSelectionEmpty());
+      updateChipTrayButtons(chipBetting, chipButtons, maxVal);
+    };
+    fullRefresh[0].run();
 
     Button submitBtn = new Button(formatActionLabel.apply(actionName));
     submitBtn.getStyleClass().addAll("action-btn", "btn-place-bet");
@@ -320,12 +324,31 @@ public final class ChipBettingPanel {
     }
   }
 
-  private static void renderPendingChips(ChipBettingState chipBetting, FlowPane pane) {
+  private static void renderPendingChips(
+      ChipBettingState chipBetting,
+      FlowPane pane,
+      Runnable fullRefresh,
+      ResourceBundle uiText) {
     pane.getChildren().clear();
     List<Integer> history = chipBetting.selectedChipHistory();
     int startIndex = Math.max(0, history.size() - ChipBettingState.MAX_VISIBLE_CHIPS);
     for (int i = startIndex; i < history.size(); i++) {
-      Label chip = createPlacedChip(history.get(i));
+      int globalIndex = i;
+      int denomination = history.get(i);
+      Label chip = createPlacedChip(denomination);
+      chip.setCursor(Cursor.HAND);
+      if (uiText != null && uiText.containsKey("action.pendingChipClickToRemove")) {
+        chip.setTooltip(new Tooltip(uiText.getString("action.pendingChipClickToRemove")));
+      }
+      chip.setOnMouseClicked(
+          e -> {
+            if (e.getButton() != MouseButton.PRIMARY) {
+              return;
+            }
+            chipBetting.removePendingAt(globalIndex);
+            fullRefresh.run();
+            e.consume();
+          });
       pane.getChildren().add(chip);
     }
   }

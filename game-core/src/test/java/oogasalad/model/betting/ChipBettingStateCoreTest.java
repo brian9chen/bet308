@@ -59,6 +59,19 @@ class ChipBettingStateCoreTest {
   }
 
   @Test
+  void removePendingAt_dropsOneChipBySelectionIndex() {
+    state.updateChipState(500, 0);
+    state.addPendingChip(10);
+    state.addPendingChip(50);
+    state.addPendingChip(10);
+    state.removePendingAt(1);
+    assertEquals(2, state.selectedChipHistory().size());
+    assertEquals(20, state.getChipCurrentBet());
+    assertEquals(2, state.getPendingCount(10));
+    assertEquals(0, state.getPendingCount(50));
+  }
+
+  @Test
   void commitPendingToFeltAndClear_movesCountsToFelt() {
     state.updateChipState(1000, 0);
     state.addPendingChip(100);
