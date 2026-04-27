@@ -466,8 +466,9 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
   }
 
   /**
-   * Determines whether a card should be shown face-up to the viewer. For ownerOnly zones the
-   * viewer always sees their own cards; opponents' cards render by face-up state until showdown.
+   * Determines whether a card should be shown face-up to the viewer. For {@code ownerOnly} zones:
+   * the hand owner always sees their cards; everyone else uses {@link CardInstance#isFaceUp()} so
+   * deal steps and flips from the engine (e.g. showdown) still show the real front when intended.
    */
   private boolean resolveVisibility(CardInstance ci, String visibilityMode, String owner) {
     if (VISIBILITY_FACE_UP.equals(visibilityMode)) {
@@ -477,9 +478,16 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
       return false;
     }
     if (VISIBILITY_OWNER_ONLY.equals(visibilityMode)) {
-      return viewerPlayerId != null && viewerPlayerId.equals(owner);
+      if (isViewingOwnHand(owner)) {
+        return true;
+      }
+      return ci.isFaceUp();
     }
     return ci.isFaceUp();
+  }
+
+  private boolean isViewingOwnHand(String handOwnerId) {
+    return handOwnerId != null && handOwnerId.equals(viewerPlayerId);
   }
 
   private Card toCard(CardInstance ci, GameState state) {
