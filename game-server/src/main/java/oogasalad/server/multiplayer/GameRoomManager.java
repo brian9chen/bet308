@@ -26,6 +26,9 @@ import oogasalad.util.ResourcePaths;
  */
 public final class GameRoomManager {
 
+  private static final int WS_LOG_DISPLAY_NAME_MAX = 48;
+  private static final int WS_LOG_RAW_SNIPPET_MAX = 120;
+
   private static final Logger LOG = Logger.getLogger(GameRoomManager.class.getName());
 
   private final ConcurrentHashMap<String, RoomConfig> configs = new ConcurrentHashMap<>();
@@ -161,14 +164,16 @@ public final class GameRoomManager {
       String type = o.has("type") && !o.get("type").isJsonNull() ? o.get("type").getAsString() : "?";
       if (GameWire.JOIN.equals(type) && o.has("displayName") && !o.get("displayName").isJsonNull()) {
         String dn = o.get("displayName").getAsString().trim();
-        if (dn.length() > 48) {
-          dn = dn.substring(0, 48) + "...";
+        if (dn.length() > WS_LOG_DISPLAY_NAME_MAX) {
+          dn = dn.substring(0, WS_LOG_DISPLAY_NAME_MAX) + "...";
         }
         return "type=join displayName=" + dn;
       }
       return "type=" + type;
     } catch (RuntimeException e) {
-      String snippet = trimmed.length() > 120 ? trimmed.substring(0, 120) + "..." : trimmed;
+      String snippet = trimmed.length() > WS_LOG_RAW_SNIPPET_MAX
+          ? trimmed.substring(0, WS_LOG_RAW_SNIPPET_MAX) + "..."
+          : trimmed;
       return "non-json snippet=" + snippet;
     }
   }

@@ -36,20 +36,34 @@ import oogasalad.model.authoring.PoolDefinition;
 public class PoolPanel extends VBox {
 
   private static final int MAX_STACK_VISUAL = 8;
+  private static final int FLOW_TILE_H_GAP = 12;
+  private static final int FLOW_TILE_V_GAP = 12;
+  private static final int PANEL_EDGE_INSET = 20;
+  private static final int PANEL_MAIN_VGAP = 12;
+  private static final int TILE_PANE_VERT_PAD = 8;
+  private static final int TILE_PANE_WRAP_LENGTH = 520;
+  private static final int TOOLBAR_HGAP = 10;
+  private static final int EDIT_ROW_HGAP = 12;
+  private static final int POOL_VALUE_MAX = 100_000;
+  private static final int POOL_SPINNER_STEP = 10;
+  private static final int MACRO_BAR_HGAP = 8;
+  private static final int CHIP_STACK_VALUE_DIVISOR = 500;
+  private static final int POOL_TILE_CHIP_RADIUS = 14;
 
   private final Map<String, PoolDefinition> pools = new LinkedHashMap<>();
-  private final FlowPane tilePane = new FlowPane(12, 12);
+  private final FlowPane tilePane = new FlowPane(FLOW_TILE_H_GAP, FLOW_TILE_V_GAP);
   private String selectedId;
   private final Spinner<Integer> valueSpinner =
-      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100_000, 0, 10));
+      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+          0, POOL_VALUE_MAX, 0, POOL_SPINNER_STEP));
   private boolean suppressWriteBack;
 
   private Runnable onMacroApplied = () -> {};
 
   public PoolPanel() {
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(12);
+    setPadding(new Insets(PANEL_EDGE_INSET));
+    setSpacing(PANEL_MAIN_VGAP);
 
     Label heading = new Label("Money pools");
     heading.getStyleClass().add("authoring-heading");
@@ -61,8 +75,8 @@ public class PoolPanel extends VBox {
     hint.setWrapText(true);
     AuthoringTutorial.register(hint, "authoring.tutorial.pools.hint");
 
-    tilePane.setPadding(new Insets(8, 0, 8, 0));
-    tilePane.setPrefWrapLength(520);
+    tilePane.setPadding(new Insets(TILE_PANE_VERT_PAD, 0, TILE_PANE_VERT_PAD, 0));
+    tilePane.setPrefWrapLength(TILE_PANE_WRAP_LENGTH);
 
     Button addBtn = new Button("Add pool…");
     addBtn.getStyleClass().addAll("action-btn", "btn-active");
@@ -74,7 +88,7 @@ public class PoolPanel extends VBox {
     removeBtn.setOnAction(e -> removeSelected());
     AuthoringTutorial.register(removeBtn, "authoring.tutorial.pools.remove");
 
-    HBox bar = new HBox(10, addBtn, removeBtn);
+    HBox bar = new HBox(TOOLBAR_HGAP, addBtn, removeBtn);
     bar.setAlignment(Pos.CENTER_LEFT);
 
     Label editHeading = new Label("Initial value (selected pool)");
@@ -90,7 +104,7 @@ public class PoolPanel extends VBox {
       refreshTiles();
     });
 
-    HBox editRow = new HBox(12, editHeading, valueSpinner);
+    HBox editRow = new HBox(EDIT_ROW_HGAP, editHeading, valueSpinner);
     editRow.setAlignment(Pos.CENTER_LEFT);
 
     VBox.setVgrow(tilePane, Priority.ALWAYS);
@@ -101,7 +115,7 @@ public class PoolPanel extends VBox {
   public void installMacros(Runnable markDirty) {
     this.onMacroApplied = markDirty != null ? markDirty : () -> {};
     HBox bar =
-        new HBox(8, AuthoringMacroMenu.create(MacroScopes.POOLS, this::applyPoolMacro));
+        new HBox(MACRO_BAR_HGAP, AuthoringMacroMenu.create(MacroScopes.POOLS, this::applyPoolMacro));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
   }
@@ -193,9 +207,10 @@ public class PoolPanel extends VBox {
     StackPane stack = new StackPane();
     stack.getStyleClass().add("authoring-chip-stack");
     stack.setMinSize(56, 52);
-    int chips = Math.min(MAX_STACK_VISUAL, 1 + p.initialValue() / 500);
+    int chips = Math.min(
+        MAX_STACK_VISUAL, 1 + p.initialValue() / CHIP_STACK_VALUE_DIVISOR);
     for (int i = 0; i < chips; i++) {
-      Circle c = new Circle(14);
+      Circle c = new Circle(POOL_TILE_CHIP_RADIUS);
       c.getStyleClass().addAll("authoring-pool-chip", "authoring-chip-stack-layer");
       c.setTranslateY(-i * 4);
       stack.getChildren().add(c);

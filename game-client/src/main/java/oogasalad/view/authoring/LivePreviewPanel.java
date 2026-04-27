@@ -40,6 +40,7 @@ import oogasalad.model.interpreter.CardFilterEvaluator;
 import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
+import oogasalad.view.ViewConstants;
 import oogasalad.view.board.AuthoredTableView;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -53,7 +54,17 @@ import org.apache.logging.log4j.Logger;
 public final class LivePreviewPanel extends BorderPane {
 
   private static final Logger LOG = LogManager.getLogger(LivePreviewPanel.class);
-  private static final double CARD_WIDTH = 72;
+  private static final int OUTER_PADDING = 8;
+  private static final int PREVIEW_TOP_BAR_HGAP = 10;
+  private static final int PREVIEW_TOP_BAR_PAD_BOTTOM = 8;
+  private static final int ACTION_PANEL_VGAP = 8;
+  private static final int BOTTOM_VBOX_VGAP = 6;
+  private static final int ACTION_PANEL_TOP_PAD = 4;
+  private static final int BOTTOM_OUTSIDE_MARGIN = 8;
+  private static final int TURN_INDICATOR_SIZE = 28;
+  private static final int ACTION_BUTTON_MIN_HEIGHT = 36;
+  private static final int AI_THINKING_ROW_HGAP = 10;
+  private static final int ACTION_BUTTON_COLUMN_VGAP = 8;
 
   private final Stage primaryStage;
   private final ResourceBundle uiText;
@@ -62,7 +73,7 @@ public final class LivePreviewPanel extends BorderPane {
   private final BiConsumer<GameDefinition, Path> onQuickPlay;
 
   private final ChipBettingState chipBetting = new ChipBettingState();
-  private final VBox actionPanel = new VBox(8);
+  private final VBox actionPanel = new VBox(ACTION_PANEL_VGAP);
   private final Label statusLabel = new Label();
   private final Label phaseHintLabel = new Label();
   private final ScrollPane tableScroll = new ScrollPane();
@@ -84,7 +95,7 @@ public final class LivePreviewPanel extends BorderPane {
     this.onQuickPlay = Objects.requireNonNull(onQuickPlay, "onQuickPlay");
 
     getStyleClass().add("authoring-live-preview");
-    setPadding(new Insets(8));
+    setPadding(new Insets(OUTER_PADDING));
 
     Button resetBtn = new Button("Reset");
     resetBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
@@ -101,9 +112,9 @@ public final class LivePreviewPanel extends BorderPane {
     quickBtn.setOnAction(e -> runQuickPlay());
     AuthoringTutorial.register(quickBtn, "authoring.tutorial.preview.quickPlay");
 
-    HBox bar = new HBox(10, resetBtn, nextBtn, quickBtn);
+    HBox bar = new HBox(PREVIEW_TOP_BAR_HGAP, resetBtn, nextBtn, quickBtn);
     bar.setAlignment(Pos.CENTER_LEFT);
-    bar.setPadding(new Insets(0, 0, 8, 0));
+    bar.setPadding(new Insets(0, 0, PREVIEW_TOP_BAR_PAD_BOTTOM, 0));
 
     statusLabel.setWrapText(true);
     statusLabel.setVisible(false);
@@ -114,10 +125,10 @@ public final class LivePreviewPanel extends BorderPane {
 
     actionPanel.setAlignment(Pos.TOP_CENTER);
     actionPanel.setFillWidth(true);
-    actionPanel.setPadding(new Insets(4, 0, 0, 0));
+    actionPanel.setPadding(new Insets(ACTION_PANEL_TOP_PAD, 0, 0, 0));
     actionPanel.getStyleClass().add("action-panel");
 
-    VBox bottom = new VBox(6, phaseHintLabel, actionPanel, statusLabel);
+    VBox bottom = new VBox(BOTTOM_VBOX_VGAP, phaseHintLabel, actionPanel, statusLabel);
     bottom.getStyleClass().add("authoring-live-preview-actions");
 
     tableScroll.setMinSize(0, 0);
@@ -135,7 +146,7 @@ public final class LivePreviewPanel extends BorderPane {
     previewBody.setTop(bar);
     previewBody.setCenter(tableScroll);
     previewBody.setBottom(bottom);
-    BorderPane.setMargin(bottom, new Insets(8, 0, 0, 0));
+    BorderPane.setMargin(bottom, new Insets(BOTTOM_OUTSIDE_MARGIN, 0, 0, 0));
     setCenter(previewBody);
   }
 
@@ -167,7 +178,7 @@ public final class LivePreviewPanel extends BorderPane {
     engine.setAiDelayScheduler(Runnable::run);
 
     tableView = AuthoredTableView.forLayout(
-        layoutFor(def), engine.gameState(), CARD_WIDTH, uiText, playerName);
+        layoutFor(def), engine.gameState(), ViewConstants.CARD_WIDTH, uiText, playerName);
     tableScroll.setContent(tableView);
 
     engine.addStateListener(
@@ -267,9 +278,9 @@ public final class LivePreviewPanel extends BorderPane {
         PlayerState ps = engine.gameState().players().get(pending);
         if (ps != null && AIPlayerHandler.isAIPlayer(ps.type())) {
           ProgressIndicator indicator = new ProgressIndicator();
-          indicator.setPrefSize(28, 28);
+          indicator.setPrefSize(TURN_INDICATOR_SIZE, TURN_INDICATOR_SIZE);
           Label label = new Label(uiText.getString("ai.thinking"));
-          HBox row = new HBox(10, indicator, label);
+          HBox row = new HBox(AI_THINKING_ROW_HGAP, indicator, label);
           row.setAlignment(Pos.CENTER);
           actionPanel.getChildren().add(row);
         }
@@ -302,7 +313,7 @@ public final class LivePreviewPanel extends BorderPane {
 
     double colW = ChipBettingPanel.ACTION_COLUMN_WIDTH_PX;
     if (!plainActions.isEmpty()) {
-      VBox buttonColumn = new VBox(8);
+      VBox buttonColumn = new VBox(ACTION_BUTTON_COLUMN_VGAP);
       buttonColumn.setAlignment(Pos.TOP_CENTER);
       buttonColumn.setFillWidth(true);
       buttonColumn.setMinWidth(colW);
@@ -321,7 +332,7 @@ public final class LivePreviewPanel extends BorderPane {
         btn.setMinWidth(colW);
         btn.setPrefWidth(colW);
         btn.setMaxWidth(colW);
-        btn.setMinHeight(36);
+        btn.setMinHeight(ACTION_BUTTON_MIN_HEIGHT);
         List<Map<String, Object>> dialogInputs = inputs;
         btn.setOnAction(
             e -> {

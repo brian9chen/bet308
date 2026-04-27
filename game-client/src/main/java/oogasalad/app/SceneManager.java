@@ -52,8 +52,9 @@ public class SceneManager {
 
   private static final double SCENE_WIDTH = 1280;
   private static final double SCENE_HEIGHT = 960;
-  private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * 0.75;
-  private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * 0.75;
+  private static final double MIN_PRIMARY_SIZE_FRACTION = 0.75;
+  private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * MIN_PRIMARY_SIZE_FRACTION;
+  private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * MIN_PRIMARY_SIZE_FRACTION;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private record PrimarySceneOptions(

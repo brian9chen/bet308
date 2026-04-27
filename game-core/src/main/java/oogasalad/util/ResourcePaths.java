@@ -12,6 +12,8 @@ import java.util.Objects;
  */
 public final class ResourcePaths {
 
+  private static final int MAX_PARENT_WALK_DEPTH = 12;
+
   private static volatile Path cachedDataRoot;
 
   private ResourcePaths() {
@@ -77,7 +79,7 @@ public final class ResourcePaths {
       return found;
     }
     Path cur = start;
-    for (int depth = 0; depth < 12 && cur != null; depth++) {
+    for (int depth = 0; depth < MAX_PARENT_WALK_DEPTH && cur != null; depth++) {
       found = scanForDataWithGames(cur);
       if (found != null) {
         return found;

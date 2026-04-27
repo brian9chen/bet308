@@ -35,6 +35,8 @@ import oogasalad.net.GameWire;
  */
 public final class GameRoom {
 
+  private static final int MAX_SANITIZED_PLAYER_ID_BASE_LEN = 24;
+
   private static final Logger LOG = Logger.getLogger(GameRoom.class.getName());
 
   private static final Gson GSON = new Gson();
@@ -359,8 +361,8 @@ public final class GameRoom {
     if (base.isBlank()) {
       base = "player";
     }
-    if (base.length() > 24) {
-      base = base.substring(0, 24);
+    if (base.length() > MAX_SANITIZED_PLAYER_ID_BASE_LEN) {
+      base = base.substring(0, MAX_SANITIZED_PLAYER_ID_BASE_LEN);
     }
     return base + "_" + slot;
   }

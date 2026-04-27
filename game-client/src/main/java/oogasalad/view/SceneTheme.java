@@ -11,8 +11,10 @@ import javafx.scene.paint.Color;
  */
 public final class SceneTheme {
 
+  /** Hex for {@link #APP_SCENE_FILL}; matches {@code .splash-screen} base in {@code /css/game.css}. */
+  public static final String APP_SCENE_FILL_HEX = "#0a0818";
   /** Matches {@code .splash-screen} base in {@code /css/game.css}. */
-  public static final Color APP_SCENE_FILL = Color.web("#0a0818");
+  public static final Color APP_SCENE_FILL = Color.web(APP_SCENE_FILL_HEX);
 
   private SceneTheme() {}
 

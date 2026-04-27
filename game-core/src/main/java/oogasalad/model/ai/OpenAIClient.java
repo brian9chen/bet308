@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.function.Consumer;
+import oogasalad.net.HttpStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -35,6 +36,8 @@ public class OpenAIClient implements LLMClient {
   private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(60);
   private static final int DEFAULT_MAX_TOKENS = 5000;
   private static final double DEFAULT_TEMPERATURE = 0.4;
+  private static final int API_KEY_LOG_PREFIX_MAX_CHARS = 8;
+  private static final int SSE_DATA_PREFIX_LENGTH = 6;
 
   private final String apiKey;
   private final String model;
@@ -59,7 +62,7 @@ public class OpenAIClient implements LLMClient {
     this.endpoint = Objects.requireNonNull(endpoint, "endpoint");
     this.httpClient = HttpClient.newBuilder().connectTimeout(DEFAULT_TIMEOUT).build();
     LOG.info("OpenAIClient initialized — endpoint={}, model={}, keyPrefix={}...",
-        endpoint, model, apiKey.substring(0, Math.min(8, apiKey.length())));
+        endpoint, model, apiKey.substring(0, Math.min(API_KEY_LOG_PREFIX_MAX_CHARS, apiKey.length())));
   }
 
   @Override
@@ -98,7 +101,7 @@ public class OpenAIClient implements LLMClient {
           httpClient.send(request, HttpResponse.BodyHandlers.ofString());
       LOG.info("LLM response status: {}", response.statusCode());
 
-      if (response.statusCode() != 200) {
+      if (response.statusCode() != HttpStatus.OK) {
         LOG.error("LLM API error — status={}, body={}", response.statusCode(), response.body());
         throw new LLMException(
             "LLM API returned status " + response.statusCode() + ": " + response.body());
@@ -142,7 +145,7 @@ public class OpenAIClient implements LLMClient {
           httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
       LOG.info("LLM streaming response status: {}", response.statusCode());
 
-      if (response.statusCode() != 200) {
+      if (response.statusCode() != HttpStatus.OK) {
         String errBody = readAllAndClose(response.body());
         LOG.error("LLM streaming API error — status={}, body={}", response.statusCode(), errBody);
         throw new LLMException(
@@ -170,7 +173,7 @@ public class OpenAIClient implements LLMClient {
         if (!line.startsWith("data: ")) {
           continue;
         }
-        String payload = line.substring(6).trim();
+        String payload = line.substring(SSE_DATA_PREFIX_LENGTH).trim();
         if ("[DONE]".equals(payload)) {
           break;
         }

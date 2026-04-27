@@ -6,6 +6,7 @@ import io.javalin.websocket.WsConfig;
 import java.util.function.Consumer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import oogasalad.net.HttpStatus;
 import oogasalad.server.ServerConfig;
 import oogasalad.env.EnvFile;
 import oogasalad.model.ai.LLMClient;
@@ -65,7 +66,7 @@ public final class GameServerApp implements AutoCloseable {
 
     app.get("/health", ctx -> {
       boolean dbOk = db.healthCheck();
-      ctx.status(dbOk ? 200 : 503);
+      ctx.status(dbOk ? HttpStatus.OK : HttpStatus.UNAVAILABLE);
       ctx.contentType("application/json");
       ctx.result("{\"status\":\"" + (dbOk ? "ok" : "degraded")
           + "\",\"db\":\"" + (dbOk ? "ok" : "down") + "\"}");
@@ -127,11 +128,11 @@ public final class GameServerApp implements AutoCloseable {
 
   private void registerErrorHandling() {
     app.exception(JsonIo.BadRequestException.class, (e, ctx) ->
-        JsonIo.writeJson(ctx, 400, ApiError.of("invalid_input", e.getMessage())));
+        JsonIo.writeJson(ctx, HttpStatus.BAD_REQUEST, ApiError.of("invalid_input", e.getMessage())));
     app.exception(UnauthorizedResponse.class, (e, ctx) ->
-        JsonIo.writeJson(ctx, 401, ApiError.of("unauthorized", e.getMessage())));
+        JsonIo.writeJson(ctx, HttpStatus.UNAUTHORIZED, ApiError.of("unauthorized", e.getMessage())));
     app.exception(Exception.class, (e, ctx) ->
-        JsonIo.writeJson(ctx, 500, ApiError.of("internal_error", "unexpected server error")));
+        JsonIo.writeJson(ctx, HttpStatus.INTERNAL_ERROR, ApiError.of("internal_error", "unexpected server error")));
   }
 
   public GameServerApp start() {

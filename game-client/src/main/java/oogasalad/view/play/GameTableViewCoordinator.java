@@ -19,6 +19,7 @@ import oogasalad.model.authoring.profile.TableLayout;
 import oogasalad.model.engine.GameplaySession;
 import oogasalad.model.runtime.GameState;
 import oogasalad.net.RemoteGameplaySession;
+import oogasalad.view.ViewConstants;
 import oogasalad.view.board.AuthoredTableView;
 import oogasalad.view.board.GameStateRefreshable;
 
@@ -32,7 +33,10 @@ import oogasalad.view.board.GameStateRefreshable;
  */
 final class GameTableViewCoordinator {
 
-  private static final double CARD_WIDTH = 72;
+  private static final int ROOM_ID_FIELD_WIDTH = 280;
+  private static final int LOBBY_BAR_HGAP = 12;
+  private static final int LOBBY_BAR_PAD_V = 8;
+  private static final int LOBBY_BAR_PAD_H = 12;
 
   private final GameplaySession session;
   private final ResourceBundle uiText;
@@ -48,7 +52,7 @@ final class GameTableViewCoordinator {
     return AuthoredTableView.forLayout(
         layoutFor(session.gameState()),
         session.gameState(),
-        CARD_WIDTH,
+        ViewConstants.CARD_WIDTH,
         uiText,
         playerHint);
   }
@@ -71,20 +75,20 @@ final class GameTableViewCoordinator {
 
     TextField roomIdField = new TextField(roomId);
     roomIdField.setEditable(false);
-    roomIdField.setPrefWidth(280);
+    roomIdField.setPrefWidth(ROOM_ID_FIELD_WIDTH);
     roomIdField.getStyleClass().add("lobby-room-id-field");
 
     Label roomIdCaption = new Label(uiText.getString("multiplayer.roomIdLabel"));
     roomIdCaption.getStyleClass().add("lobby-room-id-caption");
 
-    HBox bar = new HBox(12,
+    HBox bar = new HBox(LOBBY_BAR_HGAP,
         roomIdCaption,
         roomIdField,
         buildCopyRoomIdButton(roomId),
         statusLabel);
     bar.getStyleClass().add("multiplayer-lobby-bar");
     bar.setAlignment(Pos.CENTER_LEFT);
-    bar.setPadding(new Insets(8, 12, 8, 12));
+    bar.setPadding(new Insets(LOBBY_BAR_PAD_V, LOBBY_BAR_PAD_H, LOBBY_BAR_PAD_V, LOBBY_BAR_PAD_H));
     return bar;
   }
 
@@ -103,7 +107,8 @@ final class GameTableViewCoordinator {
       findRefreshable(holder).ifPresent(v -> v.refresh(gs));
     } else {
       holder.getChildren().setAll(
-          AuthoredTableView.forLayout(layoutFor(gs), gs, CARD_WIDTH, uiText, seatId));
+          AuthoredTableView.forLayout(
+              layoutFor(gs), gs, ViewConstants.CARD_WIDTH, uiText, seatId));
     }
   }
 

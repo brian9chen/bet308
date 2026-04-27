@@ -2,6 +2,7 @@ package oogasalad.server.http;
 
 import io.javalin.http.Context;
 import java.util.Optional;
+import oogasalad.net.HttpStatus;
 import oogasalad.server.http.GameSaveDtos.SaveListResponse;
 import oogasalad.server.http.GameSaveDtos.SaveResponse;
 import oogasalad.server.http.GameSaveDtos.SaveWriteRequest;
@@ -30,7 +31,7 @@ public final class GameSaveController {
 
   public void list(Context ctx) {
     User user = AuthFilter.currentUser(ctx);
-    JsonIo.writeJson(ctx, 200,
+    JsonIo.writeJson(ctx, HttpStatus.OK,
         SaveListResponse.of(GameSaveService.SAVE_QUOTA, saves.list(user.id())));
   }
 
@@ -41,11 +42,11 @@ public final class GameSaveController {
         saves.create(user.id(), req.name(), req.schemaVersion(), req.payload());
     switch (result) {
       case GameSaveService.CreateResult.Success s -> JsonIo.writeJson(
-          ctx, 201, SaveResponse.of(s.save()));
+          ctx, HttpStatus.CREATED, SaveResponse.of(s.save()));
       case GameSaveService.CreateResult.InvalidInput bad -> JsonIo.writeJson(
-          ctx, 400, ApiError.of("invalid_input", bad.message()));
+          ctx, HttpStatus.BAD_REQUEST, ApiError.of("invalid_input", bad.message()));
       case GameSaveService.CreateResult.QuotaExceeded q -> JsonIo.writeJson(
-          ctx, 409, ApiError.of("quota_exceeded",
+          ctx, HttpStatus.CONFLICT, ApiError.of("quota_exceeded",
               "each account is limited to " + q.limit() + " saves"));
     }
   }
@@ -58,7 +59,7 @@ public final class GameSaveController {
       writeNotFound(ctx);
       return;
     }
-    JsonIo.writeJson(ctx, 200, SaveResponse.of(found.get()));
+    JsonIo.writeJson(ctx, HttpStatus.OK, SaveResponse.of(found.get()));
   }
 
   public void update(Context ctx) {
@@ -69,9 +70,9 @@ public final class GameSaveController {
         saves.update(user.id(), id, req.name(), req.schemaVersion(), req.payload());
     switch (result) {
       case GameSaveService.UpdateResult.Success s -> JsonIo.writeJson(
-          ctx, 200, SaveResponse.of(s.save()));
+          ctx, HttpStatus.OK, SaveResponse.of(s.save()));
       case GameSaveService.UpdateResult.InvalidInput bad -> JsonIo.writeJson(
-          ctx, 400, ApiError.of("invalid_input", bad.message()));
+          ctx, HttpStatus.BAD_REQUEST, ApiError.of("invalid_input", bad.message()));
       case GameSaveService.UpdateResult.NotFound ignored -> writeNotFound(ctx);
     }
   }
@@ -83,7 +84,7 @@ public final class GameSaveController {
       writeNotFound(ctx);
       return;
     }
-    ctx.status(204);
+    ctx.status(HttpStatus.NO_CONTENT);
   }
 
   private static long parseId(String raw) {
@@ -95,6 +96,6 @@ public final class GameSaveController {
   }
 
   private static void writeNotFound(Context ctx) {
-    JsonIo.writeJson(ctx, 404, ApiError.of("not_found", "save does not exist"));
+    JsonIo.writeJson(ctx, HttpStatus.NOT_FOUND, ApiError.of("not_found", "save does not exist"));
   }
 }

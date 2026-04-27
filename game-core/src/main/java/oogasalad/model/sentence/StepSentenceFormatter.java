@@ -25,6 +25,9 @@ import oogasalad.model.authoring.Step;
  */
 public final class StepSentenceFormatter {
 
+  private static final int SHORT_LABEL_HEAD_MAX_CHARS = 48;
+  private static final int SHORT_LABEL_TRUNCATE_CHARS = 45;
+
   private static final String DEFAULT_SCHEMA = "/schemas/action_schema.json";
 
   private final Map<String, ActionSchemaEntry> actionsByName;
@@ -311,8 +314,8 @@ public final class StepSentenceFormatter {
     int comma = description.indexOf(',');
     String head = comma > 0 ? description.substring(0, comma) : description;
     head = head.trim();
-    if (head.length() > 48) {
-      head = head.substring(0, 45) + "…";
+    if (head.length() > SHORT_LABEL_HEAD_MAX_CHARS) {
+      head = head.substring(0, SHORT_LABEL_TRUNCATE_CHARS) + "…";
     }
     return head.toLowerCase();
   }

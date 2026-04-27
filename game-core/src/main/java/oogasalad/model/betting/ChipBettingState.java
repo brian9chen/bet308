@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import oogasalad.model.constants.GameDefaults;
 
 /**
  * Pure chip tray state for authored-game number actions: pending bet, balance-derived inventory,
@@ -16,7 +17,8 @@ import java.util.Map;
 public class ChipBettingState {
 
   /** Default denominations used by the authored-game chip tray. */
-  public static final List<Integer> DEFAULT_CHIP_DENOMINATIONS = List.of(100, 50, 10, 1);
+  public static final List<Integer> DEFAULT_CHIP_DENOMINATIONS =
+      GameDefaults.DEFAULT_CHIP_DENOMINATIONS;
   /** Maximum number of chip tokens rendered in compact tray/felt previews. */
   public static final int MAX_VISIBLE_CHIPS = 18;
 

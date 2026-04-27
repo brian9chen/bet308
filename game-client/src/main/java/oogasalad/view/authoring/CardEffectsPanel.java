@@ -60,6 +60,10 @@ import oogasalad.model.engine.effects.ParamSpec;
  */
 public class CardEffectsPanel extends VBox {
 
+  private static final int PANEL_EDGE_INSET = 20;
+  private static final int PANEL_MAIN_V_SPACING = 12;
+  private static final int DETAIL_PANE_V_SPACING = 8;
+
   private final CardEffectRegistry registry;
   private final CardEffectValidator validator;
   private final List<CardEffectTypeDescriptor> descriptors;
@@ -67,7 +71,7 @@ public class CardEffectsPanel extends VBox {
   private final Map<String, CardEffect> effects = new LinkedHashMap<>();
   private final ListView<String> rankList = new ListView<>();
   private final ComboBox<String> rankPicker = new ComboBox<>();
-  private final VBox detailPane = new VBox(8);
+  private final VBox detailPane = new VBox(DETAIL_PANE_V_SPACING);
   private Supplier<List<String>> rankSupplier = List::of;
   private boolean suppressWriteBack;
 
@@ -87,8 +91,8 @@ public class CardEffectsPanel extends VBox {
     this.descriptors.sort(Comparator.comparing(CardEffectTypeDescriptor::displayName));
 
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(12);
+    setPadding(new Insets(PANEL_EDGE_INSET));
+    setSpacing(PANEL_MAIN_V_SPACING);
 
     Label heading = new Label("Card Effects");
     heading.getStyleClass().add("authoring-heading");

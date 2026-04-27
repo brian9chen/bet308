@@ -38,6 +38,8 @@ import oogasalad.model.authoring.Step;
  */
 public class PhaseTimelinePanel extends BorderPane {
 
+  private static final int MAX_STEP_ID_SUFFIX_PROBE = 10_000;
+
   private final List<String> phaseOrder = new ArrayList<>();
   private final Map<String, Phase> phaseModels = new LinkedHashMap<>();
   private final Map<String, Procedure> procedures = new LinkedHashMap<>();
@@ -389,7 +391,7 @@ public class PhaseTimelinePanel extends BorderPane {
   }
 
   private String suggestNextPhaseName() {
-    for (int n = 1; n < 10_000; n++) {
+    for (int n = 1; n < MAX_STEP_ID_SUFFIX_PROBE; n++) {
       String candidate = "phase_" + n;
       if (!phaseOrder.contains(candidate) && !phaseModels.containsKey(candidate)) {
         return candidate;

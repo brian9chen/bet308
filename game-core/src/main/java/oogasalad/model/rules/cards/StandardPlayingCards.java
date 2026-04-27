@@ -2,6 +2,7 @@ package oogasalad.model.rules.cards;
 
 import java.util.ArrayList;
 import java.util.List;
+import oogasalad.model.constants.GameDefaults;
 import oogasalad.model.data.Card;
 
 /**
@@ -24,7 +25,7 @@ public final class StandardPlayingCards {
    * @return ordered cards
    */
   public static List<Card> singleDeckOrdered() {
-    List<Card> out = new ArrayList<>(52);
+    List<Card> out = new ArrayList<>(GameDefaults.STANDARD_DECK_SIZE);
     for (String suit : SUITS) {
       for (String rank : RANKS) {
         String id = rank + "_of_" + suit;

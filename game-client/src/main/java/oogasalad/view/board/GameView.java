@@ -31,6 +31,8 @@ public class GameView extends BorderPane {
   private static final double EDGE_PADDING = 12;
   /** Fixed width for the authored-game action rail on the right; table uses remaining width. */
   private static final double ACTION_SIDE_WIDTH = 400;
+  private static final int BOTTOM_BAR_HGAP = 10;
+  private static final int BOTTOM_BAR_PAD_TOP = 8;
   private static final String STYLE_CLASS_GAME_VIEW = "game-view";
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
@@ -100,9 +102,9 @@ public class GameView extends BorderPane {
       soundToggle.setTooltip(new Tooltip(uiText.getString(tipKey)));
     }
 
-    HBox bottomBar = new HBox(10, spacer, soundToggle, bottomRightControl);
+    HBox bottomBar = new HBox(BOTTOM_BAR_HGAP, spacer, soundToggle, bottomRightControl);
     bottomBar.setAlignment(Pos.CENTER_RIGHT);
-    bottomBar.setPadding(new Insets(8, 0, 0, 0));
+    bottomBar.setPadding(new Insets(BOTTOM_BAR_PAD_TOP, 0, 0, 0));
     return bottomBar;
   }
 

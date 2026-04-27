@@ -12,6 +12,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import oogasalad.model.data.Card;
+import oogasalad.view.ViewConstants;
 
 /**
  * JavaFX node that shows a playing card using bundled standard-52 PNGs, UNO JPEGs when suit/rank match
@@ -23,8 +24,12 @@ import oogasalad.model.data.Card;
  */
 public class CardView extends StackPane {
 
-  private static final double DEFAULT_FIT_WIDTH = 72;
   private static final boolean DEFAULT_FACE_UP = true;
+  private static final int TEXT_CARD_CORNER_RADIUS = 8;
+  private static final int TEXT_VBOX_SPACING = 4;
+  private static final int TEXT_CARD_BORDER_W = 2;
+  private static final double RANK_LABEL_WIDTH_FRACTION = 0.28;
+  private static final double SUIT_LABEL_WIDTH_FRACTION = 0.16;
 
   private static final Map<String, String> SUIT_COLORS = Map.of(
       "red", "#dc3545", "blue", "#0d6efd", "green", "#198754",
@@ -94,7 +99,7 @@ public class CardView extends StackPane {
    * Same as the two-argument constructor with the default fit width.
    */
   public CardView(Card card) {
-    this(card, DEFAULT_FIT_WIDTH);
+    this(card, ViewConstants.CARD_WIDTH);
   }
 
   private static String resolveFaceClasspathPath(Card c) {
@@ -159,7 +164,7 @@ public class CardView extends StackPane {
   }
 
   private static Node buildTextCard(Card card, double width) {
-    double height = width * 1.4;
+    double height = width * ViewConstants.CARD_ASPECT_RATIO;
     String suit = card.getSuit();
     String rank = card.getRank();
     String bgColor = SUIT_COLORS.getOrDefault(suit.toLowerCase(), "#6c757d");
@@ -168,22 +173,22 @@ public class CardView extends StackPane {
     Label rankLabel = new Label(rank);
     rankLabel.setStyle(String.format(
         "-fx-font-size: %.0fpx; -fx-font-weight: bold; -fx-text-fill: %s;",
-        width * 0.28, lightText ? "white" : "#222"));
+        width * RANK_LABEL_WIDTH_FRACTION, lightText ? "white" : "#222"));
 
     Label suitLabel = new Label(suit);
     suitLabel.setStyle(String.format(
         "-fx-font-size: %.0fpx; -fx-text-fill: %s;",
-        width * 0.16, lightText ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)"));
+        width * SUIT_LABEL_WIDTH_FRACTION, lightText ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)"));
 
-    VBox box = new VBox(4, rankLabel, suitLabel);
+    VBox box = new VBox(TEXT_VBOX_SPACING, rankLabel, suitLabel);
     box.setAlignment(Pos.CENTER);
     box.setPrefSize(width, height);
     box.setMinSize(width, height);
     box.setMaxSize(width, height);
     box.setStyle(String.format(
-        "-fx-background-color: %s; -fx-background-radius: 8; "
-        + "-fx-border-color: rgba(255,255,255,0.3); -fx-border-radius: 8; -fx-border-width: 2;",
-        bgColor));
+        "-fx-background-color: %s; -fx-background-radius: %d; "
+        + "-fx-border-color: rgba(255,255,255,0.3); -fx-border-radius: %2$d; -fx-border-width: %3$d;",
+        bgColor, TEXT_CARD_CORNER_RADIUS, TEXT_CARD_CORNER_RADIUS, TEXT_CARD_BORDER_W));
 
     return box;
   }

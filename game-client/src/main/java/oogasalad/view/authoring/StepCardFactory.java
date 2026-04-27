@@ -30,6 +30,13 @@ import oogasalad.model.sentence.StepSentenceFormatter;
  */
 public final class StepCardFactory {
 
+  private static final int TRUNCATED_NEST_V_SPACING = 2;
+  private static final int HEADER_ROW_H_GAP = 8;
+  private static final double ROW_PAD_V = 4;
+  private static final double ROW_PAD_H = 8;
+  private static final double DEPTH_INDENT = 24;
+  private static final int BORDER_RADIUS = 4;
+
   private final StepSentenceFormatter formatter;
   private final Supplier<StepEditorContext> contextSupplier;
   private final Supplier<Window> windowSupplier;
@@ -103,7 +110,7 @@ public final class StepCardFactory {
       return buildTruncatedControlFlow(ifStep, depth, owningList, indexInOwner, onMutated, topLevelReorder);
     }
 
-    VBox column = new VBox(2);
+    VBox column = new VBox(TRUNCATED_NEST_V_SPACING);
     column.getChildren()
         .add(buildHeaderRow(ifStep, depth, owningList, indexInOwner, onMutated, topLevelReorder));
 
@@ -156,7 +163,7 @@ public final class StepCardFactory {
           whileStep, depth, owningList, indexInOwner, onMutated, topLevelReorder);
     }
 
-    VBox column = new VBox(2);
+    VBox column = new VBox(TRUNCATED_NEST_V_SPACING);
     column.getChildren()
         .add(
             buildHeaderRow(
@@ -183,7 +190,7 @@ public final class StepCardFactory {
           forEach, depth, owningList, indexInOwner, onMutated, topLevelReorder);
     }
 
-    VBox column = new VBox(2);
+    VBox column = new VBox(TRUNCATED_NEST_V_SPACING);
     column.getChildren()
         .add(
             buildHeaderRow(
@@ -204,7 +211,7 @@ public final class StepCardFactory {
       int indexInOwner,
       Runnable onMutated,
       TopLevelReorder topLevelReorder) {
-    VBox column = new VBox(2);
+    VBox column = new VBox(TRUNCATED_NEST_V_SPACING);
     column.getChildren()
         .add(buildHeaderRow(step, depth, owningList, indexInOwner, onMutated, topLevelReorder));
     column.getChildren().add(furtherNestingLabel(depth));
@@ -215,7 +222,8 @@ public final class StepCardFactory {
     Label label = new Label("(further nesting — use Edit to view)");
     label.setStyle("-fx-text-fill: #888888;");
     label.setWrapText(true);
-    label.setPadding(new Insets(4, 8, 4, (depth + 1) * 24.0 + 8));
+    label.setPadding(new Insets(
+        ROW_PAD_V, ROW_PAD_H, ROW_PAD_V, (depth + 1) * DEPTH_INDENT + ROW_PAD_H));
     return label;
   }
 
@@ -236,14 +244,18 @@ public final class StepCardFactory {
       int indexInOwner,
       Runnable onMutated,
       TopLevelReorder topLevelReorder) {
-    HBox row = new HBox(8);
+    HBox row = new HBox(HEADER_ROW_H_GAP);
     row.setAlignment(Pos.CENTER_LEFT);
     String borderColor = depth == 0 ? "#cccccc" : "#e0e0e0";
     row.setStyle(
         "-fx-border-color: "
             + borderColor
-            + "; -fx-border-radius: 4; -fx-background-radius: 4;");
-    row.setPadding(new Insets(4, 8, 4, depth * 24.0 + 8));
+            + "; -fx-border-radius: "
+            + BORDER_RADIUS
+            + "; -fx-background-radius: "
+            + BORDER_RADIUS
+            + ";");
+    row.setPadding(new Insets(ROW_PAD_V, ROW_PAD_H, ROW_PAD_V, depth * DEPTH_INDENT + ROW_PAD_H));
 
     Label sentence = new Label(formatter.formatHeader(step));
     sentence.setWrapText(true);
