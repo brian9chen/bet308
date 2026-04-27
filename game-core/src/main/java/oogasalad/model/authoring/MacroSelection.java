@@ -5,6 +5,8 @@ import java.util.Objects;
 /**
  * Identifies which macro the user picked from a tab-scoped menu, including the scope path needed
  * to resolve the classpath.
+ *
+ * @author Andrew Li
  */
 public record MacroSelection(String scopePath, MacroIndexItem item) {
 

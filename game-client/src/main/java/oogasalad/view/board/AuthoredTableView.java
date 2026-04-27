@@ -39,6 +39,7 @@ import oogasalad.view.audio.CardMovementSoundTracker;
  *
  * @author Michael Lei
  * @author Lydia Jung
+ * @author Andrew Li
  */
 public class AuthoredTableView extends VBox implements GameStateRefreshable {
 

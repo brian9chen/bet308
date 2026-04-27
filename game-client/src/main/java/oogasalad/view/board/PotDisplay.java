@@ -10,6 +10,7 @@ import oogasalad.model.runtime.GameState;
  * accumulated chips and per-round bets are rendered.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public abstract class PotDisplay extends VBox {
 

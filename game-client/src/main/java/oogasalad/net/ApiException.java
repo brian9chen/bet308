@@ -3,6 +3,8 @@ package oogasalad.net;
 /**
  * Thrown when the game server returns a non-success HTTP status. Carries the API's error code and
  * message when the body matches {@code ApiError} JSON.
+ *
+ * @author Andrew Li
  */
 public final class ApiException extends RuntimeException {
 

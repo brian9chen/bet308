@@ -10,6 +10,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Named palette entries grouped by authoring category. Each entry builds a single top-level step
  * with conservative placeholder values designers can refine in the edit dialog.
+ *
+ * @author Andrew Li
  */
 public final class StepPalette {
 
@@ -243,7 +245,6 @@ public final class StepPalette {
     return map;
   }
 
-  @SafeVarargs
   private static Map<String, Object> linked(Object... keysAndValues) {
     LinkedHashMap<String, Object> m = new LinkedHashMap<>();
     for (int i = 0; i + 1 < keysAndValues.length; i += 2) {

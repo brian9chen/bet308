@@ -16,6 +16,8 @@ import oogasalad.model.authoring.ZoneDefinition;
 /**
  * Applies a Zones-tab macro JSON fragment: a top-level {@code "zones"} object (same shape as in a
  * full game file).
+ *
+ * @author Andrew Li
  */
 public final class ZoneMacroApplier {
 

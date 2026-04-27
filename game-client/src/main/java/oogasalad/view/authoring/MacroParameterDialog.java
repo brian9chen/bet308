@@ -25,6 +25,8 @@ import oogasalad.model.authoring.MacroParameterType;
  * Collects parameter values for a parameterized macro using the current {@link
  * MacroAuthoringContext}. Reusable for phase macros and future tab-specific macros that declare
  * {@code parameters} in {@code index.json}.
+ *
+ * @author Andrew Li
  */
 public final class MacroParameterDialog {
 

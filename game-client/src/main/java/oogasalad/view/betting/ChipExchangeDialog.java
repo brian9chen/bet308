@@ -22,7 +22,7 @@ import oogasalad.model.betting.ChipBettingState;
 /**
  * Modal UI to break large-denomination chips into smaller ones without changing total value.
  *
- * @author andrewli
+ * @author Andrew Li
  */
 final class ChipExchangeDialog {
 

@@ -14,6 +14,7 @@ import oogasalad.model.runtime.GameState;
  * {@link RowsSeatLayout} for games without a dedicated pot concept (blackjack, war, etc.).
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public final class PlainPoolDisplay extends PotDisplay {
 

@@ -15,6 +15,8 @@ import oogasalad.model.authoring.GameParameter;
 /**
  * Applies a parameters-tab macro JSON fragment: top-level {@code params} object (same shape as
  * in a full game definition).
+ *
+ * @author Andrew Li
  */
 public final class ParamMacroApplier {
 

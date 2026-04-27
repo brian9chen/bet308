@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
+import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -42,6 +43,8 @@ import oogasalad.net.GameServerClient;
  * enforces a small quota (two slots); this UI surfaces {@code quota} / {@code used} so players
  * know before they upload. Uploaded JSON is validated client-side against
  * {@link GameValidator} so malformed files never reach the server.
+ *
+ * @author Andrew Li
  */
 public final class CloudSavesDialog {
 
@@ -54,29 +57,30 @@ public final class CloudSavesDialog {
   }
 
   private static void copyStylesheetsOntoScene(Scene targetScene, Window styleSourceWindow) {
-    if (styleSourceWindow != null
-        && styleSourceWindow.getScene() != null
-        && !styleSourceWindow.getScene().getStylesheets().isEmpty()) {
-      targetScene.getStylesheets().setAll(styleSourceWindow.getScene().getStylesheets());
-      return;
-    }
-    var url = CloudSavesDialog.class.getResource("/css/game.css");
-    if (url != null) {
-      targetScene.getStylesheets().add(url.toExternalForm());
-    }
+    applyResolvedStylesheets(targetScene.getStylesheets(), styleSourceWindow);
   }
 
   private static void copyStylesheetsOntoDialogPane(
       DialogPane dialogPane, Window styleSourceWindow) {
+    applyResolvedStylesheets(dialogPane.getStylesheets(), styleSourceWindow);
+  }
+
+  /**
+   * Mirrors the source window's stylesheets onto {@code target} when present, otherwise falls back
+   * to the bundled {@code game.css}. Centralizes the lookup so dialogs and child scenes inherit
+   * the same theme as the parent window without duplicating the resolution logic.
+   */
+  private static void applyResolvedStylesheets(
+      ObservableList<String> target, Window styleSourceWindow) {
     if (styleSourceWindow != null
         && styleSourceWindow.getScene() != null
         && !styleSourceWindow.getScene().getStylesheets().isEmpty()) {
-      dialogPane.getStylesheets().setAll(styleSourceWindow.getScene().getStylesheets());
+      target.setAll(styleSourceWindow.getScene().getStylesheets());
       return;
     }
     var url = CloudSavesDialog.class.getResource("/css/game.css");
     if (url != null) {
-      dialogPane.getStylesheets().add(url.toExternalForm());
+      target.add(url.toExternalForm());
     }
   }
 

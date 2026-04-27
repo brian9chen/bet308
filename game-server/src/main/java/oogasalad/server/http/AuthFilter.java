@@ -11,6 +11,8 @@ import oogasalad.server.users.User;
  * header. On success the authenticated {@link User} is stored as a request attribute under
  * {@value #CURRENT_USER}; on failure it throws {@link UnauthorizedResponse} so the registered
  * exception handler can emit a standard {@link ApiError} body.
+ *
+ * @author Andrew Li
  */
 public final class AuthFilter {
 

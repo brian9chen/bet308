@@ -17,6 +17,8 @@ import oogasalad.server.users.User;
  * <p>Ownership is enforced at the persistence layer (all queries are scoped by {@code user_id}),
  * which means a save belonging to another user looks identical to a non-existent one: both produce
  * {@code 404 not_found} without leaking whether the id exists.
+ *
+ * @author Andrew Li
  */
 public final class GameSaveController {
 

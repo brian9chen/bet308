@@ -7,6 +7,8 @@ import java.util.List;
 /**
  * Gson-friendly DTOs mirroring the game-server JSON wire format for auth, profile, and cloud
  * saves.
+ *
+ * @author Andrew Li
  */
 public final class ApiModels {
 

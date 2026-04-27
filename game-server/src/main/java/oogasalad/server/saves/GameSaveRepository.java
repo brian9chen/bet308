@@ -17,6 +17,8 @@ import javax.sql.DataSource;
  * JDBC access to {@code game_saves}. Every read/write is scoped by {@code (id, user_id)} so the
  * database is the authority on ownership; calling code never has to remember to add a
  * {@code WHERE user_id = ?} clause and we cannot accidentally leak another account's saves.
+ *
+ * @author Andrew Li
  */
 public final class GameSaveRepository {
 

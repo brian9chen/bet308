@@ -7,6 +7,8 @@ import java.util.Objects;
 /**
  * Resolves bundled {@code data/} files regardless of JVM working directory (e.g. IntelliJ may use
  * the repo root while Maven uses {@code game-client/}).
+ *
+ * @author Andrew Li
  */
 public final class ResourcePaths {
 

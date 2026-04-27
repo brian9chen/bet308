@@ -9,6 +9,7 @@ import java.util.Locale;
  * game name. Carried in {@link oogasalad.model.authoring.GameMeta}.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public enum AiProfile {
   /** No AI strategy registered for this game (decisions handled elsewhere or not at all). */

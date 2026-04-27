@@ -9,6 +9,8 @@ import java.util.Base64;
 /**
  * Opaque session token generator. The raw token is returned to the client once; only its SHA-256
  * hash is stored, so a leaked DB dump cannot be used directly to impersonate anyone.
+ *
+ * @author Andrew Li
  */
 public final class SessionTokens {
 

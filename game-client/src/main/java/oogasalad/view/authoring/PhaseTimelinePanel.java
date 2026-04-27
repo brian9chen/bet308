@@ -32,6 +32,8 @@ import oogasalad.model.authoring.Step;
  * Phases tab layout: a horizontal scrollable timeline of phase chips, reorder controls, and a
  * detail area that lists sentence cards for the selected phase. Procedure definitions are kept in
  * memory for save and load but are not edited here.
+ *
+ * @author Andrew Li
  */
 public class PhaseTimelinePanel extends BorderPane {
 
@@ -231,12 +233,7 @@ public class PhaseTimelinePanel extends BorderPane {
     centerPane.getChildren().clear();
     phaseHeading.setText("Phase: " + phaseName);
     Phase phase = phaseModels.computeIfAbsent(phaseName, k -> new Phase(List.of()));
-    StepCardView cards =
-        new StepCardView(
-            phase,
-            () -> {
-              onStepsMutated.run();
-            });
+    StepCardView cards = new StepCardView(phase, () -> onStepsMutated.run());
     cards.setContextSupplier(
         () -> {
           StepEditorContext base = baseContextSupplier.get();
@@ -300,11 +297,8 @@ public class PhaseTimelinePanel extends BorderPane {
       return;
     }
     if (phaseOrder.contains(name)) {
-      Alert alert = new Alert(Alert.AlertType.WARNING);
-      alert.setTitle("Duplicate phase");
-      alert.setHeaderText(null);
-      alert.setContentText("A phase named \"" + name + "\" already exists.");
-      alert.showAndWait();
+      MacroAlerts.showWarning("Duplicate phase",
+          "A phase named \"" + name + "\" already exists.");
       return;
     }
     phaseOrder.add(name);

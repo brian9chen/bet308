@@ -5,6 +5,8 @@ import at.favre.lib.crypto.bcrypt.BCrypt;
 /**
  * Thin wrapper around bcrypt. Cost 12 is the common 2025-era default; bcrypt output is
  * self-describing so the verify side does not need to know the cost used at hash time.
+ *
+ * @author Andrew Li
  */
 public final class PasswordHasher {
 

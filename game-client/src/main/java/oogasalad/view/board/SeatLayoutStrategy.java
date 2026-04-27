@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
  * {@code AuthoredTableView} itself or the call sites that pick it.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public interface SeatLayoutStrategy {
 

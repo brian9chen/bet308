@@ -12,6 +12,8 @@ import java.util.Properties;
  * Persists the opaque session token under the user's home directory ({@code ~/.oogasalad/}) so
  * coursework demos survive restarts without claiming OS keychain integration. Delete the file to
  * sign out.
+ *
+ * @author Andrew Li
  */
 public final class SessionStore {
 

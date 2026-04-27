@@ -4,6 +4,8 @@ package oogasalad.net;
  * Maps UI {@link java.util.ResourceBundle} base names to the ISO codes accepted by the server
  * {@code PATCH /me} endpoint. Must stay aligned with {@link oogasalad.view.screens.SplashScreen}
  * language options ({@code i18n.English}, {@code i18n.Spanish}).
+ *
+ * @author Andrew Li
  */
 public final class LanguageCodes {
 

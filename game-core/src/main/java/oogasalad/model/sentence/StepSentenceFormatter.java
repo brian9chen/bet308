@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.SequencedMap;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.Phase;
@@ -21,6 +20,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Projects {@link Step} trees into plain-English lines for authoring and tooling. Action wording is
  * driven primarily by {@code /schemas/action_schema.json} descriptions and parameter metadata.
+ *
+ * @author Andrew Li
  */
 public final class StepSentenceFormatter {
 

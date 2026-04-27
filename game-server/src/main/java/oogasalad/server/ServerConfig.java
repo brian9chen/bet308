@@ -6,6 +6,12 @@ import oogasalad.env.EnvFile;
 /**
  * Runtime configuration for the HTTP + DB server. Values come from environment variables with
  * local-dev-friendly defaults; never hardcode production secrets here.
+ *
+ * <p>Per-key JVM overrides {@code oogasalad.env.KEY} (same key name as the env variable) are read
+ * first. A <em>blank</em> value means “use the built-in default for that key”,
+ * so unit tests and CI are not tied to a developer {@code .env} with production URLs.
+ *
+ * @author Andrew Li
  */
 public record ServerConfig(
     int port,
@@ -34,6 +40,10 @@ public record ServerConfig(
   }
 
   private static String envOrDefault(String key, String fallback) {
+    String jvm = System.getProperty("oogasalad.env." + key);
+    if (jvm != null) {
+      return jvm.isBlank() ? fallback : jvm.trim();
+    }
     String v = EnvFile.get(key);
     return (v == null || v.isBlank()) ? fallback : v;
   }

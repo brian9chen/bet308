@@ -14,25 +14,25 @@ import javafx.stage.Stage;
 import oogasalad.env.EnvFile;
 import oogasalad.model.ai.LLMClient;
 import oogasalad.model.ai.OpenAIClient;
+import oogasalad.model.authoring.GameDefinition;
+import oogasalad.model.config.GameDefinitionLoader;
+import oogasalad.model.config.GameValidator;
+import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.net.AccountSession;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.RemoteGameplaySession;
 import oogasalad.util.GameFileProvider;
 import oogasalad.util.ResourcePaths;
+import oogasalad.view.SceneTheme;
 import oogasalad.view.audio.ButtonClickSound;
+import oogasalad.view.authoring.AuthoringView;
 import oogasalad.view.dialogs.LLMAuthoringDialog;
 import oogasalad.view.play.GameSessionPresenter;
 import oogasalad.view.screens.AccountProfileScreen;
 import oogasalad.view.screens.AuthGateScreen;
 import oogasalad.view.screens.AuthoringEntryScreen;
 import oogasalad.view.screens.SplashScreen;
-import oogasalad.view.SceneTheme;
 import oogasalad.view.screens.TemplatePickerScreen;
-import oogasalad.model.authoring.GameDefinition;
-import oogasalad.model.config.GameDefinitionLoader;
-import oogasalad.model.config.GameValidator;
-import oogasalad.model.engine.AuthoredGameEngine;
-import oogasalad.view.authoring.AuthoringView;
 
 /**
  * Application coordinator: owns the {@link Stage}, drives navigation between screens, and
@@ -44,6 +44,7 @@ import oogasalad.view.authoring.AuthoringView;
  * @author Michael Setji
  * @author Brian Chen
  * @author Lydia Jung
+ * @author Andrew Li
  */
 public class SceneManager {
 
@@ -481,8 +482,8 @@ public class SceneManager {
       ButtonClickSound.install(scene.getRoot());
     }
     if (options.setPrimaryMinToDefaultFraction()) {
-      primaryStage.setMinWidth(SCENE_WIDTH * 0.75);
-      primaryStage.setMinHeight(SCENE_HEIGHT * 0.75);
+      primaryStage.setMinWidth(MIN_PRIMARY_SCENE_W);
+      primaryStage.setMinHeight(MIN_PRIMARY_SCENE_H);
     }
     primaryStage.setTitle(windowTitle);
     windowSceneCoordinator.setPrimaryScene(scene);

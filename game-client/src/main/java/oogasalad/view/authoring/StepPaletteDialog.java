@@ -24,6 +24,8 @@ import oogasalad.model.authoring.Step;
 /**
  * Modal window that lists palette entries by category. Choosing a row closes the window and
  * returns the new step.
+ *
+ * @author Andrew Li
  */
 public final class StepPaletteDialog {
 

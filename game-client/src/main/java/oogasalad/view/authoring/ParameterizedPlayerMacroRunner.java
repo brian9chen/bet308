@@ -13,6 +13,8 @@ import oogasalad.model.authoring.MacroStepLoader;
 /**
  * Runs parameterized player-tab macros backed by {@code *.recipe.json} files and {@link
  * PlayerRosterGenerator}.
+ *
+ * @author Andrew Li
  */
 public final class ParameterizedPlayerMacroRunner {
 

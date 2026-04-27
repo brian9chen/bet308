@@ -11,6 +11,7 @@ import oogasalad.model.runtime.PlayerState;
  * that hides when no per-street bets are outstanding. Used by {@link PokerRingSeatLayout}.
  *
  * @author Allen Yao
+ * @author Andrew Li
  */
 public final class SplitPotDisplay extends PotDisplay {
 

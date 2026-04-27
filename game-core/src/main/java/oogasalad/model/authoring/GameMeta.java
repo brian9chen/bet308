@@ -19,6 +19,7 @@ import oogasalad.model.authoring.profile.TableLayout;
  * @param aiProfile which AI strategy / LLM prompt builder applies (or {@link AiProfile#NONE})
  * @param tableLayout seat layout strategy the view layer should render with
  * @author Michael Lei
+ * @author Andrew Li
  */
 public record GameMeta(
     String name,
