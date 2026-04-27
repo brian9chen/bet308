@@ -123,4 +123,253 @@ class PokerGameContextTest {
     assertThrows(NullPointerException.class, () -> PokerGameContext.fromGameState(mock(GameState.class), null));
     assertThrows(NullPointerException.class, () -> PokerGameContext.fromGameState(null, "x"));
   }
+
+  @Test
+  void actionHistoryActorLabel_nullOrYou_returnsExpectedLabels() {
+    PokerGameContext ctx = new PokerGameContext.Builder()
+        .activePlayerId("hero")
+        .currentPhase("x")
+        .allPlayerIds(List.of("hero"))
+        .build();
+    assertEquals("Unknown", ctx.actionHistoryActorLabel(null));
+    assertEquals("Human player", ctx.actionHistoryActorLabel(" You "));
+  }
+
+  @Test
+  void actionHistoryActorLabel_automatedSeat_notRenamedToHuman() {
+    PokerGameContext ctx = new PokerGameContext.Builder()
+        .activePlayerId("bot1")
+        .currentPhase("flop")
+        .allPlayerIds(List.of("ally", "bot1"))
+        .humanPlayerIds(Set.of())
+        .build();
+    assertEquals("ally", ctx.actionHistoryActorLabel("ally"));
+  }
+
+  @Test
+  void builder_AllGettersAndPromptFragment_ReflectFoldedDealerAndBets() {
+    PokerGameContext ctx = new PokerGameContext.Builder()
+        .activePlayerId("a")
+        .currentPhase("turn")
+        .allPlayerIds(List.of("a", "b"))
+        .balance("a", 100)
+        .balance("b", 200)
+        .currentBet("a", 0)
+        .currentBet("b", 20)
+        .foldedPlayers(Set.of("b"))
+        .holeCards(List.of("9 of Clubs"))
+        .communityCards(List.of("J of Spades", "2 of Diamonds"))
+        .pot(50)
+        .currentBetToMatch(20)
+        .smallBlind(2)
+        .bigBlind(4)
+        .dealerButtonIndex(1)
+        .humanPlayerIds(Set.of("a"))
+        .build();
+
+    assertEquals("turn", ctx.currentPhase());
+    assertEquals(50, ctx.pot());
+    assertEquals(20, ctx.currentBetToMatch());
+    assertEquals(2, ctx.smallBlind());
+    assertEquals(4, ctx.bigBlind());
+    assertEquals(1, ctx.dealerButtonIndex());
+    assertEquals(List.of("9 of Clubs"), ctx.holeCards());
+    assertEquals(List.of("J of Spades", "2 of Diamonds"), ctx.communityCards());
+    assertEquals(0, (int) ctx.currentBets().get("a"));
+    assertEquals(20, (int) ctx.currentBets().get("b"));
+    assertTrue(ctx.foldedPlayers().contains("b"));
+    assertEquals(200, (int) ctx.playerBalances().get("b"));
+
+    String frag = ctx.toPromptFragment();
+    assertTrue(frag.contains("Blinds: 2/4"));
+    assertTrue(frag.contains("J of Spades"));
+    assertTrue(frag.contains("Community cards:"));
+    assertTrue(frag.contains("Seat 0: Human player | Stack: 100 | Bet: 0"));
+    assertTrue(frag.contains("Seat 1: b | Stack: 200 | Bet: 20 | FOLDED | DEALER"));
+  }
+
+  @Test
+  void builder_humanPlayerIdsNull_TreatedAsEmpty() {
+    PokerGameContext ctx = new PokerGameContext.Builder()
+        .activePlayerId("a")
+        .currentPhase("flop")
+        .humanPlayerIds(null)
+        .allPlayerIds(List.of("x"))
+        .build();
+    assertEquals("x", ctx.actionHistoryActorLabel("x"));
+  }
+
+  @Test
+  void fromGameState_inactivePlayersTreatedAsFolded() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+
+    PlayerState active = new PlayerState("a", "Player", "ai", 500);
+    active.setCurrentBet(0);
+    PlayerState folder = new PlayerState("b", "Player", "human", 500);
+    folder.setCurrentBet(0);
+    folder.setActive(false);
+
+    Map<String, PlayerState> players = new LinkedHashMap<>();
+    players.put("a", active);
+    players.put("b", folder);
+    when(gameState.players()).thenReturn(players);
+    when(gameState.turnOrder()).thenReturn(List.of("a", "b"));
+    when(gameState.currentPhase()).thenReturn("flop");
+    when(gameState.getVariable("tableBet")).thenReturn(0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_a")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    PokerGameContext ctx = PokerGameContext.fromGameState(gameState, "a");
+    assertTrue(ctx.foldedPlayers().contains("b"));
+  }
+
+  @Test
+  void fromGameState_stringTableBetAndNumericDealer_Resolved() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+
+    PlayerState p = new PlayerState("a", "Player", "ai", 1000);
+    p.setCurrentBet(0);
+    Map<String, PlayerState> players = Map.of("a", p);
+    when(gameState.players()).thenReturn(players);
+    when(gameState.turnOrder()).thenReturn(List.of("a"));
+    when(gameState.currentPhase()).thenReturn("preFlop");
+    when(gameState.getVariable("tableBet")).thenReturn("15");
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(2);
+    when(gameState.getParam("smallBlind")).thenReturn(1);
+    when(gameState.getParam("bigBlind")).thenReturn(2);
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_a")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    PokerGameContext ctx = PokerGameContext.fromGameState(gameState, "a");
+    assertEquals(15, ctx.currentBetToMatch());
+    assertEquals(2, ctx.dealerButtonIndex());
+  }
+
+  @Test
+  void fromGameState_invalidDealerString_usesDefaultIndex() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+
+    PlayerState p = new PlayerState("a", "Player", "ai", 1000);
+    p.setCurrentBet(0);
+    when(gameState.players()).thenReturn(Map.of("a", p));
+    when(gameState.turnOrder()).thenReturn(List.of("a"));
+    when(gameState.currentPhase()).thenReturn("x");
+    when(gameState.getVariable("tableBet")).thenReturn(0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn("nope");
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_a")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    assertEquals(0, PokerGameContext.fromGameState(gameState, "a").dealerButtonIndex());
+  }
+
+  @Test
+  void fromGameState_communityCardsResolvesAndMissingTemplateFallsBackToId() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+
+    PlayerState p = new PlayerState("a", "Player", "llm", 100);
+    p.setCurrentBet(0);
+    when(gameState.players()).thenReturn(Map.of("a", p));
+    when(gameState.turnOrder()).thenReturn(List.of("a"));
+    when(gameState.currentPhase()).thenReturn("flop");
+    when(gameState.getVariable("tableBet")).thenReturn(0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(true);
+    when(gameState.poolValue("pot")).thenReturn(0);
+    when(gameState.hasZone("hand_a")).thenReturn(true);
+
+    ZoneState hand = new ZoneState("hand_a");
+    hand.addToTop(new CardInstance("blank", "unknown_type_id", true));
+    when(gameState.zone("hand_a")).thenReturn(hand);
+    when(gameState.getCardTemplate("unknown_type_id")).thenReturn(null);
+
+    ZoneState board = new ZoneState("communityCards");
+    board.addToTop(new CardInstance("b1", "c_ace", true));
+    when(gameState.hasZone("communityCards")).thenReturn(true);
+    when(gameState.zone("communityCards")).thenReturn(board);
+
+    CardTemplate ace = new CardTemplate("c_ace", "Ace", "Clubs", "A", "black", List.of(1), List.of(), "", "");
+    when(gameState.getCardTemplate("c_ace")).thenReturn(ace);
+
+    PokerGameContext ctx = PokerGameContext.fromGameState(gameState, "a");
+    assertEquals(List.of("unknown_type_id"), ctx.holeCards());
+    assertEquals(List.of("A of Clubs"), ctx.communityCards());
+    assertEquals("a", ctx.actionHistoryActorLabel("a"));
+  }
+
+  @Test
+  void fromGameState_tableBetAsNumberAndBlindsAsStrings_resolved() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+    PlayerState p = new PlayerState("a", "P", "ai", 100);
+    p.setCurrentBet(0);
+    when(gameState.players()).thenReturn(Map.of("a", p));
+    when(gameState.turnOrder()).thenReturn(List.of("a"));
+    when(gameState.currentPhase()).thenReturn("preFlop");
+    when(gameState.getVariable("tableBet")).thenReturn(22.0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn("6");
+    when(gameState.getParam("bigBlind")).thenReturn("12");
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_a")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    PokerGameContext ctx = PokerGameContext.fromGameState(gameState, "a");
+    assertEquals(22, ctx.currentBetToMatch());
+    assertEquals(6, ctx.smallBlind());
+    assertEquals(12, ctx.bigBlind());
+  }
+
+  @Test
+  void fromGameState_LlmSeat_notMarkedHuman() {
+    GameState gameState = mock(GameState.class);
+    stubEmptyDefinition(gameState);
+    PlayerState p = new PlayerState("L", "P", "llm", 50);
+    p.setCurrentBet(0);
+    when(gameState.players()).thenReturn(Map.of("L", p));
+    when(gameState.turnOrder()).thenReturn(List.of("L"));
+    when(gameState.currentPhase()).thenReturn("preFlop");
+    when(gameState.getVariable("tableBet")).thenReturn(0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_L")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    PokerGameContext ctx = PokerGameContext.fromGameState(gameState, "L");
+    assertEquals("L", ctx.actionHistoryActorLabel("L"));
+  }
+
+  private void stubEmptyDefinition(GameState gameState) {
+    GameDefinition def = new GameDefinition(
+        Map.of(),
+        Map.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        Map.of(),
+        List.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        null,
+        Map.of(),
+        new GameMeta("Poker", "", 1, 4, "", ""),
+        Map.of());
+    when(gameState.definition()).thenReturn(def);
+  }
 }

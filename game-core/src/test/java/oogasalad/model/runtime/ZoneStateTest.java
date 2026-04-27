@@ -99,4 +99,43 @@ class ZoneStateTest {
   void nullZoneId_rejected() {
     assertThrows(NullPointerException.class, () -> new ZoneState(null));
   }
+
+  @Test
+  void addToTop_rejectsNullCard() {
+    assertThrows(NullPointerException.class, () -> new ZoneState("z").addToTop(null));
+  }
+
+  @Test
+  void addAll_rejectsNullCollection() {
+    assertThrows(NullPointerException.class, () -> new ZoneState("z").addAll(null));
+  }
+
+  @Test
+  void get_invalidIndex_throws() {
+    ZoneState z = new ZoneState("z");
+    z.addToTop(new CardInstance("a", "t", true));
+    assertThrows(IndexOutOfBoundsException.class, () -> z.get(-1));
+    assertThrows(IndexOutOfBoundsException.class, () -> z.get(1));
+  }
+
+  @Test
+  void shuffle_rejectsNullRandom() {
+    ZoneState z = new ZoneState("z");
+    z.addToTop(new CardInstance("a", "t", true));
+    assertThrows(NullPointerException.class, () -> z.shuffle(null));
+  }
+
+  @Test
+  void cardsView_isUnmodifiable() {
+    ZoneState z = new ZoneState("z");
+    CardInstance c = new CardInstance("a", "t", true);
+    z.addToTop(c);
+    assertThrows(UnsupportedOperationException.class, () -> z.cards().remove(c));
+  }
+
+  @Test
+  void toString_includesZoneId() {
+    ZoneState z = new ZoneState("river");
+    assertTrue(z.toString().contains("river"));
+  }
 }

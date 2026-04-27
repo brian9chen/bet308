@@ -3,6 +3,7 @@ package oogasalad.model.ai.uno;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -23,6 +24,38 @@ import org.junit.jupiter.api.Test;
 class UnoPromptBuilderTest {
 
   private final UnoPromptBuilder builder = new UnoPromptBuilder();
+
+  @Test
+  void buildPrompt_nullContextOrNullLegalList_throws() {
+    assertThrows(NullPointerException.class,
+        () -> builder.buildPrompt(null, new HandActionLog(), List.of("drawCard")));
+    assertThrows(NullPointerException.class,
+        () -> builder.buildPrompt(testContext(), new HandActionLog(), null));
+  }
+
+  @Test
+  void buildPrompt_playableWildCard_usesRankOnlyInPlayableBlock() {
+    UnoGameContext ctx =
+        new UnoGameContext.Builder()
+            .activePlayerId("AI_1")
+            .currentPhase("playRound")
+            .allPlayerIds(List.of("AI_1", "You"))
+            .currentColor("Red")
+            .direction(1)
+            .drawPileSize(0)
+            .topDiscard("Red", "2", "Red 2")
+            .hand(
+                List.of(
+                    new HandCard("c1", "Wild Draw Four", "Wild", "WildDrawFour")))
+            .playableCards(
+                List.of(new PlayableCard("c1", "wdf", "Wild", "WildDrawFour")))
+            .opponentHandSizes(Map.of("You", 3))
+            .humanPlayerIds(Set.of("You"))
+            .build();
+    String prompt = builder.buildPrompt(ctx, new HandActionLog(), List.of("playCard", "drawCard"));
+    assertTrue(prompt.contains("=== PLAYABLE CARDS ==="));
+    assertTrue(prompt.contains("WildDrawFour [c1]"));
+  }
 
   @Test
   void buildSystemMessage_NonNullText_ReferencesUnoAndLegalActionNames() {

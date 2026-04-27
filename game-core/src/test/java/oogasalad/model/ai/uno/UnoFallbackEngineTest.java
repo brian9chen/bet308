@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.uno.UnoGameContext.HandCard;
 import oogasalad.model.ai.uno.UnoGameContext.PlayableCard;
@@ -99,6 +100,63 @@ class UnoFallbackEngineTest {
   void decideAction_NullContext_ThrowsNullPointer() {
     assertThrows(NullPointerException.class,
         () -> engine.decideAction(null, new HandActionLog(), List.of("drawCard")));
+  }
+
+  @Test
+  void decideAction_nullLegalActions_ThrowsNullPointer() {
+    UnoGameContext ctx = unoContext(List.of(), List.of());
+    assertThrows(NullPointerException.class,
+        () -> engine.decideAction(ctx, new HandActionLog(), null));
+  }
+
+  @Test
+  void chooseColorOnNonUnoContext_returnsFirstLegal() {
+    GameContext plain = new GameContext() {
+      @Override
+      public String gameType() {
+        return "other";
+      }
+
+      @Override
+      public String activePlayerId() {
+        return "a";
+      }
+
+      @Override
+      public String currentPhase() {
+        return "p";
+      }
+
+      @Override
+      public List<String> allPlayerIds() {
+        return List.of();
+      }
+
+      @Override
+      public Map<String, Integer> playerBalances() {
+        return Map.of();
+      }
+
+      @Override
+      public String toPromptFragment() {
+        return "x";
+      }
+    };
+    AIDecisionResult r = engine.decideAction(plain, new HandActionLog(), List.of("chooseColor", "x"));
+    assertEquals("chooseColor", r.action());
+  }
+
+  @Test
+  void drawTwoOutranksPlainNumber() {
+    UnoGameContext ctx = unoContext(
+        List.of(
+            new HandCard("c1", "Red 4", "Red", "4"),
+            new HandCard("c2", "Red Draw Two", "Red", "DrawTwo")),
+        List.of(
+            new PlayableCard("c1", "4r", "Red", "4"),
+            new PlayableCard("c2", "d2r", "Red", "DrawTwo")));
+    AIDecisionResult r = engine.decideAction(ctx, new HandActionLog(), List.of("playCard", "drawCard"));
+    assertEquals("c2", r.actionData().get("cardId"));
   }
 
   @Test

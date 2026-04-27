@@ -194,4 +194,31 @@ class GameStateTest {
     assertEquals(1, state.getVariable("x"));
     assertTrue(state.variables().containsKey("x"));
   }
+
+  @Test
+  void getVariable_missingName_returnsNull() {
+    assertNull(newState().getVariable("nope"));
+  }
+
+  @Test
+  void unknownPlayer_throws() {
+    assertThrows(
+        IllegalArgumentException.class, () -> newState().player("not-a-seat"));
+  }
+
+  @Test
+  void zones_pools_params_turnOrder_areUnmodifiableViews() {
+    GameState state = newState();
+    assertThrows(UnsupportedOperationException.class, () -> state.zones().clear());
+    assertThrows(UnsupportedOperationException.class, () -> state.pools().put("x", 1));
+    assertThrows(UnsupportedOperationException.class, () -> state.params().put("a", 1));
+    assertThrows(UnsupportedOperationException.class, () -> state.turnOrder().add("X"));
+  }
+
+  @Test
+  void setPoolValue_knownPool_updatesValue() {
+    GameState state = newState();
+    state.setPoolValue("pot", 20);
+    assertEquals(20, state.poolValue("pot"));
+  }
 }
