@@ -53,6 +53,8 @@ public final class GameSessionPresenter {
   private final GameTableViewCoordinator tableViewCoordinator;
   private String roundEndOverlayKey;
   private GameView gameView;
+  private Node stateTableRegion;
+  private VBox stateActionPanel;
 
   /**
    * @param session            the active local or remote gameplay session
@@ -110,7 +112,9 @@ public final class GameSessionPresenter {
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableView, actionPanel, createBackButton(), uiText);
     attachStateListener(tableView, actionPanel);
-    return styledScene(gameView, width, height);
+    Scene scene = styledScene(gameView, width, height);
+    installCheatKeys(scene);
+    return scene;
   }
 
   /**
@@ -128,7 +132,9 @@ public final class GameSessionPresenter {
     shell.setCenter(gameView);
 
     attachStateListener(tableHolder, actionPanel);
-    return styledScene(shell, width, height);
+    Scene scene = styledScene(shell, width, height);
+    installCheatKeys(scene);
+    return scene;
   }
 
   /**
@@ -200,17 +206,31 @@ public final class GameSessionPresenter {
   // ---------------------------------------------------------------------------
 
   private void attachStateListener(Node tableRegion, VBox actionPanel) {
-    session.addStateListener(gs -> {
-      String seatId = resolveSeatId();
-      if (seatId == null) {
-        return;
-      }
-      PlayerState ps = gs.player(seatId);
-      chipBetting.updateChipState(ps.balance(), ps.currentBet());
-      updateTableForState(tableRegion, gs, seatId);
-      syncRoundEndOverlay(gs, seatId);
-      updateActionPanel(actionPanel, seatId);
-    });
+    this.stateTableRegion = tableRegion;
+    this.stateActionPanel = actionPanel;
+    session.addStateListener(this::refreshUiFromState);
+  }
+
+  private void refreshUiFromState(GameState gs) {
+    String seatId = resolveSeatId();
+    if (seatId == null) {
+      return;
+    }
+    PlayerState ps = gs.player(seatId);
+    chipBetting.updateChipState(ps.balance(), ps.currentBet());
+    updateTableForState(stateTableRegion, gs, seatId);
+    syncRoundEndOverlay(gs, seatId);
+    updateActionPanel(stateActionPanel, seatId);
+  }
+
+  private void forceRefresh() {
+    if (session.hasRenderableState()) {
+      refreshUiFromState(session.gameState());
+    }
+  }
+
+  private void installCheatKeys(Scene scene) {
+    new CheatKeyHandler(session, this::resolveSeatId, this::forceRefresh).install(scene);
   }
 
   private String resolveSeatId() {
