@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.authoring.GameParameter;
-import oogasalad.view.authoring.ParamPanel;
+import oogasalad.view.authoring.ParamMacroLoadTarget;
 
 /**
  * Applies a parameters-tab macro JSON fragment: top-level {@code params} object (same shape as
@@ -25,9 +25,9 @@ public final class ParamMacroApplier {
   private ParamMacroApplier() {}
 
   /**
-   * Parses the stream and updates the panel via {@link ParamPanel#load}
+   * Parses the stream and updates the panel via {@link ParamMacroLoadTarget#load}
    */
-  public static void apply(InputStream json, ParamPanel panel) throws IOException {
+  public static void apply(InputStream json, ParamMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

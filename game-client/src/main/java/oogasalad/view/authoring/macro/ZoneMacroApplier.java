@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.authoring.ZoneDefinition;
-import oogasalad.view.authoring.TableCanvasPanel;
+import oogasalad.view.authoring.ZoneMacroLoadTarget;
 
 /**
  * Applies a Zones-tab macro JSON fragment: a top-level {@code "zones"} object (same shape as in a
@@ -28,9 +28,9 @@ public final class ZoneMacroApplier {
   private ZoneMacroApplier() {}
 
   /**
-   * Parses the stream and replaces all zone definitions via {@link TableCanvasPanel#loadZones}
+   * Parses the stream and replaces all zone definitions via {@link ZoneMacroLoadTarget#loadZones}
    */
-  public static void apply(InputStream json, TableCanvasPanel panel) throws IOException {
+  public static void apply(InputStream json, ZoneMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

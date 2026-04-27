@@ -24,19 +24,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Covers DeckMacroApplier, ParamMacroApplier, PoolMacroApplier, and ZoneMacroApplier by verifying
- * they parse JSON and delegate to deck targets or panels (mocked here).
+ * they parse JSON and delegate to load-target interfaces (mocked here).
  *
  * <p>Card-effect macro parsing with a real {@link CardEffectsPanel} lives in
- * {@link CardEffectMacroApplierTest} (JavaFX + TestFX); Mockito cannot reliably mock JavaFX
- * {@code Node} subclasses such as {@code CardEffectsPanel}, which would break this entire class.
+ * {@link CardEffectMacroApplierTest} (JavaFX + TestFX); these tests intentionally mock only
+ * non-JavaFX interfaces because Mockito cannot reliably mock JavaFX {@code Node} subclasses on
+ * recent JDKs.
  */
 @ExtendWith(MockitoExtension.class)
 class MacroAppliersTest {
 
   @Mock private DeckMacroLoadTarget deckTarget;
-  @Mock private TableCanvasPanel zoneTarget;
-  @Mock private ParamPanel paramPanel;
-  @Mock private PoolPanel poolPanel;
+  @Mock private ZoneMacroLoadTarget zoneTarget;
+  @Mock private ParamMacroLoadTarget paramPanel;
+  @Mock private PoolMacroLoadTarget poolPanel;
 
   @Test
   void deckMacroApplier_apply_callsLoadDecks() throws IOException {

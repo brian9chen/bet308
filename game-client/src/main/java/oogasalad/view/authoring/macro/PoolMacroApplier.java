@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.authoring.PoolDefinition;
-import oogasalad.view.authoring.PoolPanel;
+import oogasalad.view.authoring.PoolMacroLoadTarget;
 
 /**
  * Applies a pools-tab macro JSON fragment: top-level {@code pools} object (same shape as in a
@@ -25,9 +25,9 @@ public final class PoolMacroApplier {
   private PoolMacroApplier() {}
 
   /**
-   * Parses the stream and updates the panel via {@link PoolPanel#load}
+   * Parses the stream and updates the panel via {@link PoolMacroLoadTarget#load}
    */
-  public static void apply(InputStream json, PoolPanel panel) throws IOException {
+  public static void apply(InputStream json, PoolMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;
