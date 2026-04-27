@@ -24,6 +24,8 @@ import oogasalad.api.rules.*;
 import oogasalad.api.ui.rendering.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * DealerAndWinConditions shows how BlackjackRules.resolveRound() and the UI
@@ -37,6 +39,8 @@ import java.util.*;
  * This class stitches them together procedurally for clarity.
  */
 public class UC_DealerAndWinConditions_BrianChen {
+
+    private static final Logger LOG = LogManager.getLogger(UC_DealerAndWinConditions_BrianChen.class);
 
     // ---------------------------------------------------------------
     // UC-19 – Reveal the dealer's hole card
@@ -251,7 +255,7 @@ public class UC_DealerAndWinConditions_BrianChen {
         // UI renders a summary; the "Next Round" button calls session.resetRound() (UC-06).
         ui.refreshFromModel(state); // ensures balance labels are current
         // TableUiAdapter shows the overlay; it is dismissed by UC-06's "New Round" button.
-        System.out.println("[UI] Round " + round + " summary: " + thisRoundEntries.size() + " entries");
+        LOG.info("[UI] Round {} summary: {} entries", round, thisRoundEntries.size());
     }
 
     // ---------------------------------------------------------------
