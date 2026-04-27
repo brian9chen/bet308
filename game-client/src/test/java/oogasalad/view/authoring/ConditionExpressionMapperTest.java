@@ -28,6 +28,8 @@ class ConditionExpressionMapperTest {
     assertEquals("$params.bustThreshold", ConditionExpressionMapper.formatRightSide("$params.bustThreshold"));
     assertEquals("'human'", ConditionExpressionMapper.formatRightSide("human"));
     assertEquals("true", ConditionExpressionMapper.formatRightSide("true"));
+    assertEquals("false", ConditionExpressionMapper.formatRightSide("false"));
+    assertEquals("3.14", ConditionExpressionMapper.formatRightSide("3.14"));
   }
 
   @Test

@@ -2,6 +2,7 @@ package oogasalad.view.authoring;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,5 +29,19 @@ class StepPaletteTest {
     Step.Action a = (Step.Action) s;
     assertEquals("deal", a.action());
     assertEquals("drawPile", a.params().get("from"));
+  }
+
+  @Test
+  void create_ifBranchEntry_producesIfWithConditionAndEmptyBranches() {
+    StepPalette.Entry ifEntry =
+        StepPalette.categories().get("Logic").stream()
+            .filter(e -> e.label().equals("If branch"))
+            .findFirst()
+            .orElseThrow();
+    Step s = ifEntry.create();
+    Step.If branch = (Step.If) s;
+    assertEquals("true", branch.condition());
+    assertTrue(branch.thenSteps().isEmpty());
+    assertTrue(branch.elseSteps().isEmpty());
   }
 }
