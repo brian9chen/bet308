@@ -1,0 +1,333 @@
+{
+  "meta": {
+    "name": "Pokémon Battler",
+    "description": "Turn-based 3v3 card battler with HP, type effectiveness, and status effects",
+    "minPlayers": 2,
+    "maxPlayers": 2,
+    "category": "battler",
+    "icon": "pokemon.png",
+    "engineProfile": "pokemon",
+    "aiProfile": "pokemon",
+    "tableLayout": "battle_grid"
+  },
+
+  "cardTypes": {
+    "charmander": {"id": "charmander", "name": "Charmander", "suit": "fire", "rank": "charmander", "color": "fire", "values": [200], "tags": ["fire", "move:Scratch:normal:40:damage::", "move:Ember:fire:40:damage:burn:0.2"], "frontImage": "data/cards/standard52/2_of_diamonds.png", "backImage": ""},
+    "vulpix":     {"id": "vulpix", "name": "Vulpix", "suit": "fire", "rank": "vulpix", "color": "fire", "values": [200], "tags": ["fire", "move:Tackle:normal:35:damage::", "move:Flamethrower:fire:50:damage:burn:0.1"], "frontImage": "data/cards/standard52/3_of_diamonds.png", "backImage": ""},
+    "growlithe":  {"id": "growlithe", "name": "Growlithe", "suit": "fire", "rank": "growlithe", "color": "fire", "values": [260], "tags": ["fire", "move:Bite:normal:45:damage::", "move:FireFang:fire:45:damage:burn:0.15"], "frontImage": "data/cards/standard52/4_of_diamonds.png", "backImage": ""},
+    "squirtle":   {"id": "squirtle", "name": "Squirtle", "suit": "water", "rank": "squirtle", "color": "water", "values": [220], "tags": ["water", "move:Tackle:normal:35:damage::", "move:WaterGun:water:40:damage::"], "frontImage": "data/cards/standard52/2_of_spades.png", "backImage": ""},
+    "psyduck":    {"id": "psyduck", "name": "Psyduck", "suit": "water", "rank": "psyduck", "color": "water", "values": [240], "tags": ["water", "move:Scratch:normal:40:damage::", "move:Surf:water:50:damage::"], "frontImage": "data/cards/standard52/3_of_spades.png", "backImage": ""},
+    "staryu":     {"id": "staryu", "name": "Staryu", "suit": "water", "rank": "staryu", "color": "water", "values": [180], "tags": ["water", "move:Tackle:normal:30:damage::", "move:HydroPump:water:60:damage::"], "frontImage": "data/cards/standard52/4_of_spades.png", "backImage": ""},
+    "bulbasaur":  {"id": "bulbasaur", "name": "Bulbasaur", "suit": "grass", "rank": "bulbasaur", "color": "grass", "values": [220], "tags": ["grass", "move:Tackle:normal:35:damage::", "move:VineWhip:grass:45:damage::"], "frontImage": "data/cards/standard52/2_of_clubs.png", "backImage": ""},
+    "oddish":     {"id": "oddish", "name": "Oddish", "suit": "grass", "rank": "oddish", "color": "grass", "values": [220], "tags": ["grass", "move:Tackle:normal:35:damage::", "move:RazorLeaf:grass:55:damage::"], "frontImage": "data/cards/standard52/3_of_clubs.png", "backImage": ""},
+    "bellsprout": {"id": "bellsprout", "name": "Bellsprout", "suit": "grass", "rank": "bellsprout", "color": "grass", "values": [240], "tags": ["grass", "move:Wrap:normal:25:damage::", "move:PoisonPowder:grass:0:status:poison:1.0"], "frontImage": "data/cards/standard52/4_of_clubs.png", "backImage": ""},
+    "pikachu":    {"id": "pikachu", "name": "Pikachu", "suit": "electric", "rank": "pikachu", "color": "electric", "values": [190], "tags": ["electric", "move:Tackle:normal:35:damage::", "move:Thunderbolt:electric:55:damage:paralyze:0.2"], "frontImage": "data/cards/standard52/2_of_hearts.png", "backImage": ""},
+    "snorlax":    {"id": "snorlax", "name": "Snorlax", "suit": "normal", "rank": "snorlax", "color": "normal", "values": [340], "tags": ["normal", "move:Tackle:normal:40:damage::", "move:Rest:normal:40:heal::"], "frontImage": "data/cards/standard52/3_of_hearts.png", "backImage": ""},
+    "eevee":      {"id": "eevee", "name": "Eevee", "suit": "normal", "rank": "eevee", "color": "normal", "values": [200], "tags": ["normal", "move:Tackle:normal:40:damage::", "move:Swift:normal:45:damage::"], "frontImage": "data/cards/standard52/4_of_hearts.png", "backImage": ""}
+  },
+
+  "decks": {
+    "pokemonPool": {
+      "id": "pokemonPool",
+      "cards": [
+        {"cardTypeId": "charmander", "count": 1},
+        {"cardTypeId": "vulpix", "count": 1},
+        {"cardTypeId": "growlithe", "count": 1},
+        {"cardTypeId": "squirtle", "count": 1},
+        {"cardTypeId": "psyduck", "count": 1},
+        {"cardTypeId": "staryu", "count": 1},
+        {"cardTypeId": "bulbasaur", "count": 1},
+        {"cardTypeId": "oddish", "count": 1},
+        {"cardTypeId": "bellsprout", "count": 1},
+        {"cardTypeId": "pikachu", "count": 1},
+        {"cardTypeId": "snorlax", "count": 1},
+        {"cardTypeId": "eevee", "count": 1}
+      ],
+      "shuffle": {"strategy": "random"},
+      "draw": {"from": "top"},
+      "reshuffle": {"whenEmpty": false}
+    }
+  },
+
+  "zones": {
+    "drawPile": {"id": "drawPile", "owner": null, "visibility": {"default": "faceDown"}, "ordering": "stack", "perPlayer": false},
+    "active":   {"id": "active",   "owner": null, "visibility": {"default": "faceUp"},   "ordering": "list", "perPlayer": true},
+    "bench":    {"id": "bench",    "owner": null, "visibility": {"default": "faceUp"},   "ordering": "list", "perPlayer": true},
+    "fainted":  {"id": "fainted",  "owner": null, "visibility": {"default": "faceUp"},   "ordering": "list", "perPlayer": true}
+  },
+
+  "players": {
+    "AI_1": {"id": "AI_1", "role": "Player", "type": "ai", "balance": 0}
+  },
+  "playerTemplate": {"id": null, "role": "Player", "type": "human", "balance": 0},
+
+  "params": {
+    "teamSize":      {"type": "number", "default": 3},
+    "paralyzeChance":{"type": "number", "default": 0.25}
+  },
+
+  "phaseOrder": ["setup", "dealTeams", "initBattle", "playRound", "resolution", "cleanup"],
+
+  "phases": {
+    "setup": {
+      "steps": [
+        {"type": "action", "action": "buildDeck", "deck": "pokemonPool", "zone": "drawPile"},
+        {"type": "action", "action": "shuffle", "zone": "drawPile"},
+        {"type": "action", "action": "setVar", "variable": "gameOver", "value": false},
+        {"type": "action", "action": "setVar", "variable": "turnIndex", "value": 0},
+        {"type": "action", "action": "setVar", "variable": "winnerPlayer", "value": ""},
+        {"type": "action", "action": "setVar", "variable": "skipTurn", "value": false}
+      ]
+    },
+
+    "dealTeams": {
+      "steps": [
+        {
+          "type": "forEach", "target": "range($params.teamSize)", "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach", "target": "players", "variable": "player",
+              "steps": [
+                {"type": "action", "action": "deal", "from": "drawPile", "to": "bench_$player.id", "amount": 1, "face": "up"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "forEach", "target": "players", "variable": "player",
+          "steps": [
+            {"type": "action", "action": "compute", "variable": "firstBenchId", "expression": "activeCardId('bench_$player.id')"},
+            {"type": "action", "action": "switchActive", "activeZone": "active_$player.id", "benchZone": "bench_$player.id", "cardId": "$firstBenchId"}
+          ]
+        }
+      ]
+    },
+
+    "initBattle": {
+      "steps": [
+        {
+          "type": "forEach", "target": "players", "variable": "player",
+          "steps": [
+            {"type": "action", "action": "initBattleZone", "zone": "active_$player.id"},
+            {"type": "action", "action": "initBattleZone", "zone": "bench_$player.id"}
+          ]
+        }
+      ]
+    },
+
+    "playRound": {
+      "steps": [
+        {
+          "type": "while", "condition": "gameOver == false",
+          "steps": [
+            {"type": "action", "action": "compute", "variable": "currentPlayer", "expression": "playerAt(turnIndex)"},
+            {"type": "action", "action": "compute", "variable": "opponent", "expression": "playerAt((turnIndex + 1) % playerCount())"},
+            {"type": "action", "action": "compute", "variable": "currentActive", "expression": "activeCardId('active_$currentPlayer')"},
+            {"type": "action", "action": "compute", "variable": "opponentActive", "expression": "activeCardId('active_$opponent')"},
+            {"type": "action", "action": "compute", "variable": "currentPlayerType", "expression": "playerProp(currentPlayer, 'type')"},
+
+            {"type": "action", "action": "tickStatus", "targetCardId": "$currentActive", "skipVar": "skipTurn"},
+
+            {
+              "type": "if", "condition": "skipTurn == true",
+              "then": [
+                {"type": "action", "action": "compute", "variable": "turnIndex", "expression": "(turnIndex + 1) % playerCount()"}
+              ],
+              "else": [
+                {
+                  "type": "action", "action": "askAction", "player": "$currentPlayer",
+                  "actions": ["useMove1", "useMove2", "switch"],
+                  "actionInputs": {
+                    "switch": [
+                      {"name": "switchCardId", "type": "card", "zone": "bench_$currentPlayer", "label": "Choose a Pokémon"}
+                    ]
+                  },
+                  "variable": "pokemonAction"
+                },
+
+                {
+                  "type": "if", "condition": "pokemonAction == 'switch'",
+                  "then": [
+                    {"type": "action", "action": "switchActive", "activeZone": "active_$currentPlayer", "benchZone": "bench_$currentPlayer", "cardId": "$switchCardId"}
+                  ],
+                  "else": [
+                    {"type": "action", "action": "compute", "variable": "targetCardId", "expression": "activeCardId('active_$opponent')"},
+                    {"type": "action", "action": "setVar", "variable": "moveIndex", "value": 0},
+                    {
+                      "type": "if", "condition": "pokemonAction == 'useMove2'",
+                      "then": [
+                        {"type": "action", "action": "setVar", "variable": "moveIndex", "value": 1}
+                      ]
+                    },
+                    {"type": "action", "action": "compute", "variable": "moveKind", "expression": "moveKind(currentActive, moveIndex)"},
+                    {"type": "action", "action": "compute", "variable": "movePower", "expression": "movePower(currentActive, moveIndex)"},
+                    {"type": "action", "action": "compute", "variable": "moveType", "expression": "moveType(currentActive, moveIndex)"},
+                    {"type": "action", "action": "compute", "variable": "moveStatus", "expression": "moveStatus(currentActive, moveIndex)"},
+                    {"type": "action", "action": "compute", "variable": "moveChance", "expression": "moveChance(currentActive, moveIndex)"},
+
+                    {
+                      "type": "if", "condition": "moveKind == 'damage'",
+                      "then": [
+                        {"type": "action", "action": "damageCard",
+                          "targetCardId": "$targetCardId",
+                          "attackerCardId": "$currentActive",
+                          "moveType": "$moveType",
+                          "power": "$movePower",
+                          "effectivenessVar": "lastEffectiveness",
+                          "dealtVar": "lastDamage"
+                        },
+                        {
+                          "type": "if", "condition": "moveStatus != ''",
+                          "then": [
+                            {"type": "action", "action": "applyStatus",
+                              "targetCardId": "$targetCardId",
+                              "status": "$moveStatus",
+                              "chance": "$moveChance"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "if", "condition": "moveKind == 'heal'",
+                      "then": [
+                        {"type": "action", "action": "healCard", "targetCardId": "$currentActive", "amount": "$movePower"}
+                      ]
+                    },
+                    {
+                      "type": "if", "condition": "moveKind == 'status'",
+                      "then": [
+                        {"type": "action", "action": "applyStatus",
+                          "targetCardId": "$targetCardId",
+                          "status": "$moveStatus",
+                          "chance": "$moveChance"
+                        }
+                      ]
+                    }
+                  ]
+                },
+
+                {"type": "action", "action": "compute", "variable": "opponentActive", "expression": "activeCardId('active_$opponent')"},
+                {
+                  "type": "if", "condition": "cardFainted(opponentActive)",
+                  "then": [
+                    {"type": "action", "action": "move", "from": "active_$opponent", "to": "fainted_$opponent", "cardId": "$opponentActive"},
+                    {
+                      "type": "if", "condition": "allFainted('active_$opponent', 'bench_$opponent')",
+                      "then": [
+                        {"type": "action", "action": "setVar", "variable": "gameOver", "value": true},
+                        {"type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$currentPlayer"}
+                      ],
+                      "else": [
+                        {"type": "action", "action": "compute", "variable": "nextActiveId", "expression": "firstNonFainted('bench_$opponent')"},
+                        {
+                          "type": "if", "condition": "nextActiveId != ''",
+                          "then": [
+                            {
+                              "type": "if", "condition": "playerProp(opponent, 'type') == 'human'",
+                              "then": [
+                                {
+                                  "type": "action", "action": "askAction", "player": "$opponent",
+                                  "actions": ["forcedSwitch"],
+                                  "actionInputs": {
+                                    "forcedSwitch": [
+                                      {"name": "switchCardId", "type": "card", "zone": "bench_$opponent", "label": "Your Pokémon fainted! Pick a replacement"}
+                                    ]
+                                  },
+                                  "variable": "forcedSwitchOutcome"
+                                },
+                                {"type": "action", "action": "switchActive", "activeZone": "active_$opponent", "benchZone": "bench_$opponent", "cardId": "$switchCardId"}
+                              ],
+                              "else": [
+                                {"type": "action", "action": "switchActive", "activeZone": "active_$opponent", "benchZone": "bench_$opponent", "cardId": "$nextActiveId"}
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+
+                {"type": "action", "action": "compute", "variable": "currentActive2", "expression": "activeCardId('active_$currentPlayer')"},
+                {
+                  "type": "if", "condition": "cardFainted(currentActive2)",
+                  "then": [
+                    {"type": "action", "action": "move", "from": "active_$currentPlayer", "to": "fainted_$currentPlayer", "cardId": "$currentActive2"},
+                    {
+                      "type": "if", "condition": "allFainted('active_$currentPlayer', 'bench_$currentPlayer')",
+                      "then": [
+                        {"type": "action", "action": "setVar", "variable": "gameOver", "value": true},
+                        {"type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$opponent"}
+                      ],
+                      "else": [
+                        {"type": "action", "action": "compute", "variable": "nextActiveId2", "expression": "firstNonFainted('bench_$currentPlayer')"},
+                        {
+                          "type": "if", "condition": "nextActiveId2 != ''",
+                          "then": [
+                            {
+                              "type": "if", "condition": "playerProp(currentPlayer, 'type') == 'human'",
+                              "then": [
+                                {
+                                  "type": "action", "action": "askAction", "player": "$currentPlayer",
+                                  "actions": ["forcedSwitch"],
+                                  "actionInputs": {
+                                    "forcedSwitch": [
+                                      {"name": "switchCardId", "type": "card", "zone": "bench_$currentPlayer", "label": "Your Pokémon fainted! Pick a replacement"}
+                                    ]
+                                  },
+                                  "variable": "selfForcedSwitchOutcome"
+                                },
+                                {"type": "action", "action": "switchActive", "activeZone": "active_$currentPlayer", "benchZone": "bench_$currentPlayer", "cardId": "$switchCardId"}
+                              ],
+                              "else": [
+                                {"type": "action", "action": "switchActive", "activeZone": "active_$currentPlayer", "benchZone": "bench_$currentPlayer", "cardId": "$nextActiveId2"}
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+
+                {
+                  "type": "if", "condition": "gameOver == false",
+                  "then": [
+                    {"type": "action", "action": "compute", "variable": "turnIndex", "expression": "(turnIndex + 1) % playerCount()"}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach", "target": "players", "variable": "player",
+          "steps": [
+            {
+              "type": "if", "condition": "$player.id == winnerPlayer",
+              "then": [
+                {"type": "action", "action": "setResult", "player": "$player.id", "result": "WIN"},
+                {"type": "action", "action": "addScore", "player": "$player.id", "amount": 1}
+              ],
+              "else": [
+                {"type": "action", "action": "setResult", "player": "$player.id", "result": "LOSE"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    "cleanup": {
+      "steps": [
+        {"type": "call", "procedure": "standardCleanup"}
+      ]
+    }
+  }
+}

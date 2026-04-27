@@ -283,6 +283,94 @@
     ],
     "visual": false
   },
+  "initBattleCard": {
+    "description": "Register a card's HP in the battle roster (uses values[0] from the template when maxHp is omitted)",
+    "category": "battle",
+    "params": [
+      {"name": "cardId", "type": "string", "required": true, "description": "Card instance id or card type id"},
+      {"name": "maxHp", "type": "number", "required": false, "description": "Override max HP (defaults to card's first value)"}
+    ],
+    "visual": false
+  },
+  "initBattleZone": {
+    "description": "Register every card in a zone in the battle roster, using each template's values[0] as max HP",
+    "category": "battle",
+    "params": [
+      {"name": "zone", "type": "zone", "required": true, "description": "Zone whose cards to register"},
+      {"name": "defaultHp", "type": "number", "required": false, "description": "Fallback max HP when a template has no values"}
+    ],
+    "visual": false
+  },
+  "damageCard": {
+    "description": "Apply typed damage to a target card with effectiveness, STAB, and stat-stage scaling",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Defender card id"},
+      {"name": "attackerCardId", "type": "string", "required": false, "description": "Attacker card id (for STAB and atk stages)"},
+      {"name": "moveType", "type": "string", "required": true, "description": "Move type (fire/water/grass/electric/normal)"},
+      {"name": "power", "type": "number", "required": true, "description": "Base power"},
+      {"name": "effectivenessVar", "type": "variable", "required": false, "description": "Variable to receive type multiplier"},
+      {"name": "dealtVar", "type": "variable", "required": false, "description": "Variable to receive damage dealt"}
+    ],
+    "visual": false
+  },
+  "healCard": {
+    "description": "Restore HP on a target card up to its maximum",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Card to heal"},
+      {"name": "amount", "type": "number", "required": true, "description": "HP to restore"}
+    ],
+    "visual": false
+  },
+  "applyStatus": {
+    "description": "Add a status effect (poison/burn/paralyze) to a card with optional probability",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Card to afflict"},
+      {"name": "status", "type": "string", "required": true, "description": "Status id"},
+      {"name": "chance", "type": "number", "required": false, "default": 1.0, "description": "Probability of success (0..1)"}
+    ],
+    "visual": false
+  },
+  "removeStatus": {
+    "description": "Remove a status effect from a card",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Card to clear"},
+      {"name": "status", "type": "string", "required": true, "description": "Status id"}
+    ],
+    "visual": false
+  },
+  "tickStatus": {
+    "description": "Apply turn-start status damage and roll a paralyze skip",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Card to tick"},
+      {"name": "skipVar", "type": "variable", "required": false, "description": "Variable set to true when paralyze rolls a skip"}
+    ],
+    "visual": false
+  },
+  "adjustStatStage": {
+    "description": "Change a stat stage on a card (clamped to ±6)",
+    "category": "battle",
+    "params": [
+      {"name": "targetCardId", "type": "string", "required": true, "description": "Card to adjust"},
+      {"name": "stat", "type": "string", "required": true, "description": "Stat name (atk/def)"},
+      {"name": "delta", "type": "number", "required": true, "description": "Stage change"}
+    ],
+    "visual": false
+  },
+  "switchActive": {
+    "description": "Swap the active card with a chosen bench card; outgoing card's stat stages reset",
+    "category": "battle",
+    "params": [
+      {"name": "activeZone", "type": "zone", "required": true, "description": "Active zone"},
+      {"name": "benchZone", "type": "zone", "required": true, "description": "Bench zone"},
+      {"name": "cardId", "type": "string", "required": true, "description": "Bench card id to bring to active"}
+    ],
+    "visual": true
+  },
   "consumeTurnEffects": {
     "description": "Apply skip and draw-penalty flags set by card effects so phase JSON doesn't have to branch on them by hand. Loops internally until no flag applies, so chained effects all settle before the next step runs.",
     "category": "flow",
