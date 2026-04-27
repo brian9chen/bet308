@@ -1088,6 +1088,42 @@
   -fx-font-size: 13px;
 }
 
+.authoring-tutorial-toggle:selected {
+  -fx-background-color: #d4af37;
+  -fx-text-fill: #1a1a2e;
+}
+
+.authoring-tutorial-toggle:selected:hover {
+  -fx-background-color: #e6c84a;
+}
+
+.authoring-tutorial-mode .authoring-tutorial-target {
+  -fx-cursor: hand;
+}
+
+.authoring-tab-title {
+  -fx-font-size: 13px;
+  -fx-text-fill: #eceff1;
+}
+
+.authoring-tutorial-popup {
+  -fx-background-color: #263238;
+  -fx-background-radius: 8;
+  -fx-border-color: #546e7a;
+  -fx-border-radius: 8;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0.25, 0, 4);
+}
+
+.authoring-tutorial-popup-body {
+  -fx-text-fill: #eceff1;
+  -fx-font-size: 13px;
+}
+
+.authoring-tutorial-popup-dismiss {
+  -fx-text-fill: #90a4ae;
+  -fx-font-size: 11px;
+}
+
 .game-switcher {
   -fx-background-color: #1f3050;
   -fx-text-fill: #eceff1;

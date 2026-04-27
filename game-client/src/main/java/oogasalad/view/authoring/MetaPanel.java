@@ -18,6 +18,7 @@ import oogasalad.model.authoring.MacroScopes;
  * Authoring panel for game metadata (name, description, player counts, category).
  *
  * @author Michael Lei
+ * @author Lydia Jung
  */
 public class MetaPanel extends VBox {
 
@@ -48,18 +49,23 @@ public class MetaPanel extends VBox {
     grid.getStyleClass().add("authoring-grid");
 
     int row = 0;
-    grid.addRow(row++, label("Game Name"), nameField);
-    grid.addRow(row++, label("Description"), descriptionField);
-    grid.addRow(row++, label("Min Players"), minPlayersSpinner);
-    grid.addRow(row++, label("Max Players"), maxPlayersSpinner);
-    grid.addRow(row++, label("Category"), categoryBox);
-    grid.addRow(row++, label("Icon Filename"), iconField);
+    grid.addRow(row++, label("Game Name", "authoring.tutorial.meta.gameName"), nameField);
+    grid.addRow(
+        row++, label("Description", "authoring.tutorial.meta.description"), descriptionField);
+    grid.addRow(
+        row++, label("Min Players", "authoring.tutorial.meta.minPlayers"), minPlayersSpinner);
+    grid.addRow(
+        row++, label("Max Players", "authoring.tutorial.meta.maxPlayers"), maxPlayersSpinner);
+    grid.addRow(row++, label("Category", "authoring.tutorial.meta.category"), categoryBox);
+    grid.addRow(
+        row++, label("Icon Filename", "authoring.tutorial.meta.iconFilename"), iconField);
 
     nameField.setPromptText("e.g. Texas Hold'em");
     iconField.setPromptText("e.g. poker.png");
 
     Label heading = new Label("Game Information");
     heading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(heading, "authoring.tutorial.meta.heading");
 
     getChildren().addAll(heading, grid);
   }
@@ -93,9 +99,10 @@ public class MetaPanel extends VBox {
         iconField.getText().isBlank() ? null : iconField.getText().trim());
   }
 
-  private Label label(String text) {
+  private static Label label(String text, String tutorialBundleKey) {
     Label l = new Label(text);
     l.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(l, tutorialBundleKey);
     return l;
   }
 }
