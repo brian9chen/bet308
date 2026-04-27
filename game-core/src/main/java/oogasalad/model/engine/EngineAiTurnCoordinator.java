@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.AIPlayerHandler;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.interpreter.GameflowInterpreter;
 import oogasalad.model.runtime.GameState;

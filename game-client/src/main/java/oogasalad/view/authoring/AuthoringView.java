@@ -40,13 +40,16 @@ import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
-import oogasalad.model.authoring.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.ZoneDefinition;
 import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.step.StepEditorContext;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
+import oogasalad.view.authoring.tutorial.AuthoringTutorialController;
 
 /**
  * Main authoring environment view. Contains tabbed panels for each section of a game definition

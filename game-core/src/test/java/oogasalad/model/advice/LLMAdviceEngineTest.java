@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Map;
 import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.HandActionLog;
-import oogasalad.model.ai.LLMClient;
-import oogasalad.model.ai.LLMClient.LLMException;
+import oogasalad.model.ai.llm.LLMClient;
+import oogasalad.model.ai.llm.LLMClient.LLMException;
 import org.junit.jupiter.api.Test;
 
 /**

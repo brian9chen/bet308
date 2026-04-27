@@ -36,13 +36,17 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardEffect.EffectDescriptor;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.engine.effects.CardEffectRegistry;
+import oogasalad.view.authoring.expression.ExpressionBuilder;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.CardEffectMacroApplier;
 import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.engine.effects.CardEffectTypeDescriptor;
 import oogasalad.model.engine.effects.CardEffectValidator;
 import oogasalad.model.engine.effects.ParamSpec;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for card effects. Lets users attach declarative effects to card ranks (e.g.

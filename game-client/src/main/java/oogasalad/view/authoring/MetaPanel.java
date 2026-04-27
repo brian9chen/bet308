@@ -12,8 +12,10 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameMeta;
-import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.macro.MacroScopes;
 import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for game metadata (name, description, player counts, category).

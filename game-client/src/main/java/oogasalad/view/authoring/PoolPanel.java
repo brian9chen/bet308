@@ -22,9 +22,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.authoring.PoolDefinition;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.MacroAlerts;
+import oogasalad.view.authoring.macro.PoolMacroApplier;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for money pool definitions with tile and chip-stack metaphor.

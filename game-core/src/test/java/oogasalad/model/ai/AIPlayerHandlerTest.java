@@ -12,7 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
-import oogasalad.model.ai.LLMClient.LLMException;
+import oogasalad.model.ai.AIDecisionEngine;
+import oogasalad.model.ai.AIDecisionResult;
+import oogasalad.model.ai.GameContext;
+import oogasalad.model.ai.llm.LLMClient;
+import oogasalad.model.ai.llm.LLMClient.LLMException;
+import oogasalad.model.ai.llm.PromptBuilder;
+import oogasalad.model.ai.profile.AiProfileSupport;
+import oogasalad.model.ai.profile.AiProfileSupportRegistry;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
@@ -28,7 +35,7 @@ import org.junit.jupiter.api.Test;
 /**
  * @author Brian Chen
  */
-class AIPlayerHandlerTest {
+public class AIPlayerHandlerTest {
 
   @Test
   void isAIPlayer_AiLlmAndHuman_ExpectedFlags() {
@@ -207,7 +214,7 @@ class AIPlayerHandlerTest {
     return gameState;
   }
 
-  static AiProfileSupport customSupport(AiProfile profile, String fallbackAction) {
+  public static AiProfileSupport customSupport(AiProfile profile, String fallbackAction) {
     return new AiProfileSupport() {
       @Override
       public AiProfile profile() {

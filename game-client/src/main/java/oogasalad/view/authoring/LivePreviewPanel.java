@@ -41,6 +41,7 @@ import oogasalad.model.interpreter.ExpressionEvaluator;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.view.ViewConstants;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 import oogasalad.view.board.AuthoredTableView;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

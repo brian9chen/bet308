@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;

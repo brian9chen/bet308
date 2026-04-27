@@ -23,9 +23,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameParameter;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.MacroAlerts;
+import oogasalad.view.authoring.macro.ParamMacroApplier;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for game parameters as rule cards, templates, and custom entries.

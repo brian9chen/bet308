@@ -21,12 +21,18 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import oogasalad.model.authoring.MacroAuthoringContext;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.MacroAlerts;
+import oogasalad.view.authoring.macro.ParameterizedStepMacroRunner;
+import oogasalad.view.authoring.step.StepCardView;
+import oogasalad.view.authoring.step.StepEditorContext;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Phases tab layout: a horizontal scrollable timeline of phase chips, reorder controls, and a
