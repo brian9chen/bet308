@@ -14,9 +14,7 @@ public enum TableLayout {
   /** Default: shared zones at top, player rows stacked below in turn order. */
   ROWS("rows"),
   /** Poker-style: opponents wrap above community/pot area, viewer alone at the bottom. */
-  POKER_RING("poker_ring"),
-  /** Battle-grid: opponent active+bench at top, viewer active+bench at bottom. */
-  BATTLE_GRID("battle_grid");
+  POKER_RING("poker_ring");
 
   private final String id;
 

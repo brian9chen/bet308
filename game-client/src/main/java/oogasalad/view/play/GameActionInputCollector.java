@@ -94,13 +94,9 @@ final class GameActionInputCollector {
 
   private String resolveZone(Map<String, Object> inputDef) {
     String playerId = session.pendingPlayerId();
-    String raw = String.valueOf(inputDef.getOrDefault("zone", "hand"))
+    return String.valueOf(inputDef.getOrDefault("zone", "hand"))
         .replace("$player.id", playerId)
         .replace("$currentPlayer", playerId);
-    // Interpolate any remaining $variable references (e.g. $opponent, computed earlier in the
-    // phase). Without this, askAction inputs that target dynamic per-player zones silently fail
-    // with no choices, and the input variable ends up empty.
-    return session.expressionEvaluator().interpolate(raw);
   }
 
   private Map<String, String> buildCardChoices(String zoneId, String filter) {

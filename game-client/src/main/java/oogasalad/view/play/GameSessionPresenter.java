@@ -22,9 +22,7 @@ import javafx.util.Duration;
 import oogasalad.model.betting.ChipBettingState;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.engine.AuthoredGameEngine;
-import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.engine.GameplaySession;
-import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.net.RemoteGameplaySession;
@@ -291,10 +289,6 @@ public final class GameSessionPresenter {
     if ("raise".equalsIgnoreCase(actionName)) {
       return uiText.getString("action.bet");
     }
-    String pokemonLabel = formatPokemonActionLabel(actionName);
-    if (pokemonLabel != null) {
-      return pokemonLabel;
-    }
     String camelKey = "action." + actionName;
     String lowerKey = "action." + actionName.toLowerCase(Locale.ROOT);
     if (uiText.containsKey(camelKey)) {
@@ -304,97 +298,6 @@ public final class GameSessionPresenter {
       return uiText.getString(lowerKey);
     }
     return String.format(uiText.getString("game.actionFallbackFormat"), actionName);
-  }
-
-  /**
-   * Returns a rich label for {@code useMoveN} actions — e.g. "Ember · fire · 40 (burn 20%)" —
-   * by resolving the move tag on the current player's active Pokémon. Returns {@code null} when
-   * the action isn't a Pokémon move so the caller can fall back to the resource-bundle path.
-   */
-  private String formatPokemonActionLabel(String actionName) {
-    if (actionName == null || !actionName.startsWith("useMove")) {
-      return null;
-    }
-    int index;
-    try {
-      index = Integer.parseInt(actionName.substring("useMove".length())) - 1;
-    } catch (NumberFormatException e) {
-      return null;
-    }
-    if (index < 0 || !session.hasRenderableState()) {
-      return null;
-    }
-    GameState state = session.gameState();
-    String currentPlayer = session.pendingPlayerId();
-    if (currentPlayer == null || currentPlayer.isBlank()) {
-      Object cp = state.getVariable("currentPlayer");
-      currentPlayer = cp == null ? null : String.valueOf(cp);
-    }
-    if (currentPlayer == null || currentPlayer.isBlank()) {
-      return null;
-    }
-    String zoneId = "active_" + currentPlayer;
-    if (!state.hasZone(zoneId) || state.zone(zoneId).isEmpty()) {
-      return null;
-    }
-    CardInstance ci = state.zone(zoneId).peekTop();
-    CardTemplate t = state.getCardTemplate(ci.cardTypeId());
-    if (t == null || t.tags() == null) {
-      return null;
-    }
-    int seen = 0;
-    for (String tag : t.tags()) {
-      if (tag == null || !tag.startsWith("move:")) {
-        continue;
-      }
-      if (seen == index) {
-        return prettyMoveLabel(tag);
-      }
-      seen++;
-    }
-    return null;
-  }
-
-  private static String prettyMoveLabel(String moveTag) {
-    String[] parts = moveTag.split(":", -1);
-    String name = parts.length > 1 ? parts[1] : "Move";
-    String type = parts.length > 2 ? parts[2] : "";
-    String power = parts.length > 3 ? parts[3] : "";
-    String kind = parts.length > 4 ? parts[4] : "";
-    String status = parts.length > 5 ? parts[5] : "";
-    String chance = parts.length > 6 ? parts[6] : "";
-    StringBuilder sb = new StringBuilder(name);
-    StringBuilder meta = new StringBuilder();
-    if (!type.isBlank()) {
-      meta.append(type);
-    }
-    if (!power.isBlank() && !"0".equals(power)) {
-      if (meta.length() > 0) {
-        meta.append(" · ");
-      }
-      meta.append(power);
-    }
-    if ("heal".equalsIgnoreCase(kind)) {
-      if (meta.length() > 0) {
-        meta.append(" · ");
-      }
-      meta.append("heal");
-    }
-    if (meta.length() > 0) {
-      sb.append(" (").append(meta).append(")");
-    }
-    if (!status.isBlank()) {
-      sb.append(" — ").append(status);
-      if (!chance.isBlank()) {
-        try {
-          int pct = (int) Math.round(Double.parseDouble(chance) * 100);
-          sb.append(" ").append(pct).append("%");
-        } catch (NumberFormatException ignored) {
-          // leave bare status when chance malformed
-        }
-      }
-    }
-    return sb.toString();
   }
 
 }

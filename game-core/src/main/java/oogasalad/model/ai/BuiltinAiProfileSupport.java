@@ -4,13 +4,9 @@ import java.util.List;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
 import oogasalad.model.advice.LLMAdviceService.GameContextFactory;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
-import oogasalad.model.advice.pokemon.PokemonAdvicePromptBuilder;
 import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
-import oogasalad.model.ai.pokemon.PokemonFallbackEngine;
-import oogasalad.model.ai.pokemon.PokemonGameContext;
-import oogasalad.model.ai.pokemon.PokemonPromptBuilder;
 import oogasalad.model.ai.uno.UnoFallbackEngine;
 import oogasalad.model.ai.uno.UnoGameContext;
 import oogasalad.model.ai.uno.UnoPromptBuilder;
@@ -38,14 +34,7 @@ final class BuiltinAiProfileSupport {
           UnoFallbackEngine::new,
           UnoPromptBuilder::new,
           UnoAdvicePromptBuilder::new,
-          UnoGameContext::fromGameState),
-      support(
-          AiProfile.POKEMON,
-          PokemonGameContext::fromGameState,
-          PokemonFallbackEngine::new,
-          PokemonPromptBuilder::new,
-          PokemonAdvicePromptBuilder::new,
-          PokemonGameContext::fromGameState));
+          UnoGameContext::fromGameState));
 
   private BuiltinAiProfileSupport() {}
 

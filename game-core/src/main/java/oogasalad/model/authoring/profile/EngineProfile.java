@@ -22,9 +22,7 @@ public enum EngineProfile {
   /** Texas Hold'em-style hold-and-bet engine flavor. */
   POKER("poker"),
   /** Shedding-style UNO engine flavor. */
-  UNO("uno"),
-  /** Pokémon-style HP/move card battler engine flavor. */
-  POKEMON("pokemon");
+  UNO("uno");
 
   private final String id;
 
