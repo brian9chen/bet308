@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -54,6 +55,34 @@ class GameplaySessionLauncherTest {
           }
         });
     done.join();
+  }
+
+  @Test
+  void constructor_nullGameplaySessionManager_throws() {
+    runOnFxThread(
+        () ->
+            assertThrows(
+                NullPointerException.class,
+                () -> new GameplaySessionLauncher(null, new Stage(), () -> {})));
+  }
+
+  @Test
+  void constructor_nullPrimaryStage_throws() {
+    runOnFxThread(
+        () ->
+            assertThrows(
+                NullPointerException.class,
+                () -> new GameplaySessionLauncher(new GameplaySessionManager(), null, () -> {})));
+  }
+
+  @Test
+  void constructor_nullOnExit_throws() {
+    runOnFxThread(
+        () ->
+            assertThrows(
+                NullPointerException.class,
+                () ->
+                    new GameplaySessionLauncher(new GameplaySessionManager(), new Stage(), null)));
   }
 
   private static ResourceBundle english() {

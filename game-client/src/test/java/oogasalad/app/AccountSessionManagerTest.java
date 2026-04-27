@@ -57,6 +57,13 @@ class AccountSessionManagerTest {
   }
 
   @Test
+  void tryRestoreSession_freshManager_withoutStoredToken_returnsFalse() {
+    AccountSessionManager mgr = new AccountSessionManager("i18n.English");
+    assertFalse(mgr.tryRestoreSession());
+    assertTrue(mgr.accountSession().isGuest());
+  }
+
+  @Test
   void setLanguageBundle_guest_updatesUiTextOnly() {
     AccountSessionManager mgr = new AccountSessionManager("i18n.English");
     mgr.setLanguageBundle("i18n.Spanish");
