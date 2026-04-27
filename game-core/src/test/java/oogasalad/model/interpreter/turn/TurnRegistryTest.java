@@ -60,6 +60,45 @@ class TurnRegistryTest {
     assertThrows(IllegalStateException.class, () -> registry.register(new StubWinCondition("dup")));
   }
 
+  @Test
+  void aiRegistry_registerNull_throwsNullPointer() {
+    assertThrows(NullPointerException.class, () -> new TurnAiStrategyRegistry().register(null));
+  }
+
+  @Test
+  void winRegistry_registerNull_throwsNullPointer() {
+    assertThrows(NullPointerException.class, () -> new TurnWinConditionRegistry().register(null));
+  }
+
+  @Test
+  void winRegistry_blankType_throwsIllegalArgument() {
+    TurnWinConditionRegistry registry = new TurnWinConditionRegistry();
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            registry.register(
+                new TurnWinConditionHandler() {
+                  @Override
+                  public String type() {
+                    return " ";
+                  }
+
+                  @Override
+                  public void check(
+                      TurnExecutionContext ctx,
+                      oogasalad.model.authoring.TurnStructure.WinCondition condition,
+                      String playerId,
+                      String handZone) {}
+                }));
+  }
+
+  @Test
+  void winRegistry_all_isUnmodifiable() {
+    TurnWinConditionRegistry registry = new TurnWinConditionRegistry();
+    registry.register(new StubWinCondition("one"));
+    assertThrows(UnsupportedOperationException.class, () -> registry.all().clear());
+  }
+
   private record StubAiStrategy(String type) implements TurnAiStrategyHandler {
     @Override
     public String execute(

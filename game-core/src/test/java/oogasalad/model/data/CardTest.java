@@ -48,4 +48,17 @@ class CardTest {
     Card c = new Card("x", "Hearts", "Queen");
     assertEquals("Queen of Hearts", c.toString());
   }
+
+  @Test
+  void toString_withNullSuitOrRank_usesLiteralNullInPhrase() {
+    assertEquals("null of null", new Card("id", null, null).toString());
+    assertEquals("Ace of null", new Card("id", null, "Ace").toString());
+  }
+
+  @Test
+  void hashCode_matchesIdOnly() {
+    Card a = new Card("same", "S1", "R1");
+    Card b = new Card("same", "S2", "R2");
+    assertEquals(a.hashCode(), b.hashCode());
+  }
 }

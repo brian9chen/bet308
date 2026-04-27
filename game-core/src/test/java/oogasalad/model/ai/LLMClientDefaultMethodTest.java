@@ -1,6 +1,7 @@
 package oogasalad.model.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,5 +28,26 @@ class LLMClientDefaultMethodTest {
     List<String> deltas = new ArrayList<>();
     client.completeStreaming("s", "u", LLMOptions.defaults(), deltas::add);
     assertEquals(List.of("abc"), deltas);
+  }
+
+  @Test
+  void defaultComplete_threeArgDelegatesToSinglePrompt() throws LLMException {
+    LLMClient client = prompt -> prompt;
+    String out = client.complete("a", "b", LLMOptions.defaults());
+    assertEquals("a\n\nb", out);
+  }
+
+  @Test
+  void defaultCompleteStreaming_nullOnDelta_doesNotThrow() throws LLMException {
+    LLMClient client = prompt -> "ok";
+    client.completeStreaming("s", "u", LLMOptions.defaults(), null);
+  }
+
+  @Test
+  void defaultCompleteStreaming_emptyCompletion_skipsDelta() throws LLMException {
+    LLMClient client = prompt -> "";
+    List<String> deltas = new ArrayList<>();
+    client.completeStreaming("s", "u", LLMOptions.defaults(), deltas::add);
+    assertTrue(deltas.isEmpty());
   }
 }

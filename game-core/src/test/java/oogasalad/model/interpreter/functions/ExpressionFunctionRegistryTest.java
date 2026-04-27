@@ -88,4 +88,33 @@ class ExpressionFunctionRegistryTest {
     }
     assertEquals(BuiltinExpressionFunctions.standardFunctionNames().size(), registry.size());
   }
+
+  @Test
+  void register_nullFunction_throwsNullPointer() {
+    assertThrows(NullPointerException.class, () -> new ExpressionFunctionRegistry().register(null));
+  }
+
+  @Test
+  void register_blankPrimaryName_throwsIllegalArgument() {
+    ExpressionFunctionRegistry registry = new ExpressionFunctionRegistry();
+    ExpressionFunction blankId = stubFunction("  ", List.of());
+    assertThrows(IllegalArgumentException.class, () -> registry.register(blankId));
+  }
+
+  @Test
+  void register_duplicatePrimaryId_throwsIllegalState() {
+    ExpressionFunctionRegistry registry = new ExpressionFunctionRegistry();
+    registry.register(stubFunction("fn", List.of()));
+    IllegalStateException ex =
+        assertThrows(
+            IllegalStateException.class, () -> registry.register(stubFunction("fn", List.of())));
+    assertTrue(ex.getMessage().contains("fn"));
+  }
+
+  @Test
+  void all_returnsUnmodifiableView() {
+    ExpressionFunctionRegistry registry = new ExpressionFunctionRegistry();
+    registry.register(stubFunction("only", List.of()));
+    assertThrows(UnsupportedOperationException.class, () -> registry.all().clear());
+  }
 }

@@ -1,7 +1,9 @@
 package oogasalad.model.interpreter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,5 +43,35 @@ class InterpreterEventTest {
   @Test
   void type_valueOf_resolvesCanonicalNames() {
     assertEquals(InterpreterEvent.Type.GAME_OVER, InterpreterEvent.Type.valueOf("GAME_OVER"));
+  }
+
+  @Test
+  void allTypes_canBeUsedInTwoArgConstructor() {
+    for (InterpreterEvent.Type t : InterpreterEvent.Type.values()) {
+      InterpreterEvent e = new InterpreterEvent(t, "d");
+      assertEquals(t, e.type());
+      assertEquals("d", e.detail());
+    }
+  }
+
+  @Test
+  void toString_containsTypeAndDetail() {
+    InterpreterEvent e = new InterpreterEvent(InterpreterEvent.Type.ACTION_EXECUTED, "playCard");
+    assertTrue(e.toString().contains("ACTION_EXECUTED"));
+    assertTrue(e.toString().contains("playCard"));
+  }
+
+  @Test
+  void record_equalsAndHashCode_byComponents() {
+    List<String> actions = List.of("a", "b");
+    InterpreterEvent a =
+        new InterpreterEvent(InterpreterEvent.Type.STATE_CHANGED, "d", "p1", actions);
+    InterpreterEvent same =
+        new InterpreterEvent(InterpreterEvent.Type.STATE_CHANGED, "d", "p1", actions);
+    InterpreterEvent otherDetail =
+        new InterpreterEvent(InterpreterEvent.Type.STATE_CHANGED, "other", "p1", actions);
+    assertEquals(a, same);
+    assertEquals(a.hashCode(), same.hashCode());
+    assertNotEquals(a, otherDetail);
   }
 }

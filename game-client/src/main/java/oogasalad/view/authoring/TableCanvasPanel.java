@@ -71,7 +71,7 @@ import oogasalad.view.card.Standard52CardImagePaths;
  *
  * @author Andrew Li
  */
-public class TableCanvasPanel extends VBox {
+public class TableCanvasPanel extends VBox implements DeckMacroLoadTarget, ZoneMacroLoadTarget {
 
   private static final Path CARDS_DIR = ResourcePaths.cardsRoot();
   private static final String PALETTE_PREFIX = "PALETTE:";

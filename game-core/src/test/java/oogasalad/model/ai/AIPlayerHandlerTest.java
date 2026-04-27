@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -103,6 +104,43 @@ class AIPlayerHandlerTest {
   }
 
   @Test
+  void defaultConstructor_decidesPokerAiWithoutThrowing() {
+    AIPlayerHandler handler = new AIPlayerHandler();
+    AIDecisionResult r =
+        handler.decide(mockPokerGameState(), "bot1", List.of("fold", "call"), "ai");
+    assertEquals("call", r.action());
+  }
+
+  @Test
+  void registryOnlyConstructor_usesFallbackWhenNoLlmClient() {
+    AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
+    registry.register(customSupport(AiProfile.POKER, "check"));
+    AIPlayerHandler handler = new AIPlayerHandler(registry);
+    AIDecisionResult r =
+        handler.decide(mockPokerGameState(), "bot1", List.of("fold", "check"), "ai");
+    assertEquals("check", r.action());
+  }
+
+  @Test
+  void decide_definitionWithNullMeta_routesThroughBuiltinPoker() {
+    GameState gs = mockPokerGameStateWithNullMeta();
+    AIPlayerHandler handler = new AIPlayerHandler();
+    AIDecisionResult r = handler.decide(gs, "bot1", List.of("fold", "call"), "ai");
+    assertEquals("call", r.action());
+  }
+
+  @Test
+  void decide_llmPlayerOnUnoGame_invokesLlmClient() throws LLMException {
+    LLMClient client = mock(LLMClient.class);
+    when(client.complete(any(), any())).thenReturn("drawCard");
+    AIPlayerHandler handler = new AIPlayerHandler(client);
+    AIDecisionResult r =
+        handler.decide(mockUnoGameState(), "AI_1", List.of("playCard", "drawCard"), "llm");
+    assertEquals("drawCard", r.action());
+    verify(client).complete(any(), any());
+  }
+
+  @Test
   void decide_LlmPlayerWithInjectedClient_UsesLlmEngine() throws LLMException {
     AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
     registry.register(customSupport(AiProfile.POKER, "fallbackAction"));
@@ -166,6 +204,43 @@ class AIPlayerHandlerTest {
     when(gameState.hasZone("drawPile")).thenReturn(true);
     when(gameState.zone("drawPile")).thenReturn(drawPile);
 
+    return gameState;
+  }
+
+  private static GameState mockPokerGameStateWithNullMeta() {
+    GameState gameState = mock(GameState.class);
+    GameDefinition def =
+        new GameDefinition(
+            Map.of(),
+            Map.of(),
+            Map.of(),
+            Map.of(),
+            null,
+            Map.of(),
+            List.of(),
+            Map.of(),
+            Map.of(),
+            null,
+            null,
+            Map.of(),
+            null,
+            Map.of());
+    when(gameState.definition()).thenReturn(def);
+    PlayerState human = new PlayerState("You", "Player", "human", 900);
+    PlayerState bot = new PlayerState("bot1", "Player", "ai", 800);
+    Map<String, PlayerState> players = new LinkedHashMap<>();
+    players.put("You", human);
+    players.put("bot1", bot);
+    when(gameState.players()).thenReturn(players);
+    when(gameState.turnOrder()).thenReturn(List.of("You", "bot1"));
+    when(gameState.currentPhase()).thenReturn("preFlop");
+    when(gameState.getVariable("tableBet")).thenReturn(0);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(false);
+    when(gameState.hasZone("hand_bot1")).thenReturn(false);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
     return gameState;
   }
 

@@ -32,7 +32,7 @@ import oogasalad.model.authoring.PoolDefinition;
  * @author Michael Lei
  * @author Andrew Li
  */
-public class PoolPanel extends VBox {
+public class PoolPanel extends VBox implements PoolMacroLoadTarget {
 
   private static final int MAX_STACK_VISUAL = 8;
 

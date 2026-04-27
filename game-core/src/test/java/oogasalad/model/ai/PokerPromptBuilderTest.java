@@ -1,6 +1,9 @@
 package oogasalad.model.ai;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,6 +54,45 @@ class PokerPromptBuilderTest {
   void buildPrompt_NullLog_ExcludesHandActionHistory() {
     String p = builder.buildPrompt(new MinimalCtx(), null, List.of("check"));
     assertFalse(p.contains("HAND ACTION HISTORY"));
+  }
+
+  @Test
+  void buildPrompt_whenRaiseLegal_appendsRaiseSizingHint() {
+    String p = builder.buildPrompt(new MinimalCtx(), null, List.of("fold", "raise"));
+    assertTrue(p.contains("if raise, include amount"));
+  }
+
+  @Test
+  void parseResponse_nullOrBlank_returnsNull() {
+    assertNull(builder.parseResponse(null, List.of("fold")));
+    assertNull(builder.parseResponse("   ", List.of("fold")));
+  }
+
+  @Test
+  void parseResponse_foldSubstring_returnsFold() {
+    AIDecisionResult r = builder.parseResponse("I fold", List.of("fold", "call"));
+    assertNotNull(r);
+    assertEquals("fold", r.action());
+  }
+
+  @Test
+  void parseResponse_raiseWithAmount_returnsRaiseData() {
+    AIDecisionResult r =
+        builder.parseResponse("raise 200", List.of("fold", "raise", "call"));
+    assertEquals("raise", r.action());
+    assertEquals(200, r.actionData().get("raiseAmount"));
+  }
+
+  @Test
+  void parseResponse_raiseKeywordWithoutDigits_returnsRaiseWithoutAmount() {
+    AIDecisionResult r = builder.parseResponse("raise", List.of("fold", "raise"));
+    assertEquals("raise", r.action());
+    assertNull(r.actionData().get("raiseAmount"));
+  }
+
+  @Test
+  void parseResponse_unmatchedText_returnsNull() {
+    assertNull(builder.parseResponse("random text", List.of("fold", "call")));
   }
 
   private static final class MinimalCtx implements GameContext {

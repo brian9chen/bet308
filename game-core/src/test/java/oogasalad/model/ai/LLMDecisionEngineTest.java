@@ -90,6 +90,42 @@ class LLMDecisionEngineTest {
   }
 
   @Test
+  void decideAction_NullContext_ThrowsNullPointer() {
+    LLMDecisionEngine engine =
+        new LLMDecisionEngine(mock(PromptBuilder.class), mock(LLMClient.class));
+    assertThrows(NullPointerException.class,
+        () -> engine.decideAction(null, log, List.of("call")));
+  }
+
+  @Test
+  void decideAction_NullLegalActions_ThrowsNullPointer() {
+    LLMDecisionEngine engine =
+        new LLMDecisionEngine(mock(PromptBuilder.class), mock(LLMClient.class));
+    assertThrows(NullPointerException.class, () -> engine.decideAction(ctx, log, null));
+  }
+
+  @Test
+  void constructor_nullPromptBuilder_throws() {
+    assertThrows(
+        NullPointerException.class, () -> new LLMDecisionEngine(null, mock(LLMClient.class)));
+  }
+
+  @Test
+  void constructor_nullClient_throws() {
+    assertThrows(
+        NullPointerException.class, () -> new LLMDecisionEngine(mock(PromptBuilder.class), null));
+  }
+
+  @Test
+  void constructor_threeArg_nullFallback_throws() {
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            new LLMDecisionEngine(
+                mock(PromptBuilder.class), mock(LLMClient.class), null));
+  }
+
+  @Test
   void decideAction_ParseYieldsNull_UsesAllCallHeuristic() throws LLMException {
     PromptBuilder pb = mock(PromptBuilder.class);
     LLMClient client = mock(LLMClient.class);
@@ -102,6 +138,48 @@ class LLMDecisionEngineTest {
     AIDecisionResult r = engine.decideAction(ctx, log, List.of("fold", "call"));
     assertEquals("call", r.action());
     verify(client).complete(eq("u"));
+  }
+
+  @Test
+  void decideAction_ParseYieldsNull_prefersCheckWhenCallAbsent() throws LLMException {
+    PromptBuilder pb = mock(PromptBuilder.class);
+    LLMClient client = mock(LLMClient.class);
+    when(pb.buildSystemMessage()).thenReturn(null);
+    when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any())).thenReturn(null);
+    when(client.complete(any())).thenReturn("???");
+
+    LLMDecisionEngine engine = new LLMDecisionEngine(pb, client, new AlwaysCallEngine());
+    AIDecisionResult r = engine.decideAction(ctx, log, List.of("check", "fold"));
+    assertEquals("check", r.action());
+  }
+
+  @Test
+  void decideAction_ParseYieldsNull_prefersDrawCardWhenPresent() throws LLMException {
+    PromptBuilder pb = mock(PromptBuilder.class);
+    LLMClient client = mock(LLMClient.class);
+    when(pb.buildSystemMessage()).thenReturn(null);
+    when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any())).thenReturn(null);
+    when(client.complete(any())).thenReturn("???");
+
+    LLMDecisionEngine engine = new LLMDecisionEngine(pb, client, new AlwaysCallEngine());
+    AIDecisionResult r = engine.decideAction(ctx, log, List.of("playCard", "drawCard"));
+    assertEquals("drawCard", r.action());
+  }
+
+  @Test
+  void decideAction_ParseYieldsNull_withoutCallCheckDraw_usesFirstLegal() throws LLMException {
+    PromptBuilder pb = mock(PromptBuilder.class);
+    LLMClient client = mock(LLMClient.class);
+    when(pb.buildSystemMessage()).thenReturn(null);
+    when(pb.buildPrompt(any(), any(), any())).thenReturn("u");
+    when(pb.parseResponse(any(), any())).thenReturn(null);
+    when(client.complete(any())).thenReturn("???");
+
+    LLMDecisionEngine engine = new LLMDecisionEngine(pb, client, new AlwaysCallEngine());
+    AIDecisionResult r = engine.decideAction(ctx, log, List.of("allIn", "fold"));
+    assertEquals("allIn", r.action());
   }
 
   private static final class MinimalGameContext implements GameContext {

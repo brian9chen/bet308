@@ -22,10 +22,8 @@ public final class PoolMacroApplier {
 
   private PoolMacroApplier() {}
 
-  /**
-   * Parses the stream and updates the panel via {@link PoolPanel#load}.
-   */
-  public static void apply(InputStream json, PoolPanel panel) throws IOException {
+  /** Parses the stream and updates the target via PoolMacroLoadTarget.load. */
+  public static void apply(InputStream json, PoolMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

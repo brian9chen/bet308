@@ -109,6 +109,35 @@ class UnoFallbackEngineTest {
   }
 
   @Test
+  void decideAction_chooseColorWithOnlyWildCards_defaultsToRed() {
+    UnoGameContext ctx =
+        unoContext(
+            List.of(
+                new HandCard("c1", "Wild", "Wild", "Wild"),
+                new HandCard("c2", "Wild Draw Four", "Wild", "WildDrawFour")),
+            List.of());
+    AIDecisionResult r =
+        engine.decideAction(ctx, new HandActionLog(), List.of("chooseColor"));
+    assertEquals("Red", r.actionData().get("chosenColor"));
+  }
+
+  @Test
+  void decideAction_reverseRankTreatedAsActionCardOverNumber() {
+    UnoGameContext ctx =
+        unoContext(
+            List.of(
+                new HandCard("c1", "Red 9", "Red", "9"),
+                new HandCard("c2", "Yellow Reverse", "Yellow", "Reverse")),
+            List.of(
+                new PlayableCard("c1", "9_red", "Red", "9"),
+                new PlayableCard("c2", "rev_yellow", "Yellow", "Reverse")));
+    AIDecisionResult r =
+        engine.decideAction(ctx, new HandActionLog(), List.of("playCard", "drawCard"));
+    assertEquals("playCard", r.action());
+    assertEquals("c2", r.actionData().get("cardId"));
+  }
+
+  @Test
   void decideAction_OnlyWildInPlayable_PlaysWild() {
     UnoGameContext ctx = unoContext(
         List.of(

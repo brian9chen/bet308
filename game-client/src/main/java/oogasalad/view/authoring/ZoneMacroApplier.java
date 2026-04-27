@@ -25,10 +25,8 @@ public final class ZoneMacroApplier {
 
   private ZoneMacroApplier() {}
 
-  /**
-   * Parses the stream and replaces all zone definitions via {@link TableCanvasPanel#loadZones}.
-   */
-  public static void apply(InputStream json, TableCanvasPanel panel) throws IOException {
+  /** Parses the stream and replaces all zone definitions via ZoneMacroLoadTarget.loadZones. */
+  public static void apply(InputStream json, ZoneMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

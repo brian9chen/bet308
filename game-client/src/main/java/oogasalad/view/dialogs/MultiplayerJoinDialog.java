@@ -19,6 +19,9 @@ import javafx.stage.Stage;
  */
 public final class MultiplayerJoinDialog {
 
+  static final String ROOM_FIELD_ID = "multiplayer-join-room-id";
+  static final String NAME_FIELD_ID = "multiplayer-join-display-name";
+
   /** Input collected from the user. */
   public record JoinRoomRequest(String roomId, String displayName) {}
 
@@ -46,9 +49,11 @@ public final class MultiplayerJoinDialog {
     grid.setVgap(10);
 
     TextField roomField = new TextField();
+    roomField.setId(ROOM_FIELD_ID);
     roomField.setPromptText(uiText.getString("multiplayer.joinRoomIdPrompt"));
 
     TextField nameField = new TextField();
+    nameField.setId(NAME_FIELD_ID);
     if (defaultName != null && !defaultName.isBlank()) {
       nameField.setText(defaultName);
     }

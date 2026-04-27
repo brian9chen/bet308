@@ -121,6 +121,42 @@ class CardEffectMacroApplierTest {
   }
 
   @Test
+  void apply_nullJsonStream_throwsNullPointer() {
+    assertThrows(NullPointerException.class, () -> CardEffectMacroApplier.apply(null, panel));
+  }
+
+  @Test
+  void apply_nullPanel_throwsNullPointer() {
+    assertThrows(
+        NullPointerException.class,
+        () -> CardEffectMacroApplier.apply(stream("{ \"cardEffects\": {} }"), null));
+  }
+
+  @Test
+  void apply_skipNextInline_mergesIntoPanel(FxRobot robot) throws IOException {
+    String json =
+        """
+        {
+          "cardEffects": {
+            "skipFx": {
+              "trigger": "onPlay",
+              "effects": [ { "type": "skipNext", "amount": 1 } ]
+            }
+          }
+        }
+        """;
+    robot.interact(() -> applyJson(json));
+    Map<String, CardEffect> built = panel.build();
+    assertTrue(built.containsKey("skipFx"));
+    CardEffect ce = built.get("skipFx");
+    assertEquals("onPlay", ce.trigger());
+    assertEquals(1, ce.effects().size());
+    assertEquals("skipNext", ce.effects().getFirst().type());
+    Object amount = ce.effects().getFirst().params().get("amount");
+    assertEquals(1, ((Number) amount).intValue());
+  }
+
+  @Test
   void allBundledMacroJsonResources_applyWithoutValidationErrors(FxRobot robot) {
     String[] files = {
         "uno_skip.json",

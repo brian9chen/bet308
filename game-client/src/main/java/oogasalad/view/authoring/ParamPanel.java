@@ -32,7 +32,7 @@ import oogasalad.model.authoring.MacroSelection;
  * @author Michael Lei
  * @author Andrew Li
  */
-public class ParamPanel extends VBox {
+public class ParamPanel extends VBox implements ParamMacroLoadTarget {
 
   private static final Map<String, RuleMeta> KNOWN = Map.of(
       "bustThreshold", new RuleMeta("Bust threshold", "Hand total that counts as bust", 1, 31, 1),

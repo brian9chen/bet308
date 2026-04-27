@@ -1,7 +1,6 @@
 package oogasalad.view.authoring;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -26,10 +25,8 @@ public final class DeckMacroApplier {
 
   private DeckMacroApplier() {}
 
-  /**
-   * Parses the stream and updates the panel via {@link TableCanvasPanel#loadDecks}.
-   */
-  public static void apply(InputStream json, TableCanvasPanel panel) throws IOException {
+  /** Parses the stream and updates the target via DeckMacroLoadTarget.loadDecks. */
+  public static void apply(InputStream json, DeckMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

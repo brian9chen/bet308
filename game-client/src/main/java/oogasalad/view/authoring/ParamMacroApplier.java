@@ -22,10 +22,8 @@ public final class ParamMacroApplier {
 
   private ParamMacroApplier() {}
 
-  /**
-   * Parses the stream and updates the panel via {@link ParamPanel#load}.
-   */
-  public static void apply(InputStream json, ParamPanel panel) throws IOException {
+  /** Parses the stream and updates the target via ParamMacroLoadTarget.load. */
+  public static void apply(InputStream json, ParamMacroLoadTarget panel) throws IOException {
     Objects.requireNonNull(json, "json stream must not be null");
     Objects.requireNonNull(panel, "panel must not be null");
     JsonObject root;

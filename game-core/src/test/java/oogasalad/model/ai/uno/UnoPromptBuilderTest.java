@@ -1,13 +1,16 @@
 package oogasalad.model.ai.uno;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.HandActionLog;
 import oogasalad.model.ai.uno.UnoGameContext.HandCard;
@@ -106,6 +109,64 @@ class UnoPromptBuilderTest {
     AIDecisionResult r = builder.parseResponse("???", List.of("chooseColor"));
     assertNotNull(r);
     assertEquals("chooseColor", r.action());
+  }
+
+  @Test
+  void buildPrompt_nonUnoContextWithPlayCard_skipsPlayableSection() {
+    GameContext plain = mock(GameContext.class);
+    when(plain.gameType()).thenReturn("other");
+    when(plain.activePlayerId()).thenReturn("p");
+    when(plain.currentPhase()).thenReturn("");
+    when(plain.allPlayerIds()).thenReturn(List.of());
+    when(plain.playerBalances()).thenReturn(Map.of());
+    when(plain.toPromptFragment()).thenReturn("OTHER");
+    String prompt =
+        builder.buildPrompt(plain, new HandActionLog(), List.of("playCard", "drawCard"));
+    assertTrue(prompt.contains("OTHER"));
+    assertTrue(prompt.contains("LEGAL ACTIONS"));
+    assertTrue(prompt.contains("playCard, drawCard"));
+    assertTrue(prompt.contains("What is your action?"));
+    assertTrue(prompt.contains("if playCard, include the card ID"));
+    assertFalse(prompt.contains("=== PLAYABLE CARDS ==="));
+  }
+
+  @Test
+  void buildPrompt_actionLogWithAmount_appendsChipAmount() {
+    UnoGameContext ctx = testContext();
+    HandActionLog log = new HandActionLog();
+    log.record("You", "bet", 15, "playRound");
+    String prompt = builder.buildPrompt(ctx, log, List.of("drawCard"));
+    assertTrue(prompt.contains("Human player bet 15"));
+  }
+
+  @Test
+  void parseResponse_playCardLowercasePrefix_extractsId() {
+    AIDecisionResult r =
+        builder.parseResponse("playcard card_x", List.of("playCard", "drawCard"));
+    assertEquals("playCard", r.action());
+    assertEquals("card_x", r.actionData().get("cardId"));
+  }
+
+  @Test
+  void parseResponse_substringMatchesFold_returnsFold() {
+    AIDecisionResult r =
+        builder.parseResponse("I think we should fold here", List.of("fold", "call"));
+    assertEquals("fold", r.action());
+  }
+
+  @Test
+  void parseResponse_unparseableText_prefersDrawCardWhenPresent() {
+    AIDecisionResult r =
+        builder.parseResponse("no recognizable tokens", List.of("chooseColor", "drawCard"));
+    assertEquals("drawCard", r.action());
+  }
+
+  @Test
+  void parseResponse_chooseColorWithInvalidColor_stillMatchesChooseColorKeyword() {
+    AIDecisionResult r =
+        builder.parseResponse("chooseColor purple", List.of("chooseColor", "drawCard"));
+    assertEquals("chooseColor", r.action());
+    assertFalse(r.actionData().containsKey("chosenColor"));
   }
 
   @Test

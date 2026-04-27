@@ -58,7 +58,8 @@ public final class ResourcePaths {
     return asPath;
   }
 
-  static void clearCacheForTests() {
+  /** Clears the cached data root (for tests in any module that depend on deterministic paths). */
+  public static void clearCacheForTests() {
     cachedDataRoot = null;
   }
 
