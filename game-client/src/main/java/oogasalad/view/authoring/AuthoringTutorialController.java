@@ -74,7 +74,7 @@ final class AuthoringTutorialController {
     if (!isUnderAuthoringRoot(target)) {
       return;
     }
-    if (isInsideTextInput(target)) {
+    if (isInsideTextInput(target) || isTutorialToggle(target)) {
       return;
     }
     Node tutorialNode = findRegisteredNode(target);
@@ -102,6 +102,15 @@ final class AuthoringTutorialController {
   private static boolean isInsideTextInput(Node target) {
     for (Node n = target; n != null; n = n.getParent()) {
       if (n instanceof TextInputControl) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean isTutorialToggle(Node target) {
+    for (Node n = target; n != null; n = n.getParent()) {
+      if (n.getStyleClass().contains("authoring-tutorial-toggle")) {
         return true;
       }
     }
