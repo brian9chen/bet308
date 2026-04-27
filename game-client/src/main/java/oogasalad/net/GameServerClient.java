@@ -38,13 +38,21 @@ import oogasalad.net.ApiModels.SaveWriteRequest;
  */
 public final class GameServerClient {
 
+  private static final int CONNECT_TIMEOUT_SECONDS = 10;
+  private static final int DEFAULT_HTTP_TIMEOUT_SECONDS = 30;
+  private static final int LONG_HTTP_TIMEOUT_SECONDS = 60;
+  private static final int CREATE_ROOM_TIMEOUT_SECONDS = 15;
+  private static final int ABBREVIATE_ERROR_BODY_MAX_CHARS = 200;
+  /** Transport / client-side I/O status when the JDK client throws. */
+  private static final int IO_ERROR_STATUS = -1;
+
   private static final Gson GSON = new GsonBuilder()
       .serializeNulls()
       .registerTypeAdapter(Instant.class, new InstantAdapter())
       .create();
 
   private final HttpClient http = HttpClient.newBuilder()
-      .connectTimeout(Duration.ofSeconds(10))
+      .connectTimeout(Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
       .build();
   private final String baseUrl;
 
@@ -65,39 +73,39 @@ public final class GameServerClient {
   }
 
   public AuthResponse register(RegisterRequest req) {
-    return postJson("/auth/register", req, AuthResponse.class, 201);
+    return postJson("/auth/register", req, AuthResponse.class, HttpStatus.CREATED);
   }
 
   public AuthResponse login(LoginRequest req) {
-    return postJson("/auth/login", req, AuthResponse.class, 200);
+    return postJson("/auth/login", req, AuthResponse.class, HttpStatus.OK);
   }
 
   public MeResponse getMe(String bearerToken) {
-    return getJson("/me", bearerToken, MeResponse.class, 200);
+    return getJson("/me", bearerToken, MeResponse.class, HttpStatus.OK);
   }
 
   public MeResponse patchMe(String bearerToken, PatchMeRequest body) {
-    return patchJson("/me", body, bearerToken, MeResponse.class, 200);
+    return patchJson("/me", body, bearerToken, MeResponse.class, HttpStatus.OK);
   }
 
   public SaveListResponse listSaves(String bearerToken) {
-    return getJson("/games", bearerToken, SaveListResponse.class, 200);
+    return getJson("/games", bearerToken, SaveListResponse.class, HttpStatus.OK);
   }
 
   public SaveResponse createSave(String bearerToken, SaveWriteRequest body) {
-    return postJsonAuth("/games", body, bearerToken, SaveResponse.class, 201);
+    return postJsonAuth("/games", body, bearerToken, SaveResponse.class, HttpStatus.CREATED);
   }
 
   public SaveResponse getSave(String bearerToken, long id) {
-    return getJson("/games/" + id, bearerToken, SaveResponse.class, 200);
+    return getJson("/games/" + id, bearerToken, SaveResponse.class, HttpStatus.OK);
   }
 
   public SaveResponse updateSave(String bearerToken, long id, SaveWriteRequest body) {
-    return putJson("/games/" + id, body, bearerToken, SaveResponse.class, 200);
+    return putJson("/games/" + id, body, bearerToken, SaveResponse.class, HttpStatus.OK);
   }
 
   public void deleteSave(String bearerToken, long id) {
-    delete("/games/" + id, bearerToken, 204);
+    delete("/games/" + id, bearerToken, HttpStatus.NO_CONTENT);
   }
 
   /**
@@ -117,7 +125,7 @@ public final class GameServerClient {
     HttpRequest req =
         HttpRequest.newBuilder()
             .uri(URI.create(baseUrl + "/rooms"))
-            .timeout(Duration.ofSeconds(15))
+            .timeout(Duration.ofSeconds(CREATE_ROOM_TIMEOUT_SECONDS))
             .header("Content-Type", "application/json")
             .POST(
                 HttpRequest.BodyPublishers.ofString(
@@ -125,7 +133,7 @@ public final class GameServerClient {
             .build();
     try {
       HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-      if (res.statusCode() != 201) {
+      if (res.statusCode() != HttpStatus.CREATED) {
         throw parseError(res.statusCode(), res.body());
       }
       String raw = res.body() == null ? "" : res.body();
@@ -134,10 +142,11 @@ public final class GameServerClient {
         o = JsonParser.parseString(raw).getAsJsonObject();
       } catch (RuntimeException parseEx) {
         throw new ApiException(
-            201, "invalid_response", "expected JSON with roomId, got: " + abbreviate(raw));
+            HttpStatus.CREATED, "invalid_response", "expected JSON with roomId, got: " + abbreviate(raw));
       }
       if (!o.has("roomId") || o.get("roomId").isJsonNull()) {
-        throw new ApiException(201, "invalid_response", "missing roomId in response");
+        throw new ApiException(
+            HttpStatus.CREATED, "invalid_response", "missing roomId in response");
       }
       String rid = o.get("roomId").getAsString();
       String gt =
@@ -158,7 +167,7 @@ public final class GameServerClient {
       if (cause != null) {
         detail += " caused by " + cause.getClass().getSimpleName() + ": " + cause.getMessage();
       }
-      throw new ApiException(-1, "io_error", detail);
+      throw new ApiException(IO_ERROR_STATUS, "io_error", detail);
     }
   }
 
@@ -167,7 +176,7 @@ public final class GameServerClient {
   private <T> T postJson(String path, Object body, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(30))
+        .timeout(Duration.ofSeconds(DEFAULT_HTTP_TIMEOUT_SECONDS))
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8))
         .build();
@@ -177,7 +186,7 @@ public final class GameServerClient {
   private <T> T postJsonAuth(String path, Object body, String token, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(60))
+        .timeout(Duration.ofSeconds(LONG_HTTP_TIMEOUT_SECONDS))
         .header("Content-Type", "application/json")
         .header("Authorization", "Bearer " + token)
         .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8))
@@ -188,7 +197,7 @@ public final class GameServerClient {
   private <T> T patchJson(String path, Object body, String token, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(30))
+        .timeout(Duration.ofSeconds(DEFAULT_HTTP_TIMEOUT_SECONDS))
         .header("Content-Type", "application/json")
         .header("Authorization", "Bearer " + token)
         .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8))
@@ -199,7 +208,7 @@ public final class GameServerClient {
   private <T> T putJson(String path, Object body, String token, Class<T> type, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(60))
+        .timeout(Duration.ofSeconds(LONG_HTTP_TIMEOUT_SECONDS))
         .header("Content-Type", "application/json")
         .header("Authorization", "Bearer " + token)
         .PUT(HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8))
@@ -210,7 +219,7 @@ public final class GameServerClient {
   private <T> T getJson(String path, String token, Class<T> type, int expect) {
     HttpRequest.Builder b = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(30))
+        .timeout(Duration.ofSeconds(DEFAULT_HTTP_TIMEOUT_SECONDS))
         .GET();
     if (token != null) {
       b.header("Authorization", "Bearer " + token);
@@ -221,7 +230,7 @@ public final class GameServerClient {
   private void delete(String path, String token, int expect) {
     HttpRequest req = HttpRequest.newBuilder()
         .uri(URI.create(baseUrl + path))
-        .timeout(Duration.ofSeconds(30))
+        .timeout(Duration.ofSeconds(DEFAULT_HTTP_TIMEOUT_SECONDS))
         .header("Authorization", "Bearer " + token)
         .DELETE()
         .build();
@@ -256,14 +265,14 @@ public final class GameServerClient {
     if (e instanceof InterruptedException) {
       Thread.currentThread().interrupt();
     }
-    return new ApiException(-1, "io_error", e.getMessage());
+    return new ApiException(IO_ERROR_STATUS, "io_error", e.getMessage());
   }
 
   private static String abbreviate(String s) {
-    if (s.length() <= 200) {
+    if (s.length() <= ABBREVIATE_ERROR_BODY_MAX_CHARS) {
       return s;
     }
-    return s.substring(0, 200) + "...";
+    return s.substring(0, ABBREVIATE_ERROR_BODY_MAX_CHARS) + "...";
   }
 
   private static ApiException parseError(int status, String body) {

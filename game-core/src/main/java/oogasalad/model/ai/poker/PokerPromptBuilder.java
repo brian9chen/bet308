@@ -7,7 +7,7 @@ import oogasalad.model.ai.AIDecisionResult;
 import oogasalad.model.ai.ActionEntry;
 import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.HandActionLog;
-import oogasalad.model.ai.PromptBuilder;
+import oogasalad.model.ai.llm.PromptBuilder;
 
 /**
  * Builds a structured natural-language prompt for an LLM to play Texas Hold'em poker.

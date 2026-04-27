@@ -14,6 +14,7 @@ import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
+import oogasalad.model.constants.GameDefaults;
 import oogasalad.model.runtime.ZoneState;
 
 /**
@@ -72,8 +73,10 @@ public class PokerGameContext implements GameContext {
     Objects.requireNonNull(aiSeatId, "aiSeatId");
 
     int tableBet = resolveInt(gameState.getVariable("tableBet"), 0);
-    int smallBlindVal = resolveInt(gameState.getParam("smallBlind"), 10);
-    int bigBlindVal = resolveInt(gameState.getParam("bigBlind"), 20);
+    int smallBlindVal = resolveInt(
+        gameState.getParam("smallBlind"), GameDefaults.DEFAULT_SMALL_BLIND);
+    int bigBlindVal = resolveInt(
+        gameState.getParam("bigBlind"), GameDefaults.DEFAULT_BIG_BLIND);
     int dealerIdx = resolveInt(gameState.getVariable("dealerButtonIndex"), 0);
     int potVal = gameState.hasPool("pot") ? gameState.poolValue("pot") : 0;
 

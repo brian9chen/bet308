@@ -12,7 +12,10 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameMeta;
-import oogasalad.model.authoring.MacroScopes;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for game metadata (name, description, player counts, category).
@@ -22,30 +25,40 @@ import oogasalad.model.authoring.MacroScopes;
  */
 public class MetaPanel extends VBox {
 
+  private static final int META_PLAYER_COUNT_MAX = 20;
+  private static final int PANEL_PAD = 20;
+  private static final int PANEL_V_SPACING = 16;
+  private static final int GRID_H_GAP = 12;
+  private static final int GRID_V_GAP = 10;
+  private static final int DESC_PREF_ROWS = 3;
+  private static final int MACRO_BAR_H_GAP = 8;
+
   private final TextField nameField = new TextField();
   private final TextArea descriptionField = new TextArea();
   private final Spinner<Integer> minPlayersSpinner =
-      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 20, 2));
+      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+          1, META_PLAYER_COUNT_MAX, GameDefaults.MIN_PLAYERS));
   private final Spinner<Integer> maxPlayersSpinner =
-      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 20, 8));
+      new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+          1, META_PLAYER_COUNT_MAX, GameDefaults.DEFAULT_MAX_PLAYERS));
   private final ComboBox<String> categoryBox = new ComboBox<>();
   private final TextField iconField = new TextField();
 
   public MetaPanel() {
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(16);
+    setPadding(new Insets(PANEL_PAD));
+    setSpacing(PANEL_V_SPACING);
 
     categoryBox.getItems().addAll("casino", "shedding", "matching", "general");
     categoryBox.setValue("general");
-    descriptionField.setPrefRowCount(3);
+    descriptionField.setPrefRowCount(DESC_PREF_ROWS);
     descriptionField.setWrapText(true);
     minPlayersSpinner.setEditable(true);
     maxPlayersSpinner.setEditable(true);
 
     GridPane grid = new GridPane();
-    grid.setHgap(12);
-    grid.setVgap(10);
+    grid.setHgap(GRID_H_GAP);
+    grid.setVgap(GRID_V_GAP);
     grid.getStyleClass().add("authoring-grid");
 
     int row = 0;
@@ -72,7 +85,7 @@ public class MetaPanel extends VBox {
 
   /** Tab-scoped macros from {@code macros/meta/}; reserved for future meta presets. */
   public void installMacros(Runnable markDirty) {
-    HBox bar = new HBox(8, AuthoringMacroMenu.create(MacroScopes.META, p -> {}));
+    HBox bar = new HBox(MACRO_BAR_H_GAP, AuthoringMacroMenu.create(MacroScopes.META, p -> {}));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
   }

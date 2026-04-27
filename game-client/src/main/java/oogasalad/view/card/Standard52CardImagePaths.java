@@ -5,8 +5,8 @@ import oogasalad.model.data.Card;
 
 /**
  * Maps a card id to PNG filenames on the classpath (see RESOURCE_DIR). Files under
- * data/images/standard52 use lowercase names such as ace_of_hearts.png, while StandardPlayingCards
- * builds ids like Ace_of_Hearts; this class lowercases the id so both line up.
+ * data/images/standard52 use lowercase names such as ace_of_hearts.png, while runtime card ids
+ * are title-cased like Ace_of_Hearts; this class lowercases the id so both line up.
  *
  * @author Brian Chen
  */

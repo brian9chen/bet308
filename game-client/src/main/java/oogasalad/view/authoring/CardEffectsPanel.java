@@ -36,13 +36,17 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.CardEffect;
 import oogasalad.model.authoring.CardEffect.EffectDescriptor;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.engine.effects.CardEffectRegistry;
+import oogasalad.view.authoring.expression.ExpressionBuilder;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.CardEffectMacroApplier;
 import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.engine.effects.CardEffectTypeDescriptor;
 import oogasalad.model.engine.effects.CardEffectValidator;
 import oogasalad.model.engine.effects.ParamSpec;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for card effects. Lets users attach declarative effects to card ranks (e.g.
@@ -60,6 +64,10 @@ import oogasalad.model.engine.effects.ParamSpec;
  */
 public class CardEffectsPanel extends VBox {
 
+  private static final int PANEL_EDGE_INSET = 20;
+  private static final int PANEL_MAIN_V_SPACING = 12;
+  private static final int DETAIL_PANE_V_SPACING = 8;
+
   private final CardEffectRegistry registry;
   private final CardEffectValidator validator;
   private final List<CardEffectTypeDescriptor> descriptors;
@@ -67,7 +75,7 @@ public class CardEffectsPanel extends VBox {
   private final Map<String, CardEffect> effects = new LinkedHashMap<>();
   private final ListView<String> rankList = new ListView<>();
   private final ComboBox<String> rankPicker = new ComboBox<>();
-  private final VBox detailPane = new VBox(8);
+  private final VBox detailPane = new VBox(DETAIL_PANE_V_SPACING);
   private Supplier<List<String>> rankSupplier = List::of;
   private boolean suppressWriteBack;
 
@@ -87,8 +95,8 @@ public class CardEffectsPanel extends VBox {
     this.descriptors.sort(Comparator.comparing(CardEffectTypeDescriptor::displayName));
 
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(12);
+    setPadding(new Insets(PANEL_EDGE_INSET));
+    setSpacing(PANEL_MAIN_V_SPACING);
 
     Label heading = new Label("Card Effects");
     heading.getStyleClass().add("authoring-heading");

@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import oogasalad.model.advice.LLMAdviceResult;
 import oogasalad.model.ai.AIDecisionResult;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.effects.CardEffectEngine;
 import oogasalad.model.engine.effects.CardEffectRegistry;

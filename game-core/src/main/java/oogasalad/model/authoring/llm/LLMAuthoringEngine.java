@@ -9,9 +9,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
-import oogasalad.model.ai.LLMClient;
-import oogasalad.model.ai.LLMClient.LLMException;
-import oogasalad.model.ai.LLMOptions;
+import oogasalad.model.ai.llm.LLMClient;
+import oogasalad.model.ai.llm.LLMClient.LLMException;
+import oogasalad.model.ai.llm.LLMOptions;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
@@ -32,6 +32,8 @@ public class LLMAuthoringEngine {
       DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
   private static final String DRAFT_FILE_PREFIX = "llm-draft-";
   private static final String DRAFT_FILE_SUFFIX = ".json";
+  /** Upper bound for linear {@code -1}, {@code -2}, … suffix probe when a draft filename exists. */
+  private static final int UNIQUE_PATH_SUFFIX_PROBE_MAX = 1000;
 
   private final LLMClient llmClient;
   private final AuthoringPromptBuilder promptBuilder;
@@ -169,7 +171,7 @@ public class LLMAuthoringEngine {
     int dot = name.lastIndexOf('.');
     String stem = dot >= 0 ? name.substring(0, dot) : name;
     String ext = dot >= 0 ? name.substring(dot) : "";
-    for (int i = 1; i < 1000; i++) {
+    for (int i = 1; i < UNIQUE_PATH_SUFFIX_PROBE_MAX; i++) {
       Path p = candidate.resolveSibling(stem + "-" + i + ext);
       if (!Files.exists(p)) {
         return p;

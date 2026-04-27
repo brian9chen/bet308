@@ -21,6 +21,8 @@ import oogasalad.api.rules.*;
 import oogasalad.api.ui.rendering.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * GameSetupUseCase demonstrates the full lifecycle from application launch to
@@ -32,6 +34,8 @@ import java.util.*;
  * procedurally so the collaboration between APIs is easy to follow.
  */
 public class UC_GameSetup_CarrieHang {
+
+    private static final Logger LOG = LogManager.getLogger(UC_GameSetup_CarrieHang.class);
 
     // ---------------------------------------------------------------
     // Mocked implementations (stand-ins until real classes are built)
@@ -217,7 +221,7 @@ public class UC_GameSetup_CarrieHang {
 
         if (!result.accepted()) {
             // Shouldn't happen if phase == BETTING, but surface to UI if it does.
-            result.errorMessage().ifPresent(msg -> System.err.println("Deal rejected: " + msg));
+            result.errorMessage().ifPresent(msg -> LOG.warn("Deal rejected: {}", msg));
         }
         // UC-05: Each card dealt emits a "CARD_DEALT" event; TableUiAdapter animates them.
         // Phase change to PLAYER_TURN is also published; UI enables action buttons.

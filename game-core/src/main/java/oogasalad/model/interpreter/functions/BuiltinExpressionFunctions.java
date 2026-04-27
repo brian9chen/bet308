@@ -1,7 +1,6 @@
 package oogasalad.model.interpreter.functions;
 
 import java.util.List;
-import java.util.Map;
 import oogasalad.model.runtime.PlayerState;
 
 /**

@@ -26,6 +26,14 @@ import oogasalad.model.betting.ChipBettingState;
  */
 final class ChipExchangeDialog {
 
+  private static final int DIALOG_WIDTH = 420;
+  private static final int DIALOG_HEIGHT = 360;
+  private static final int ROOT_V_GAP = 8;
+  private static final int ROOT_PADDING = 12;
+  private static final int TARGET_GRID_H_GAP = 10;
+  private static final int TARGET_GRID_V_GAP = 6;
+  private static final int ACTION_BUTTONS_H_GAP = 10;
+
   private ChipExchangeDialog() {}
 
   static void show(Stage owner, ChipBettingState model, ResourceBundle uiText) {
@@ -38,8 +46,8 @@ final class ChipExchangeDialog {
     dialog.initOwner(owner);
     dialog.setTitle(uiText.getString("action.exchangeWindowTitle"));
 
-    VBox root = new VBox(8);
-    root.setPadding(new Insets(12));
+    VBox root = new VBox(ROOT_V_GAP);
+    root.setPadding(new Insets(ROOT_PADDING));
     root.getStyleClass().add("action-panel");
 
     ComboBox<Integer> sourceSelector = new ComboBox<>();
@@ -50,8 +58,8 @@ final class ChipExchangeDialog {
     quantitySpinner.setEditable(true);
 
     GridPane targetGrid = new GridPane();
-    targetGrid.setHgap(10);
-    targetGrid.setVgap(6);
+    targetGrid.setHgap(TARGET_GRID_H_GAP);
+    targetGrid.setVgap(TARGET_GRID_V_GAP);
 
     Label valueLabel = new Label();
     valueLabel.getStyleClass().add("chip-count-label");
@@ -61,7 +69,7 @@ final class ChipExchangeDialog {
     applyButton.getStyleClass().addAll("action-btn", "btn-exchange-chips");
     cancelButton.getStyleClass().add("action-btn");
 
-    HBox actionButtons = new HBox(10, applyButton, cancelButton);
+    HBox actionButtons = new HBox(ACTION_BUTTONS_H_GAP, applyButton, cancelButton);
     actionButtons.setAlignment(Pos.CENTER_RIGHT);
 
     Map<Integer, Spinner<Integer>> targetSpinners = new LinkedHashMap<>();
@@ -87,7 +95,7 @@ final class ChipExchangeDialog {
         valueLabel, actionButtons);
 
     rebuildTargets.run();
-    Scene scene = new Scene(root, 420, 360);
+    Scene scene = new Scene(root, DIALOG_WIDTH, DIALOG_HEIGHT);
     if (owner.getScene() != null) {
       scene.getStylesheets().setAll(owner.getScene().getStylesheets());
     }

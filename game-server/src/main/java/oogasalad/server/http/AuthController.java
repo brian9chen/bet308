@@ -1,6 +1,7 @@
 package oogasalad.server.http;
 
 import io.javalin.http.Context;
+import oogasalad.net.HttpStatus;
 import oogasalad.server.auth.AuthService;
 import oogasalad.server.http.AuthDtos.AuthResponse;
 import oogasalad.server.http.AuthDtos.LoginRequest;
@@ -27,11 +28,11 @@ public final class AuthController {
         auth.register(req.email(), req.displayName(), req.password());
     switch (result) {
       case AuthService.RegisterResult.Success s -> JsonIo.writeJson(
-          ctx, 201, AuthResponse.of(s.user(), s.rawToken(), s.expiresAt()));
+          ctx, HttpStatus.CREATED, AuthResponse.of(s.user(), s.rawToken(), s.expiresAt()));
       case AuthService.RegisterResult.InvalidInput bad -> JsonIo.writeJson(
-          ctx, 400, ApiError.of("invalid_input", bad.message()));
+          ctx, HttpStatus.BAD_REQUEST, ApiError.of("invalid_input", bad.message()));
       case AuthService.RegisterResult.DuplicateEmail ignored -> JsonIo.writeJson(
-          ctx, 409, ApiError.of("duplicate_email", "an account with that email already exists"));
+          ctx, HttpStatus.CONFLICT, ApiError.of("duplicate_email", "an account with that email already exists"));
     }
   }
 
@@ -40,9 +41,9 @@ public final class AuthController {
     AuthService.LoginResult result = auth.login(req.email(), req.password());
     switch (result) {
       case AuthService.LoginResult.Success s -> JsonIo.writeJson(
-          ctx, 200, AuthResponse.of(s.user(), s.rawToken(), s.expiresAt()));
+          ctx, HttpStatus.OK, AuthResponse.of(s.user(), s.rawToken(), s.expiresAt()));
       case AuthService.LoginResult.InvalidCredentials ignored -> JsonIo.writeJson(
-          ctx, 401, ApiError.of("invalid_credentials", "email or password is incorrect"));
+          ctx, HttpStatus.UNAUTHORIZED, ApiError.of("invalid_credentials", "email or password is incorrect"));
     }
   }
 }

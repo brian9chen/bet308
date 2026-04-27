@@ -29,6 +29,13 @@ import oogasalad.view.betting.ChipBettingPanel;
  */
 final class ActionPanelController {
 
+  private static final int PLAIN_ACTION_COLUMN_VGAP = 8;
+  private static final int ACTION_BUTTON_MIN_HEIGHT = 36;
+  private static final int AI_INDICATOR_SIZE = 28;
+  private static final int AI_THINKING_HGAP = 10;
+  private static final int CHIP_PANEL_TOP_MARGIN = 10;
+  private static final int ASK_AI_TOP_MARGIN = 8;
+
   private final GameplaySession session;
   private final ChipBettingState chipBetting;
   private final ResourceBundle uiText;
@@ -128,7 +135,7 @@ final class ActionPanelController {
       return;
     }
     double colW = ChipBettingPanel.ACTION_COLUMN_WIDTH_PX;
-    VBox column = buildFixedWidthVBox(colW, 8);
+    VBox column = buildFixedWidthVBox(colW, PLAIN_ACTION_COLUMN_VGAP);
 
     for (String actionName : actions) {
       column.getChildren().add(
@@ -157,7 +164,7 @@ final class ActionPanelController {
     btn.setMinWidth(colW);
     btn.setPrefWidth(colW);
     btn.setMaxWidth(colW);
-    btn.setMinHeight(36);
+    btn.setMinHeight(ACTION_BUTTON_MIN_HEIGHT);
     btn.setOnAction(e -> handleActionClick(actionName, inputs));
     return btn;
   }
@@ -182,16 +189,16 @@ final class ActionPanelController {
       Node panel = ChipBettingPanel.build(
           session, chipBetting, uiText, primaryStage,
           actionName, inputs, actionLabelFormatter::apply, onActionApplied);
-      VBox.setMargin(panel, new Insets(10, 0, 0, 0));
+      VBox.setMargin(panel, new Insets(CHIP_PANEL_TOP_MARGIN, 0, 0, 0));
       actionPanel.getChildren().add(panel);
     }
   }
 
   private void showAiThinking(VBox actionPanel) {
     ProgressIndicator indicator = new ProgressIndicator();
-    indicator.setPrefSize(28, 28);
+    indicator.setPrefSize(AI_INDICATOR_SIZE, AI_INDICATOR_SIZE);
     Label label = new Label(uiText.getString("ai.thinking"));
-    HBox row = new HBox(10, indicator, label);
+    HBox row = new HBox(AI_THINKING_HGAP, indicator, label);
     row.setAlignment(Pos.CENTER);
     actionPanel.getChildren().add(row);
   }
@@ -202,9 +209,9 @@ final class ActionPanelController {
     btn.setMinWidth(width);
     btn.setPrefWidth(width);
     btn.setMaxWidth(width);
-    btn.setMinHeight(36);
+    btn.setMinHeight(ACTION_BUTTON_MIN_HEIGHT);
     btn.setDisable(llmAdviceCoordinator.isAdviceRequestInFlight());
-    VBox.setMargin(btn, new Insets(8, 0, 0, 0));
+    VBox.setMargin(btn, new Insets(ASK_AI_TOP_MARGIN, 0, 0, 0));
     btn.setOnAction(e -> llmAdviceCoordinator.requestAdvice(
         engine,
         playerId,

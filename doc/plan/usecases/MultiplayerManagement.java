@@ -21,6 +21,8 @@ import oogasalad.api.plugin.*;
 import oogasalad.api.rules.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * MultiplayerManagementUseCase demonstrates how players (human and AI) are
@@ -28,6 +30,8 @@ import java.util.*;
  * is enforced by the engine.
  */
 public class UC_MultiplayerManagement_AllenYao {
+
+    private static final Logger LOG = LogManager.getLogger(UC_MultiplayerManagement_AllenYao.class);
 
     // ---------------------------------------------------------------
     // UC-43 – Add a Human Player (lobby screen)
@@ -219,7 +223,12 @@ public class UC_MultiplayerManagement_AllenYao {
                 });
 
                 // UC-46: Simulate 1-second delay (real impl: PauseTransition).
-                try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    LOG.warn("[AI] Thinking delay interrupted", e);
+                }
 
                 // UC-46: Strategy reads state and picks an action.
                 GameAction aiAction = strategy.chooseAction(aiPlayerId, session.state());
@@ -227,7 +236,7 @@ public class UC_MultiplayerManagement_AllenYao {
 
                 if (!result.accepted()) {
                     result.errorMessage().ifPresent(msg ->
-                        System.err.println("[AI] Action rejected: " + msg));
+                        LOG.warn("[AI] Action rejected: {}", msg));
                 }
             });
         }

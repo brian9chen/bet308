@@ -19,6 +19,8 @@ import oogasalad.api.plugin.*;
 import oogasalad.api.ui.rendering.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * CardRenderingUseCase demonstrates how the JavaFX UI layer uses the rendering APIs
@@ -32,6 +34,8 @@ import java.util.*;
  * and sends actions; it doesn't contain actual game rules."
  */
 public class UC_CardRendering_AshleyRuan {
+
+    private static final Logger LOG = LogManager.getLogger(UC_CardRendering_AshleyRuan.class);
 
     // ---------------------------------------------------------------
     // Shared infrastructure references (injected by the main controller)
@@ -221,14 +225,14 @@ public class UC_CardRendering_AshleyRuan {
             for (int i = 0; i < count; i++) {
                 int xOffset = i * overlap;
                 // Real impl: ((Node) cardViews.get(i)).setTranslateX(xOffset);
-                System.out.printf("[FAN] card %d at x=%d%n", i, xOffset);
+                LOG.info("[FAN] card {} at x={}", i, xOffset);
             }
         }
 
         @Override
         public void setActiveHighlight(boolean active) {
             // UC-29: CSS -fx-border-color applied; real impl sets a style class.
-            System.out.println("[HIGHLIGHT] " + name + " active=" + active);
+            LOG.info("[HIGHLIGHT] {} active={}", name, active);
         }
     }
 
@@ -281,10 +285,10 @@ public class UC_CardRendering_AshleyRuan {
      */
     public void onPhaseChanged(GamePhase phase) {
         switch (phase) {
-            case BETTING      -> System.out.println("[UI] Show bet controls; hide action buttons");
-            case PLAYER_TURN  -> System.out.println("[UI] Show Hit/Stand/Split; hide bet controls");
-            case DEALER_TURN  -> System.out.println("[UI] Disable all player buttons");
-            case ROUND_RESOLVED -> System.out.println("[UI] Show Next Round button; show summary overlay");
+            case BETTING -> LOG.info("[UI] Show bet controls; hide action buttons");
+            case PLAYER_TURN -> LOG.info("[UI] Show Hit/Stand/Split; hide bet controls");
+            case DEALER_TURN -> LOG.info("[UI] Disable all player buttons");
+            case ROUND_RESOLVED -> LOG.info("[UI] Show Next Round button; show summary overlay");
         }
     }
 
@@ -301,10 +305,10 @@ public class UC_CardRendering_AshleyRuan {
             @Override public void setFaceUp(boolean up)       { this.faceUp = up; }
             @Override public void setCardId(String cid)       { this.cardId = cid; }
             @Override public void showCardRankAndSuitIfSupported() {
-                System.out.println("[CARD] showing rank/suit for " + cardId);
+                LOG.info("[CARD] showing rank/suit for {}", cardId);
             }
             @Override public void hideRankAndSuitIfUnsupported() {
-                System.out.println("[CARD] no rank/suit labels for " + cardId);
+                LOG.info("[CARD] no rank/suit labels for {}", cardId);
             }
         });
     }

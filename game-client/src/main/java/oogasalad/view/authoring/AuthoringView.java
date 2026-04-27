@@ -40,12 +40,16 @@ import oogasalad.model.authoring.DeckDefinition;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.GameMeta;
 import oogasalad.model.authoring.GameParameter;
-import oogasalad.model.authoring.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
 import oogasalad.model.authoring.Phase;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.ZoneDefinition;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.step.StepEditorContext;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
+import oogasalad.view.authoring.tutorial.AuthoringTutorialController;
 
 /**
  * Main authoring environment view. Contains tabbed panels for each section of a game definition
@@ -59,6 +63,17 @@ import oogasalad.model.authoring.ZoneDefinition;
  * @author Lydia Jung
  */
 public class AuthoringView extends VBox {
+
+  private static final int LIVE_PREVIEW_DEBOUNCE_MS = 450;
+  private static final double EDITOR_SPLIT_POSITION = 0.62;
+  private static final int VALIDATION_STRIP_MAX_WIDTH = 440;
+  private static final int GAME_SWITCHER_PREF_WIDTH = 220;
+  private static final int TOOLBAR_HGAP = 10;
+  private static final int TOOLBAR_PAD_V = 10;
+  private static final int TOOLBAR_PAD_H = 16;
+  private static final String STATUS_OK_COLOR = "#1b5e20";
+  private static final String STATUS_ERROR_COLOR = "#b71c1c";
+  private static final String STATUS_WARN_COLOR = "#e65100";
 
   private final AuthoringSession session;
   private final ResourceBundle uiText;
@@ -129,7 +144,7 @@ public class AuthoringView extends VBox {
       this.livePreviewPanel =
           new LivePreviewPanel(
               primaryStage, uiText, this::buildDefinition, session::resolveLayoutHint, onQuickPlay);
-      this.debounceRefresh = new PauseTransition(Duration.millis(450));
+      this.debounceRefresh = new PauseTransition(Duration.millis(LIVE_PREVIEW_DEBOUNCE_MS));
       this.debounceRefresh.setOnFinished(e -> refreshLivePreviewAfterLoad());
     } else {
       this.livePreviewPanel = null;
@@ -146,14 +161,14 @@ public class AuthoringView extends VBox {
     if (livePreviewPanel != null) {
       SplitPane split = new SplitPane();
       split.getItems().addAll(tabs, livePreviewPanel);
-      split.setDividerPositions(0.62);
+      split.setDividerPositions(EDITOR_SPLIT_POSITION);
       VBox.setVgrow(split, Priority.ALWAYS);
       getChildren().addAll(toolbar, split);
     } else {
       getChildren().addAll(toolbar, tabs);
     }
 
-    validationStrip.setMaxWidth(440);
+    validationStrip.setMaxWidth(VALIDATION_STRIP_MAX_WIDTH);
     validationStrip.setWrapText(true);
     sceneProperty()
         .addListener(
@@ -254,11 +269,13 @@ public class AuthoringView extends VBox {
 
   private void loadBlankGame() {
     session.clearCurrentFile();
-    metaPanel.load(new GameMeta(t("authoring.newGameName"), "", 2, 8, "general", null));
+    metaPanel.load(new GameMeta(t("authoring.newGameName"), "", GameDefaults.MIN_PLAYERS,
+        GameDefaults.DEFAULT_MAX_PLAYERS, "general", null));
     tableCanvasPanel.load(Map.of(), Map.of(), null, Map.of(), Map.of());
     playerPanel.load(
         Map.of(),
-        new PlayerDefinition(null, t("authoring.defaultPlayerName"), "human", 1000));
+        new PlayerDefinition(null, t("authoring.defaultPlayerName"), "human",
+            GameDefaults.DEFAULT_STARTING_BALANCE));
     paramPanel.load(Map.of());
     poolPanel.load(Map.of());
     cardEffectsPanel.load(Map.of());
@@ -292,7 +309,7 @@ public class AuthoringView extends VBox {
 
     populateGameSwitcher();
     gameSwitcher.getStyleClass().add("game-switcher");
-    gameSwitcher.setPrefWidth(220);
+    gameSwitcher.setPrefWidth(GAME_SWITCHER_PREF_WIDTH);
     gameSwitcher.setCellFactory(_ -> new ListCell<>() {
       @Override
       protected void updateItem(String item, boolean empty) {
@@ -350,7 +367,7 @@ public class AuthoringView extends VBox {
     Button playBtn = buildPlayButton();
     AuthoringTutorial.register(playBtn, "authoring.tutorial.toolbar.play");
 
-    HBox toolbar = new HBox(10,
+    HBox toolbar = new HBox(TOOLBAR_HGAP,
         backBtn,
         gameSwitcher,
         refreshBtn,
@@ -361,7 +378,7 @@ public class AuthoringView extends VBox {
         saveBtn,
         playBtn);
     toolbar.setAlignment(Pos.CENTER_LEFT);
-    toolbar.setPadding(new Insets(10, 16, 10, 16));
+    toolbar.setPadding(new Insets(TOOLBAR_PAD_V, TOOLBAR_PAD_H, TOOLBAR_PAD_V, TOOLBAR_PAD_H));
     toolbar.getStyleClass().add("authoring-toolbar");
     return toolbar;
   }
@@ -532,12 +549,13 @@ public class AuthoringView extends VBox {
     long warns = issues.stream().filter(i -> i.startsWith("[WARN]")).count();
     if (issues.isEmpty()) {
       validationStrip.setText(t("authoring.validation.ok"));
-      validationStrip.setStyle("-fx-text-fill: #1b5e20;");
+      validationStrip.setStyle("-fx-text-fill: " + STATUS_OK_COLOR + ";");
     } else {
       validationStrip.setText(
           t("authoring.validation.counts", errors, warns));
       validationStrip.setStyle(
-          errors > 0 ? "-fx-text-fill: #b71c1c;" : "-fx-text-fill: #e65100;");
+          errors > 0 ? "-fx-text-fill: " + STATUS_ERROR_COLOR + ";"
+              : "-fx-text-fill: " + STATUS_WARN_COLOR + ";");
     }
   }
 

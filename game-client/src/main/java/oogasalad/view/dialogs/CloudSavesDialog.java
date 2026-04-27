@@ -51,6 +51,10 @@ public final class CloudSavesDialog {
   private static final int SCHEMA_VERSION = 1;
   private static final double CLOUD_SAVES_PREF_WIDTH = 936;
   private static final double CLOUD_SAVES_PREF_HEIGHT = 480;
+  private static final int SAVES_LIST_MIN_HEIGHT = 220;
+  private static final int ROOT_V_SPACING = 12;
+  private static final int ROOT_EDGE_PADDING = 16;
+  private static final int ACTION_ROW_H_GAP = 8;
   private static final String VALIDATION_ERROR_PREFIX = "[ERROR]";
 
   private CloudSavesDialog() {
@@ -186,16 +190,16 @@ public final class CloudSavesDialog {
     quotaLabel.getStyleClass().add("chip-count-label");
     quotaLabel.setMaxWidth(Double.MAX_VALUE);
 
-    HBox row = new HBox(8, refreshBtn, uploadBtn, playBtn, editBtn, deleteBtn, closeBtn);
+    HBox row = new HBox(ACTION_ROW_H_GAP, refreshBtn, uploadBtn, playBtn, editBtn, deleteBtn, closeBtn);
     row.getStyleClass().add("cloud-saves-actions");
 
-    VBox root = new VBox(12, hint, quotaLabel, list, row);
+    VBox root = new VBox(ROOT_V_SPACING, hint, quotaLabel, list, row);
     root.getStyleClass().add("cloud-saves-root");
-    root.setPadding(new Insets(16));
+    root.setPadding(new Insets(ROOT_EDGE_PADDING));
     root.setPrefSize(CLOUD_SAVES_PREF_WIDTH, CLOUD_SAVES_PREF_HEIGHT);
 
     VBox.setVgrow(list, Priority.ALWAYS);
-    list.setMinHeight(220);
+    list.setMinHeight(SAVES_LIST_MIN_HEIGHT);
 
     Scene scene = new Scene(root);
     copyStylesheetsOntoScene(scene, owner);

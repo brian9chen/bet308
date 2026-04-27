@@ -12,6 +12,8 @@ import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.model.runtime.ZoneState;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.model.constants.PokerHandEncoding;
 
 /**
  * Evaluates expression strings against game state. Supports property access, comparisons, logical
@@ -501,7 +503,9 @@ public class ExpressionEvaluator {
     }
 
     Object bustParam = state.getParam("bustThreshold");
-    int threshold = bustParam instanceof Number n ? n.intValue() : 21;
+    int threshold = bustParam instanceof Number n
+        ? n.intValue()
+        : GameDefaults.DEFAULT_BUST_THRESHOLD;
 
     int total = baseTotal;
     for (int i = 0; i < flexCount; i++) {
@@ -633,13 +637,14 @@ public class ExpressionEvaluator {
   public int evaluatePokerHand(String zoneId) {
     ZoneState zone = state.zone(zoneId);
     List<CardInstance> cards = zone.cards();
-    if (cards.size() < 5) {
+    if (cards.size() < PokerHandEncoding.POKER_HAND_SIZE) {
       return 0;
     }
 
-    int[] vals = new int[5];
-    String[] suits = new String[5];
-    for (int i = 0; i < 5; i++) {
+    int n = PokerHandEncoding.POKER_HAND_SIZE;
+    int[] vals = new int[n];
+    String[] suits = new String[n];
+    for (int i = 0; i < n; i++) {
       CardTemplate t = state.getCardTemplate(cards.get(i).cardTypeId());
       vals[i] = t != null && t.values() != null && !t.values().isEmpty()
           ? t.values().getFirst() : 0;
@@ -647,17 +652,20 @@ public class ExpressionEvaluator {
     }
 
     java.util.Arrays.sort(vals);
-    int[] desc = new int[5];
-    for (int i = 0; i < 5; i++) {
-      desc[i] = vals[4 - i];
+    int[] desc = new int[n];
+    for (int i = 0; i < n; i++) {
+      desc[i] = vals[n - 1 - i];
     }
 
     boolean flush = suits[0].equals(suits[1]) && suits[1].equals(suits[2])
         && suits[2].equals(suits[3]) && suits[3].equals(suits[4]);
     boolean straight = desc[0] - desc[1] == 1 && desc[1] - desc[2] == 1
         && desc[2] - desc[3] == 1 && desc[3] - desc[4] == 1;
-    boolean aceLow = desc[0] == 14 && desc[1] == 5 && desc[2] == 4
-        && desc[3] == 3 && desc[4] == 2;
+    boolean aceLow = desc[0] == PokerHandEncoding.ACE_VALUE
+        && desc[1] == PokerHandEncoding.ACE_LOW_STRAIGHT_HIGH
+        && desc[2] == PokerHandEncoding.ACE_LOW_STRAIGHT_NEXT
+        && desc[3] == PokerHandEncoding.ACE_LOW_STRAIGHT_MID
+        && desc[4] == PokerHandEncoding.ACE_LOW_STRAIGHT_LOW;
     if (aceLow) {
       straight = true;
     }
@@ -672,32 +680,34 @@ public class ExpressionEvaluator {
 
     int handRank;
     if (straight && flush) {
-      handRank = desc[0] == 14 && !aceLow ? 9 : 8;
+      handRank = desc[0] == PokerHandEncoding.ACE_VALUE && !aceLow
+          ? PokerHandEncoding.TIER_STRAIGHT_FLUSH_ACE_HIGH
+          : PokerHandEncoding.TIER_STRAIGHT_FLUSH;
     } else if (groups.getFirst().getValue() == 4) {
-      handRank = 7;
+      handRank = PokerHandEncoding.TIER_FOUR_KIND;
     } else if (groups.getFirst().getValue() == 3 && groups.size() >= 2
         && groups.get(1).getValue() >= 2) {
-      handRank = 6;
+      handRank = PokerHandEncoding.TIER_FULL_HOUSE;
     } else if (flush) {
-      handRank = 5;
+      handRank = PokerHandEncoding.TIER_FLUSH;
     } else if (straight) {
-      handRank = 4;
+      handRank = PokerHandEncoding.TIER_STRAIGHT;
     } else if (groups.getFirst().getValue() == 3) {
-      handRank = 3;
+      handRank = PokerHandEncoding.TIER_THREE_KIND;
     } else if (groups.getFirst().getValue() == 2 && groups.size() >= 2
         && groups.get(1).getValue() == 2) {
-      handRank = 2;
+      handRank = PokerHandEncoding.TIER_TWO_PAIR;
     } else if (groups.getFirst().getValue() == 2) {
-      handRank = 1;
+      handRank = PokerHandEncoding.TIER_ONE_PAIR;
     } else {
-      handRank = 0;
+      handRank = PokerHandEncoding.TIER_HIGH_CARD;
     }
 
-    int score = handRank * 100_000_000;
-    int mult = 1_000_000;
+    int score = handRank * PokerHandEncoding.HAND_CATEGORY_MULTIPLIER;
+    int mult = PokerHandEncoding.KICKER_MULTIPLIER;
     for (Map.Entry<Integer, Integer> g : groups) {
       score += g.getKey() * mult;
-      mult /= 100;
+      mult /= PokerHandEncoding.KICKER_SCALE_DIVISOR;
     }
     return score;
   }
@@ -714,12 +724,13 @@ public class ExpressionEvaluator {
     allCards.addAll(holeZone.cards());
     allCards.addAll(communityZone.cards());
 
-    if (allCards.size() < 5) {
-      return 200_000_000;
+    if (allCards.size() < PokerHandEncoding.POKER_HAND_SIZE) {
+      return PokerHandEncoding.PRE_FLOP_SENTINEL;
     }
 
     int best = 0;
-    List<int[]> combos = combinations(allCards.size(), 5);
+    List<int[]> combos = combinations(
+        allCards.size(), PokerHandEncoding.POKER_HAND_SIZE);
     for (int[] combo : combos) {
       int score = scoreHand(allCards, combo);
       if (score > best) {
@@ -730,26 +741,30 @@ public class ExpressionEvaluator {
   }
 
   private int scoreHand(List<CardInstance> allCards, int[] indices) {
-    int[] vals = new int[5];
-    String[] suits = new String[5];
-    for (int i = 0; i < 5; i++) {
+    int n = PokerHandEncoding.POKER_HAND_SIZE;
+    int[] vals = new int[n];
+    String[] suits = new String[n];
+    for (int i = 0; i < n; i++) {
       CardTemplate t = state.getCardTemplate(allCards.get(indices[i]).cardTypeId());
       vals[i] = t != null && t.values() != null && !t.values().isEmpty()
           ? t.values().getFirst() : 0;
       suits[i] = t != null ? t.suit() : "";
     }
     java.util.Arrays.sort(vals);
-    int[] desc = new int[5];
-    for (int i = 0; i < 5; i++) {
-      desc[i] = vals[4 - i];
+    int[] desc = new int[n];
+    for (int i = 0; i < n; i++) {
+      desc[i] = vals[n - 1 - i];
     }
 
     boolean flush = suits[0].equals(suits[1]) && suits[1].equals(suits[2])
         && suits[2].equals(suits[3]) && suits[3].equals(suits[4]);
     boolean straight = desc[0] - desc[1] == 1 && desc[1] - desc[2] == 1
         && desc[2] - desc[3] == 1 && desc[3] - desc[4] == 1;
-    boolean aceLow = desc[0] == 14 && desc[1] == 5 && desc[2] == 4
-        && desc[3] == 3 && desc[4] == 2;
+    boolean aceLow = desc[0] == PokerHandEncoding.ACE_VALUE
+        && desc[1] == PokerHandEncoding.ACE_LOW_STRAIGHT_HIGH
+        && desc[2] == PokerHandEncoding.ACE_LOW_STRAIGHT_NEXT
+        && desc[3] == PokerHandEncoding.ACE_LOW_STRAIGHT_MID
+        && desc[4] == PokerHandEncoding.ACE_LOW_STRAIGHT_LOW;
     if (aceLow) {
       straight = true;
     }
@@ -764,32 +779,34 @@ public class ExpressionEvaluator {
 
     int handRank;
     if (straight && flush) {
-      handRank = desc[0] == 14 && !aceLow ? 9 : 8;
+      handRank = desc[0] == PokerHandEncoding.ACE_VALUE && !aceLow
+          ? PokerHandEncoding.TIER_STRAIGHT_FLUSH_ACE_HIGH
+          : PokerHandEncoding.TIER_STRAIGHT_FLUSH;
     } else if (groups.getFirst().getValue() == 4) {
-      handRank = 7;
+      handRank = PokerHandEncoding.TIER_FOUR_KIND;
     } else if (groups.getFirst().getValue() == 3 && groups.size() >= 2
         && groups.get(1).getValue() >= 2) {
-      handRank = 6;
+      handRank = PokerHandEncoding.TIER_FULL_HOUSE;
     } else if (flush) {
-      handRank = 5;
+      handRank = PokerHandEncoding.TIER_FLUSH;
     } else if (straight) {
-      handRank = 4;
+      handRank = PokerHandEncoding.TIER_STRAIGHT;
     } else if (groups.getFirst().getValue() == 3) {
-      handRank = 3;
+      handRank = PokerHandEncoding.TIER_THREE_KIND;
     } else if (groups.getFirst().getValue() == 2 && groups.size() >= 2
         && groups.get(1).getValue() == 2) {
-      handRank = 2;
+      handRank = PokerHandEncoding.TIER_TWO_PAIR;
     } else if (groups.getFirst().getValue() == 2) {
-      handRank = 1;
+      handRank = PokerHandEncoding.TIER_ONE_PAIR;
     } else {
-      handRank = 0;
+      handRank = PokerHandEncoding.TIER_HIGH_CARD;
     }
 
-    int score = handRank * 100_000_000;
-    int mult = 1_000_000;
+    int score = handRank * PokerHandEncoding.HAND_CATEGORY_MULTIPLIER;
+    int mult = PokerHandEncoding.KICKER_MULTIPLIER;
     for (Map.Entry<Integer, Integer> g : groups) {
       score += g.getKey() * mult;
-      mult /= 100;
+      mult /= PokerHandEncoding.KICKER_SCALE_DIVISOR;
     }
     return score;
   }

@@ -116,7 +116,6 @@ class GameplaySessionLauncherTest {
               english(),
               engine,
               playerName,
-              BLACKJACK_JSON,
               p -> {
                 assertEquals(0, phase.getAndSet(1));
                 p.configureEngine(engine);
@@ -167,7 +166,6 @@ class GameplaySessionLauncherTest {
               english(),
               engine,
               playerName,
-              BLACKJACK_JSON,
               p -> p.configureEngine(engine),
               GameSessionPresenter::buildScene,
               "t",

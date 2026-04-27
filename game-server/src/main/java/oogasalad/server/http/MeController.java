@@ -1,6 +1,7 @@
 package oogasalad.server.http;
 
 import io.javalin.http.Context;
+import oogasalad.net.HttpStatus;
 import oogasalad.server.http.AuthDtos.MeResponse;
 import oogasalad.server.users.User;
 
@@ -14,6 +15,6 @@ public final class MeController {
 
   public void get(Context ctx) {
     User user = AuthFilter.currentUser(ctx);
-    JsonIo.writeJson(ctx, 200, MeResponse.of(user));
+    JsonIo.writeJson(ctx, HttpStatus.OK, MeResponse.of(user));
   }
 }

@@ -13,6 +13,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import oogasalad.net.NetworkGameRegistry;
 import oogasalad.server.multiplayer.GameRoomManager;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.net.HttpStatus;
 import oogasalad.server.multiplayer.RoomConfig;
 
 /**
@@ -25,8 +27,8 @@ public final class RoomController {
 
   private static final Logger LOG = Logger.getLogger(RoomController.class.getName());
 
-  private static final int MIN_PLAYERS = 2;
-  private static final int MAX_PLAYERS = 8;
+  private static final int MIN_PLAYERS = GameDefaults.MIN_PLAYERS;
+  private static final int MAX_PLAYERS = GameDefaults.DEFAULT_MAX_PLAYERS;
   private static final Gson GSON = new Gson();
   private static final Type MAP_STRING_OBJECT = new TypeToken<Map<String, Object>>() {}.getType();
 
@@ -87,6 +89,6 @@ public final class RoomController {
     body.put("roomId", id);
     body.put("gameType", gameType);
     body.put("maxPlayers", maxPlayers);
-    JsonIo.writeJson(ctx, 201, body);
+    JsonIo.writeJson(ctx, HttpStatus.CREATED, body);
   }
 }

@@ -20,6 +20,9 @@ import oogasalad.model.runtime.ZoneState;
  */
 final class BuiltinActionHandlers {
 
+  private static final int DEFAULT_REMOVE_GROUP_SIZE = 4;
+  private static final int TURN_EFFECT_CONSUMPTION_SAFETY_ITERATIONS = 64;
+
   private static final List<ActionHandler> STANDARD_HANDLERS = List.of(
       handler("deal", BuiltinActionHandlers::deal),
       handler("move", BuiltinActionHandlers::move),
@@ -281,7 +284,7 @@ final class BuiltinActionHandlers {
 
   private static void removeGroup(ActionContext ctx, Map<String, Object> p) {
     String zoneId = ctx.resolveString(p.get("zone"));
-    int groupSize = ctx.resolveInt(p.get("groupSize"), 4);
+    int groupSize = ctx.resolveInt(p.get("groupSize"), DEFAULT_REMOVE_GROUP_SIZE);
     String rankVar = ctx.resolveString(p.get("rankVar"));
     String resultVar = ctx.resolveString(p.get("resultVar"));
     String toZone = ctx.resolveString(p.get("to"));
@@ -414,7 +417,7 @@ final class BuiltinActionHandlers {
     TurnStructureExecutor tse =
         new TurnStructureExecutor(ctx.state(), ctx.evaluator(), ctx.executor());
 
-    int safety = 64;
+    int safety = TURN_EFFECT_CONSUMPTION_SAFETY_ITERATIONS;
     while (safety-- > 0) {
       if (tse.checkAndHandleSkip(ephemeral)) {
         continue;

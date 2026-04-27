@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.ai.GameContext;
 import oogasalad.model.ai.HandActionLog;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 

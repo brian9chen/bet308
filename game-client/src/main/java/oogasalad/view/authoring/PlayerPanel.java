@@ -32,10 +32,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
-import oogasalad.model.authoring.MacroAuthoringContext;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroAuthoringContext;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
 import oogasalad.model.authoring.PlayerDefinition;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.ViewConstants;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.ParameterizedPlayerMacroRunner;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for player definitions and the player template. Seats are shown around a table
@@ -46,6 +51,28 @@ import oogasalad.model.authoring.PlayerDefinition;
  * @author Lydia Jung
  */
 public class PlayerPanel extends VBox {
+
+  private static final int PANEL_PAD = 20;
+  private static final int PANEL_VGAP = 12;
+  private static final int FELT_SIZE_PX = 320;
+  private static final int BALANCE_SLIDER_MAX = 100_000;
+  private static final int BALANCE_MAJOR_TICK = 10_000;
+  private static final int BALANCE_BLOCK_INCREMENT = 100;
+  private static final int BALANCE_SNAP_STEP = 100;
+  private static final int HBAR_SPACING = 10;
+  private static final int TEMPLATE_BALANCE_HGAP = 10;
+  private static final int TEMPLATE_HEAD_HGAP = 12;
+  private static final int BALANCE_BLOCK_VGAP = 6;
+  private static final int CHIP_PREVIEW_HGAP = 4;
+  private static final int TEMPLATE_PROP_H_GAP = 10;
+  private static final int TEMPLATE_PROP_V_GAP = 8;
+  private static final int SEAT_CARD_WIDTH = 88;
+  private static final int SEAT_RING_INSET = 56;
+  private static final int DIALOG_FIELD_GAP = 10;
+  private static final int CHIPS_FOR_PREVIEW_CAP = 25_000;
+  private static final int[] CHIP_STACK_DENOMINATIONS = {5000, 1000, 500, 100};
+  private static final int PREVIEW_MAX_CHIPS_PER_DENOM = 3;
+  private static final int CHIP_CIRCLE_RADIUS = 7;
 
   /** Mutable seat row backing the circular UI and DnD reorder. */
   static final class AuthorSeat {
@@ -77,15 +104,17 @@ public class PlayerPanel extends VBox {
   private final Map<String, Node> seatNodes = new LinkedHashMap<>();
 
   private AuthorSeat selectedSeat;
-  private int defaultBalanceForNew = 1000;
+  private int defaultBalanceForNew = GameDefaults.DEFAULT_STARTING_BALANCE;
 
-  private final Slider balanceSlider = new Slider(0, 100_000, 1000);
+  private final Slider balanceSlider = new Slider(
+      0, BALANCE_SLIDER_MAX, GameDefaults.DEFAULT_STARTING_BALANCE);
   private final Label balanceValueLabel = new Label();
-  private final HBox chipPreview = new HBox(4);
+  private final HBox chipPreview = new HBox(CHIP_PREVIEW_HGAP);
 
   private final ComboBox<String> templateRoleBox = new ComboBox<>();
   private final ComboBox<String> templateTypeBox = new ComboBox<>();
-  private final Slider templateBalanceSlider = new Slider(0, 100_000, 1000);
+  private final Slider templateBalanceSlider = new Slider(
+      0, BALANCE_SLIDER_MAX, GameDefaults.DEFAULT_STARTING_BALANCE);
   private final Label templateBalanceLabel = new Label();
 
   private Runnable onMacroApplied = () -> {};
@@ -93,8 +122,8 @@ public class PlayerPanel extends VBox {
 
   public PlayerPanel() {
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(12);
+    setPadding(new Insets(PANEL_PAD));
+    setSpacing(PANEL_VGAP);
 
     templateRoleBox.getItems().addAll("Player", "Dealer");
     templateRoleBox.setValue("Player");
@@ -113,19 +142,19 @@ public class PlayerPanel extends VBox {
 
     Region felt = new Region();
     felt.getStyleClass().add("authoring-player-table");
-    felt.setMinSize(320, 320);
-    felt.setPrefSize(320, 320);
+    felt.setMinSize(FELT_SIZE_PX, FELT_SIZE_PX);
+    felt.setPrefSize(FELT_SIZE_PX, FELT_SIZE_PX);
 
     seatLayer.setPickOnBounds(false);
-    seatLayer.setMinSize(320, 320);
-    seatLayer.setPrefSize(320, 320);
+    seatLayer.setMinSize(FELT_SIZE_PX, FELT_SIZE_PX);
+    seatLayer.setPrefSize(FELT_SIZE_PX, FELT_SIZE_PX);
 
     tableRoot.getChildren().addAll(felt, seatLayer);
     tableRoot.getStyleClass().add("authoring-player-table-root");
 
     balanceSlider.setShowTickLabels(false);
-    balanceSlider.setMajorTickUnit(10_000);
-    balanceSlider.setBlockIncrement(100);
+    balanceSlider.setMajorTickUnit(BALANCE_MAJOR_TICK);
+    balanceSlider.setBlockIncrement(BALANCE_BLOCK_INCREMENT);
     installBalanceSnapListener(balanceSlider, snapped -> {
       balanceValueLabel.setText("$" + snapped);
       refreshChipPreview(snapped);
@@ -146,7 +175,7 @@ public class PlayerPanel extends VBox {
     removeBtn.setOnAction(e -> removeSelected());
     AuthoringTutorial.register(removeBtn, "authoring.tutorial.players.removeSeat");
 
-    HBox topBar = new HBox(10, addSeatBtn, removeBtn);
+    HBox topBar = new HBox(HBAR_SPACING, addSeatBtn, removeBtn);
     topBar.setAlignment(Pos.CENTER_LEFT);
 
     Label balHeading = new Label("Starting balance (selected seat, or default for new seats)");
@@ -155,13 +184,14 @@ public class PlayerPanel extends VBox {
     HBox.setHgrow(balHeading, Priority.ALWAYS);
     AuthoringTutorial.register(balHeading, "authoring.tutorial.players.balanceHeading");
 
-    balanceValueLabel.setText("$1000");
+    balanceValueLabel.setText("$" + GameDefaults.DEFAULT_STARTING_BALANCE);
     balanceValueLabel.getStyleClass().add("authoring-seat-balance-readout");
     AuthoringTutorial.register(balanceValueLabel, "authoring.tutorial.players.balanceReadout");
     chipPreview.setAlignment(Pos.CENTER_LEFT);
-    refreshChipPreview(1000);
+    refreshChipPreview(GameDefaults.DEFAULT_STARTING_BALANCE);
 
-    VBox balanceBlock = new VBox(6, new HBox(12, balHeading, balanceValueLabel),
+    VBox balanceBlock = new VBox(BALANCE_BLOCK_VGAP,
+        new HBox(TEMPLATE_HEAD_HGAP, balHeading, balanceValueLabel),
         balanceSlider, chipPreview);
 
     Label templateHeading = new Label("Players joining at runtime (template)");
@@ -170,18 +200,18 @@ public class PlayerPanel extends VBox {
 
     installBalanceSnapListener(
         templateBalanceSlider, snapped -> templateBalanceLabel.setText("$" + snapped));
-    templateBalanceLabel.setText("$1000");
+    templateBalanceLabel.setText("$" + GameDefaults.DEFAULT_STARTING_BALANCE);
     templateBalanceLabel.getStyleClass().add("authoring-seat-balance-readout");
 
     GridPane templateProps = new GridPane();
-    templateProps.setHgap(10);
-    templateProps.setVgap(8);
+    templateProps.setHgap(TEMPLATE_PROP_H_GAP);
+    templateProps.setVgap(TEMPLATE_PROP_V_GAP);
     templateProps.addRow(0, label("Role", "authoring.tutorial.players.templateRole"), templateRoleBox);
     templateProps.addRow(1, label("Type", "authoring.tutorial.players.templateType"), templateTypeBox);
     templateProps.addRow(
         2,
         label("Balance", "authoring.tutorial.players.templateBalance"),
-        new HBox(10, templateBalanceSlider, templateBalanceLabel));
+        new HBox(TEMPLATE_BALANCE_HGAP, templateBalanceSlider, templateBalanceLabel));
 
     seats.addListener((ListChangeListener<AuthorSeat>) c -> {
       while (c.next()) {
@@ -303,8 +333,8 @@ public class PlayerPanel extends VBox {
   private StackPane buildSeatCard(AuthorSeat seat) {
     StackPane card = new StackPane();
     card.getStyleClass().add("authoring-seat-card");
-    card.setPrefSize(88, 72);
-    card.setMaxSize(88, 72);
+    card.setPrefSize(SEAT_CARD_WIDTH, ViewConstants.CARD_WIDTH);
+    card.setMaxSize(SEAT_CARD_WIDTH, ViewConstants.CARD_WIDTH);
 
     VBox inner = new VBox(4);
     inner.setAlignment(Pos.CENTER);
@@ -397,7 +427,7 @@ public class PlayerPanel extends VBox {
     double h = seatLayer.getHeight() > 0 ? seatLayer.getHeight() : seatLayer.getPrefHeight();
     double cx = w / 2.0;
     double cy = h / 2.0;
-    double radius = Math.min(w, h) / 2.0 - 56;
+    double radius = Math.min(w, h) / 2.0 - SEAT_RING_INSET;
     int n = seats.size();
     for (int i = 0; i < n; i++) {
       AuthorSeat s = seats.get(i);
@@ -458,8 +488,8 @@ public class PlayerPanel extends VBox {
     }
 
     GridPane grid = new GridPane();
-    grid.setHgap(10);
-    grid.setVgap(10);
+    grid.setHgap(DIALOG_FIELD_GAP);
+    grid.setVgap(DIALOG_FIELD_GAP);
     grid.addRow(0, new Label("Role"), role);
     grid.addRow(1, new Label("Type"), type);
     dlg.getDialogPane().setContent(grid);
@@ -502,8 +532,8 @@ public class PlayerPanel extends VBox {
    */
   private static void installBalanceSnapListener(Slider slider, IntConsumer onValue) {
     slider.valueProperty().addListener((obs, o, n) -> {
-      int snapped = Math.max(0, Math.min(100_000,
-          (int) (Math.round(n.doubleValue() / 100.0) * 100)));
+      int snapped = Math.max(0, Math.min(BALANCE_SLIDER_MAX,
+          (int) (Math.round(n.doubleValue() / BALANCE_SNAP_STEP) * BALANCE_SNAP_STEP)));
       if (snapped != n.intValue()) {
         slider.setValue(snapped);
         return;
@@ -514,18 +544,18 @@ public class PlayerPanel extends VBox {
 
   private void refreshChipPreview(int amount) {
     chipPreview.getChildren().clear();
-    int[] denoms = {5000, 1000, 500, 100};
+    int[] denoms = CHIP_STACK_DENOMINATIONS;
     int[] counts = new int[denoms.length];
-    int rest = Math.min(amount, 25_000);
+    int rest = Math.min(amount, CHIPS_FOR_PREVIEW_CAP);
     for (int d = 0; d < denoms.length; d++) {
-      counts[d] = Math.min(3, rest / denoms[d]);
+      counts[d] = Math.min(PREVIEW_MAX_CHIPS_PER_DENOM, rest / denoms[d]);
       rest -= counts[d] * denoms[d];
     }
     String[] styles = {"authoring-chip-red", "authoring-chip-green", "authoring-chip-blue",
         "authoring-chip-gold"};
     for (int d = 0; d < denoms.length; d++) {
       for (int k = 0; k < counts[d]; k++) {
-        Circle c = new Circle(7);
+        Circle c = new Circle(CHIP_CIRCLE_RADIUS);
         c.getStyleClass().addAll("authoring-chip-decorative", styles[d]);
         chipPreview.getChildren().add(c);
       }

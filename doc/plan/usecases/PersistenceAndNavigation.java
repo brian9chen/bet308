@@ -24,6 +24,8 @@ import oogasalad.api.persistence.*;
 import oogasalad.api.plugin.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * PersistenceAndNavigationUseCase demonstrates save/load, undo, rules-reference display,
@@ -40,6 +42,8 @@ import java.util.*;
  * the resolved file path / json string so all APIs remain testable without JavaFX.
  */
 public class UC_PersistenceAndNavigation_LydiaJung {
+
+    private static final Logger LOG = LogManager.getLogger(UC_PersistenceAndNavigation_LydiaJung.class);
 
     // ---------------------------------------------------------------
     // UC-31 – Save game mid-session
@@ -156,12 +160,12 @@ public class UC_PersistenceAndNavigation_LydiaJung {
     ) {
         // Prevent undo during dealer turn.
         if (session.phase() == GamePhase.DEALER_TURN) {
-            System.out.println("[UNDO] Disabled during dealer turn");
+            LOG.info("[UNDO] Disabled during dealer turn");
             return false;
         }
 
         if (!undoStack.canUndo()) {
-            System.out.println("[UNDO] Nothing to undo");
+            LOG.info("[UNDO] Nothing to undo");
             return false;
         }
 
@@ -182,7 +186,7 @@ public class UC_PersistenceAndNavigation_LydiaJung {
             return true;
 
         } catch (NoUndoAvailableException e) {
-            System.err.println("[UNDO] Stack was empty: " + e.getMessage());
+            LOG.error("[UNDO] Stack was empty", e);
             return false;
         }
     }

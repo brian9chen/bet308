@@ -7,6 +7,8 @@ import oogasalad.model.authoring.AiStrategy;
 import oogasalad.model.authoring.CardTemplate;
 import oogasalad.model.authoring.TurnStructure;
 import oogasalad.model.runtime.CardInstance;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.model.constants.PokerHandEncoding;
 import oogasalad.model.runtime.ZoneState;
 
 /**
@@ -39,9 +41,11 @@ final class BuiltinTurnAiStrategies {
     if (thresholdParam.startsWith("$params.")) {
       String paramName = thresholdParam.substring(8);
       Object val = ctx.state().getParam(paramName);
-      threshold = val instanceof Number n ? n.intValue() : 17;
+      threshold = val instanceof Number n
+          ? n.intValue()
+          : GameDefaults.DEFAULT_STAND_THRESHOLD;
     } else {
-      threshold = ai.intParam("standAt", 17);
+      threshold = ai.intParam("standAt", GameDefaults.DEFAULT_STAND_THRESHOLD);
     }
 
     int total = ctx.evaluator().computeHandTotal(handZone);
@@ -121,7 +125,7 @@ final class BuiltinTurnAiStrategies {
   private static String handScoreThreshold(
       TurnExecutionContext ctx, TurnStructure ts, AiStrategy ai, String playerId) {
     String handZone = "hand_" + playerId;
-    int threshold = ai.intParam("foldBelow", 100000000);
+    int threshold = ai.intParam("foldBelow", PokerHandEncoding.DEFAULT_POKER_FOLD_THRESHOLD);
     int handScore = (int) ctx.evaluator().evaluateNumber("pokerHand('" + handZone + "')");
 
     if (handScore < threshold && ts.turnActions().containsKey("fold")) {

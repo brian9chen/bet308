@@ -27,6 +27,8 @@ import oogasalad.api.plugin.*;
 import oogasalad.api.rules.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * AbstractFrameworkUseCase demonstrates extensibility:
@@ -34,6 +36,8 @@ import java.util.*;
  * and how the engine/rules/event system remain game-agnostic.
  */
 public class UC_AbstractFramework_MichaelLei {
+
+    private static final Logger LOG = LogManager.getLogger(UC_AbstractFramework_MichaelLei.class);
 
     // ================================================================
     // UC-37 – Register a New Game Type
@@ -58,7 +62,7 @@ public class UC_AbstractFramework_MichaelLei {
         // Verify the registry knows about it (simulates main-menu list call).
         List<String> ids = registry.listGameIds();
         assert ids.contains("MY_GAME") : "Registration failed";
-        System.out.println("[REGISTRY] Available games: " + ids);
+        LOG.info("[REGISTRY] Available games: {}", ids);
     }
 
     /**
@@ -101,7 +105,7 @@ public class UC_AbstractFramework_MichaelLei {
                 final String name = zoneNames[i];
                 final ZoneType type = zoneTypes[i];
                 // state.addZone(name, type); // engine's mutable builder API
-                System.out.println("[ZONE] added zone: " + name + " type=" + type);
+                LOG.info("[ZONE] added zone: {} type={}", name, type);
             }
 
             // UC-38: Build cards using attribute maps (deck-agnostic).
@@ -183,13 +187,13 @@ public class UC_AbstractFramework_MichaelLei {
             // but meaningful to a UI plugin or stats tracker for MY_GAME.
             // (eventBus is available through RulesExecutionContext at call sites;
             //  stored here as a field injected at construction time in the real impl.)
-            System.out.println("[RULES] MY_GAME_SPECIAL event would be published here via eventBus");
+            LOG.info("[RULES] MY_GAME_SPECIAL event would be published here via eventBus");
         }
 
         @Override
         public void resolveRound(GameState state) throws RulesExecutionException {
             // Game-specific win condition resolution.
-            System.out.println("[RULES] MY_GAME round resolved");
+            LOG.info("[RULES] MY_GAME round resolved");
         }
     }
 
@@ -304,7 +308,7 @@ public class UC_AbstractFramework_MichaelLei {
         // The engine is stateless between sessions; only GameSession holds state.
         GameSession newSession = engine.startSession(unoRules, setup, config, eventBus);
 
-        System.out.println("[SWITCH] Switched to UNO. Session phase: " + newSession.phase());
+        LOG.info("[SWITCH] Switched to UNO. Session phase: {}", newSession.phase());
         return newSession;
         // Caller (JavaFX controller) calls ui.bind(newSession, eventBus) and
         // ui.renderInitialLayout(newSession.state()) to update the scene.

@@ -44,7 +44,6 @@ public final class GameSessionPresenter {
 
   private final GameplaySession session;
   private final String playerHint;
-  private final String definitionPathHint;
   private final ChipBettingState chipBetting;
   private final ResourceBundle uiText;
   private final ExecutorService aiExecutor;
@@ -59,9 +58,6 @@ public final class GameSessionPresenter {
    * @param session            the active local or remote gameplay session
    * @param playerHint         local player seat id (local games) or display name (network games
    *                           until JOINED arrives)
-   * @param definitionPathHint legacy hint kept for telemetry only; the table layout is now picked
-   *                           from {@code definition.meta().tableLayout()}. Pass an empty string
-   *                           for network games.
    * @param chipBetting        shared chip-tray state for the session; caller must reset it before
    *                           construction
    * @param uiText             localised strings
@@ -74,7 +70,6 @@ public final class GameSessionPresenter {
   public GameSessionPresenter(
       GameplaySession session,
       String playerHint,
-      String definitionPathHint,
       ChipBettingState chipBetting,
       ResourceBundle uiText,
       Stage primaryStage,
@@ -82,7 +77,6 @@ public final class GameSessionPresenter {
       Runnable onExitRequested) {
     this.session = Objects.requireNonNull(session, "session");
     this.playerHint = Objects.requireNonNull(playerHint, "playerHint");
-    this.definitionPathHint = definitionPathHint != null ? definitionPathHint : "";
     this.chipBetting = Objects.requireNonNull(chipBetting, "chipBetting");
     this.uiText = Objects.requireNonNull(uiText, "uiText");
     Objects.requireNonNull(primaryStage, "primaryStage");

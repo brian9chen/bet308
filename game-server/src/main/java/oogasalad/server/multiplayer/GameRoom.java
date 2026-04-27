@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.engine.GameplaySession;
@@ -34,6 +34,8 @@ import oogasalad.net.GameWire;
  * @author Brian Chen
  */
 public final class GameRoom {
+
+  private static final int MAX_SANITIZED_PLAYER_ID_BASE_LEN = 24;
 
   private static final Logger LOG = Logger.getLogger(GameRoom.class.getName());
 
@@ -359,8 +361,8 @@ public final class GameRoom {
     if (base.isBlank()) {
       base = "player";
     }
-    if (base.length() > 24) {
-      base = base.substring(0, 24);
+    if (base.length() > MAX_SANITIZED_PLAYER_ID_BASE_LEN) {
+      base = base.substring(0, MAX_SANITIZED_PLAYER_ID_BASE_LEN);
     }
     return base + "_" + slot;
   }

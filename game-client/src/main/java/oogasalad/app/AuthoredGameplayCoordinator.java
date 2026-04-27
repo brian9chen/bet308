@@ -3,7 +3,7 @@ package oogasalad.app;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.engine.AuthoredGameEngine;
 import oogasalad.model.authoring.GameDefinition;
 

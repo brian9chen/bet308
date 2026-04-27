@@ -88,7 +88,6 @@ public class GameplaySessionManager {
    *
    * @param session session whose state drives the view
    * @param playerName local player identifier
-   * @param pathHint source/path hint used by the presenter
    * @param uiText localized UI bundle
    * @param primaryStage stage hosting the gameplay scene
    * @param onExit callback invoked when leaving the gameplay session
@@ -97,13 +96,11 @@ public class GameplaySessionManager {
   public GameSessionPresenter buildPresenter(
       GameplaySession session,
       String playerName,
-      String pathHint,
       ResourceBundle uiText,
       Stage primaryStage,
       Runnable onExit) {
     return new GameSessionPresenter(
-        session, playerName, pathHint,
-        chipBetting, uiText, primaryStage, aiExecutor, onExit);
+        session, playerName, chipBetting, uiText, primaryStage, aiExecutor, onExit);
   }
 
   /**

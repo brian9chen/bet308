@@ -23,6 +23,8 @@ import oogasalad.api.plugin.*;
 import oogasalad.api.rules.*;
 
 import java.util.*;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * PlayerActionsUseCase shows how button clicks (and keyboard shortcuts) translate
@@ -32,6 +34,8 @@ import java.util.*;
  * Each public method corresponds to one use case and shows which APIs collaborate.
  */
 public class UC_PlayerActions_MichaelSetji implements PlayerSessionController {
+
+    private static final Logger LOG = LogManager.getLogger(UC_PlayerActions_MichaelSetji.class);
 
     // Injected at construction time by the JavaFX controller.
     private String playerId;
@@ -297,7 +301,7 @@ public class UC_PlayerActions_MichaelSetji implements PlayerSessionController {
 
     private void showToast(String message) {
         // Placeholder: real impl delegates to a JavaFX ToastController.
-        System.out.println("[TOAST] " + message);
+        LOG.info("[TOAST] {}", message);
     }
 
     // UC-15 helper: Pair detection logic called inside GameRules.validateAction.

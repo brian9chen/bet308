@@ -23,8 +23,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import oogasalad.model.authoring.GameParameter;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
+import oogasalad.model.constants.GameDefaults;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
+import oogasalad.view.authoring.macro.MacroAlerts;
+import oogasalad.view.authoring.macro.ParamMacroApplier;
+import oogasalad.view.authoring.tutorial.AuthoringTutorial;
 
 /**
  * Authoring panel for game parameters as rule cards, templates, and custom entries.
@@ -35,12 +40,31 @@ import oogasalad.model.authoring.MacroSelection;
  */
 public class ParamPanel extends VBox implements ParamMacroLoadTarget {
 
+  private static final int BUST_STAND_MAX = 31;
+  private static final int MIN_BET_AUTHORING_MAX = 50_000;
+  private static final int MAX_BET_AUTHORING_MAX = 100_000;
+  private static final int PANEL_PAD = 20;
+  private static final int PANEL_V_SPACING = 12;
+  private static final int TEMPLATE_H_GAP = 10;
+  private static final int CARDS_TOP_PAD = 4;
+  private static final int RULE_CARD_INSET = 12;
+  private static final int RULE_CARD_INSET_H = 14;
+  private static final int HEAD_ROW_H_GAP = 12;
+  private static final int VALUE_ROW_H_GAP = 12;
+  private static final int GENERIC_RULE_V_GAP = 8;
+  private static final int ADD_CUSTOM_GRID_H_GAP = 10;
+  private static final int ADD_CUSTOM_GRID_V_GAP = 10;
+  private static final int MACRO_MENU_H_GAP = 8;
+
   private static final Map<String, RuleMeta> KNOWN = Map.of(
-      "bustThreshold", new RuleMeta("Bust threshold", "Hand total that counts as bust", 1, 31, 1),
-      "minBet", new RuleMeta("Minimum bet", "Smallest wager in dollars", 1, 50_000, 1, true),
-      "maxBet", new RuleMeta("Maximum bet", "Largest wager in dollars", 1, 100_000, 1, true),
+      "bustThreshold", new RuleMeta("Bust threshold", "Hand total that counts as bust", 1,
+          BUST_STAND_MAX, 1),
+      "minBet", new RuleMeta("Minimum bet", "Smallest wager in dollars", 1, MIN_BET_AUTHORING_MAX,
+          1, true),
+      "maxBet", new RuleMeta("Maximum bet", "Largest wager in dollars", 1, MAX_BET_AUTHORING_MAX,
+          1, true),
       "dealerStandThreshold",
-      new RuleMeta("Dealer stands on", "Dealer must stand at or above this total", 1, 31, 1));
+      new RuleMeta("Dealer stands on", "Dealer must stand at or above this total", 1, BUST_STAND_MAX, 1));
 
   private record RuleMeta(
       String title,
@@ -56,14 +80,14 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
   }
 
   private final Map<String, GameParameter> params = new LinkedHashMap<>();
-  private final VBox cardsBox = new VBox(10);
+  private final VBox cardsBox = new VBox(TEMPLATE_H_GAP);
 
   private Runnable onMacroApplied = () -> {};
 
   public ParamPanel() {
     getStyleClass().add("authoring-panel");
-    setPadding(new Insets(20));
-    setSpacing(12);
+    setPadding(new Insets(PANEL_PAD));
+    setSpacing(PANEL_V_SPACING);
 
     Label heading = new Label("Game Rules");
     heading.getStyleClass().add("authoring-heading");
@@ -90,10 +114,10 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
     addCustomBtn.setOnAction(e -> showAddCustomDialog());
     AuthoringTutorial.register(addCustomBtn, "authoring.tutorial.params.addCustom");
 
-    HBox templates = new HBox(10, blackjackBtn, clearBtn, addCustomBtn);
+    HBox templates = new HBox(TEMPLATE_H_GAP, blackjackBtn, clearBtn, addCustomBtn);
     templates.setAlignment(Pos.CENTER_LEFT);
 
-    cardsBox.setPadding(new Insets(4, 0, 0, 0));
+    cardsBox.setPadding(new Insets(CARDS_TOP_PAD, 0, 0, 0));
 
     ScrollPane scroll = new ScrollPane(cardsBox);
     scroll.setFitToWidth(true);
@@ -107,7 +131,7 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
   public void installMacros(Runnable markDirty) {
     this.onMacroApplied = markDirty != null ? markDirty : () -> {};
     HBox bar =
-        new HBox(8, AuthoringMacroMenu.create(MacroScopes.PARAMS, this::applyParameterMacro));
+        new HBox(MACRO_MENU_H_GAP, AuthoringMacroMenu.create(MacroScopes.PARAMS, this::applyParameterMacro));
     bar.setAlignment(Pos.CENTER_LEFT);
     getChildren().add(0, bar);
   }
@@ -165,9 +189,10 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
 
   private VBox buildKnownNumberCard(String key, GameParameter gp) {
     RuleMeta meta = KNOWN.get(key);
-    VBox card = new VBox(8);
+    VBox card = new VBox(GENERIC_RULE_V_GAP);
     card.getStyleClass().addAll("authoring-rule-card", "authoring-rule-card-known");
-    card.setPadding(new Insets(12, 14, 12, 14));
+    card.setPadding(new Insets(
+        RULE_CARD_INSET, RULE_CARD_INSET_H, RULE_CARD_INSET, RULE_CARD_INSET_H));
 
     Label title = new Label(meta.title());
     title.getStyleClass().add("authoring-rule-card-title");
@@ -191,7 +216,7 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
       params.put(key, new GameParameter("number", n));
     });
 
-    HBox head = new HBox(12);
+    HBox head = new HBox(HEAD_ROW_H_GAP);
     head.setAlignment(Pos.CENTER_LEFT);
     Region grow = new Region();
     HBox.setHgrow(grow, Priority.ALWAYS);
@@ -200,7 +225,7 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
     Label valueRowLabel = new Label(meta.currency() ? "Amount" : "Value");
     valueRowLabel.getStyleClass().add("authoring-label");
     AuthoringTutorial.register(valueRowLabel, "authoring.tutorial.params.ruleValueLabel");
-    HBox row = new HBox(12, valueRowLabel, spin, valueCaption);
+    HBox row = new HBox(VALUE_ROW_H_GAP, valueRowLabel, spin, valueCaption);
     row.setAlignment(Pos.CENTER_LEFT);
 
     card.getChildren().addAll(head, sub, row);
@@ -208,9 +233,10 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
   }
 
   private VBox buildGenericCard(String key, GameParameter gp) {
-    VBox card = new VBox(8);
+    VBox card = new VBox(GENERIC_RULE_V_GAP);
     card.getStyleClass().add("authoring-rule-card");
-    card.setPadding(new Insets(12, 14, 12, 14));
+    card.setPadding(new Insets(
+        RULE_CARD_INSET, RULE_CARD_INSET_H, RULE_CARD_INSET, RULE_CARD_INSET_H));
 
     Label title = new Label("Custom: " + key);
     title.getStyleClass().add("authoring-rule-card-title");
@@ -231,8 +257,8 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
     defField.textProperty().addListener((o, a, b) -> write.run());
 
     GridPane grid = new GridPane();
-    grid.setHgap(10);
-    grid.setVgap(8);
+    grid.setHgap(ADD_CUSTOM_GRID_H_GAP);
+    grid.setVgap(GENERIC_RULE_V_GAP);
     grid.addRow(0, label("Key", "authoring.tutorial.params.customKey"), new Label(key));
     grid.addRow(1, label("Type", "authoring.tutorial.params.customType"), typeBox);
     grid.addRow(2, label("Default", "authoring.tutorial.params.customDefault"), defField);
@@ -256,10 +282,11 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
   }
 
   private void applyBlackjackTemplate() {
-    params.put("bustThreshold", new GameParameter("number", 21));
-    params.put("minBet", new GameParameter("number", 10));
-    params.put("maxBet", new GameParameter("number", 500));
-    params.put("dealerStandThreshold", new GameParameter("number", 17));
+    params.put("bustThreshold", new GameParameter("number", GameDefaults.DEFAULT_BUST_THRESHOLD));
+    params.put("minBet", new GameParameter("number", GameDefaults.DEFAULT_MIN_BET));
+    params.put("maxBet", new GameParameter("number", GameDefaults.DEFAULT_BLACKJACK_TEMPLATE_MAX_BET));
+    params.put("dealerStandThreshold",
+        new GameParameter("number", GameDefaults.DEFAULT_STAND_THRESHOLD));
     rebuildCards();
   }
 
@@ -291,8 +318,8 @@ public class ParamPanel extends VBox implements ParamMacroLoadTarget {
     defField.setPromptText("default value");
 
     GridPane grid = new GridPane();
-    grid.setHgap(10);
-    grid.setVgap(10);
+    grid.setHgap(ADD_CUSTOM_GRID_H_GAP);
+    grid.setVgap(ADD_CUSTOM_GRID_V_GAP);
     grid.addRow(0, new Label("Name"), nameField);
     grid.addRow(1, new Label("Type"), typeBox);
     grid.addRow(2, new Label("Default"), defField);

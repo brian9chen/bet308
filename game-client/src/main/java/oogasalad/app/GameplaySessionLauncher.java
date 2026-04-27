@@ -38,7 +38,6 @@ public final class GameplaySessionLauncher {
       ResourceBundle uiText,
       GameplaySession session,
       String playerId,
-      String pathHint,
       Consumer<GameSessionPresenter> afterPresenterBuilt,
       PresenterSceneFactory sceneFactory,
       String windowTitle,
@@ -49,7 +48,7 @@ public final class GameplaySessionLauncher {
     gameplaySessionManager.activateSession(session, playerId);
     GameSessionPresenter presenter =
         gameplaySessionManager.buildPresenter(
-            session, playerId, pathHint, uiText, primaryStage, onExitFromGame);
+            session, playerId, uiText, primaryStage, onExitFromGame);
     afterPresenterBuilt.accept(presenter);
     Scene scene = sceneFactory.build(presenter, width, height);
     attachPrimaryScene.accept(scene, windowTitle);

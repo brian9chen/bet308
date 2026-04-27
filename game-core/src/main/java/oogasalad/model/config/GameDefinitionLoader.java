@@ -38,6 +38,7 @@ import oogasalad.model.authoring.Step;
 import oogasalad.model.authoring.StepDeserializer;
 import oogasalad.model.authoring.TurnStructure;
 import oogasalad.model.authoring.ZoneDefinition;
+import oogasalad.model.constants.GameDefaults;
 
 /**
  * Loads a {@link GameDefinition} from a JSON file. Handles the custom {@link Step} deserialization
@@ -216,7 +217,7 @@ public class GameDefinitionLoader {
           try {
             values = List.of(Integer.parseInt(rank));
           } catch (NumberFormatException e) {
-            values = List.of(10);
+            values = List.of(GameDefaults.DEFAULT_SINGLE_RANK_NUMERIC_VALUE);
           }
         }
 
@@ -548,7 +549,9 @@ public class GameDefinitionLoader {
     String name = getStringOr(m, "name", "Untitled");
     String description = getStringOr(m, "description", "");
     int minPlayers = m.has("minPlayers") ? m.get("minPlayers").getAsInt() : 1;
-    int maxPlayers = m.has("maxPlayers") ? m.get("maxPlayers").getAsInt() : 8;
+    int maxPlayers = m.has("maxPlayers")
+        ? m.get("maxPlayers").getAsInt()
+        : GameDefaults.DEFAULT_MAX_PLAYERS;
     String category = getStringOr(m, "category", "general");
     String icon = getStringOr(m, "icon", null);
     EngineProfile engineProfile = EngineProfile.fromId(getStringOr(m, "engineProfile", null));

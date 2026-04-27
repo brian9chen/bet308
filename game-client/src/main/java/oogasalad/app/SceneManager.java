@@ -12,8 +12,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import oogasalad.env.EnvFile;
-import oogasalad.model.ai.LLMClient;
-import oogasalad.model.ai.OpenAIClient;
+import oogasalad.model.ai.llm.LLMClient;
+import oogasalad.model.ai.llm.OpenAIClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.model.config.GameValidator;
@@ -52,8 +52,9 @@ public class SceneManager {
 
   private static final double SCENE_WIDTH = 1280;
   private static final double SCENE_HEIGHT = 960;
-  private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * 0.75;
-  private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * 0.75;
+  private static final double MIN_PRIMARY_SIZE_FRACTION = 0.75;
+  private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * MIN_PRIMARY_SIZE_FRACTION;
+  private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * MIN_PRIMARY_SIZE_FRACTION;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private record PrimarySceneOptions(
@@ -241,7 +242,7 @@ public class SceneManager {
    * @param returnFromTemplateHandler navigation when the user leaves without starting authoring
    */
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
-    TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
@@ -336,7 +337,6 @@ public class SceneManager {
           uiText(),
           engine,
           playerName,
-          definitionPath,
           p -> p.configureEngine(engine),
           GameSessionPresenter::buildScene,
           fileNameFromPath(definitionPath),
@@ -372,7 +372,6 @@ public class SceneManager {
         uiText(),
         engine,
         playerName,
-        pathHint,
         p -> p.configureEngine(engine),
         GameSessionPresenter::buildScene,
         resolveGameTitle(definition, pathHint),
@@ -400,7 +399,6 @@ public class SceneManager {
           uiText(),
           session,
           displayName,
-          session.gameType(),
           presenter -> {},
           (p, width, height) -> p.buildNetworkScene(roomId, session, width, height),
           uiText().getString("multiplayer.sessionTitle"),

@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import oogasalad.model.ai.LLMClient;
+import oogasalad.model.ai.llm.LLMClient;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.config.GameDefinitionLoader;
 import oogasalad.net.GameWire;
@@ -25,6 +25,9 @@ import oogasalad.util.ResourcePaths;
  * @author Andrew Li
  */
 public final class GameRoomManager {
+
+  private static final int WS_LOG_DISPLAY_NAME_MAX = 48;
+  private static final int WS_LOG_RAW_SNIPPET_MAX = 120;
 
   private static final Logger LOG = Logger.getLogger(GameRoomManager.class.getName());
 
@@ -161,14 +164,16 @@ public final class GameRoomManager {
       String type = o.has("type") && !o.get("type").isJsonNull() ? o.get("type").getAsString() : "?";
       if (GameWire.JOIN.equals(type) && o.has("displayName") && !o.get("displayName").isJsonNull()) {
         String dn = o.get("displayName").getAsString().trim();
-        if (dn.length() > 48) {
-          dn = dn.substring(0, 48) + "...";
+        if (dn.length() > WS_LOG_DISPLAY_NAME_MAX) {
+          dn = dn.substring(0, WS_LOG_DISPLAY_NAME_MAX) + "...";
         }
         return "type=join displayName=" + dn;
       }
       return "type=" + type;
     } catch (RuntimeException e) {
-      String snippet = trimmed.length() > 120 ? trimmed.substring(0, 120) + "..." : trimmed;
+      String snippet = trimmed.length() > WS_LOG_RAW_SNIPPET_MAX
+          ? trimmed.substring(0, WS_LOG_RAW_SNIPPET_MAX) + "..."
+          : trimmed;
       return "non-json snippet=" + snippet;
     }
   }
