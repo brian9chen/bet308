@@ -31,6 +31,7 @@ import oogasalad.model.authoring.MacroSelection;
  *
  * @author Michael Lei
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class ParamPanel extends VBox {
 
@@ -66,23 +67,28 @@ public class ParamPanel extends VBox {
 
     Label heading = new Label("Game Rules");
     heading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(heading, "authoring.tutorial.params.heading");
 
     Label hint = new Label(
         "Rules are constants in expressions as $params.<name>. Use templates or add custom keys.");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
+    AuthoringTutorial.register(hint, "authoring.tutorial.params.hint");
 
     Button blackjackBtn = new Button("Blackjack defaults");
     blackjackBtn.getStyleClass().addAll("action-btn", "btn-active");
     blackjackBtn.setOnAction(e -> applyBlackjackTemplate());
+    AuthoringTutorial.register(blackjackBtn, "authoring.tutorial.params.blackjackDefaults");
 
     Button clearBtn = new Button("Clear all rules");
     clearBtn.getStyleClass().add("action-btn");
     clearBtn.setOnAction(e -> confirmClearAll());
+    AuthoringTutorial.register(clearBtn, "authoring.tutorial.params.clearAll");
 
     Button addCustomBtn = new Button("Add custom rule…");
     addCustomBtn.getStyleClass().add("action-btn");
     addCustomBtn.setOnAction(e -> showAddCustomDialog());
+    AuthoringTutorial.register(addCustomBtn, "authoring.tutorial.params.addCustom");
 
     HBox templates = new HBox(10, blackjackBtn, clearBtn, addCustomBtn);
     templates.setAlignment(Pos.CENTER_LEFT);
@@ -165,9 +171,11 @@ public class ParamPanel extends VBox {
 
     Label title = new Label(meta.title());
     title.getStyleClass().add("authoring-rule-card-title");
+    AuthoringTutorial.register(title, "authoring.tutorial.params.ruleCardTitle");
     Label sub = new Label(meta.subtitle());
     sub.getStyleClass().add("authoring-hint");
     sub.setWrapText(true);
+    AuthoringTutorial.register(sub, "authoring.tutorial.params.ruleCardSubtitle");
 
     int initial = toInt(gp.defaultValue(), meta.min());
     Spinner<Integer> spin =
@@ -176,6 +184,7 @@ public class ParamPanel extends VBox {
     spin.setEditable(true);
     Label valueCaption = new Label(meta.currency() ? ("$" + spin.getValue()) : String.valueOf(spin.getValue()));
     valueCaption.getStyleClass().add("authoring-rule-value-caption");
+    AuthoringTutorial.register(valueCaption, "authoring.tutorial.params.ruleValueCaption");
 
     spin.valueProperty().addListener((obs, o, n) -> {
       valueCaption.setText(meta.currency() ? ("$" + n) : String.valueOf(n));
@@ -188,7 +197,10 @@ public class ParamPanel extends VBox {
     HBox.setHgrow(grow, Priority.ALWAYS);
     head.getChildren().addAll(title, grow, removeRuleButton(key));
 
-    HBox row = new HBox(12, new Label(meta.currency() ? "Amount" : "Value"), spin, valueCaption);
+    Label valueRowLabel = new Label(meta.currency() ? "Amount" : "Value");
+    valueRowLabel.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(valueRowLabel, "authoring.tutorial.params.ruleValueLabel");
+    HBox row = new HBox(12, valueRowLabel, spin, valueCaption);
     row.setAlignment(Pos.CENTER_LEFT);
 
     card.getChildren().addAll(head, sub, row);
@@ -202,6 +214,7 @@ public class ParamPanel extends VBox {
 
     Label title = new Label("Custom: " + key);
     title.getStyleClass().add("authoring-rule-card-title");
+    AuthoringTutorial.register(title, "authoring.tutorial.params.customRuleTitle");
 
     ComboBox<String> typeBox = new ComboBox<>();
     typeBox.getItems().addAll("number", "string", "boolean");
@@ -220,9 +233,9 @@ public class ParamPanel extends VBox {
     GridPane grid = new GridPane();
     grid.setHgap(10);
     grid.setVgap(8);
-    grid.addRow(0, label("Key"), new Label(key));
-    grid.addRow(1, label("Type"), typeBox);
-    grid.addRow(2, label("Default"), defField);
+    grid.addRow(0, label("Key", "authoring.tutorial.params.customKey"), new Label(key));
+    grid.addRow(1, label("Type", "authoring.tutorial.params.customType"), typeBox);
+    grid.addRow(2, label("Default", "authoring.tutorial.params.customDefault"), defField);
 
     HBox foot = new HBox(removeRuleButton(key));
     foot.setAlignment(Pos.CENTER_RIGHT);
@@ -331,9 +344,10 @@ public class ParamPanel extends VBox {
     };
   }
 
-  private Label label(String text) {
+  private static Label label(String text, String tutorialBundleKey) {
     Label l = new Label(text);
     l.getStyleClass().add("authoring-label");
+    AuthoringTutorial.register(l, tutorialBundleKey);
     return l;
   }
 }

@@ -47,6 +47,8 @@ import org.apache.logging.log4j.Logger;
 /**
  * Docked live preview for authoring: stepped interpreter, table view, and action rail aligned with
  * full play mode (without LLM advice).
+ *
+ * @author Lydia Jung
  */
 public final class LivePreviewPanel extends BorderPane {
 
@@ -63,7 +65,6 @@ public final class LivePreviewPanel extends BorderPane {
   private final VBox actionPanel = new VBox(8);
   private final Label statusLabel = new Label();
   private final Label phaseHintLabel = new Label();
-  /** Scrollable table area so hit/stand (and chip UI) stay in view below the preview toolbar. */
   private final ScrollPane tableScroll = new ScrollPane();
 
   private AuthoredGameEngine engine;
@@ -88,14 +89,17 @@ public final class LivePreviewPanel extends BorderPane {
     Button resetBtn = new Button("Reset");
     resetBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     resetBtn.setOnAction(e -> rebuildFromEditor());
+    AuthoringTutorial.register(resetBtn, "authoring.tutorial.preview.reset");
 
     Button nextBtn = new Button("Next step");
     nextBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     nextBtn.setOnAction(e -> stepPreview());
+    AuthoringTutorial.register(nextBtn, "authoring.tutorial.preview.nextStep");
 
     Button quickBtn = new Button("Quick play");
     quickBtn.getStyleClass().addAll("action-btn", "btn-active", "authoring-toolbar-btn");
     quickBtn.setOnAction(e -> runQuickPlay());
+    AuthoringTutorial.register(quickBtn, "authoring.tutorial.preview.quickPlay");
 
     HBox bar = new HBox(10, resetBtn, nextBtn, quickBtn);
     bar.setAlignment(Pos.CENTER_LEFT);
@@ -104,7 +108,9 @@ public final class LivePreviewPanel extends BorderPane {
     statusLabel.setWrapText(true);
     statusLabel.setVisible(false);
     statusLabel.getStyleClass().add("authoring-validation-strip");
+    AuthoringTutorial.register(statusLabel, "authoring.tutorial.preview.status");
     phaseHintLabel.getStyleClass().add("authoring-validation-strip");
+    AuthoringTutorial.register(phaseHintLabel, "authoring.tutorial.preview.phaseHint");
 
     actionPanel.setAlignment(Pos.TOP_CENTER);
     actionPanel.setFillWidth(true);
@@ -121,7 +127,9 @@ public final class LivePreviewPanel extends BorderPane {
     tableScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     tableScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     tableScroll.getStyleClass().add("authoring-live-preview-scroll");
-    tableScroll.setContent(new Label("Preview loads after validation passes."));
+    Label previewWait = new Label("Preview loads after validation passes.");
+    AuthoringTutorial.register(previewWait, "authoring.tutorial.preview.placeholder");
+    tableScroll.setContent(previewWait);
 
     BorderPane previewBody = new BorderPane();
     previewBody.setTop(bar);
@@ -131,14 +139,15 @@ public final class LivePreviewPanel extends BorderPane {
     setCenter(previewBody);
   }
 
-  /** Rebuilds engine and table from the latest {@link GameDefinition} (validation gate). */
   public void rebuildFromEditor() {
     GameDefinition def = definitionSupplier.get();
     List<String> issues = new GameValidator().validate(def);
     if (GameValidator.hasErrors(issues)) {
       statusLabel.setText(String.join("\n", issues));
       statusLabel.setVisible(true);
-      tableScroll.setContent(new Label("Fix errors to run preview."));
+      Label fixLabel = new Label("Fix errors to run preview.");
+      AuthoringTutorial.register(fixLabel, "authoring.tutorial.preview.errorPlaceholder");
+      tableScroll.setContent(fixLabel);
       actionPanel.getChildren().clear();
       engine = null;
       tableView = null;

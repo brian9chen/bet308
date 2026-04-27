@@ -34,6 +34,7 @@ import oogasalad.model.authoring.Step;
  * memory for save and load but are not edited here.
  *
  * @author Andrew Li
+ * @author Lydia Jung
  */
 public class PhaseTimelinePanel extends BorderPane {
 
@@ -72,17 +73,22 @@ public class PhaseTimelinePanel extends BorderPane {
 
     moveLeftBtn.setOnAction(e -> moveSelectedPhase(-1));
     moveRightBtn.setOnAction(e -> moveSelectedPhase(1));
+    AuthoringTutorial.register(moveLeftBtn, "authoring.tutorial.phases.moveLeft");
+    AuthoringTutorial.register(moveRightBtn, "authoring.tutorial.phases.moveRight");
     updateMoveButtons();
 
     Button addPhaseBtn = new Button("+ Add phase");
     addPhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     addPhaseBtn.setOnAction(e -> promptAndAddPhase());
+    AuthoringTutorial.register(addPhaseBtn, "authoring.tutorial.phases.addPhase");
 
     deletePhaseBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     deletePhaseBtn.setOnAction(e -> promptAndDeletePhase());
+    AuthoringTutorial.register(deletePhaseBtn, "authoring.tutorial.phases.deletePhase");
 
     MenuButton phaseMacros =
         AuthoringMacroMenu.createGrouped(MacroScopes.PHASES, this::insertPhaseMacro);
+    AuthoringTutorial.register(phaseMacros, "authoring.tutorial.phases.macroMenu");
 
     HBox reorderBar =
         new HBox(8, phaseMacros, addPhaseBtn, deletePhaseBtn, moveLeftBtn, moveRightBtn);
@@ -95,6 +101,7 @@ public class PhaseTimelinePanel extends BorderPane {
     BorderPane.setMargin(topRegion, new Insets(10, 10, 8, 10));
 
     phaseHeading.getStyleClass().add("phase-detail-heading");
+    AuthoringTutorial.register(phaseHeading, "authoring.tutorial.phases.phaseHeading");
     centerPane.setPadding(new Insets(0, 10, 10, 10));
     BorderPane.setMargin(centerPane, new Insets(0, 0, 0, 0));
     setCenter(centerPane);
@@ -216,6 +223,7 @@ public class PhaseTimelinePanel extends BorderPane {
     centerPane.getChildren().clear();
     Label msg = new Label(message);
     msg.setWrapText(true);
+    AuthoringTutorial.register(msg, "authoring.tutorial.phases.emptyMessage");
     centerPane.getChildren().add(msg);
   }
 
@@ -270,6 +278,7 @@ public class PhaseTimelinePanel extends BorderPane {
       chip.getChildren().add(label);
       boolean selected = name.equals(selectedPhaseName);
       chip.getStyleClass().setAll(selected ? "phase-chip-selected" : "phase-chip");
+      AuthoringTutorial.register(chip, "authoring.tutorial.phases.phaseChip");
       chip.setOnMouseClicked(e -> selectPhase(name));
       chipRow.getChildren().add(chip);
 
@@ -278,6 +287,7 @@ public class PhaseTimelinePanel extends BorderPane {
         arrow.getStyleClass().add("phase-timeline-arrow");
         arrow.setPadding(new Insets(0, 4, 0, 4));
         arrow.setAlignment(Pos.CENTER);
+        AuthoringTutorial.register(arrow, "authoring.tutorial.phases.timelineArrow");
         chipRow.getChildren().add(arrow);
       }
     }

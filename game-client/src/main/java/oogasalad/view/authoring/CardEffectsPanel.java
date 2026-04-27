@@ -43,7 +43,6 @@ import oogasalad.model.engine.effects.CardEffectTrigger;
 import oogasalad.model.engine.effects.CardEffectTypeDescriptor;
 import oogasalad.model.engine.effects.CardEffectValidator;
 import oogasalad.model.engine.effects.ParamSpec;
-import oogasalad.model.engine.effects.ParamType;
 
 /**
  * Authoring panel for card effects. Lets users attach declarative effects to card ranks (e.g.
@@ -57,6 +56,7 @@ import oogasalad.model.engine.effects.ParamType;
  * {@link CardEffectValidator} and any errors are surfaced inline.
  *
  * @author Michael Lei
+ * @author Lydia Jung
  */
 public class CardEffectsPanel extends VBox {
 
@@ -92,12 +92,14 @@ public class CardEffectsPanel extends VBox {
 
     Label heading = new Label("Card Effects");
     heading.getStyleClass().add("authoring-heading");
+    AuthoringTutorial.register(heading, "authoring.tutorial.cardEffects.heading");
 
     Label hint = new Label(
         "Attach effects to card ranks. When a card of that rank is played/drawn/discarded, "
             + "its effects fire automatically (e.g. Skip → skip the next player).");
     hint.getStyleClass().add("authoring-hint");
     hint.setWrapText(true);
+    AuthoringTutorial.register(hint, "authoring.tutorial.cardEffects.hint");
 
     HBox addRow = buildAddRow();
     HBox mainArea = buildMainArea();
@@ -216,14 +218,15 @@ public class CardEffectsPanel extends VBox {
     rankPicker.setPromptText("Select or type a rank…");
     rankPicker.setPrefWidth(200);
     rankPicker.setOnShowing(e -> refreshRankPicker());
-
     Button addBtn = new Button("+ Add Rank Effect");
     addBtn.getStyleClass().addAll("action-btn", "btn-active");
     addBtn.setOnAction(e -> addRank());
+    AuthoringTutorial.register(addBtn, "authoring.tutorial.cardEffects.addRank");
 
     Button removeBtn = new Button("Remove");
     removeBtn.getStyleClass().add("action-btn");
     removeBtn.setOnAction(e -> removeSelectedRank());
+    AuthoringTutorial.register(removeBtn, "authoring.tutorial.cardEffects.removeRank");
 
     HBox row = new HBox(8, rankPicker, addBtn, removeBtn);
     row.setAlignment(Pos.CENTER_LEFT);
@@ -294,6 +297,7 @@ public class CardEffectsPanel extends VBox {
 
     Label title = new Label("Effects for: " + rank);
     title.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #d4af37;");
+    AuthoringTutorial.register(title, "authoring.tutorial.cardEffects.effectsForRank");
 
     String currentTriggerName = ce.trigger() != null ? ce.trigger()
         : CardEffectTrigger.ON_PLAY.jsonName();
@@ -327,6 +331,7 @@ public class CardEffectsPanel extends VBox {
 
     Button addEffectBtn = new Button("+ Add Effect");
     addEffectBtn.getStyleClass().addAll("action-btn", "btn-active");
+    AuthoringTutorial.register(addEffectBtn, "authoring.tutorial.cardEffects.addEffect");
     addEffectBtn.setOnAction(e -> {
       CardEffectTypeDescriptor first = firstCompatibleDescriptor(currentTrigger)
           .orElseGet(() -> descriptors.isEmpty() ? null : descriptors.get(0));
@@ -355,6 +360,7 @@ public class CardEffectsPanel extends VBox {
 
     Label indexLabel = new Label("#" + (index + 1));
     indexLabel.setStyle("-fx-text-fill: #78909c; -fx-font-size: 12px;");
+    AuthoringTutorial.register(indexLabel, "authoring.tutorial.cardEffects.effectIndex");
 
     Button removeBtn = new Button("✕");
     removeBtn.getStyleClass().add("action-btn");
@@ -654,6 +660,7 @@ public class CardEffectsPanel extends VBox {
     Label l = new Label(text);
     l.getStyleClass().add("authoring-label");
     l.setMinWidth(70);
+    AuthoringTutorial.register(l, "authoring.tutorial.cardEffects.detailLabel");
     return l;
   }
 }
