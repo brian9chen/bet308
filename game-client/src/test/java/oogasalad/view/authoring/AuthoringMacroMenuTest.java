@@ -7,8 +7,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import oogasalad.model.authoring.MacroScopes;
-import oogasalad.model.authoring.MacroSelection;
+import oogasalad.model.authoring.macro.MacroScopes;
+import oogasalad.model.authoring.macro.MacroSelection;
+import oogasalad.view.authoring.macro.AuthoringMacroMenu;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

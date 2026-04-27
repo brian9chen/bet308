@@ -49,7 +49,7 @@ class GameSessionPresenterConstructionTest {
         NullPointerException.class,
         () ->
             new GameSessionPresenter(
-                null, "p1", "", chips, ui, stage, exec, onExit));
+                null, "p1", chips, ui, stage, exec, onExit));
   }
 
   @Test
@@ -62,6 +62,6 @@ class GameSessionPresenterConstructionTest {
         NullPointerException.class,
         () ->
             new GameSessionPresenter(
-                session, "p1", "", null, ui, stage, exec, onExit));
+                session, "p1", null, ui, stage, exec, onExit));
   }
 }

@@ -13,6 +13,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import oogasalad.view.authoring.DeckMacroLoadTarget;
+import oogasalad.view.authoring.ParamPanel;
+import oogasalad.view.authoring.PoolPanel;
+import oogasalad.view.authoring.TableCanvasPanel;
+import oogasalad.view.authoring.macro.DeckMacroApplier;
+import oogasalad.view.authoring.macro.ParamMacroApplier;
+import oogasalad.view.authoring.macro.PoolMacroApplier;
+import oogasalad.view.authoring.macro.ZoneMacroApplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -20,7 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Covers DeckMacroApplier, ParamMacroApplier, PoolMacroApplier, and ZoneMacroApplier by verifying
- * they parse JSON and delegate to load targets (interfaces mocked here).
+ * they parse JSON and delegate to deck targets or panels (mocked here).
  *
  * <p>Card-effect macro parsing with a real {@link CardEffectsPanel} lives in
  * {@link CardEffectMacroApplierTest} (JavaFX + TestFX); Mockito cannot reliably mock JavaFX
@@ -30,9 +38,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class MacroAppliersTest {
 
   @Mock private DeckMacroLoadTarget deckTarget;
-  @Mock private ZoneMacroLoadTarget zoneTarget;
-  @Mock private ParamMacroLoadTarget paramPanel;
-  @Mock private PoolMacroLoadTarget poolPanel;
+  @Mock private TableCanvasPanel zoneTarget;
+  @Mock private ParamPanel paramPanel;
+  @Mock private PoolPanel poolPanel;
 
   @Test
   void deckMacroApplier_apply_callsLoadDecks() throws IOException {

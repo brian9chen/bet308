@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import oogasalad.model.authoring.DeckDefinition;
-import oogasalad.view.authoring.TableCanvasPanel;
+import oogasalad.view.authoring.DeckMacroLoadTarget;
 
 /**
  * Applies a deck-tab macro JSON fragment: {@code deckSource}, {@code rankValues}, {@code decks}
