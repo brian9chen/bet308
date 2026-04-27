@@ -17,9 +17,7 @@ public enum AiProfile {
   /** Texas Hold'em-style betting AI (calls/raises/folds) and LLM prompt builder. */
   POKER("poker"),
   /** UNO-style shedding AI (play matching card or draw) and LLM prompt builder. */
-  UNO("uno"),
-  /** Pokémon-style HP/move battler AI (pick best move, switch when fainted). */
-  POKEMON("pokemon");
+  UNO("uno");
 
   private final String id;
 

@@ -56,14 +56,10 @@ final class BuiltinActionHandlers {
 
   static void registerAll(ActionRegistry registry) {
     STANDARD_HANDLERS.forEach(registry::register);
-    BuiltinPokemonActionHandlers.handlers().forEach(registry::register);
   }
 
   static List<String> standardActionIds() {
-    List<String> ids = new java.util.ArrayList<>();
-    STANDARD_HANDLERS.forEach(h -> ids.add(h.id()));
-    BuiltinPokemonActionHandlers.handlers().forEach(h -> ids.add(h.id()));
-    return List.copyOf(ids);
+    return STANDARD_HANDLERS.stream().map(ActionHandler::id).toList();
   }
 
   private static ActionHandler handler(String id, ActionApplier applier) {

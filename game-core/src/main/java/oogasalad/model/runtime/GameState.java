@@ -13,7 +13,6 @@ import oogasalad.model.authoring.GameParameter;
 import oogasalad.model.authoring.PlayerDefinition;
 import oogasalad.model.authoring.PoolDefinition;
 import oogasalad.model.authoring.ZoneDefinition;
-import oogasalad.model.runtime.battle.BattleRoster;
 
 /**
  * Complete mutable runtime state for an authored game session. Holds all zones, players,
@@ -47,7 +46,6 @@ public class GameState {
   private final Map<String, String> roundResults = new LinkedHashMap<>();
   private final Map<String, SeatBettingAction> seatBettingActions = new LinkedHashMap<>();
   private final Map<String, Integer> pools = new LinkedHashMap<>();
-  private final BattleRoster battleRoster = new BattleRoster();
   private final Random random;
   private String currentPhase;
   private String activePlayerId;
@@ -332,14 +330,6 @@ public class GameState {
 
   public Map<String, Integer> pools() {
     return Collections.unmodifiableMap(pools);
-  }
-
-  /**
-   * Returns the side-table tracking per-card battle state (HP, statuses, stat stages). Empty for
-   * non-battle games; populated by Pokémon-style action handlers via {@code initBattleCard}.
-   */
-  public BattleRoster battleRoster() {
-    return battleRoster;
   }
 
   /** Resets all pools to their initial values. */

@@ -21,9 +21,6 @@ import oogasalad.model.runtime.CardInstance;
 import oogasalad.model.runtime.GameState;
 import oogasalad.model.runtime.PlayerState;
 import oogasalad.model.runtime.ZoneState;
-import oogasalad.model.runtime.battle.BattleCardState;
-import oogasalad.model.runtime.battle.BattleRoster;
-import oogasalad.model.runtime.battle.StatusEffect;
 import oogasalad.view.audio.CardMovementSoundTracker;
 
 /**
@@ -91,10 +88,6 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
       case POKER_RING -> {
         seat = new PokerRingSeatLayout();
         pot = new SplitPotDisplay(gameState, uiText);
-      }
-      case BATTLE_GRID -> {
-        seat = new BattleGridSeatLayout();
-        pot = new PlainPoolDisplay(gameState, uiText);
       }
       case ROWS -> {
         seat = new RowsSeatLayout();
@@ -184,7 +177,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
 
     for (String playerId : turnOrder) {
       PlayerState ps = gameState.player(playerId);
-      refreshPlayerInfo(playerId, ps, gameState);
+      refreshPlayerInfo(playerId, ps);
       refreshSeatBettingLabel(playerId, gameState);
       refreshDealerButton(playerId, dealerButtonIndex, turnOrder);
       refreshActiveHighlight(playerId, activePlayer);
@@ -258,7 +251,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
     dealerBtn.setManaged(false);
     dealerButtons.put(playerId, dealerBtn);
 
-    Label info = new Label(formatPlayerInfo(ps, gameState));
+    Label info = new Label(formatPlayerInfo(ps));
     info.getStyleClass().add("player-table-info");
     playerInfoLabels.put(playerId, info);
 
@@ -286,19 +279,10 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
         perPlayerHandViews.put(zoneId, hv);
 
         Label zoneLabel = new Label(formatZoneName(zd.id()));
-        zoneLabel.setStyle(
-            "-fx-font-size: 11px; -fx-text-fill: #cfd8dc; -fx-font-weight: bold;");
+        zoneLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #90a4ae;");
 
-        VBox zoneCol = new VBox(4, zoneLabel, hv);
-        zoneCol.setAlignment(Pos.TOP_CENTER);
-        zoneCol.getStyleClass().add("player-zone-box");
-        zoneCol.setStyle(
-            "-fx-padding: 6 10 6 10;"
-                + "-fx-background-color: rgba(255,255,255,0.04);"
-                + "-fx-background-radius: 8;"
-                + "-fx-border-color: rgba(255,255,255,0.18);"
-                + "-fx-border-width: 1;"
-                + "-fx-border-radius: 8;");
+        VBox zoneCol = new VBox(2, zoneLabel, hv);
+        zoneCol.setAlignment(Pos.CENTER_LEFT);
         row.getChildren().add(zoneCol);
       }
     }
@@ -308,10 +292,10 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
     return row;
   }
 
-  private void refreshPlayerInfo(String playerId, PlayerState ps, GameState gameState) {
+  private void refreshPlayerInfo(String playerId, PlayerState ps) {
     Label info = playerInfoLabels.get(playerId);
     if (info != null) {
-      info.setText(formatPlayerInfo(ps, gameState));
+      info.setText(formatPlayerInfo(ps));
     }
   }
 
@@ -508,7 +492,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
     return new Card(ci.cardTypeId(), template.suit(), template.rank());
   }
 
-  private String formatPlayerInfo(PlayerState ps, GameState gameState) {
+  private String formatPlayerInfo(PlayerState ps) {
     StringBuilder sb = new StringBuilder(ps.playerId());
     if (!ps.isActive()) {
       sb.append(" [")
@@ -524,45 +508,6 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
       String chipsPrefix = uiText.containsKey("table.chipsPrefix")
           ? uiText.getString("table.chipsPrefix") : "Chips:";
       sb.append("  ").append(chipsPrefix).append(" $").append(ps.balance());
-    }
-    String battleInfo = formatActiveBattleInfo(ps.playerId(), gameState);
-    if (!battleInfo.isEmpty()) {
-      sb.append("  ").append(battleInfo);
-    }
-    return sb.toString();
-  }
-
-  /**
-   * For battle-flavored games, returns a label like "Charmander 32/39 HP [poison]" describing the
-   * player's active card. Empty for games without a battle roster or active zone.
-   */
-  private String formatActiveBattleInfo(String playerId, GameState gameState) {
-    BattleRoster roster = gameState.battleRoster();
-    if (roster == null || roster.size() == 0) {
-      return "";
-    }
-    String zoneId = "active_" + playerId;
-    if (!gameState.hasZone(zoneId) || gameState.zone(zoneId).isEmpty()) {
-      return "";
-    }
-    CardInstance ci = gameState.zone(zoneId).peekTop();
-    BattleCardState bcs = roster.get(ci.instanceId());
-    if (bcs == null) {
-      return "";
-    }
-    CardTemplate t = gameState.getCardTemplate(ci.cardTypeId());
-    String name = t != null && t.name() != null && !t.name().isBlank() ? t.name() : ci.cardTypeId();
-    StringBuilder sb = new StringBuilder();
-    sb.append(name).append(" ").append(bcs.currentHp()).append("/").append(bcs.maxHp()).append(" HP");
-    if (!bcs.statuses().isEmpty()) {
-      sb.append(" [");
-      boolean first = true;
-      for (StatusEffect s : bcs.statuses()) {
-        if (!first) sb.append(",");
-        sb.append(s.id());
-        first = false;
-      }
-      sb.append("]");
     }
     return sb.toString();
   }
