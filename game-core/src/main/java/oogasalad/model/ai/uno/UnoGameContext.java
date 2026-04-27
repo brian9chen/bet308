@@ -135,7 +135,7 @@ public class UnoGameContext implements GameContext {
         String suit = t.suit();
         String rank = t.rank();
         handCards.add(new HandCard(ci.instanceId(), formatCardName(suit, rank), suit, rank));
-        if (isPlayable(suit, rank, currentColor, topSuit, topRank)) {
+        if (isPlayable(suit, rank, currentColor, topRank)) {
           playable.add(new PlayableCard(ci.instanceId(), ci.cardTypeId(), suit, rank));
         }
       }
@@ -162,8 +162,7 @@ public class UnoGameContext implements GameContext {
   }
 
   private static boolean isPlayable(
-      String cardSuit, String cardRank, String activeColor,
-      String discardSuit, String discardRank) {
+      String cardSuit, String cardRank, String activeColor, String discardRank) {
     if ("Wild".equalsIgnoreCase(cardSuit)) {
       return true;
     }

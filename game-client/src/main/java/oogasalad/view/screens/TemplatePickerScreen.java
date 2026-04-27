@@ -2,7 +2,6 @@ package oogasalad.view.screens;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -23,8 +22,6 @@ import javafx.scene.layout.VBox;
  * @author Brian Chen
  */
 public class TemplatePickerScreen {
-
-  private final ResourceBundle uiText;
 
   /**
    * Immutable descriptor for a single game template card.
@@ -52,10 +49,6 @@ public class TemplatePickerScreen {
       new TemplateInfo("custom", "\u2728", "Custom", "Any",
           "Start from a blank canvas and build your own", null)
   );
-
-  public TemplatePickerScreen(ResourceBundle uiText) {
-    this.uiText = Objects.requireNonNull(uiText, "uiText");
-  }
 
   /**
    * Builds the template picker scene.

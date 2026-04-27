@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicReference;
-import oogasalad.view.screens.TemplatePickerScreen;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
@@ -35,10 +33,6 @@ class TemplatePickerScreenTest {
     }
   }
 
-  private static ResourceBundle englishBundle() {
-    return ResourceBundle.getBundle("i18n.English");
-  }
-
   @Test
   void getTemplates_StaticList_SixIdsInOrderWithCustomLast() {
     List<TemplatePickerScreen.TemplateInfo> templates = TemplatePickerScreen.getTemplates();
@@ -55,7 +49,7 @@ class TemplatePickerScreenTest {
 
   @Test
   void buildScene_GivenSize_SceneWidthHeightMatch() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(s -> {}, () -> {}, 640, 480);
     assertEquals(640, scene.getWidth());
     assertEquals(480, scene.getHeight());
@@ -63,7 +57,7 @@ class TemplatePickerScreenTest {
 
   @Test
   void buildScene_Root_VBoxWithTemplatePickerStyle() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     assertTrue(root.getStyleClass().contains("template-picker-screen"));
@@ -71,7 +65,7 @@ class TemplatePickerScreenTest {
 
   @Test
   void buildScene_TopBar_FirstControlIsBackButton() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     HBox topBar = (HBox) root.getChildren().getFirst();
@@ -80,7 +74,7 @@ class TemplatePickerScreenTest {
 
   @Test
   void buildScene_Grid_TileCountEqualsTemplateList() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     FlowPane grid = (FlowPane) root.getChildren().get(GRID_CHILD_INDEX);
@@ -89,14 +83,14 @@ class TemplatePickerScreenTest {
 
   @Test
   void buildScene_NullOnSelect_ThrowsNullPointer() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     assertThrows(NullPointerException.class,
         () -> picker.buildScene(null, () -> {}, 100, 100));
   }
 
   @Test
   void buildScene_NullOnBack_ThrowsNullPointer() {
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     assertThrows(NullPointerException.class,
         () -> picker.buildScene(s -> {}, null, 100, 100));
   }
@@ -104,7 +98,7 @@ class TemplatePickerScreenTest {
   @Test
   void buildScene_ClickFirstCard_InvokesWithBlackjackJson() {
     AtomicReference<String> selected = new AtomicReference<>();
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(selected::set, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     FlowPane grid = (FlowPane) root.getChildren().get(GRID_CHILD_INDEX);
@@ -127,7 +121,7 @@ class TemplatePickerScreenTest {
   @Test
   void buildScene_ClickCustomCard_CallbackWithNullPath() {
     AtomicReference<String> selected = new AtomicReference<>("unset");
-    TemplatePickerScreen picker = new TemplatePickerScreen(englishBundle());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(selected::set, () -> {}, TEST_WIDTH, TEST_HEIGHT);
     VBox root = (VBox) scene.getRoot();
     FlowPane grid = (FlowPane) root.getChildren().get(GRID_CHILD_INDEX);

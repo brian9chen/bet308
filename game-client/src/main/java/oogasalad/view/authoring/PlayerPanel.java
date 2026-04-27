@@ -69,7 +69,6 @@ public class PlayerPanel extends VBox {
   private static final int SEAT_CARD_WIDTH = 88;
   private static final int SEAT_RING_INSET = 56;
   private static final int DIALOG_FIELD_GAP = 10;
-  private static final int DIALOG_BALANCE_HGAP = 10;
   private static final int CHIPS_FOR_PREVIEW_CAP = 25_000;
   private static final int[] CHIP_STACK_DENOMINATIONS = {5000, 1000, 500, 100};
   private static final int PREVIEW_MAX_CHIPS_PER_DENOM = 3;

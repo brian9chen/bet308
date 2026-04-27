@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import javafx.application.Platform;
 import oogasalad.model.data.Card;
-import oogasalad.model.rules.cards.StandardPlayingCards;
 import oogasalad.view.card.CardView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -30,8 +30,7 @@ class HandViewTest {
 
   @Test
   void setCards_StandardCards_CreatesCardViewsInOrder() {
-    List<Card> three =
-        StandardPlayingCards.singleDeckOrdered().subList(0, 3);
+    List<Card> three = standardDeck().subList(0, 3);
     HandView hand = new HandView(50);
     hand.setCards(three);
     assertEquals(3, hand.getChildren().size());
@@ -44,8 +43,7 @@ class HandViewTest {
 
   @Test
   void setCardFaceUp_FirstIndexFalse_MarksOnlyThatSlotDown() {
-    List<Card> two =
-        StandardPlayingCards.singleDeckOrdered().subList(0, 2);
+    List<Card> two = standardDeck().subList(0, 2);
     HandView hand = new HandView(40);
     hand.setCards(two);
     hand.setCardFaceUp(0, false);
@@ -56,8 +54,22 @@ class HandViewTest {
   @Test
   void clearCards_AfterDealing_EmptiesChildren() {
     HandView hand = new HandView(30);
-    hand.setCards(StandardPlayingCards.singleDeckOrdered().subList(0, 1));
+    hand.setCards(standardDeck().subList(0, 1));
     hand.clearCards();
     assertTrue(hand.getChildren().isEmpty());
+  }
+
+  private static List<Card> standardDeck() {
+    String[] suits = {"Hearts", "Diamonds", "Clubs", "Spades"};
+    String[] ranks = {
+        "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Ace"
+    };
+    List<Card> deck = new ArrayList<>(52);
+    for (String suit : suits) {
+      for (String rank : ranks) {
+        deck.add(new Card(rank + "_of_" + suit, suit, rank));
+      }
+    }
+    return deck;
   }
 }

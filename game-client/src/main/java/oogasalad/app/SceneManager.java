@@ -242,7 +242,7 @@ public class SceneManager {
    * @param returnFromTemplateHandler navigation when the user leaves without starting authoring
    */
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
-    TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
+    TemplatePickerScreen picker = new TemplatePickerScreen();
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
@@ -337,7 +337,6 @@ public class SceneManager {
           uiText(),
           engine,
           playerName,
-          definitionPath,
           p -> p.configureEngine(engine),
           GameSessionPresenter::buildScene,
           fileNameFromPath(definitionPath),
@@ -373,7 +372,6 @@ public class SceneManager {
         uiText(),
         engine,
         playerName,
-        pathHint,
         p -> p.configureEngine(engine),
         GameSessionPresenter::buildScene,
         resolveGameTitle(definition, pathHint),
@@ -401,7 +399,6 @@ public class SceneManager {
           uiText(),
           session,
           displayName,
-          session.gameType(),
           presenter -> {},
           (p, width, height) -> p.buildNetworkScene(roomId, session, width, height),
           uiText().getString("multiplayer.sessionTitle"),

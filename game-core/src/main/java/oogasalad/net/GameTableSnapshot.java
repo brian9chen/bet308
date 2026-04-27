@@ -120,7 +120,7 @@ public final class GameTableSnapshot {
     JsonObject zones = new JsonObject();
     for (Map.Entry<String, ZoneState> e : s.zones().entrySet()) {
       String zoneId = e.getKey();
-      zones.add(zoneId, serializeZone(s, zoneId, e.getValue(), viewerPlayerId));
+      zones.add(zoneId, serializeZone(zoneId, e.getValue(), viewerPlayerId));
     }
     root.add("zones", zones);
 
@@ -150,8 +150,7 @@ public final class GameTableSnapshot {
     return root;
   }
 
-  private static JsonArray serializeZone(
-      GameState s, String zoneId, ZoneState zone, String viewerPlayerId) {
+  private static JsonArray serializeZone(String zoneId, ZoneState zone, String viewerPlayerId) {
     JsonArray arr = new JsonArray();
     String owner = handOwner(zoneId);
     for (CardInstance ci : zone.cards()) {

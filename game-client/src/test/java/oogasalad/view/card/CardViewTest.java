@@ -3,8 +3,9 @@ package oogasalad.view.card;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.ArrayList;
+import java.util.List;
 import oogasalad.model.data.Card;
-import oogasalad.model.rules.cards.StandardPlayingCards;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -17,7 +18,7 @@ class CardViewTest {
 
   @Test
   void faceImagePathFor_Standard52Deck_resolvesOnClasspath() {
-    for (var card : StandardPlayingCards.singleDeckOrdered()) {
+    for (Card card : standardDeck()) {
       String path = Standard52CardImagePaths.faceImagePathFor(card);
       assertNotNull(
           CardView.class.getResource(path),
@@ -61,5 +62,19 @@ class CardViewTest {
     assertNotNull(CardView.class.getResource(wd4Path), wd4Path);
     assertNull(StandardUnoCardImagePaths.faceImagePathIfApplicable(
         new Card("2_of_hearts", "Hearts", "2")));
+  }
+
+  private static List<Card> standardDeck() {
+    String[] suits = {"Hearts", "Diamonds", "Clubs", "Spades"};
+    String[] ranks = {
+        "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Ace"
+    };
+    List<Card> deck = new ArrayList<>(52);
+    for (String suit : suits) {
+      for (String rank : ranks) {
+        deck.add(new Card(rank + "_of_" + suit, suit, rank));
+      }
+    }
+    return deck;
   }
 }
