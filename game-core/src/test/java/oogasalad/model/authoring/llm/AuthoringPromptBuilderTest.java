@@ -1,5 +1,6 @@
 package oogasalad.model.authoring.llm;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -63,5 +64,19 @@ class AuthoringPromptBuilderTest {
     assertTrue(msg.contains("phaseOrder is empty"));
     assertTrue(msg.contains("No zones defined"));
     assertTrue(msg.contains("{\"bad\":true}"));
+  }
+
+  @Test
+  void repairUserMessage_emptyIssueList_StillContainsPriorJson() {
+    AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
+    String msg = builder.repairUserMessage("{\"x\":1}", List.of());
+    assertTrue(msg.contains("{\"x\":1}"));
+    assertTrue(msg.contains("validation problems"));
+  }
+
+  @Test
+  void systemMessage_noArg_matchesStreamingDisabled() {
+    AuthoringPromptBuilder builder = new AuthoringPromptBuilder(null);
+    assertEquals(builder.systemMessage(false), builder.systemMessage());
   }
 }

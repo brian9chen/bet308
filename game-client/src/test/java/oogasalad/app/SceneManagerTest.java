@@ -101,6 +101,18 @@ class SceneManagerTest {
   }
 
   @Test
+  void showAuthoringFromTemplate_nullTemplate_opensBlankAuthoringView() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showAuthoringFromTemplate(null);
+          assertTrue(stage.getScene().getRoot() instanceof AuthoringView);
+          stage.close();
+        });
+  }
+
+  @Test
   void showAuthoringFromTemplate_MissingFile_RootIsAuthoringView() {
     runOnFxThread(
         () -> {
@@ -111,4 +123,72 @@ class SceneManagerTest {
           stage.close();
         });
   }
+
+  @Test
+  void showAuthoredGameFromDefinition_nullDefinition_throwsNullPointer() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          assertThrows(
+              NullPointerException.class,
+              () -> manager.showAuthoredGameFromDefinition(null, null));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showAuthoring_nullPath_opensAuthoringView() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showAuthoring(null);
+          assertTrue(stage.getScene().getRoot() instanceof AuthoringView);
+          stage.close();
+        });
+  }
+
+  @Test
+  void showAuthoring_missingFile_throwsRuntimeException() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          var ex =
+              assertThrows(
+                  RuntimeException.class,
+                  () -> manager.showAuthoring("data/games/___missing_game_xyz___.json"));
+          assertTrue(ex.getMessage().contains("Failed to load game for editing"));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showAuthoringEntry_rootHasAuthoringEntryStyle() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showAuthoringEntry();
+          assertTrue(
+              ((VBox) stage.getScene().getRoot())
+                  .getStyleClass()
+                  .contains("authoring-entry-screen"));
+          stage.close();
+        });
+  }
+
+  @Test
+  void showSplash_showsNodeWithSplashStyle() {
+    runOnFxThread(
+        () -> {
+          Stage stage = new Stage();
+          SceneManager manager = new SceneManager(stage);
+          manager.showSplash();
+          assertTrue(!stage.getScene().getRoot().lookupAll(".splash-screen").isEmpty());
+          stage.close();
+        });
+  }
+
 }

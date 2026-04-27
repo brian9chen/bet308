@@ -38,6 +38,7 @@ class TurnRegistryTest {
     TurnAiStrategyRegistry registry = new TurnAiStrategyRegistry();
 
     assertTrue(registry.find("missing").isEmpty());
+    assertTrue(registry.find(null).isEmpty());
     assertFalse(registry.contains("missing"));
   }
 
@@ -93,10 +94,46 @@ class TurnRegistryTest {
   }
 
   @Test
+  void winRegistry_findNull_empty() {
+    assertTrue(new TurnWinConditionRegistry().find(null).isEmpty());
+  }
+
+  @Test
   void winRegistry_all_isUnmodifiable() {
     TurnWinConditionRegistry registry = new TurnWinConditionRegistry();
     registry.register(new StubWinCondition("one"));
     assertThrows(UnsupportedOperationException.class, () -> registry.all().clear());
+  }
+
+  @Test
+  void aiRegistry_all_isUnmodifiable() {
+    TurnAiStrategyRegistry registry = new TurnAiStrategyRegistry();
+    registry.register(new StubAiStrategy("a"));
+    assertThrows(UnsupportedOperationException.class, () -> registry.all().clear());
+  }
+
+  @Test
+  void aiRegistry_blankType_throwsIllegalArgument() {
+    TurnAiStrategyRegistry registry = new TurnAiStrategyRegistry();
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            registry.register(
+                new TurnAiStrategyHandler() {
+                  @Override
+                  public String type() {
+                    return " ";
+                  }
+
+                  @Override
+                  public String execute(
+                      TurnExecutionContext ctx,
+                      oogasalad.model.authoring.TurnStructure turnStructure,
+                      oogasalad.model.authoring.AiStrategy ai,
+                      String playerId) {
+                    return "";
+                  }
+                }));
   }
 
   private record StubAiStrategy(String type) implements TurnAiStrategyHandler {

@@ -39,4 +39,15 @@ class AuthoringRequestTest {
     assertThrows(NullPointerException.class,
         () -> AuthoringRequest.variation("prompt", null));
   }
+
+  @Test
+  void variation_WhitespaceOnlyBaseJson_hasNoBaseGame() {
+    AuthoringRequest req = AuthoringRequest.variation("tweak rules", "   \n\t  ");
+    assertFalse(req.hasBaseGame());
+  }
+
+  @Test
+  void hasBaseGame_trueWhenBaseJsonIsNonBlank() {
+    assertTrue(AuthoringRequest.variation("x", "{ }").hasBaseGame());
+  }
 }
