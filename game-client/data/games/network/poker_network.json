@@ -342,14 +342,6 @@
       "params": [],
       "steps": [
         {
-          "type": "action",
-          "action": "clearAllZones"
-        },
-        {
-          "type": "action",
-          "action": "clearResults"
-        },
-        {
           "type": "forEach",
           "target": "players",
           "variable": "player",
@@ -371,6 +363,14 @@
           "type": "if",
           "condition": "endChoice \u003d\u003d \u0027playAgain\u0027",
           "then": [
+            {
+              "type": "action",
+              "action": "clearAllZones"
+            },
+            {
+              "type": "action",
+              "action": "clearResults"
+            },
             {
               "type": "action",
               "action": "gotoPhase",

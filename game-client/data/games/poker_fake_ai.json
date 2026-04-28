@@ -119,8 +119,6 @@
     "standardCleanup": {
       "params": [],
       "steps": [
-        {"type": "action", "action": "clearAllZones"},
-        {"type": "action", "action": "clearResults"},
         {
           "type": "forEach",
           "target": "players",
@@ -140,6 +138,8 @@
           "type": "if",
           "condition": "endChoice == 'playAgain'",
           "then": [
+            {"type": "action", "action": "clearAllZones"},
+            {"type": "action", "action": "clearResults"},
             {"type": "action", "action": "gotoPhase", "phase": "setup"}
           ]
         }
