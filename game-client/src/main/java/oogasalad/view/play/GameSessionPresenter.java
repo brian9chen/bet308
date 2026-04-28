@@ -111,6 +111,7 @@ public final class GameSessionPresenter {
     Node tableView = tableViewCoordinator.createLocalTableView();
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableView, actionPanel, createBackButton(), uiText);
+    wireRoundEndPeekDismiss();
     attachStateListener(tableView, actionPanel);
     Scene scene = styledScene(gameView, width, height);
     installCheatKeys(scene);
@@ -126,6 +127,7 @@ public final class GameSessionPresenter {
     StackPane tableHolder = tableViewCoordinator.buildNetworkTableHolder();
     VBox actionPanel = createActionPanel();
     gameView = new GameView(tableHolder, actionPanel, createBackButton(), uiText);
+    wireRoundEndPeekDismiss();
 
     BorderPane shell = new BorderPane();
     shell.setTop(tableViewCoordinator.buildLobbyBar(roomId, remoteSession));
@@ -272,6 +274,10 @@ public final class GameSessionPresenter {
     if (gameView != null) {
       gameView.getTableRoundEndPopup().hide();
     }
+  }
+
+  private void wireRoundEndPeekDismiss() {
+    gameView.getTableRoundEndPopup().setPeekBoardDismissCallback(this::dismissRoundEndOverlay);
   }
 
   // ---------------------------------------------------------------------------

@@ -366,6 +366,7 @@
               "player": "$player.id",
               "actions": [
                 "call",
+                "check",
                 "raise",
                 "fold"
               ],
@@ -405,13 +406,24 @@
                   "expression": "tableBet - player.currentBet"
                 },
                 {
-                  "type": "action",
-                  "action": "depositToPool",
-                  "pool": "pokerPot",
-                  "player": "$player.id",
-                  "amount": "$callCost"
+                  "type": "if",
+                  "condition": "callCost > 0",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "depositToPool",
+                      "pool": "pokerPot",
+                      "player": "$player.id",
+                      "amount": "$callCost"
+                    }
+                  ]
                 }
               ]
+            },
+            {
+              "type": "if",
+              "condition": "pokerAction == 'check'",
+              "then": []
             },
             {
               "type": "if",

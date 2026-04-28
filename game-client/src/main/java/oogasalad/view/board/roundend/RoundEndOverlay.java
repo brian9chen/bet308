@@ -11,11 +11,13 @@ import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import oogasalad.view.audio.GameSoundEffects;
 
@@ -25,9 +27,9 @@ import oogasalad.view.audio.GameSoundEffects;
  * defined by RoundEndOutcomeCatalog (extend by registering new specs, not by editing switches
  * here).
  *
- * <p>SceneManager keeps this visible after a result until the player submits a rail action (next
- * round) or exits; it is not tied to roundResults being cleared in the engine. Covers only the
- * center stack in GameView so the action rail stays usable.
+ * <p>Keeps the banner visible after a result until the player taps See Board, submits a rail
+ * action (next round), or exits; it is not tied to roundResults being cleared in the engine.
+ * Covers only the center stack in GameView so the action rail stays usable.
  *
  * @author Michael Setji
  */
@@ -60,6 +62,9 @@ public final class RoundEndOverlay extends StackPane implements TableRoundEndPop
   private final ImageView bannerImage;
   private final Label textFallback;
   private final StackPane outcomeStack;
+  private final VBox popupContent;
+  private final Button seeBoardButton;
+  private Runnable peekBoardDismissCallback;
   private Animation playing;
   /** Bumps when a new show or hide invalidates a deferred pop-in; avoids stale Platform.runLater. */
   private int popSeq;
@@ -110,10 +115,36 @@ public final class RoundEndOverlay extends StackPane implements TableRoundEndPop
     StackPane.setAlignment(bannerImage, Pos.CENTER);
     StackPane.setAlignment(textFallback, Pos.CENTER);
 
-    getChildren().addAll(backdrop, outcomeStack);
+    seeBoardButton = new Button(labelForSeeBoard());
+    seeBoardButton.setMnemonicParsing(false);
+    seeBoardButton.getStyleClass().addAll("action-btn", "table-round-end-see-board");
+    seeBoardButton.setOnAction(
+        e -> {
+          if (peekBoardDismissCallback != null) {
+            peekBoardDismissCallback.run();
+          } else {
+            hide();
+          }
+        });
+
+    popupContent = new VBox(16, outcomeStack, seeBoardButton);
+    popupContent.setAlignment(Pos.CENTER);
+    popupContent.getStyleClass().add("table-round-end-popup-content");
+
+    getChildren().addAll(backdrop, popupContent);
     setAlignment(Pos.CENTER);
 
     hide();
+  }
+
+  private String labelForSeeBoard() {
+    String key = "roundEnd.seeBoard";
+    return uiText.containsKey(key) ? uiText.getString(key) : "See Board";
+  }
+
+  @Override
+  public void setPeekBoardDismissCallback(Runnable onPeekBoardDismiss) {
+    this.peekBoardDismissCallback = onPeekBoardDismiss;
   }
 
   /**
@@ -167,25 +198,25 @@ public final class RoundEndOverlay extends StackPane implements TableRoundEndPop
           if (mySeq != popSeq || !awaitingUserDismiss) {
             return;
           }
-          outcomeStack.applyCss();
-          outcomeStack.layout();
+          popupContent.applyCss();
+          popupContent.layout();
 
           backdrop.setOpacity(0);
-          outcomeStack.setOpacity(0);
-          outcomeStack.setScaleX(POP_FROM_SCALE);
-          outcomeStack.setScaleY(POP_FROM_SCALE);
+          popupContent.setOpacity(0);
+          popupContent.setScaleX(POP_FROM_SCALE);
+          popupContent.setScaleY(POP_FROM_SCALE);
 
           FadeTransition fadeBackdrop = new FadeTransition(POP_DURATION, backdrop);
           fadeBackdrop.setFromValue(0);
           fadeBackdrop.setToValue(1);
           fadeBackdrop.setInterpolator(POP_EASE);
 
-          FadeTransition fadeContent = new FadeTransition(POP_DURATION, outcomeStack);
+          FadeTransition fadeContent = new FadeTransition(POP_DURATION, popupContent);
           fadeContent.setFromValue(0);
           fadeContent.setToValue(1);
           fadeContent.setInterpolator(POP_EASE);
 
-          ScaleTransition scalePop = new ScaleTransition(POP_DURATION, outcomeStack);
+          ScaleTransition scalePop = new ScaleTransition(POP_DURATION, popupContent);
           scalePop.setFromX(POP_FROM_SCALE);
           scalePop.setFromY(POP_FROM_SCALE);
           scalePop.setToX(1.0);
