@@ -20,6 +20,9 @@ public final class RoundEndOutcomeCatalog {
       new RoundEndOutcomeCatalog(
           List.of(
               new RoundEndOutcomeSpec("WIN", "win.png", "outcome.win", "table-round-end-win"),
+              new RoundEndOutcomeSpec("WIN_BOTH", "win.png", "outcome.win.both", "table-round-end-win"),
+              new RoundEndOutcomeSpec("WIN_BOARD1", "win.png", "outcome.win.board1", "table-round-end-win"),
+              new RoundEndOutcomeSpec("WIN_BOARD2", "win.png", "outcome.win.board2", "table-round-end-win"),
               new RoundEndOutcomeSpec("LOSE", "lose.png", "outcome.lose", "table-round-end-lose"),
               new RoundEndOutcomeSpec("PUSH", "push.png", "outcome.push", "table-round-end-push"),
               new RoundEndOutcomeSpec("BUST", "bust.png", "outcome.bust", "table-round-end-bust"),

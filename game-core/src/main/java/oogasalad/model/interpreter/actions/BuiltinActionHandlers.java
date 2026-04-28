@@ -49,6 +49,7 @@ final class BuiltinActionHandlers {
       handler("clearResults", (ctx, ignored) -> ctx.state().clearRoundResults()),
       handler("depositToPool", BuiltinActionHandlers::depositToPool),
       handler("awardPool", BuiltinActionHandlers::awardPool),
+      handler("splitPool", BuiltinActionHandlers::splitPool),
       handler("resetPool", BuiltinActionHandlers::resetPool),
       handler("collectBetsToPool", BuiltinActionHandlers::collectBetsToPool),
       handler("clearZone", BuiltinActionHandlers::clearZone),
@@ -373,6 +374,29 @@ final class BuiltinActionHandlers {
     int poolTotal = ctx.state().poolValue(poolId);
     ctx.state().player(playerId).addBalance(poolTotal);
     ctx.state().setPoolValue(poolId, 0);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void splitPool(ActionContext ctx, Map<String, Object> p) {
+    String fromPool = ctx.resolveString(p.get("pool"));
+    List<String> intoPools = (List<String>) p.get("into");
+    if (intoPools == null || intoPools.isEmpty()) {
+      return;
+    }
+    for (PlayerState ps : ctx.state().players().values()) {
+      if (ps.currentBet() > 0) {
+        ctx.state().addToPool(fromPool, ps.currentBet());
+        ps.setCurrentBet(0);
+      }
+    }
+    int total = ctx.state().poolValue(fromPool);
+    int numPools = intoPools.size();
+    int base = total / numPools;
+    int remainder = total % numPools;
+    ctx.state().setPoolValue(fromPool, 0);
+    for (int i = 0; i < intoPools.size(); i++) {
+      ctx.state().addToPool(intoPools.get(i), base + (i < remainder ? 1 : 0));
+    }
   }
 
   private static void resetPool(ActionContext ctx, Map<String, Object> p) {

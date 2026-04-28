@@ -1,0 +1,998 @@
+{
+  "meta": {
+    "name": "Two-Board Texas Hold'em",
+    "description": "2-player Texas Hold'em with two community card boards. Each player uses the same 2 hole cards against both boards. The pot is split: half goes to the best hand on Board 1, half to the best hand on Board 2. Win both boards to scoop the whole pot.",
+    "minPlayers": 2,
+    "maxPlayers": 2,
+    "category": "casino",
+    "icon": "poker.png",
+    "engineProfile": "poker",
+    "aiProfile": "poker",
+    "tableLayout": "poker_ring"
+  },
+  "deckSource": "data/cards/standard52.json",
+  "rankValues": {
+    "2": [2],
+    "3": [3],
+    "4": [4],
+    "5": [5],
+    "6": [6],
+    "7": [7],
+    "8": [8],
+    "9": [9],
+    "10": [10],
+    "Jack": [11],
+    "Queen": [12],
+    "King": [13],
+    "Ace": [14]
+  },
+  "authoringZoneLayout": {
+    "drawPile": [0.05, 0.08],
+    "hand": [0.33, 0.08],
+    "board1": [0.55, 0.08],
+    "board2": [0.78, 0.08]
+  },
+  "decks": {
+    "standard52": {
+      "id": "standard52",
+      "cards": [
+        {"cardTypeId": "ace_of_hearts", "count": 1},
+        {"cardTypeId": "2_of_hearts", "count": 1},
+        {"cardTypeId": "3_of_hearts", "count": 1},
+        {"cardTypeId": "4_of_hearts", "count": 1},
+        {"cardTypeId": "5_of_hearts", "count": 1},
+        {"cardTypeId": "6_of_hearts", "count": 1},
+        {"cardTypeId": "7_of_hearts", "count": 1},
+        {"cardTypeId": "8_of_hearts", "count": 1},
+        {"cardTypeId": "9_of_hearts", "count": 1},
+        {"cardTypeId": "10_of_hearts", "count": 1},
+        {"cardTypeId": "jack_of_hearts", "count": 1},
+        {"cardTypeId": "queen_of_hearts", "count": 1},
+        {"cardTypeId": "king_of_hearts", "count": 1},
+        {"cardTypeId": "ace_of_diamonds", "count": 1},
+        {"cardTypeId": "2_of_diamonds", "count": 1},
+        {"cardTypeId": "3_of_diamonds", "count": 1},
+        {"cardTypeId": "4_of_diamonds", "count": 1},
+        {"cardTypeId": "5_of_diamonds", "count": 1},
+        {"cardTypeId": "6_of_diamonds", "count": 1},
+        {"cardTypeId": "7_of_diamonds", "count": 1},
+        {"cardTypeId": "8_of_diamonds", "count": 1},
+        {"cardTypeId": "9_of_diamonds", "count": 1},
+        {"cardTypeId": "10_of_diamonds", "count": 1},
+        {"cardTypeId": "jack_of_diamonds", "count": 1},
+        {"cardTypeId": "queen_of_diamonds", "count": 1},
+        {"cardTypeId": "king_of_diamonds", "count": 1},
+        {"cardTypeId": "ace_of_clubs", "count": 1},
+        {"cardTypeId": "2_of_clubs", "count": 1},
+        {"cardTypeId": "3_of_clubs", "count": 1},
+        {"cardTypeId": "4_of_clubs", "count": 1},
+        {"cardTypeId": "5_of_clubs", "count": 1},
+        {"cardTypeId": "6_of_clubs", "count": 1},
+        {"cardTypeId": "7_of_clubs", "count": 1},
+        {"cardTypeId": "8_of_clubs", "count": 1},
+        {"cardTypeId": "9_of_clubs", "count": 1},
+        {"cardTypeId": "10_of_clubs", "count": 1},
+        {"cardTypeId": "jack_of_clubs", "count": 1},
+        {"cardTypeId": "queen_of_clubs", "count": 1},
+        {"cardTypeId": "king_of_clubs", "count": 1},
+        {"cardTypeId": "ace_of_spades", "count": 1},
+        {"cardTypeId": "2_of_spades", "count": 1},
+        {"cardTypeId": "3_of_spades", "count": 1},
+        {"cardTypeId": "4_of_spades", "count": 1},
+        {"cardTypeId": "5_of_spades", "count": 1},
+        {"cardTypeId": "6_of_spades", "count": 1},
+        {"cardTypeId": "7_of_spades", "count": 1},
+        {"cardTypeId": "8_of_spades", "count": 1},
+        {"cardTypeId": "9_of_spades", "count": 1},
+        {"cardTypeId": "10_of_spades", "count": 1},
+        {"cardTypeId": "jack_of_spades", "count": 1},
+        {"cardTypeId": "queen_of_spades", "count": 1},
+        {"cardTypeId": "king_of_spades", "count": 1}
+      ],
+      "shuffle": {"strategy": "random"},
+      "draw": {"from": "top"},
+      "reshuffle": {"whenEmpty": false}
+    }
+  },
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "visibility": {"default": "faceDown"},
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "hand": {
+      "id": "hand",
+      "visibility": {"default": "ownerOnly"},
+      "ordering": "list",
+      "perPlayer": true
+    },
+    "board1": {
+      "id": "board1",
+      "visibility": {"default": "faceUp"},
+      "ordering": "list",
+      "perPlayer": false
+    },
+    "board2": {
+      "id": "board2",
+      "visibility": {"default": "faceUp"},
+      "ordering": "list",
+      "perPlayer": false
+    }
+  },
+  "players": {
+    "AI_1": {
+      "id": "AI_1",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    }
+  },
+  "playerTemplate": {
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  },
+  "params": {
+    "smallBlind": {"type": "number", "default": 5},
+    "bigBlind": {"type": "number", "default": 10}
+  },
+  "pools": {
+    "pot": {"initialValue": 0},
+    "board1Pot": {"initialValue": 0},
+    "board2Pot": {"initialValue": 0}
+  },
+  "procedures": {
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type == 'human'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": ["playAgain", "exit"],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice == 'playAgain'",
+          "then": [
+            {"type": "action", "action": "clearAllZones"},
+            {"type": "action", "action": "clearResults"},
+            {"type": "action", "action": "gotoPhase", "phase": "setup"}
+          ]
+        }
+      ]
+    },
+    "bettingRound": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "someoneRaised",
+          "value": false
+        },
+        {
+          "type": "forEach",
+          "target": "playersBettingOrder",
+          "variable": "player",
+          "where": "player.active == true",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "activePlayers() > 1",
+              "then": [
+                {
+                  "type": "if",
+                  "condition": "player.currentBet < tableBet",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["fold", "call", "raise"],
+                      "actionInputs": {
+                        "raise": [
+                          {
+                            "name": "raiseAmount",
+                            "type": "number",
+                            "label": "Bet to:",
+                            "min": "$params.bigBlind",
+                            "default": "$params.bigBlind"
+                          }
+                        ]
+                      },
+                      "variable": "pokerAction"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["fold", "check", "raise"],
+                      "actionInputs": {
+                        "raise": [
+                          {
+                            "name": "raiseAmount",
+                            "type": "number",
+                            "label": "Bet to:",
+                            "min": "$params.bigBlind",
+                            "default": "$params.bigBlind"
+                          }
+                        ]
+                      },
+                      "variable": "pokerAction"
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction == 'fold'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setActive",
+                      "player": "$player.id",
+                      "active": false
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction == 'call' || pokerAction == 'check'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "raiseTo",
+                      "player": "$player.id",
+                      "amount": "$tableBet"
+                    }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "pokerAction == 'raise'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "raiseTo",
+                      "player": "$player.id",
+                      "amount": "$raiseAmount"
+                    },
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "tableBet",
+                      "expression": "raiseAmount"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "someoneRaised",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "someoneRaised == true",
+          "then": [
+            {
+              "type": "forEach",
+              "target": "playersBettingOrder",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "activePlayers() > 1",
+                  "then": [
+                    {
+                      "type": "if",
+                      "condition": "player.currentBet < tableBet",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "askAction",
+                          "player": "$player.id",
+                          "actions": ["fold", "call"],
+                          "variable": "respondAction"
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction == 'fold'",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "setActive",
+                              "player": "$player.id",
+                              "active": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "if",
+                          "condition": "respondAction == 'call'",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "raiseTo",
+                              "player": "$player.id",
+                              "amount": "$tableBet"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "checkSoleWinner": {
+      "params": [],
+      "steps": [
+        {
+          "type": "if",
+          "condition": "activePlayers() == 1",
+          "then": [
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "earlyWin",
+              "value": true
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "winnerPlayer",
+                  "value": "$player.id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "newStreet": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "collectBetsToPool",
+          "pool": "pot"
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        }
+      ]
+    },
+    "findBoardWinner": {
+      "params": ["boardZone", "boardWinnerVar"],
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "boardBestScore",
+          "value": -1
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "$boardWinnerVar",
+          "value": ""
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.active == true",
+          "steps": [
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "boardHandScore",
+              "expression": "bestPokerHand('hand_$player.id', '$boardZone')"
+            },
+            {
+              "type": "if",
+              "condition": "boardHandScore > boardBestScore",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "boardBestScore",
+                  "expression": "boardHandScore"
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "$boardWinnerVar",
+                  "value": "$player.id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "phaseOrder": [
+    "init",
+    "setup",
+    "postBlinds",
+    "dealHoleCards",
+    "preFlop",
+    "flop",
+    "turn",
+    "river",
+    "showdown",
+    "cleanup"
+  ],
+  "phases": {
+    "init": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "dealerButtonIndex",
+          "value": 0
+        }
+      ]
+    },
+    "setup": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "buildDeck",
+          "deck": "standard52",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "shuffle",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "resetPool",
+          "pool": "pot"
+        },
+        {
+          "type": "action",
+          "action": "resetPool",
+          "pool": "board1Pot"
+        },
+        {
+          "type": "action",
+          "action": "resetPool",
+          "pool": "board2Pot"
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "earlyWin",
+          "value": false
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "winnerPlayer",
+          "value": ""
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action",
+              "action": "setActive",
+              "player": "$player.id",
+              "active": true
+            }
+          ]
+        }
+      ]
+    },
+    "postBlinds": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "sbPlayer",
+          "expression": "playerAt(dealerButtonIndex)"
+        },
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "bbPlayer",
+          "expression": "playerAt(dealerButtonIndex + 1)"
+        },
+        {
+          "type": "action",
+          "action": "raiseTo",
+          "player": "$sbPlayer",
+          "amount": "$params.smallBlind"
+        },
+        {
+          "type": "action",
+          "action": "raiseTo",
+          "player": "$bbPlayer",
+          "amount": "$params.bigBlind"
+        },
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "tableBet",
+          "expression": "$params.bigBlind"
+        }
+      ]
+    },
+    "dealHoleCards": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range(2)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "preFlop": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "bettingRound"
+        },
+        {
+          "type": "call",
+          "procedure": "checkSoleWinner"
+        },
+        {
+          "type": "if",
+          "condition": "earlyWin == true",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "showdown"
+            }
+          ]
+        }
+      ]
+    },
+    "flop": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "newStreet"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board1",
+          "amount": 3,
+          "face": "up"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board2",
+          "amount": 3,
+          "face": "up"
+        },
+        {
+          "type": "call",
+          "procedure": "bettingRound"
+        },
+        {
+          "type": "call",
+          "procedure": "checkSoleWinner"
+        },
+        {
+          "type": "if",
+          "condition": "earlyWin == true",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "showdown"
+            }
+          ]
+        }
+      ]
+    },
+    "turn": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "newStreet"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board1",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board2",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "call",
+          "procedure": "bettingRound"
+        },
+        {
+          "type": "call",
+          "procedure": "checkSoleWinner"
+        },
+        {
+          "type": "if",
+          "condition": "earlyWin == true",
+          "then": [
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "showdown"
+            }
+          ]
+        }
+      ]
+    },
+    "river": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "newStreet"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board1",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "board2",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "call",
+          "procedure": "bettingRound"
+        },
+        {
+          "type": "call",
+          "procedure": "checkSoleWinner"
+        }
+      ]
+    },
+    "showdown": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "collectBetsToPool",
+          "pool": "pot"
+        },
+        {
+          "type": "if",
+          "condition": "earlyWin == true",
+          "then": [
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "pot",
+              "player": "$winnerPlayer"
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "$player.id == winnerPlayer",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setResult",
+                      "player": "$player.id",
+                      "result": "WIN"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "if",
+                      "condition": "player.active == true",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "setResult",
+                          "player": "$player.id",
+                          "result": "LOSE"
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "action",
+                          "action": "setResult",
+                          "player": "$player.id",
+                          "result": "FOLD"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "flipAll",
+                  "zone": "hand_$player.id"
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "action": "splitPool",
+              "pool": "pot",
+              "into": ["board1Pot", "board2Pot"]
+            },
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "board1BestScore",
+              "value": -1
+            },
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "board1Winner",
+              "value": ""
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "score1",
+                  "expression": "bestPokerHand('hand_$player.id', 'board1')"
+                },
+                {
+                  "type": "if",
+                  "condition": "score1 > board1BestScore",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "board1BestScore",
+                      "expression": "score1"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "board1Winner",
+                      "value": "$player.id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "board2BestScore",
+              "value": -1
+            },
+            {
+              "type": "action",
+              "action": "setVar",
+              "variable": "board2Winner",
+              "value": ""
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "score2",
+                  "expression": "bestPokerHand('hand_$player.id', 'board2')"
+                },
+                {
+                  "type": "if",
+                  "condition": "score2 > board2BestScore",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "board2BestScore",
+                      "expression": "score2"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "board2Winner",
+                      "value": "$player.id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "board1Pot",
+              "player": "$board1Winner"
+            },
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "board2Pot",
+              "player": "$board2Winner"
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "$player.id == board1Winner && $player.id == board2Winner",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setResult",
+                      "player": "$player.id",
+                      "result": "WIN_BOTH"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "if",
+                      "condition": "$player.id == board1Winner",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "setResult",
+                          "player": "$player.id",
+                          "result": "WIN_BOARD1"
+                        }
+                      ],
+                      "else": [
+                        {
+                          "type": "if",
+                          "condition": "$player.id == board2Winner",
+                          "then": [
+                            {
+                              "type": "action",
+                              "action": "setResult",
+                              "player": "$player.id",
+                              "result": "WIN_BOARD2"
+                            }
+                          ],
+                          "else": [
+                            {
+                              "type": "if",
+                              "condition": "player.active == true",
+                              "then": [
+                                {
+                                  "type": "action",
+                                  "action": "setResult",
+                                  "player": "$player.id",
+                                  "result": "LOSE"
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "type": "action",
+                                  "action": "setResult",
+                                  "player": "$player.id",
+                                  "result": "FOLD"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cleanup": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "dealerButtonIndex",
+          "expression": "dealerButtonIndex + 1"
+        },
+        {
+          "type": "call",
+          "procedure": "standardCleanup"
+        }
+      ]
+    }
+  }
+}
