@@ -1,0 +1,958 @@
+{
+  "meta": {
+    "name": "Blackjack Poker Split",
+    "description": "Each player gets 2 cards, may hit once or stand, then plays a poker hand with community cards; the pot is split between blackjack and poker winners",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "category": "casino",
+    "icon": "poker.png",
+    "engineProfile": "poker",
+    "aiProfile": "poker",
+    "tableLayout": "poker_ring"
+  },
+  "deckSource": "data/cards/standard52.json",
+  "rankValues": {
+    "Ace": [
+      1,
+      11
+    ],
+    "2": [
+      2
+    ],
+    "3": [
+      3
+    ],
+    "4": [
+      4
+    ],
+    "5": [
+      5
+    ],
+    "6": [
+      6
+    ],
+    "7": [
+      7
+    ],
+    "8": [
+      8
+    ],
+    "9": [
+      9
+    ],
+    "10": [
+      10
+    ],
+    "Jack": [
+      10
+    ],
+    "Queen": [
+      10
+    ],
+    "King": [
+      10
+    ]
+  },
+  "decks": {
+    "standard52": {
+      "id": "standard52",
+      "cards": [
+        {
+          "cardTypeId": "ace_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "10_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "jack_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "queen_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "king_of_hearts",
+          "count": 1
+        },
+        {
+          "cardTypeId": "ace_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "10_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "jack_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "queen_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "king_of_diamonds",
+          "count": 1
+        },
+        {
+          "cardTypeId": "ace_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "10_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "jack_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "queen_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "king_of_clubs",
+          "count": 1
+        },
+        {
+          "cardTypeId": "ace_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "2_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "3_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "4_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "5_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "6_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "7_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "8_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "9_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "10_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "jack_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "queen_of_spades",
+          "count": 1
+        },
+        {
+          "cardTypeId": "king_of_spades",
+          "count": 1
+        }
+      ],
+      "shuffle": {
+        "strategy": "random"
+      },
+      "draw": {
+        "from": "top"
+      },
+      "reshuffle": {
+        "whenEmpty": false
+      }
+    }
+  },
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "visibility": {
+        "default": "faceDown"
+      },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "hand": {
+      "id": "hand",
+      "visibility": {
+        "default": "ownerOnly"
+      },
+      "ordering": "list",
+      "perPlayer": true
+    },
+    "communityCards": {
+      "id": "communityCards",
+      "visibility": {
+        "default": "faceUp"
+      },
+      "ordering": "list",
+      "perPlayer": false
+    }
+  },
+  "players": {
+    "AI_1": {
+      "id": "AI_1",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    },
+    "AI_2": {
+      "id": "AI_2",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    }
+  },
+  "playerTemplate": {
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  },
+  "params": {
+    "blackjackAnte": {
+      "type": "number",
+      "default": 10
+    },
+    "pokerAnte": {
+      "type": "number",
+      "default": 10
+    },
+    "bustThreshold": {
+      "type": "number",
+      "default": 21
+    }
+  },
+  "pools": {
+    "blackjackPot": {
+      "initialValue": 0
+    },
+    "pokerPot": {
+      "initialValue": 0
+    }
+  },
+  "procedures": {
+    "pokerBettingRound": {
+      "params": [],
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "someoneRaised",
+          "value": false
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.active == true",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "call",
+                "raise",
+                "fold"
+              ],
+              "actionInputs": {
+                "raise": [
+                  {
+                    "name": "raiseAmount",
+                    "type": "number",
+                    "label": "Raise to:",
+                    "min": "$params.pokerAnte",
+                    "default": "$params.pokerAnte"
+                  }
+                ]
+              },
+              "variable": "pokerAction"
+            },
+            {
+              "type": "if",
+              "condition": "pokerAction == 'fold'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "setActive",
+                  "player": "$player.id",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": "pokerAction == 'call'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "callCost",
+                  "expression": "tableBet - player.currentBet"
+                },
+                {
+                  "type": "action",
+                  "action": "depositToPool",
+                  "pool": "pokerPot",
+                  "player": "$player.id",
+                  "amount": "$callCost"
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": "pokerAction == 'raise'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "raiseCost",
+                  "expression": "raiseAmount - player.currentBet"
+                },
+                {
+                  "type": "action",
+                  "action": "depositToPool",
+                  "pool": "pokerPot",
+                  "player": "$player.id",
+                  "amount": "$raiseCost"
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "tableBet",
+                  "value": "$raiseAmount"
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "someoneRaised",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "someoneRaised == true",
+          "then": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "player.currentBet < tableBet",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": [
+                        "call",
+                        "fold"
+                      ],
+                      "variable": "respondAction"
+                    },
+                    {
+                      "type": "if",
+                      "condition": "respondAction == 'fold'",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "setActive",
+                          "player": "$player.id",
+                          "active": false
+                        }
+                      ]
+                    },
+                    {
+                      "type": "if",
+                      "condition": "respondAction == 'call'",
+                      "then": [
+                        {
+                          "type": "action",
+                          "action": "compute",
+                          "variable": "matchCost",
+                          "expression": "tableBet - player.currentBet"
+                        },
+                        {
+                          "type": "action",
+                          "action": "depositToPool",
+                          "pool": "pokerPot",
+                          "player": "$player.id",
+                          "amount": "$matchCost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type == 'human'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "playAgain",
+                "exit"
+              ],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice == 'playAgain'",
+          "then": [
+            {
+              "type": "action",
+              "action": "clearAllZones"
+            },
+            {
+              "type": "action",
+              "action": "clearResults"
+            },
+            {
+              "type": "action",
+              "action": "gotoPhase",
+              "phase": "setup"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "phaseOrder": [
+    "setup",
+    "ante",
+    "deal",
+    "blackjackAction",
+    "pokerBettingPreFlop",
+    "flop",
+    "pokerBettingFlop",
+    "turn",
+    "pokerBettingTurn",
+    "river",
+    "pokerBettingRiver",
+    "showdown",
+    "cleanup"
+  ],
+  "phases": {
+    "setup": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "buildDeck",
+          "deck": "standard52",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "shuffle",
+          "zone": "drawPile"
+        },
+        {
+          "type": "action",
+          "action": "resetPool",
+          "pool": "blackjackPot"
+        },
+        {
+          "type": "action",
+          "action": "resetPool",
+          "pool": "pokerPot"
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action",
+              "action": "setActive",
+              "player": "$player.id",
+              "active": true
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        }
+      ]
+    },
+    "ante": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action",
+              "action": "depositToPool",
+              "pool": "blackjackPot",
+              "player": "$player.id",
+              "amount": "$params.blackjackAnte"
+            },
+            {
+              "type": "action",
+              "action": "depositToPool",
+              "pool": "pokerPot",
+              "player": "$player.id",
+              "amount": "$params.pokerAnte"
+            }
+          ]
+        }
+      ]
+    },
+    "deal": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range(2)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "where": "player.active == true",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "blackjackAction": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.active == true",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": [
+                "hit",
+                "stand"
+              ],
+              "variable": "blackjackChoice"
+            },
+            {
+              "type": "if",
+              "condition": "blackjackChoice == 'hit'",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "down"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "pokerBettingPreFlop": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        },
+        {
+          "type": "call",
+          "procedure": "pokerBettingRound"
+        }
+      ]
+    },
+    "flop": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range(3)",
+          "variable": "flopCard",
+          "steps": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "communityCards",
+              "amount": 1,
+              "face": "up"
+            }
+          ]
+        }
+      ]
+    },
+    "pokerBettingFlop": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        },
+        {
+          "type": "call",
+          "procedure": "pokerBettingRound"
+        }
+      ]
+    },
+    "turn": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "communityCards",
+          "amount": 1,
+          "face": "up"
+        }
+      ]
+    },
+    "pokerBettingTurn": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        },
+        {
+          "type": "call",
+          "procedure": "pokerBettingRound"
+        }
+      ]
+    },
+    "river": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "communityCards",
+          "amount": 1,
+          "face": "up"
+        }
+      ]
+    },
+    "pokerBettingRiver": {
+      "steps": [
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "tableBet",
+          "value": 0
+        },
+        {
+          "type": "call",
+          "procedure": "pokerBettingRound"
+        }
+      ]
+    },
+    "showdown": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "action",
+              "action": "flipAll",
+              "zone": "hand_$player.id"
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "bestBlackjackScore",
+          "value": -1
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "bestPokerScore",
+          "value": -1
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "blackjackWinner",
+          "value": ""
+        },
+        {
+          "type": "action",
+          "action": "setVar",
+          "variable": "pokerWinner",
+          "value": ""
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.active == true",
+          "steps": [
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "blackjackScore",
+              "expression": "handTotal('hand_$player.id')"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "pokerScore",
+              "expression": "bestPokerHand('hand_$player.id', 'communityCards')"
+            },
+            {
+              "type": "if",
+              "condition": "blackjackScore <= $params.bustThreshold && blackjackScore > bestBlackjackScore",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "bestBlackjackScore",
+                  "expression": "blackjackScore"
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "blackjackWinner",
+                  "value": "$player.id"
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": "pokerScore > bestPokerScore",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "bestPokerScore",
+                  "expression": "pokerScore"
+                },
+                {
+                  "type": "action",
+                  "action": "setVar",
+                  "variable": "pokerWinner",
+                  "value": "$player.id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "blackjackWinner != ''",
+          "then": [
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "blackjackPot",
+              "player": "$blackjackWinner"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "pokerWinner != ''",
+          "then": [
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "pokerPot",
+              "player": "$pokerWinner"
+            }
+          ]
+        },
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "$player.id == blackjackWinner || $player.id == pokerWinner",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "WIN"
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "LOSE"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cleanup": {
+      "steps": [
+        {
+          "type": "call",
+          "procedure": "standardCleanup"
+        }
+      ]
+    }
+  }
+}

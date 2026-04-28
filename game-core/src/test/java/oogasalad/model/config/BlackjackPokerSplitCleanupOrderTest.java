@@ -4,9 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import oogasalad.model.authoring.GameDefinition;
 import oogasalad.model.authoring.Procedure;
 import oogasalad.model.authoring.Step;
@@ -32,10 +38,66 @@ class BlackjackPokerSplitCleanupOrderTest {
     int humanPromptIndex = findHumanReplayPromptIndex(steps);
 
     assertTrue(humanPromptIndex >= 0, "Expected a human playAgain/exit prompt in standardCleanup");
-    assertTrue(clearAllZonesIndex >= 0, "Expected clearAllZones in standardCleanup");
     assertFalse(
-        clearAllZonesIndex < humanPromptIndex,
+        clearAllZonesIndex >= 0 && clearAllZonesIndex < humanPromptIndex,
         "Bug: clearAllZones runs before replay prompt, so players cannot view final board");
+    assertTrue(
+        hasClearInPlayAgainBranch(steps),
+        "Expected clearAllZones to run only when replaying the next hand");
+  }
+
+  @Test
+  void allGameDefinitions_standardCleanupKeepsBoardVisibleUntilReplay() throws IOException {
+    Path gamesDir = ResourcePaths.resolveDataPrefixPath("data/games");
+    GameDefinitionLoader loader = new GameDefinitionLoader();
+
+    try (Stream<Path> paths = Files.walk(gamesDir)) {
+      for (Path gamePath : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
+        GameDefinition def = loader.load(gamePath);
+        Procedure cleanup = def.procedures().get("standardCleanup");
+        if (cleanup == null) {
+          continue;
+        }
+        List<Step> steps = cleanup.steps();
+        int promptIndex = findHumanReplayPromptIndex(steps);
+        int clearIndex = findActionIndex(steps, "clearAllZones");
+        if (promptIndex < 0 || clearIndex < 0) {
+          continue;
+        }
+        assertFalse(
+            clearIndex < promptIndex,
+            "clearAllZones appears before replay prompt in " + gamesDir.relativize(gamePath));
+      }
+    }
+  }
+
+  @Test
+  void builtinStandardCleanup_shouldPromptBeforeClearingZones() throws IOException {
+    Path builtinsPath = Path.of("src/main/resources/procedures/builtins.json");
+    String builtinsJson = Files.readString(builtinsPath, StandardCharsets.UTF_8);
+    JsonObject root = JsonParser.parseString(builtinsJson).getAsJsonObject();
+    JsonObject standardCleanup = root.getAsJsonObject("standardCleanup");
+    assertNotNull(standardCleanup, "Expected standardCleanup in builtins");
+
+    JsonArray steps = standardCleanup.getAsJsonArray("steps");
+    int promptIndex = -1;
+    int clearIndex = -1;
+    for (int i = 0; i < steps.size(); i++) {
+      JsonObject step = steps.get(i).getAsJsonObject();
+      String type = step.get("type").getAsString();
+      if ("action".equals(type) && "clearAllZones".equals(step.get("action").getAsString())) {
+        clearIndex = i;
+      }
+      if ("forEach".equals(type) && step.has("where")
+          && "player.type == 'human'".equals(step.get("where").getAsString())) {
+        promptIndex = i;
+      }
+    }
+
+    assertTrue(promptIndex >= 0, "Expected human replay prompt in built-in standardCleanup");
+    assertFalse(
+        clearIndex >= 0 && clearIndex < promptIndex,
+        "Built-in clearAllZones should not run before replay prompt");
   }
 
   private int findActionIndex(List<Step> steps, String actionName) {
@@ -72,5 +134,22 @@ class BlackjackPokerSplitCleanupOrderTest {
       }
     }
     return -1;
+  }
+
+  private boolean hasClearInPlayAgainBranch(List<Step> steps) {
+    for (Step step : steps) {
+      if (!(step instanceof Step.If ifStep)) {
+        continue;
+      }
+      if (!"endChoice == 'playAgain'".equals(ifStep.condition())) {
+        continue;
+      }
+      for (Step thenStep : ifStep.thenSteps()) {
+        if (thenStep instanceof Step.Action action && "clearAllZones".equals(action.action())) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 }
