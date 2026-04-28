@@ -20,4 +20,11 @@ public interface TableRoundEndPopup {
 
   /** Clears the popup and stops blocking interaction. */
   void hide();
+
+  /**
+   * Called when the player taps See Board to dismiss the banner and view the table. Typically wires
+   * to the same logic as continuing via an action (clear presenter state so the banner does not
+   * immediately reappear on the next state sync).
+   */
+  default void setPeekBoardDismissCallback(Runnable onPeekBoardDismiss) {}
 }

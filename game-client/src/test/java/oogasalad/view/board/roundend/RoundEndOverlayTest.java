@@ -1,6 +1,5 @@
 package oogasalad.view.board.roundend;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,5 +72,25 @@ class RoundEndOverlayTest {
     assertFalse(overlay.supportsResultToken("UNKNOWN"));
     assertFalse(overlay.isAwaitingUserDismiss());
     assertFalse(overlay.isVisible());
+  }
+
+  @Test
+  void showResult_overlayProvidesSeeBoardButtonToDismiss(FxRobot robot) {
+    RoundEndOverlay overlay = new RoundEndOverlay(uiText);
+    robot.interact(() -> stage.setScene(new Scene(overlay, 500, 300)));
+    robot.interact(() -> overlay.showResult("WIN"));
+    WaitForAsyncUtils.waitForFxEvents();
+
+    assertTrue(overlay.isVisible());
+    assertTrue(
+        robot.lookup("See Board").queryAll().size() > 0,
+        "Round-end overlay should provide a See Board button");
+
+    robot.clickOn("See Board");
+    WaitForAsyncUtils.waitForFxEvents();
+
+    assertFalse(overlay.isAwaitingUserDismiss());
+    assertFalse(overlay.isVisible());
+    assertTrue(overlay.isMouseTransparent());
   }
 }
