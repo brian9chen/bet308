@@ -713,6 +713,39 @@ public class ExpressionEvaluator {
   }
 
   /**
+   * Evaluates the best 5-card Omaha hand enforcing the PLO constraint: exactly 2 cards
+   * from the hole zone and exactly 3 from the community zone. Returns
+   * {@link PokerHandEncoding#PRE_FLOP_SENTINEL} when fewer than 3 community cards are
+   * available, signaling "don't fold yet" to AI.
+   */
+  public int bestOmahaHand(String holeZoneId, String communityZoneId) {
+    List<CardInstance> holeCards = state.zone(holeZoneId).cards();
+    List<CardInstance> communityCards = state.zone(communityZoneId).cards();
+
+    if (communityCards.size() < 3 || holeCards.size() < 2) {
+      return PokerHandEncoding.PRE_FLOP_SENTINEL;
+    }
+
+    int best = 0;
+    for (int[] holeCombo : combinations(holeCards.size(), 2)) {
+      for (int[] commCombo : combinations(communityCards.size(), 3)) {
+        List<CardInstance> hand = new java.util.ArrayList<>(5);
+        for (int i : holeCombo) {
+          hand.add(holeCards.get(i));
+        }
+        for (int i : commCombo) {
+          hand.add(communityCards.get(i));
+        }
+        int score = scoreHand(hand, new int[]{0, 1, 2, 3, 4});
+        if (score > best) {
+          best = score;
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
    * Evaluates the best 5-card poker hand from hole cards + community cards combined.
    * Uses C(n,5) combination search. Returns 200,000,000 when fewer than 5 total cards
    * (pre-flop), signaling "don't fold yet" to AI.
