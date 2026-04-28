@@ -11,27 +11,33 @@ import org.junit.jupiter.api.Test;
 class RoundEndOutcomeCatalogTest {
 
   @Test
-  void defaults_Catalog_FiveEngineTokensInStableOrder() {
+  void defaults_Catalog_EngineTokensInStableOrder() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     List<RoundEndOutcomeSpec> specs = catalog.specs();
-    assertEquals(5, specs.size());
-    assertEquals("WIN", specs.get(0).engineToken());
-    assertEquals("LOSE", specs.get(1).engineToken());
-    assertEquals("PUSH", specs.get(2).engineToken());
-    assertEquals("BUST", specs.get(3).engineToken());
-    assertEquals("FOLD", specs.get(4).engineToken());
+    assertEquals(8, specs.size());
+    assertEquals("WIN",       specs.get(0).engineToken());
+    assertEquals("WIN_BOTH",  specs.get(1).engineToken());
+    assertEquals("WIN_BOARD1",specs.get(2).engineToken());
+    assertEquals("WIN_BOARD2",specs.get(3).engineToken());
+    assertEquals("LOSE",      specs.get(4).engineToken());
+    assertEquals("PUSH",      specs.get(5).engineToken());
+    assertEquals("BUST",      specs.get(6).engineToken());
+    assertEquals("FOLD",      specs.get(7).engineToken());
   }
 
   @Test
-  void defaults_BannerStyleClasses_FiveTableRoundEndTagsInTokenOrder() {
+  void defaults_BannerStyleClasses_TableRoundEndTagsInTokenOrder() {
     RoundEndOutcomeCatalog catalog = RoundEndOutcomeCatalog.defaults();
     List<String> classes = catalog.bannerStyleClasses();
-    assertEquals(5, classes.size());
-    assertEquals("table-round-end-win", classes.get(0));
-    assertEquals("table-round-end-lose", classes.get(1));
-    assertEquals("table-round-end-push", classes.get(2));
-    assertEquals("table-round-end-bust", classes.get(3));
-    assertEquals("table-round-end-fold", classes.get(4));
+    assertEquals(8, classes.size());
+    assertEquals("table-round-end-win",  classes.get(0));
+    assertEquals("table-round-end-win",  classes.get(1));
+    assertEquals("table-round-end-win",  classes.get(2));
+    assertEquals("table-round-end-win",  classes.get(3));
+    assertEquals("table-round-end-lose", classes.get(4));
+    assertEquals("table-round-end-push", classes.get(5));
+    assertEquals("table-round-end-bust", classes.get(6));
+    assertEquals("table-round-end-fold", classes.get(7));
   }
 
   @Test

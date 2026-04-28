@@ -33,6 +33,8 @@ final class BuiltinExpressionFunctions {
           ctx.evaluator().evaluatePokerHand(ctx.resolveZoneName(args.getFirst()))),
       function("bestPokerHand", (ctx, args) -> ctx.evaluator().bestPokerHand(
           ctx.resolveZoneName(args.get(0)), ctx.resolveZoneName(args.get(1)))),
+      function("bestOmahaHand", (ctx, args) -> ctx.evaluator().bestOmahaHand(
+          ctx.resolveZoneName(args.get(0)), ctx.resolveZoneName(args.get(1)))),
       function("activePlayers", (ctx, args) -> ctx.evaluator().countActivePlayers()),
       function("activePlayerList", (ctx, args) -> ctx.evaluator().getActivePlayerList()),
       function("pool", (ctx, args) -> ctx.state().poolValue(ctx.asString(args.getFirst()))),
