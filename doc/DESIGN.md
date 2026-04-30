@@ -21,6 +21,8 @@
 
 * Andrew Li
 
+    In the first few sprints I assisted Brian in developing the base of the repository. Later, I worked on redoing the authoring environment, making it more user friendly by removing all pseudo-code and inserting macro shortcuts for easier game development. I also fixed existing bugs and refactored existing architecture within the authoring environment (such as card effects - although I ran out of time on this). Since I implemented the login feature, I was also responsible for configuring our external database and deploying our server. Finally, I smoothed over some small UI bugs towards the final submission. Throughout the whole process, I constantly refactored both my own and other's code. 
+
 * Ashley Ruan
 
 
