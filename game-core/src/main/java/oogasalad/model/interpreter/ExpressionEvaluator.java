@@ -713,6 +713,42 @@ public class ExpressionEvaluator {
   }
 
   /**
+   * Evaluates a 5-card ace-to-five lowball hand and returns a numeric score. Lower is better.
+   * Straights and flushes are ignored; aces are always treated as low.
+   */
+  public int evaluateAceToFiveLowHand(String zoneId) {
+    ZoneState zone = state.zone(zoneId);
+    List<CardInstance> cards = zone.cards();
+    if (cards.size() < PokerHandEncoding.POKER_HAND_SIZE) {
+      return Integer.MAX_VALUE;
+    }
+
+    int[] values = new int[PokerHandEncoding.POKER_HAND_SIZE];
+    for (int i = 0; i < PokerHandEncoding.POKER_HAND_SIZE; i++) {
+      CardTemplate template = state.getCardTemplate(cards.get(i).cardTypeId());
+      values[i] = aceToFiveValue(template);
+    }
+    java.util.Arrays.sort(values);
+
+    Map<Integer, Integer> counts = new java.util.LinkedHashMap<>();
+    for (int i = values.length - 1; i >= 0; i--) {
+      counts.merge(values[i], 1, Integer::sum);
+    }
+
+    List<Integer> groupSizes = new java.util.ArrayList<>(counts.values());
+    groupSizes.sort(java.util.Comparator.reverseOrder());
+
+    int categoryScore = aceToFiveCategory(groupSizes);
+
+    int tiebreakScore = 0;
+    for (int i = values.length - 1; i >= 0; i--) {
+      tiebreakScore = tiebreakScore * 15 + values[i];
+    }
+
+    return categoryScore * 1_000_000 + tiebreakScore;
+  }
+
+  /**
    * Evaluates the best 5-card Omaha hand enforcing the PLO constraint: exactly 2 cards
    * from the hole zone and exactly 3 from the community zone. Returns
    * {@link PokerHandEncoding#PRE_FLOP_SENTINEL} when fewer than 3 community cards are
@@ -842,6 +878,43 @@ public class ExpressionEvaluator {
       mult /= PokerHandEncoding.KICKER_SCALE_DIVISOR;
     }
     return score;
+  }
+
+  private int aceToFiveValue(CardTemplate template) {
+    if (template == null || template.values() == null || template.values().isEmpty()) {
+      return 0;
+    }
+    if ("Ace".equalsIgnoreCase(template.rank())
+        || (template.tags() != null && template.tags().contains("ace"))
+        || template.values().contains(PokerHandEncoding.ACE_VALUE)) {
+      return 1;
+    }
+    return template.values().getFirst();
+  }
+
+  private int aceToFiveCategory(List<Integer> groupSizes) {
+    int largestGroup = groupSizes.isEmpty() ? 0 : groupSizes.getFirst();
+    int secondGroup = groupSizes.size() > 1 ? groupSizes.get(1) : 0;
+
+    if (largestGroup == 1) {
+      return 0;
+    }
+    if (largestGroup == 2 && secondGroup == 1) {
+      return 1;
+    }
+    if (largestGroup == 2) {
+      return 2;
+    }
+    if (largestGroup == 3 && secondGroup == 1) {
+      return 3;
+    }
+    if (largestGroup == 3) {
+      return 4;
+    }
+    if (largestGroup == 4) {
+      return 5;
+    }
+    return 6;
   }
 
   private List<int[]> combinations(int n, int k) {
