@@ -7,7 +7,7 @@
 
 * Brian Chen
 
-    I helped guide discussions and make sure we were aligned on the goals for each sprint. In the first few sprints, I was in charge of developing the Card, Deck, Hand, etc. objects in the repository. I then worked on developing the infrastructure to support AI features in the game, particularly AI players for all different types of multiplayer games. Finally, I helped extend multiplayer so it could support more than 2 players and also work across both UNO and Poker. I also added cheat keys into the game to allow increasing or decreasing a player’s balance, mainly for testing and debugging purposes. Toward the end of the sprint, I led a refactoring effort to reorganize large packages into smaller ones and increase testing coverage in the backend module.
+    I helped guide discussions and make sure we were aligned on the goals for each sprint. I worked mostly in the backend game-core module, but helped with fixes/refactors/implementations across the repository.  In the first few sprints, I was in charge of developing the Card, Deck, Hand, etc. objects. I then worked on developing the infrastructure to support AI features in the game, particularly AI players for all different types of multiplayer games. Finally, I helped extend multiplayer so it could support more than 2 players and also work across both UNO and Poker. I also worked on misc. features like cheat keys, themes, etc. Toward the end of the sprint, I led a refactoring effort to reorganize large packages into smaller ones and increase testing coverage in the backend module.
 
 * Michael Setji
 
