@@ -1,94 +1,122 @@
-# DESIGN Document for PROJECT_NAME
-### Team
-### Names
+# DESIGN Document for Oogasalad
+### Bet308
+### Brian Chen, Michael Setji, Ashley Ruan, Andrew Li, Michael Lei, Lydia Jung, Allen Yao, Carrie Hang
 
 
 ## Team Roles and Responsibilities
 
- * Team Member #1
+* Brian Chen
 
- * Team Member #2
+    I helped guide discussions and make sure we were aligned on the goals for each sprint. In the first few sprints, I was in charge of developing the Card, Deck, Hand, etc. objects in the repository. I then worked on developing the infrastructure to support AI features in the game, particularly AI players for all different types of multiplayer games. Finally, I helped extend multiplayer so it could support more than 2 players and also work across both UNO and Poker. I also added cheat keys into the game to allow increasing or decreasing a player’s balance, mainly for testing and debugging purposes. Toward the end of the sprint, I led a refactoring effort to reorganize large packages into smaller ones and increase testing coverage in the backend module.
 
- * Team Member #3
+* Michael Setji
 
- * Team Member #4
+* Allen Yao
+
+* Carrie Hang
+
+* Lydia Jung
+
+* Michael Lei
+
+* Andrew Li
+
+* Ashley Ruan
 
 
 ## Design Goals
 
- * Goal #1
- 
- * Goal #2
- 
- * Goal #3
- 
+* Keep the project data-driven so built-in games and user-authored variants can be loaded from JSON rather than hardcoded into the client.
+
+* Separate engine logic, JavaFX UI, and server-backed features so different parts of the team can work in parallel without tightly coupling their code.
+
+* Make the architecture extensible enough to support new card games, alternate table layouts, AI help, and multiplayer without rewriting the core runtime.
+
 
 #### How were Specific Features Made Easy to Add
 
- * Feature #1
- 
- * Feature #2
- 
- * Feature #3
- 
+* New games and variants are built around `GameDefinition` JSON files, which describe decks, zones, players, phases, procedures, parameters, and metadata in one shared format.
+
+* New gameplay behaviors are expressed through reusable interpreter steps, procedures, expressions, and card effects, so many rule changes can be made by editing data instead of adding new engine classes.
+
+* New UI looks and user-facing features are isolated behind themes, resource bundles, layout strategies, and client/server boundaries, which keeps presentation and infrastructure changes from leaking into the engine.
+
 
 ## High-level Design
 
+The final system is organized as three cooperating modules. `game-core` contains the shared model, authoring schema, validation, interpreter, runtime state, and AI/advice abstractions. `game-client` contains the JavaFX application, authoring environment, table views, account/profile screens, and network client. `game-server` contains the HTTP/WebSocket backend for authentication, profile data, cloud saves, and multiplayer room management.
+
+The most important design decision was moving from a “one game, one rules class” mindset to a declarative runtime. Instead of baking Blackjack, Poker, or UNO directly into the engine, the engine consumes authored `GameDefinition` data and executes phase/procedure steps through an interpreter. That let the same runtime power built-in games, variants, authoring previews, and network-loaded definitions.
+
 #### Core Classes and Abstractions, their Responsibilities and Collaborators
 
- * Class #1
- 
- * Class #2
- 
- * Class #3
- 
- * Class #4
- 
+* `GameDefinition` and the authoring model classes (`CardTemplate`, `DeckDefinition`, `ZoneDefinition`, `Phase`, `Procedure`, `Step`, `GameMeta`) form the shared contract between authoring, runtime loading, validation, and play. They are the source of truth for what a game is.
+
+* `GameDefinitionLoader`, `GameDefinitionWriter`, and `GameValidator` own the JSON boundary. They load game definitions from disk, synthesize card templates from deck sources when needed, validate authored data, and write updated definitions back out for reuse by the client and authoring environment.
+
+* `AuthoredGameEngine` is the main runtime session object for local/authored play. It owns the active `GameState`, starts phases, handles player actions, coordinates AI turns and AI advice, and exposes a session interface that the JavaFX client can render and control.
+
+* `GameflowInterpreter`, `ExpressionEvaluator`, and `ActionExecutor` are the execution core behind `AuthoredGameEngine`. The interpreter walks through declarative `Step` objects, pauses on `askAction`, resumes with player input, evaluates conditions and expressions, and applies state-changing actions to the runtime model.
+
+* `GameState`, `PlayerState`, `ZoneState`, and `CardInstance` are the authoritative mutable runtime model. The UI reads from these structures, but the engine and interpreter are responsible for mutating them.
+
+* `SceneManager` is the main client-side coordinator. It manages navigation across authentication, splash/menu flow, gameplay, authoring, profile screens, and multiplayer entry points. It collaborates with `GameplaySessionLauncher`, `GameplaySessionManager`, `AccountSessionManager`, and `AuthoredGameplayCoordinator`.
+
+* `AuthoringView` and `AuthoringSession` split authoring responsibilities cleanly. `AuthoringView` builds the JavaFX editor, while `AuthoringSession` handles file discovery, load/save behavior, deck synthesis, and validation so authoring logic stays testable and out of the view layer.
+
+* `AuthoredTableView`, `GameSessionPresenter`, and `ActionPanelController` form the main gameplay presentation layer. They render zones and player state, choose seat/pot display strategies from layout metadata, translate available actions into controls, and keep the table reactive to engine state changes.
+
+* `GameServerApp` is the composition root for backend features. It wires together the database, migrations, auth services, profile services, cloud-save services, and `GameRoomManager`, then exposes them through Javalin HTTP and WebSocket routes.
 
 
 ## Assumptions or Simplifications
 
- * Decision #1
- 
- * Decision #2
- 
- * Decision #3
- 
- * Decision #4
- 
+* The project is optimized for card-game style experiences. The model is flexible, but the built-in macros, layouts, and UX assumptions are centered around games like Blackjack, Poker, and UNO rather than arbitrary genres.
+
+* Authored behavior has to fit inside the supported JSON vocabulary of phases, steps, expressions, effects, and procedures. We intentionally do not allow arbitrary user code execution inside game definitions.
+
+* Local guest play is treated as a first-class mode. Server-backed features such as login, cloud saves, and multiplayer enhance the experience, but the core gameplay loop does not require them.
+
+* LLM-backed authoring and move advice are optional integrations. If an `API_KEY` is not configured, the app should still remain playable and the engine should still function with deterministic or no-AI fallbacks.
+
+* The server is designed for project/demo scope rather than a production-scale public service. Simplicity and clear boundaries were prioritized over advanced deployment, matchmaking, and recovery features.
 
 
 ## Changes from the Original Plan
 
- * Change #1
- 
- * Change #2
- 
- * Change #3
- 
- * Change #4
- 
+* We moved away from the original idea of having each game primarily own its own imperative rules class. The final design keeps some game-specific support code, but the main runtime behavior is driven by JSON-authored phases, procedures, and interpreter steps.
+
+* The architecture expanded from a mostly single-application MVC plan into a multi-module system with `game-core`, `game-client`, and `game-server`. This gave us cleaner reuse across local play, authoring, and networked features.
+
+* Authoring logic was refactored out of the JavaFX editor and into `AuthoringSession`. That change made file I/O and validation easier to test and kept the view focused on interface concerns.
+
+* Table layout decisions stopped depending on filesystem paths and instead moved into `GameDefinition` metadata. That made presentation more robust for authored games and necessary for games loaded over the network.
+
+* Deck generation became fully data-driven. Instead of relying on hardcoded standard-card helpers, the loader can synthesize card templates from deck source files and rank/value mappings.
+
+* AI integration was added behind an injected `LLMClient` boundary. This let us add AI-assisted authoring, AI move suggestions, and smarter bots without making the core engine depend directly on a specific network API.
+
 
 ## How to Add New Features
 
 #### Features Designed to be Easy to Add
 
- * Feature #1
- 
- * Feature #2
- 
- * Feature #3
- 
- * Feature #4
- 
+* New game variants can be added by creating or editing a JSON `GameDefinition`, then loading it through the existing authoring/runtime pipeline. This is the main extension path for built-in variants and student-authored games.
+
+* New reusable mechanics can be added by extending the interpreter/effect vocabulary or by registering new built-in procedures and macros. That keeps future rules work additive rather than forcing a rewrite of the engine.
+
+* New table presentations can be added by introducing another layout strategy or view helper, while leaving the core `GameState` and engine untouched.
+
+* New client polish features such as themes, localization entries, authoring panels, or profile fields can be layered on without changing the runtime contract for how games execute.
+
+* New server-backed flows can be added by extending the API/client boundary around `GameServerApp` and `GameServerClient`, rather than embedding HTTP logic into gameplay code.
 
 #### Features Not Yet Done
 
- * Feature #1
- 
- * Feature #2
- 
- * Feature #3
- 
- * Feature #4
- 
+* A fully open third-party plugin system is still more of an architectural direction than a finished product. Extensibility today mostly comes from bundled registries, JSON definitions, and code-level additions inside the repo.
+
+* Truly arbitrary user-authored rule scripting is not supported. The current design intentionally restricts authored behavior to the interpreter’s supported actions, effects, and expressions.
+
+* The runtime hints at supporting broader game families, but the shipped content and authoring flow are still tuned to the project’s card-game focus rather than a general-purpose game engine.
+
+* The multiplayer/backend path works for project goals, but there is still room for more robust reconnect handling, scalability, and long-lived production concerns if the system were expanded further.
