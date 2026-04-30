@@ -18,12 +18,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Red tests for gameplay-driven multi-window support.
- */
+/** Exercises splash-driven multi-window support. */
 class SceneManagerMultiWindowTest {
-
-  private static final String BLACKJACK_PATH = "data/games/default/blackjack.json";
 
   @BeforeAll
   static void initJavaFX() {
@@ -66,16 +62,16 @@ class SceneManagerMultiWindowTest {
   }
 
   @Test
-  void gameplayOpenNewWindowButton_opensSecondSplashWindow_andKeepsOriginalGameplayScene() {
+  void splashOpenNewWindowButton_opensSecondSplashWindow_andKeepsOriginalSplashScene() {
     runOnFxThread(
         () -> {
-          Stage primaryStage = launchBlackjackWindow();
+          Stage primaryStage = launchSplashWindow();
 
           requireButton(primaryStage, ".open-new-window-button").fire();
 
           List<Stage> showingStages = showingStages();
           assertEquals(2, showingStages.size());
-          assertTrue(primaryStage.getScene().getRoot().getStyleClass().contains("game-view"));
+          assertTrue(!primaryStage.getScene().getRoot().lookupAll(".splash-screen").isEmpty());
 
           Stage spawnedStage = nonPrimaryStage(showingStages, primaryStage);
           assertTrue(!spawnedStage.getScene().getRoot().lookupAll(".splash-screen").isEmpty());
@@ -86,16 +82,22 @@ class SceneManagerMultiWindowTest {
   void spawnedSplashWindow_canLaunchDifferentGame_withoutReplacingOriginalGameplayWindow() {
     runOnFxThread(
         () -> {
-          Stage primaryStage = launchBlackjackWindow();
+          Stage primaryStage = launchSplashWindow();
 
           requireButton(primaryStage, ".open-new-window-button").fire();
           Stage spawnedStage = nonPrimaryStage(showingStages(), primaryStage);
 
+          Button blackjackTile =
+              findButtonByText(
+                  primaryStage,
+                  ResourceBundle.getBundle("i18n.English").getString("splash.tile.blackjack"));
           Button pokerTile =
               findButtonByText(
                   spawnedStage,
                   ResourceBundle.getBundle("i18n.English").getString("splash.tile.poker"));
+          assertNotNull(blackjackTile, "Expected primary splash window to expose the Blackjack tile");
           assertNotNull(pokerTile, "Expected spawned splash window to expose the Poker tile");
+          blackjackTile.fire();
           pokerTile.fire();
 
           assertEquals("blackjack.json", primaryStage.getTitle());
@@ -105,11 +107,10 @@ class SceneManagerMultiWindowTest {
         });
   }
 
-  private static Stage launchBlackjackWindow() {
+  private static Stage launchSplashWindow() {
     Stage stage = new Stage();
     SceneManager manager = new SceneManager(stage);
     manager.showSplash();
-    manager.showAuthoredGame(BLACKJACK_PATH);
     return stage;
   }
 

@@ -55,6 +55,7 @@ public class SceneManager {
   private static final double MIN_PRIMARY_SIZE_FRACTION = 0.75;
   private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * MIN_PRIMARY_SIZE_FRACTION;
   private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * MIN_PRIMARY_SIZE_FRACTION;
+  private static final double SPAWNED_WINDOW_OFFSET = 32;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private record PrimarySceneOptions(
@@ -194,6 +195,7 @@ public class SceneManager {
             info -> showNetworkGame(info.roomId(), info.displayName(), info.serverMeta())),
         () -> accountInteractionCoordinator.openJoinMultiplayerRoomDialog(
             (roomId, displayName) -> showNetworkGame(roomId, displayName, null)),
+        this::openNewWindow,
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
@@ -433,6 +435,15 @@ public class SceneManager {
     }
   }
 
+  private void openNewWindow() {
+    Stage stage = new Stage();
+    SceneManager spawnedManager = new SceneManager(stage);
+    spawnedManager.accountSessionManager.applyWindowBootstrap(
+        accountSessionManager.snapshotForNewWindow());
+    copyWindowBounds(stage);
+    spawnedManager.showSplashInternal();
+  }
+
   /**
    * Shows a friendly message when the host server ends the room; other codes show an error.
    *
@@ -514,6 +525,20 @@ public class SceneManager {
 
   private static String fileNameFromPath(String definitionPath) {
     return Path.of(definitionPath).getFileName().toString();
+  }
+
+  private void copyWindowBounds(Stage stage) {
+    if (!primaryStage.isShowing()) {
+      return;
+    }
+    if (primaryStage.getWidth() > 0) {
+      stage.setWidth(primaryStage.getWidth());
+    }
+    if (primaryStage.getHeight() > 0) {
+      stage.setHeight(primaryStage.getHeight());
+    }
+    stage.setX(primaryStage.getX() + SPAWNED_WINDOW_OFFSET);
+    stage.setY(primaryStage.getY() + SPAWNED_WINDOW_OFFSET);
   }
 
   private ResourceBundle uiText() {

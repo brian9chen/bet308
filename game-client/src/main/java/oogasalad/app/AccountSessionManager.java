@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -34,6 +35,15 @@ public class AccountSessionManager {
       new GameServerClient(ClientSettings.multiplayerBaseUrl());
   private AccountSession accountSession = AccountSession.guestSession();
   private ResourceBundle uiText;
+
+  record WindowBootstrap(AccountSession accountSession, String uiBundleName, String apiBaseUrl) {
+
+    WindowBootstrap {
+      Objects.requireNonNull(accountSession, "accountSession");
+      Objects.requireNonNull(uiBundleName, "uiBundleName");
+      Objects.requireNonNull(apiBaseUrl, "apiBaseUrl");
+    }
+  }
 
   /**
    * Creates the account-session manager with a default UI language bundle.
@@ -205,6 +215,25 @@ public class AccountSessionManager {
         Platform.runLater(onComplete);
       }
     });
+  }
+
+  /**
+   * Captures the current account and UI state so another top-level window can mirror this window.
+   */
+  WindowBootstrap snapshotForNewWindow() {
+    return new WindowBootstrap(accountSession, uiText.getBaseBundleName(), apiClient.baseUrl());
+  }
+
+  /**
+   * Applies account and UI state copied from another app window.
+   *
+   * @param bootstrap snapshot produced by {@link #snapshotForNewWindow()}
+   */
+  void applyWindowBootstrap(WindowBootstrap bootstrap) {
+    Objects.requireNonNull(bootstrap, "bootstrap");
+    accountSession = bootstrap.accountSession();
+    uiText = ResourceBundle.getBundle(bootstrap.uiBundleName());
+    apiClient = new GameServerClient(bootstrap.apiBaseUrl());
   }
 
   private void applyAccountLanguage() {

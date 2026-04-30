@@ -102,6 +102,7 @@ public class SplashScreen {
         null,
         null,
         null,
+        null,
         requestedWidth,
         requestedHeight);
   }
@@ -112,6 +113,7 @@ public class SplashScreen {
    * @param onCreateMultiplayerRoom when non-null with {@code onJoinMultiplayerRoom}, adds splash
    *                                controls for hosted and join-by-id multiplayer.
    * @param onJoinMultiplayerRoom join-by-room-id flow
+   * @param onOpenNewWindow when non-null, adds a splash-level button for opening another window.
    * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
    * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
    *                           the FAB shows that image; otherwise the generic person glyph is used.
@@ -126,6 +128,7 @@ public class SplashScreen {
       Consumer<String> onDataGameLoadedIntoAuthoring,
       Runnable onCreateMultiplayerRoom,
       Runnable onJoinMultiplayerRoom,
+      Runnable onOpenNewWindow,
       Runnable onOpenProfile,
       String profileFabAvatarId,
       Long accountChipBalance,
@@ -200,7 +203,12 @@ public class SplashScreen {
       chipBalanceLabel.setText(
           formatChipBalanceText(uiText, accountChipBalance.longValue()));
     }
-    HBox topLanguageBar = buildTopLanguageBar(languageLabel, languageSelector, chipBalanceLabel);
+    Button openNewWindowButton = null;
+    if (onOpenNewWindow != null) {
+      openNewWindowButton = createOpenNewWindowButton(onOpenNewWindow);
+    }
+    HBox topLanguageBar = buildTopLanguageBar(
+        languageLabel, languageSelector, openNewWindowButton, chipBalanceLabel);
 
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
@@ -298,6 +306,7 @@ public class SplashScreen {
         loadAuthoringButton,
         createMultiplayerButton,
         joinMultiplayerButton,
+        openNewWindowButton,
         profileFab,
         chipBalanceLabel,
         accountChipBalance,
@@ -318,17 +327,33 @@ public class SplashScreen {
   }
 
   private HBox buildTopLanguageBar(
-      Label languageLabel, ComboBox<LanguageOption> languageSelector, Label chipBalanceLabel) {
+      Label languageLabel,
+      ComboBox<LanguageOption> languageSelector,
+      Button openNewWindowButton,
+      Label chipBalanceLabel) {
     HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
     topBar.setAlignment(Pos.CENTER_LEFT);
-    if (chipBalanceLabel != null) {
+    if (openNewWindowButton != null || chipBalanceLabel != null) {
       Region spacer = new Region();
       HBox.setHgrow(spacer, Priority.ALWAYS);
-      topBar.getChildren().addAll(spacer, chipBalanceLabel);
+      topBar.getChildren().add(spacer);
+      if (openNewWindowButton != null) {
+        topBar.getChildren().add(openNewWindowButton);
+      }
+      if (chipBalanceLabel != null) {
+        topBar.getChildren().add(chipBalanceLabel);
+      }
     }
     topBar.setPadding(new Insets(16, 32, 8, 32));
     topBar.getStyleClass().add("splash-language-bar");
     return topBar;
+  }
+
+  private Button createOpenNewWindowButton(Runnable onOpenNewWindow) {
+    Button button = new Button(openNewWindowLabel(uiText));
+    button.getStyleClass().addAll("action-btn", "btn-active", "open-new-window-button");
+    button.setOnAction(e -> onOpenNewWindow.run());
+    return button;
   }
 
   private static String formatChipBalanceText(ResourceBundle bundle, long balance) {
@@ -442,6 +467,7 @@ public class SplashScreen {
       Button loadAuthoringButton,
       Button createMultiplayerButton,
       Button joinMultiplayerButton,
+      Button openNewWindowButton,
       Button profileFab,
       Label chipBalanceLabel,
       Long accountChipBalance,
@@ -472,6 +498,9 @@ public class SplashScreen {
       }
       if (joinMultiplayerButton != null) {
         joinMultiplayerButton.setText(selectedBundle.getString("splash.multiplayer.joinRoom"));
+      }
+      if (openNewWindowButton != null) {
+        openNewWindowButton.setText(openNewWindowLabel(selectedBundle));
       }
       if (profileFab != null) {
         Tooltip tip = profileFab.getTooltip();
@@ -512,6 +541,14 @@ public class SplashScreen {
       return uiText.getBaseBundleName();
     }
     return selected.bundleName();
+  }
+
+  private static String openNewWindowLabel(ResourceBundle bundle) {
+    String key = "splash.openNewWindowButton";
+    if (bundle.containsKey(key)) {
+      return bundle.getString(key);
+    }
+    return "Open New Window";
   }
 
   private record LanguageOption(String bundleName, String displayText) {

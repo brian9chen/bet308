@@ -105,6 +105,39 @@ class SplashScreenTest {
   }
 
   @Test
+  void buildScene_OpenNewWindowHandlerPresent_TopBarButtonFiresHandler() {
+    AtomicBoolean opened = new AtomicBoolean(false);
+    SplashScreen splash = new SplashScreen(englishBundle());
+    Scene scene =
+        splash.buildScene(
+            s -> {},
+            b -> {},
+            () -> {},
+            defaultGames(),
+            List.of(),
+            null,
+            null,
+            null,
+            () -> opened.set(true),
+            null,
+            null,
+            null,
+            TEST_WIDTH,
+            TEST_HEIGHT);
+    BorderPane inner = splashBorderPane(scene);
+    HBox topRow = (HBox) inner.getTop();
+    Button button =
+        (Button)
+            topRow.getChildren().stream()
+                .filter(Button.class::isInstance)
+                .findFirst()
+                .orElseThrow();
+    assertEquals(englishBundle().getString("splash.openNewWindowButton"), button.getText());
+    button.fire();
+    assertTrue(opened.get());
+  }
+
+  @Test
   void buildScene_NullOnGameSelect_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
@@ -213,6 +246,7 @@ class SplashScreenTest {
             null,
             null,
             null,
+            null,
             () -> {},
             "fox",
             7L,
@@ -252,6 +286,7 @@ class SplashScreenTest {
             () -> {},
             defaultGames(),
             List.of(),
+            null,
             null,
             null,
             null,
