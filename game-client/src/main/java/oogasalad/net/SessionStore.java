@@ -22,6 +22,7 @@ public final class SessionStore {
 
   private static final String KEY_TOKEN = "token";
   private static final String KEY_BASE_URL = "baseUrl";
+  private static final String KEY_THEME_ID = "themeId";
 
   private final Path file;
 
@@ -39,45 +40,62 @@ public final class SessionStore {
   }
 
   public void saveToken(String token, String baseUrl) throws IOException {
-    Properties p = new Properties();
-    if (Files.isRegularFile(file)) {
-      try (Reader r = Files.newBufferedReader(file)) {
-        p.load(r);
-      }
-    }
+    Properties p = loadProperties();
     p.setProperty(KEY_TOKEN, token);
     if (baseUrl != null && !baseUrl.isBlank()) {
       p.setProperty(KEY_BASE_URL, baseUrl);
     }
-    Files.createDirectories(file.getParent());
-    try (Writer w = Files.newBufferedWriter(file)) {
-      p.store(w, "Oogasalad session — token only; do not commit this file");
-    }
+    storeProperties(p);
   }
 
   public String loadToken() throws IOException {
-    if (!Files.isRegularFile(file)) {
-      return null;
-    }
-    Properties p = new Properties();
-    try (Reader r = Files.newBufferedReader(file)) {
-      p.load(r);
-    }
+    Properties p = loadProperties();
     return p.getProperty(KEY_TOKEN);
   }
 
   public String loadSavedBaseUrlOrNull() throws IOException {
-    if (!Files.isRegularFile(file)) {
-      return null;
-    }
-    Properties p = new Properties();
-    try (Reader r = Files.newBufferedReader(file)) {
-      p.load(r);
-    }
+    Properties p = loadProperties();
     return p.getProperty(KEY_BASE_URL);
+  }
+
+  public void saveThemeId(String themeId) throws IOException {
+    Properties p = loadProperties();
+    if (themeId == null || themeId.isBlank()) {
+      p.remove(KEY_THEME_ID);
+    } else {
+      p.setProperty(KEY_THEME_ID, themeId);
+    }
+    if (p.isEmpty()) {
+      clear();
+      return;
+    }
+    storeProperties(p);
+  }
+
+  public String loadSavedThemeIdOrNull() throws IOException {
+    Properties p = loadProperties();
+    return p.getProperty(KEY_THEME_ID);
   }
 
   public void clear() throws IOException {
     Files.deleteIfExists(file);
+  }
+
+  private Properties loadProperties() throws IOException {
+    Properties p = new Properties();
+    if (!Files.isRegularFile(file)) {
+      return p;
+    }
+    try (Reader r = Files.newBufferedReader(file)) {
+      p.load(r);
+    }
+    return p;
+  }
+
+  private void storeProperties(Properties p) throws IOException {
+    Files.createDirectories(file.getParent());
+    try (Writer w = Files.newBufferedWriter(file)) {
+      p.store(w, "Oogasalad session — local client preferences and token; do not commit this file");
+    }
   }
 }
