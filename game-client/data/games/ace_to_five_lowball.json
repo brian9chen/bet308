@@ -7,7 +7,7 @@
     "category": "casino",
     "icon": "poker.png",
     "engineProfile": "poker",
-    "aiProfile": "none",
+    "aiProfile": "ace_to_five_lowball",
     "tableLayout": "poker_ring"
   },
   "deckSource": "data/cards/standard52.json",
@@ -58,7 +58,20 @@
       "perPlayer": true
     }
   },
-  "players": {},
+  "players": {
+    "AI_1": {
+      "id": "AI_1",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    },
+    "AI_2": {
+      "id": "AI_2",
+      "role": "Player",
+      "type": "ai",
+      "balance": 1000
+    }
+  },
   "playerTemplate": {
     "role": "Player",
     "type": "human",

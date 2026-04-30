@@ -2,12 +2,15 @@ package oogasalad.model.ai.profile;
 
 import java.util.List;
 import oogasalad.model.advice.LLMAdviceEngine.AdvicePromptBuilder;
+import oogasalad.model.advice.poker.AceToFiveLowballAdvicePromptBuilder;
 import oogasalad.model.advice.LLMAdviceService.GameContextFactory;
 import oogasalad.model.advice.poker.PokerAdvicePromptBuilder;
 import oogasalad.model.advice.uno.UnoAdvicePromptBuilder;
 import oogasalad.model.ai.AIDecisionEngine;
 import oogasalad.model.ai.AlwaysCallEngine;
 import oogasalad.model.ai.GameContext;
+import oogasalad.model.ai.poker.AceToFiveLowballEngine;
+import oogasalad.model.ai.poker.AceToFiveLowballPromptBuilder;
 import oogasalad.model.ai.llm.PromptBuilder;
 import oogasalad.model.ai.poker.PokerGameContext;
 import oogasalad.model.ai.poker.PokerPromptBuilder;
@@ -31,6 +34,13 @@ final class BuiltinAiProfileSupport {
           AlwaysCallEngine::new,
           PokerPromptBuilder::new,
           PokerAdvicePromptBuilder::new,
+          PokerGameContext::fromGameState),
+      support(
+          AiProfile.ACE_TO_FIVE_LOWBALL,
+          PokerGameContext::fromGameState,
+          AceToFiveLowballEngine::new,
+          AceToFiveLowballPromptBuilder::new,
+          AceToFiveLowballAdvicePromptBuilder::new,
           PokerGameContext::fromGameState),
       support(
           AiProfile.UNO,
