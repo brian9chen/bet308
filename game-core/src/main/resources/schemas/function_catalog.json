@@ -150,6 +150,14 @@
       {"name": "zone", "type": "zone", "description": "Zone containing exactly 5 cards"}
     ]
   },
+  "aceToFiveLowHand": {
+    "description": "Evaluate a 5-card ace-to-five lowball hand and return a numeric score (lower is better; straights and flushes are ignored)",
+    "category": "scoring",
+    "returnType": "number",
+    "params": [
+      {"name": "zone", "type": "zone", "description": "Zone containing exactly 5 cards"}
+    ]
+  },
   "bestPokerHand": {
     "description": "Find the best 5-card poker hand from hole cards + community cards combined",
     "category": "scoring",
