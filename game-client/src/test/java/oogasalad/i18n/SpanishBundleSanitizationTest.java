@@ -18,6 +18,10 @@ class SpanishBundleSanitizationTest {
   private static final Pattern NON_ASCII = Pattern.compile("[^\\x00-\\x7F]");
   private static final Pattern QUESTION_MARK_PLACEHOLDER =
       Pattern.compile("[\\p{Alnum}]\\?[\\p{Alnum}]");
+  private static final Pattern ESCAPED_SPANISH_ACCENT_OR_PUNCTUATION =
+      Pattern.compile(
+          "\\\\u00(?:a1|bf|c1|c9|cd|d1|d3|da|e1|e9|ed|f1|f3|fa)",
+          Pattern.CASE_INSENSITIVE);
 
   @Test
   void spanishBundle_keepsUiTextAsciiOnly() throws Exception {
@@ -34,6 +38,15 @@ class SpanishBundleSanitizationTest {
     assertTrue(
         offenders.isEmpty(),
         () -> "Spanish bundle still contains corrupted in-word '?' placeholders: " + offenders);
+  }
+
+  @Test
+  void spanishBundle_doesNotContainEscapedSpanishAccentsOrInvertedPunctuation() throws Exception {
+    List<String> offenders = matchingLines(
+        line -> ESCAPED_SPANISH_ACCENT_OR_PUNCTUATION.matcher(line).find());
+    assertTrue(
+        offenders.isEmpty(),
+        () -> "Spanish bundle still contains escaped accented Spanish characters: " + offenders);
   }
 
   private static List<String> matchingLines(Predicate<String> predicate)

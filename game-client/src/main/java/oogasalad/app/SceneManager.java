@@ -253,7 +253,7 @@ public class SceneManager {
    * @param returnFromTemplateHandler navigation when the user leaves without starting authoring
    */
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
-    TemplatePickerScreen picker = new TemplatePickerScreen();
+    TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
@@ -526,8 +526,8 @@ public class SceneManager {
 
   private void showValidationAlert(List<String> issues) {
     Alert alert = new Alert(Alert.AlertType.WARNING);
-    alert.setTitle("Cannot play");
-    alert.setHeaderText("Fix validation errors before playing.");
+    alert.setTitle(uiText().getString("authoring.play.cannotPlayTitle"));
+    alert.setHeaderText(uiText().getString("authoring.play.validationErrorsHeader"));
     alert.setContentText(String.join("\n", issues));
     alert.showAndWait();
   }
