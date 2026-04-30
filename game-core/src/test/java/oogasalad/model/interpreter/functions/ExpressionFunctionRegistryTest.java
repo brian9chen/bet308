@@ -90,6 +90,15 @@ class ExpressionFunctionRegistryTest {
   }
 
   @Test
+  void withBuiltins_registersAceToFiveLowHand() {
+    ExpressionFunctionRegistry registry = ExpressionFunctionRegistry.withBuiltins();
+
+    assertTrue(
+        registry.contains("aceToFiveLowHand"),
+        "ace-to-five lowball variants need a dedicated low-hand expression");
+  }
+
+  @Test
   void register_nullFunction_throwsNullPointer() {
     assertThrows(NullPointerException.class, () -> new ExpressionFunctionRegistry().register(null));
   }
