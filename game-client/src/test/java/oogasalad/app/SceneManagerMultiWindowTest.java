@@ -12,6 +12,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ComboBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -107,6 +108,29 @@ class SceneManagerMultiWindowTest {
         });
   }
 
+  @Test
+  void splashThemeSelection_carriesIntoNewWindow() {
+    runOnFxThread(
+        () -> {
+          Stage primaryStage = launchSplashWindow();
+          @SuppressWarnings("unchecked")
+          ComboBox<Object> themeSelector =
+              (ComboBox<Object>) requireNode(primaryStage, ".theme-selector");
+          assertTrue(themeSelector.getItems().size() >= 2);
+
+          List<String> originalStylesheets = List.copyOf(primaryStage.getScene().getStylesheets());
+          themeSelector.getSelectionModel().selectLast();
+          List<String> selectedThemeStylesheets =
+              List.copyOf(primaryStage.getScene().getStylesheets());
+          assertTrue(!selectedThemeStylesheets.equals(originalStylesheets));
+
+          requireButton(primaryStage, ".open-new-window-button").fire();
+          Stage spawnedStage = nonPrimaryStage(showingStages(), primaryStage);
+
+          assertEquals(selectedThemeStylesheets, spawnedStage.getScene().getStylesheets());
+        });
+  }
+
   private static Stage launchSplashWindow() {
     Stage stage = new Stage();
     SceneManager manager = new SceneManager(stage);
@@ -115,9 +139,13 @@ class SceneManagerMultiWindowTest {
   }
 
   private static ButtonBase requireButton(Stage stage, String selector) {
-    Node button = stage.getScene().getRoot().lookup(selector);
-    assertNotNull(button, "Expected to find control " + selector);
-    return (ButtonBase) button;
+    return (ButtonBase) requireNode(stage, selector);
+  }
+
+  private static Node requireNode(Stage stage, String selector) {
+    Node node = stage.getScene().getRoot().lookup(selector);
+    assertNotNull(node, "Expected to find control " + selector);
+    return node;
   }
 
   private static Button findButtonByText(Stage stage, String text) {

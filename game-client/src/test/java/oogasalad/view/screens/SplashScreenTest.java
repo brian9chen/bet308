@@ -105,6 +105,21 @@ class SplashScreenTest {
   }
 
   @Test
+  void buildScene_TopBar_ExposesThemeSelectorAlongsideLanguageSelector() {
+    Scene scene = buildDefaultScene();
+    BorderPane inner = splashBorderPane(scene);
+    HBox topRow = (HBox) inner.getTop();
+    long comboBoxes =
+        topRow.getChildren().stream()
+            .filter(ComboBox.class::isInstance)
+            .count();
+    assertEquals(2, comboBoxes);
+    assertTrue(
+        topRow.getChildren().stream()
+            .anyMatch(n -> n.getStyleClass().contains("theme-selector")));
+  }
+
+  @Test
   void buildScene_OpenNewWindowHandlerPresent_TopBarButtonFiresHandler() {
     AtomicBoolean opened = new AtomicBoolean(false);
     SplashScreen splash = new SplashScreen(englishBundle());
