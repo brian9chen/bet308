@@ -70,7 +70,9 @@ class AiProfileSupportRegistryTest {
     for (AiProfile profile : BuiltinAiProfileSupport.standardProfiles()) {
       assertTrue(registry.contains(profile), "expected profile '" + profile.id() + "'");
     }
-    assertEquals(List.of(AiProfile.POKER, AiProfile.UNO), BuiltinAiProfileSupport.standardProfiles());
+    assertEquals(
+        List.of(AiProfile.POKER, AiProfile.ACE_TO_FIVE_LOWBALL, AiProfile.UNO),
+        BuiltinAiProfileSupport.standardProfiles());
   }
 
   @Test

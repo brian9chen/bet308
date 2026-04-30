@@ -16,6 +16,8 @@ public enum AiProfile {
   NONE("none"),
   /** Texas Hold'em-style betting AI (calls/raises/folds) and LLM prompt builder. */
   POKER("poker"),
+  /** Ace-to-five lowball draw AI and prompt builders. */
+  ACE_TO_FIVE_LOWBALL("ace_to_five_lowball"),
   /** UNO-style shedding AI (play matching card or draw) and LLM prompt builder. */
   UNO("uno");
 
