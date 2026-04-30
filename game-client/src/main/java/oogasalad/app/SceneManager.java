@@ -55,6 +55,7 @@ public class SceneManager {
   private static final double MIN_PRIMARY_SIZE_FRACTION = 0.75;
   private static final double MIN_PRIMARY_SCENE_W = SCENE_WIDTH * MIN_PRIMARY_SIZE_FRACTION;
   private static final double MIN_PRIMARY_SCENE_H = SCENE_HEIGHT * MIN_PRIMARY_SIZE_FRACTION;
+  private static final double SPAWNED_WINDOW_OFFSET = 32;
   private static final String DEFAULT_UI_BUNDLE = "i18n.English";
 
   private record PrimarySceneOptions(
@@ -72,7 +73,7 @@ public class SceneManager {
   private static final PrimarySceneOptions PRIMARY_SCENE_NAV_HUB =
       new PrimarySceneOptions(true, false, false, false);
   private static final PrimarySceneOptions PRIMARY_SCENE_GAMEPLAY =
-      new PrimarySceneOptions(false, false, false, false);
+      new PrimarySceneOptions(true, false, false, false);
 
   private final Stage primaryStage;
   private final AccountSessionManager accountSessionManager;
@@ -160,6 +161,13 @@ public class SceneManager {
     primaryStage.setTitle(uiText().getString("window.title.app"));
   }
 
+  private void setThemeId(String themeId) {
+    accountSessionManager.setThemeId(themeId);
+    if (primaryStage.getScene() != null) {
+      SceneTheme.applyGameStylesheet(primaryStage.getScene(), accountSessionManager.themeId());
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Screen navigation
   // ---------------------------------------------------------------------------
@@ -194,9 +202,12 @@ public class SceneManager {
             info -> showNetworkGame(info.roomId(), info.displayName(), info.serverMeta())),
         () -> accountInteractionCoordinator.openJoinMultiplayerRoomDialog(
             (roomId, displayName) -> showNetworkGame(roomId, displayName, null)),
+        this::openNewWindow,
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
+        accountSessionManager.themeId(),
+        this::setThemeId,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
         windowSceneCoordinator.primarySceneHeightForNavigation());
     presentPrimaryScene(scene, uiText().getString("window.title.app"), PRIMARY_SCENE_SPLASH);
@@ -242,7 +253,7 @@ public class SceneManager {
    * @param returnFromTemplateHandler navigation when the user leaves without starting authoring
    */
   public void showTemplatePicker(Runnable returnFromTemplateHandler) {
-    TemplatePickerScreen picker = new TemplatePickerScreen();
+    TemplatePickerScreen picker = new TemplatePickerScreen(uiText());
     Scene scene = picker.buildScene(
         this::showAuthoringFromTemplate, returnFromTemplateHandler,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
@@ -433,6 +444,15 @@ public class SceneManager {
     }
   }
 
+  private void openNewWindow() {
+    Stage stage = new Stage();
+    SceneManager spawnedManager = new SceneManager(stage);
+    spawnedManager.accountSessionManager.applyWindowBootstrap(
+        accountSessionManager.snapshotForNewWindow());
+    copyWindowBounds(stage);
+    spawnedManager.showSplashInternal();
+  }
+
   /**
    * Shows a friendly message when the host server ends the room; other codes show an error.
    *
@@ -474,7 +494,7 @@ public class SceneManager {
 
   private void presentPrimaryScene(Scene scene, String windowTitle, PrimarySceneOptions options) {
     if (options.applyGameTheme()) {
-      SceneTheme.applyGameStylesheet(scene);
+      SceneTheme.applyGameStylesheet(scene, accountSessionManager.themeId());
     }
     if (options.installButtonClickSound()) {
       ButtonClickSound.install(scene.getRoot());
@@ -506,14 +526,28 @@ public class SceneManager {
 
   private void showValidationAlert(List<String> issues) {
     Alert alert = new Alert(Alert.AlertType.WARNING);
-    alert.setTitle("Cannot play");
-    alert.setHeaderText("Fix validation errors before playing.");
+    alert.setTitle(uiText().getString("authoring.play.cannotPlayTitle"));
+    alert.setHeaderText(uiText().getString("authoring.play.validationErrorsHeader"));
     alert.setContentText(String.join("\n", issues));
     alert.showAndWait();
   }
 
   private static String fileNameFromPath(String definitionPath) {
     return Path.of(definitionPath).getFileName().toString();
+  }
+
+  private void copyWindowBounds(Stage stage) {
+    if (!primaryStage.isShowing()) {
+      return;
+    }
+    if (primaryStage.getWidth() > 0) {
+      stage.setWidth(primaryStage.getWidth());
+    }
+    if (primaryStage.getHeight() > 0) {
+      stage.setHeight(primaryStage.getHeight());
+    }
+    stage.setX(primaryStage.getX() + SPAWNED_WINDOW_OFFSET);
+    stage.setY(primaryStage.getY() + SPAWNED_WINDOW_OFFSET);
   }
 
   private ResourceBundle uiText() {

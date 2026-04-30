@@ -24,7 +24,6 @@ public final class GameplaySessionLauncher {
   private final GameplaySessionManager gameplaySessionManager;
   private final Stage primaryStage;
   private final Runnable onExitFromGame;
-
   public GameplaySessionLauncher(
       GameplaySessionManager gameplaySessionManager,
       Stage primaryStage,

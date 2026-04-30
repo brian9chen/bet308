@@ -105,6 +105,54 @@ class SplashScreenTest {
   }
 
   @Test
+  void buildScene_TopBar_ExposesThemeSelectorAlongsideLanguageSelector() {
+    Scene scene = buildDefaultScene();
+    BorderPane inner = splashBorderPane(scene);
+    HBox topRow = (HBox) inner.getTop();
+    long comboBoxes =
+        topRow.getChildren().stream()
+            .filter(ComboBox.class::isInstance)
+            .count();
+    assertEquals(2, comboBoxes);
+    assertTrue(
+        topRow.getChildren().stream()
+            .anyMatch(n -> n.getStyleClass().contains("theme-selector")));
+  }
+
+  @Test
+  void buildScene_OpenNewWindowHandlerPresent_TopBarButtonFiresHandler() {
+    AtomicBoolean opened = new AtomicBoolean(false);
+    SplashScreen splash = new SplashScreen(englishBundle());
+    Scene scene =
+        splash.buildScene(
+            s -> {},
+            b -> {},
+            () -> {},
+            defaultGames(),
+            List.of(),
+            null,
+            null,
+            null,
+            () -> opened.set(true),
+            null,
+            null,
+            null,
+            TEST_WIDTH,
+            TEST_HEIGHT);
+    BorderPane inner = splashBorderPane(scene);
+    HBox topRow = (HBox) inner.getTop();
+    Button button =
+        (Button)
+            topRow.getChildren().stream()
+                .filter(Button.class::isInstance)
+                .findFirst()
+                .orElseThrow();
+    assertEquals(englishBundle().getString("splash.openNewWindowButton"), button.getText());
+    button.fire();
+    assertTrue(opened.get());
+  }
+
+  @Test
   void buildScene_NullOnGameSelect_ThrowsNullPointer() {
     SplashScreen splash = new SplashScreen(englishBundle());
     assertThrows(
@@ -213,6 +261,7 @@ class SplashScreenTest {
             null,
             null,
             null,
+            null,
             () -> {},
             "fox",
             7L,
@@ -252,6 +301,7 @@ class SplashScreenTest {
             () -> {},
             defaultGames(),
             List.of(),
+            null,
             null,
             null,
             null,

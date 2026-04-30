@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.FlowPane;
@@ -139,5 +141,14 @@ class TemplatePickerScreenTest {
     customCard.fireEvent(click);
 
     assertTrue(selected.get() == null);
+  }
+
+  @Test
+  void buildScene_SpanishBundle_UsesLocalizedHeading() {
+    TemplatePickerScreen picker = new TemplatePickerScreen(ResourceBundle.getBundle("i18n.Spanish"));
+    Scene scene = picker.buildScene(s -> {}, () -> {}, TEST_WIDTH, TEST_HEIGHT);
+    VBox root = (VBox) scene.getRoot();
+    Label title = (Label) root.getChildren().get(1);
+    assertEquals("Elige una plantilla de juego", title.getText());
   }
 }
