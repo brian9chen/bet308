@@ -56,6 +56,7 @@ public class AccountSessionManager {
    */
   public AccountSessionManager(String defaultBundleName) {
     uiText = ResourceBundle.getBundle(defaultBundleName);
+    loadThemeFromStoreIfPresent();
   }
 
   /** Returns the active UI text bundle used by screens and dialogs. */
@@ -184,6 +185,7 @@ public class AccountSessionManager {
   /** Sets the active application theme for future scene presentations. */
   public void setThemeId(String themeId) {
     this.themeId = SceneTheme.normalizeThemeId(themeId);
+    persistThemePreferenceSilently();
   }
 
   /**
@@ -285,7 +287,31 @@ public class AccountSessionManager {
   private void clearSessionStoreSilently() {
     try {
       sessionStore.clear();
+      persistThemePreferenceSilently();
     } catch (IOException ignored) {
+    }
+  }
+
+  private void loadThemeFromStoreIfPresent() {
+    try {
+      String savedTheme = sessionStore.loadSavedThemeIdOrNull();
+      if (savedTheme != null && !savedTheme.isBlank()) {
+        themeId = SceneTheme.normalizeThemeId(savedTheme);
+      }
+    } catch (IOException e) {
+      LOG.log(Level.FINE, "No saved theme or could not read store: " + e.getMessage());
+    }
+  }
+
+  private void persistThemePreferenceSilently() {
+    try {
+      if (SceneTheme.defaultThemeId().equals(themeId)) {
+        sessionStore.saveThemeId(null);
+      } else {
+        sessionStore.saveThemeId(themeId);
+      }
+    } catch (IOException e) {
+      LOG.log(Level.FINE, "Could not persist theme preference: " + e.getMessage());
     }
   }
 }
