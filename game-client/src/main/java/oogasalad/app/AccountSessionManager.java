@@ -17,6 +17,7 @@ import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
+import oogasalad.view.SceneTheme;
 
 /**
  * Owns account/session lifecycle, persistence, and profile synchronization for the client app.
@@ -35,13 +36,16 @@ public class AccountSessionManager {
       new GameServerClient(ClientSettings.multiplayerBaseUrl());
   private AccountSession accountSession = AccountSession.guestSession();
   private ResourceBundle uiText;
+  private String themeId = SceneTheme.defaultThemeId();
 
-  record WindowBootstrap(AccountSession accountSession, String uiBundleName, String apiBaseUrl) {
+  record WindowBootstrap(
+      AccountSession accountSession, String uiBundleName, String apiBaseUrl, String themeId) {
 
     WindowBootstrap {
       Objects.requireNonNull(accountSession, "accountSession");
       Objects.requireNonNull(uiBundleName, "uiBundleName");
       Objects.requireNonNull(apiBaseUrl, "apiBaseUrl");
+      Objects.requireNonNull(themeId, "themeId");
     }
   }
 
@@ -72,6 +76,11 @@ public class AccountSessionManager {
   /** Returns the HTTP client used for multiplayer room creation APIs. */
   public GameServerClient multiplayerClient() {
     return multiplayerClient;
+  }
+
+  /** Returns the active application theme id. */
+  public String themeId() {
+    return themeId;
   }
 
   /**
@@ -172,6 +181,11 @@ public class AccountSessionManager {
     }
   }
 
+  /** Sets the active application theme for future scene presentations. */
+  public void setThemeId(String themeId) {
+    this.themeId = SceneTheme.normalizeThemeId(themeId);
+  }
+
   /**
    * Runs a profile patch asynchronously and updates local account state on success.
    *
@@ -221,7 +235,8 @@ public class AccountSessionManager {
    * Captures the current account and UI state so another top-level window can mirror this window.
    */
   WindowBootstrap snapshotForNewWindow() {
-    return new WindowBootstrap(accountSession, uiText.getBaseBundleName(), apiClient.baseUrl());
+    return new WindowBootstrap(
+        accountSession, uiText.getBaseBundleName(), apiClient.baseUrl(), themeId);
   }
 
   /**
@@ -234,6 +249,7 @@ public class AccountSessionManager {
     accountSession = bootstrap.accountSession();
     uiText = ResourceBundle.getBundle(bootstrap.uiBundleName());
     apiClient = new GameServerClient(bootstrap.apiBaseUrl());
+    themeId = SceneTheme.normalizeThemeId(bootstrap.themeId());
   }
 
   private void applyAccountLanguage() {

@@ -73,7 +73,7 @@ public class SceneManager {
   private static final PrimarySceneOptions PRIMARY_SCENE_NAV_HUB =
       new PrimarySceneOptions(true, false, false, false);
   private static final PrimarySceneOptions PRIMARY_SCENE_GAMEPLAY =
-      new PrimarySceneOptions(false, false, false, false);
+      new PrimarySceneOptions(true, false, false, false);
 
   private final Stage primaryStage;
   private final AccountSessionManager accountSessionManager;
@@ -161,6 +161,13 @@ public class SceneManager {
     primaryStage.setTitle(uiText().getString("window.title.app"));
   }
 
+  private void setThemeId(String themeId) {
+    accountSessionManager.setThemeId(themeId);
+    if (primaryStage.getScene() != null) {
+      SceneTheme.applyGameStylesheet(primaryStage.getScene(), accountSessionManager.themeId());
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Screen navigation
   // ---------------------------------------------------------------------------
@@ -199,6 +206,8 @@ public class SceneManager {
         this::showAccountProfile,
         accountSession().isGuest() ? null : accountSession().avatarId(),
         accountSession().isGuest() ? null : Long.valueOf(accountSession().chipBalance()),
+        accountSessionManager.themeId(),
+        this::setThemeId,
         windowSceneCoordinator.primarySceneWidthForNavigation(),
         windowSceneCoordinator.primarySceneHeightForNavigation());
     presentPrimaryScene(scene, uiText().getString("window.title.app"), PRIMARY_SCENE_SPLASH);
@@ -485,7 +494,7 @@ public class SceneManager {
 
   private void presentPrimaryScene(Scene scene, String windowTitle, PrimarySceneOptions options) {
     if (options.applyGameTheme()) {
-      SceneTheme.applyGameStylesheet(scene);
+      SceneTheme.applyGameStylesheet(scene, accountSessionManager.themeId());
     }
     if (options.installButtonClickSound()) {
       ButtonClickSound.install(scene.getRoot());

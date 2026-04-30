@@ -30,6 +30,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import oogasalad.util.GameFileProvider;
+import oogasalad.view.SceneTheme;
 
 /**
  * Startup screen: background art (CSS), default games in a grid, entry to authoring, and
@@ -103,6 +104,8 @@ public class SplashScreen {
         null,
         null,
         null,
+        SceneTheme.defaultThemeId(),
+        themeId -> {},
         requestedWidth,
         requestedHeight);
   }
@@ -135,14 +138,68 @@ public class SplashScreen {
       double requestedWidth,
       double requestedHeight
   ) {
+    return buildScene(
+        onGameSelected,
+        onLanguageBundleChanged,
+        transitionToAuthoringHandler,
+        defaultPlayableGames,
+        dataGamesRelativeToGamesRoot,
+        onDataGameLoadedIntoAuthoring,
+        onCreateMultiplayerRoom,
+        onJoinMultiplayerRoom,
+        onOpenNewWindow,
+        onOpenProfile,
+        profileFabAvatarId,
+        accountChipBalance,
+        SceneTheme.defaultThemeId(),
+        themeId -> {},
+        requestedWidth,
+        requestedHeight);
+  }
+
+  /**
+   * @param onDataGameLoadedIntoAuthoring when non-null, adds a second "open in authoring" button
+   *                                      next to the data-games Play button.
+   * @param onCreateMultiplayerRoom when non-null with {@code onJoinMultiplayerRoom}, adds splash
+   *                                controls for hosted and join-by-id multiplayer.
+   * @param onJoinMultiplayerRoom join-by-room-id flow
+   * @param onOpenNewWindow when non-null, adds a splash-level button for opening another window.
+   * @param onOpenProfile when non-null, adds a bottom-right profile button (navigates to account).
+   * @param profileFabAvatarId when non-null and a bundled image exists for this server avatar id,
+   *                           the FAB shows that image; otherwise the generic person glyph is used.
+   * @param accountChipBalance when non-null, shows this balance in the top bar (signed-in accounts).
+   * @param selectedThemeId active theme id to preselect in the splash header.
+   * @param onThemeChanged receives theme id when the user changes the theme.
+   */
+  public Scene buildScene(
+      Consumer<String> onGameSelected,
+      Consumer<String> onLanguageBundleChanged,
+      Runnable transitionToAuthoringHandler,
+      List<GameFileProvider.PlayableDefault> defaultPlayableGames,
+      List<String> dataGamesRelativeToGamesRoot,
+      Consumer<String> onDataGameLoadedIntoAuthoring,
+      Runnable onCreateMultiplayerRoom,
+      Runnable onJoinMultiplayerRoom,
+      Runnable onOpenNewWindow,
+      Runnable onOpenProfile,
+      String profileFabAvatarId,
+      Long accountChipBalance,
+      String selectedThemeId,
+      Consumer<String> onThemeChanged,
+      double requestedWidth,
+      double requestedHeight
+  ) {
     Objects.requireNonNull(onGameSelected, "onGameSelected");
     Objects.requireNonNull(onLanguageBundleChanged, "onLanguageBundleChanged");
     Objects.requireNonNull(transitionToAuthoringHandler, "transitionToAuthoringHandler");
     Objects.requireNonNull(defaultPlayableGames, "defaultPlayableGames");
     Objects.requireNonNull(dataGamesRelativeToGamesRoot, "dataGamesRelativeToGamesRoot");
+    Objects.requireNonNull(onThemeChanged, "onThemeChanged");
 
     Label languageLabel = createLanguageLabel();
     ComboBox<LanguageOption> languageSelector = createLanguageSelector();
+    Label themeLabel = createThemeLabel();
+    ComboBox<ThemeOption> themeSelector = createThemeSelector(selectedThemeId);
 
     List<Button> gameTileButtons = new ArrayList<>();
     GridPane grid = new GridPane();
@@ -208,7 +265,12 @@ public class SplashScreen {
       openNewWindowButton = createOpenNewWindowButton(onOpenNewWindow);
     }
     HBox topLanguageBar = buildTopLanguageBar(
-        languageLabel, languageSelector, openNewWindowButton, chipBalanceLabel);
+        languageLabel,
+        languageSelector,
+        themeLabel,
+        themeSelector,
+        openNewWindowButton,
+        chipBalanceLabel);
 
     Label dataGamesLabel = new Label(uiText.getString("splash.dataGamesLabel"));
     dataGamesLabel.getStyleClass().add("splash-subtitle");
@@ -296,6 +358,8 @@ public class SplashScreen {
     attachLanguageChangeHandler(
         languageSelector,
         languageLabel,
+        themeLabel,
+        themeSelector,
         gameTileButtons,
         defaultPlayableGames,
         authoringTile,
@@ -311,6 +375,7 @@ public class SplashScreen {
         chipBalanceLabel,
         accountChipBalance,
         onLanguageBundleChanged);
+    attachThemeChangeHandler(themeSelector, onThemeChanged);
 
     if (profileFab != null) {
       StackPane overlayRoot = new StackPane();
@@ -329,9 +394,12 @@ public class SplashScreen {
   private HBox buildTopLanguageBar(
       Label languageLabel,
       ComboBox<LanguageOption> languageSelector,
+      Label themeLabel,
+      ComboBox<ThemeOption> themeSelector,
       Button openNewWindowButton,
       Label chipBalanceLabel) {
-    HBox topBar = new HBox(ROOT_SPACING, languageLabel, languageSelector);
+    HBox topBar = new HBox(
+        ROOT_SPACING, languageLabel, languageSelector, themeLabel, themeSelector);
     topBar.setAlignment(Pos.CENTER_LEFT);
     if (openNewWindowButton != null || chipBalanceLabel != null) {
       Region spacer = new Region();
@@ -454,9 +522,24 @@ public class SplashScreen {
     return languageSelector;
   }
 
+  private Label createThemeLabel() {
+    Label themeLabel = new Label(uiText.getString("splash.themeLabel"));
+    themeLabel.getStyleClass().add("splash-subtitle");
+    return themeLabel;
+  }
+
+  private ComboBox<ThemeOption> createThemeSelector(String selectedThemeId) {
+    ComboBox<ThemeOption> themeSelector = new ComboBox<>();
+    themeSelector.getStyleClass().addAll("language-selector", "theme-selector");
+    refreshThemeOptions(themeSelector, uiText, selectedThemeId);
+    return themeSelector;
+  }
+
   private void attachLanguageChangeHandler(
       ComboBox<LanguageOption> languageSelector,
       Label languageLabel,
+      Label themeLabel,
+      ComboBox<ThemeOption> themeSelector,
       List<Button> gameTileButtons,
       List<GameFileProvider.PlayableDefault> defaultPlayableGames,
       Button authoringTileButton,
@@ -479,6 +562,7 @@ public class SplashScreen {
       }
       ResourceBundle selectedBundle = ResourceBundle.getBundle(selected.bundleName());
       languageLabel.setText(selectedBundle.getString("splash.languageLabel"));
+      themeLabel.setText(selectedBundle.getString("splash.themeLabel"));
       for (int i = 0; i < gameTileButtons.size() && i < defaultPlayableGames.size(); i++) {
         gameTileButtons.get(i).setText(
             selectedBundle.getString(defaultPlayableGames.get(i).resourceLabelKey()));
@@ -513,7 +597,18 @@ public class SplashScreen {
             formatChipBalanceText(selectedBundle, accountChipBalance.longValue()));
       }
       refreshLanguageOptions(languageSelector, selectedBundle);
+      refreshThemeOptions(themeSelector, selectedBundle, selectedThemeId(themeSelector));
       onLanguageBundleChanged.accept(selected.bundleName());
+    });
+  }
+
+  private void attachThemeChangeHandler(
+      ComboBox<ThemeOption> themeSelector, Consumer<String> onThemeChanged) {
+    themeSelector.setOnAction(event -> {
+      ThemeOption selected = themeSelector.getValue();
+      if (selected != null) {
+        onThemeChanged.accept(selected.themeId());
+      }
     });
   }
 
@@ -543,6 +638,33 @@ public class SplashScreen {
     return selected.bundleName();
   }
 
+  private void refreshThemeOptions(
+      ComboBox<ThemeOption> themeSelector, ResourceBundle bundle, String selectedThemeId) {
+    List<ThemeOption> options = new ArrayList<>();
+    for (SceneTheme.ThemeDefinition theme : SceneTheme.availableThemes()) {
+      options.add(new ThemeOption(theme.id(), bundle.getString(theme.displayNameKey())));
+    }
+    String normalizedThemeId = SceneTheme.normalizeThemeId(selectedThemeId);
+    themeSelector.getItems().setAll(options);
+    for (ThemeOption option : options) {
+      if (option.themeId().equals(normalizedThemeId)) {
+        themeSelector.setValue(option);
+        return;
+      }
+    }
+    if (!options.isEmpty()) {
+      themeSelector.setValue(options.getFirst());
+    }
+  }
+
+  private String selectedThemeId(ComboBox<ThemeOption> themeSelector) {
+    ThemeOption selected = themeSelector.getValue();
+    if (selected == null) {
+      return SceneTheme.defaultThemeId();
+    }
+    return selected.themeId();
+  }
+
   private static String openNewWindowLabel(ResourceBundle bundle) {
     String key = "splash.openNewWindowButton";
     if (bundle.containsKey(key)) {
@@ -552,6 +674,13 @@ public class SplashScreen {
   }
 
   private record LanguageOption(String bundleName, String displayText) {
+    @Override
+    public String toString() {
+      return displayText;
+    }
+  }
+
+  private record ThemeOption(String themeId, String displayText) {
     @Override
     public String toString() {
       return displayText;
