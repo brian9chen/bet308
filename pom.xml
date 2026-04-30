@@ -14,6 +14,7 @@
         <module>game-core</module>
         <module>game-client</module>
         <module>game-server</module>
+        <module>coverage-report</module>
     </modules>
 
     <properties>

@@ -134,6 +134,36 @@ public class AIPlayerHandlerTest {
   }
 
   @Test
+  void decide_lowballProfileWithPairedHand_prefersFold() {
+    AIPlayerHandler handler = new AIPlayerHandler();
+
+    AIDecisionResult result =
+        handler.decide(
+            mockLowballGameState(
+                List.of("king_hearts", "king_clubs", "seven_diamonds", "four_spades", "two_hearts")),
+            "bot1",
+            List.of("fold", "call", "raise"),
+            "ai");
+
+    assertEquals("fold", result.action());
+  }
+
+  @Test
+  void decide_lowballProfileWithSmoothEightLow_callsInsteadOfFolding() {
+    AIPlayerHandler handler = new AIPlayerHandler();
+
+    AIDecisionResult result =
+        handler.decide(
+            mockLowballGameState(
+                List.of("ace_hearts", "two_clubs", "four_diamonds", "six_spades", "eight_hearts")),
+            "bot1",
+            List.of("fold", "call"),
+            "ai");
+
+    assertEquals("call", result.action());
+  }
+
+  @Test
   void decide_llmPlayerOnUnoGame_invokesLlmClient() throws LLMException {
     LLMClient client = mock(LLMClient.class);
     when(client.complete(any(), any())).thenReturn("drawCard");
@@ -283,6 +313,67 @@ public class AIPlayerHandlerTest {
     when(gameState.hasPool("pot")).thenReturn(false);
     when(gameState.hasZone("hand_bot1")).thenReturn(false);
     when(gameState.hasZone("communityCards")).thenReturn(false);
+    return gameState;
+  }
+
+  private static GameState mockLowballGameState(List<String> holeCardIds) {
+    GameState gameState = mock(GameState.class);
+    GameDefinition def = new GameDefinition(
+        Map.of(
+            "ace_hearts", new CardTemplate("ace_hearts", "Ace", "Hearts", "Ace", "red", List.of(1), List.of("ace"), "", ""),
+            "two_hearts", new CardTemplate("two_hearts", "Two", "Hearts", "2", "red", List.of(2), List.of(), "", ""),
+            "two_clubs", new CardTemplate("two_clubs", "Two", "Clubs", "2", "black", List.of(2), List.of(), "", ""),
+            "four_diamonds", new CardTemplate("four_diamonds", "Four", "Diamonds", "4", "red", List.of(4), List.of(), "", ""),
+            "four_spades", new CardTemplate("four_spades", "Four", "Spades", "4", "black", List.of(4), List.of(), "", ""),
+            "six_spades", new CardTemplate("six_spades", "Six", "Spades", "6", "black", List.of(6), List.of(), "", ""),
+            "seven_diamonds", new CardTemplate("seven_diamonds", "Seven", "Diamonds", "7", "red", List.of(7), List.of(), "", ""),
+            "eight_hearts", new CardTemplate("eight_hearts", "Eight", "Hearts", "8", "red", List.of(8), List.of(), "", ""),
+            "king_hearts", new CardTemplate("king_hearts", "King", "Hearts", "King", "red", List.of(13), List.of("face"), "", ""),
+            "king_clubs", new CardTemplate("king_clubs", "King", "Clubs", "King", "black", List.of(13), List.of("face"), "", "")
+        ),
+        Map.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        Map.of(),
+        List.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        null,
+        Map.of(),
+        new GameMeta("Ace-to-Five Lowball", "", 2, 6, "", "",
+            EngineProfile.POKER, AiProfile.fromId("ace_to_five_lowball"), TableLayout.POKER_RING),
+        Map.of());
+    when(gameState.definition()).thenReturn(def);
+
+    PlayerState human = new PlayerState("You", "Player", "human", 900);
+    human.setCurrentBet(20);
+    PlayerState bot = new PlayerState("bot1", "Player", "ai", 800);
+    bot.setCurrentBet(20);
+    Map<String, PlayerState> players = new LinkedHashMap<>();
+    players.put("You", human);
+    players.put("bot1", bot);
+    when(gameState.players()).thenReturn(players);
+    when(gameState.turnOrder()).thenReturn(List.of("You", "bot1"));
+    when(gameState.currentPhase()).thenReturn("betting");
+    when(gameState.getVariable("tableBet")).thenReturn(20);
+    when(gameState.getVariable("dealerButtonIndex")).thenReturn(0);
+    when(gameState.getParam("smallBlind")).thenReturn(5);
+    when(gameState.getParam("bigBlind")).thenReturn(10);
+    when(gameState.hasPool("pot")).thenReturn(true);
+    when(gameState.poolValue("pot")).thenReturn(40);
+    when(gameState.hasZone("communityCards")).thenReturn(false);
+
+    ZoneState hand = new ZoneState("hand_bot1");
+    for (int i = 0; i < holeCardIds.size(); i++) {
+      hand.addToTop(new CardInstance("h" + i, holeCardIds.get(i), true));
+    }
+    when(gameState.hasZone("hand_bot1")).thenReturn(true);
+    when(gameState.zone("hand_bot1")).thenReturn(hand);
+    for (String cardId : holeCardIds) {
+      when(gameState.getCardTemplate(cardId)).thenReturn(def.cardTypes().get(cardId));
+    }
     return gameState;
   }
 

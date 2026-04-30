@@ -1,7 +1,7 @@
 {
   "meta": {
-    "name": "Twenty-One Showdown",
-    "description": "2\u20136 players: UNO cards with poker-style betting and blackjack-style scoring toward 25. Number cards 0\u20139 use face value; Skip, Reverse, and Draw Two count as 10; Wild and Wild Draw Four count as 1 or 11 (soft total under the bust cap). One shared community card, then hit/stand, bets, showdown. Combined hole+community uses per-zone hand totals.",
+    "name": "Blackjack Poker",
+    "description": "2-6 players: UNO cards with poker-style betting and blackjack-style scoring toward 25. Number cards 0-9 use face value; Skip, Reverse, and Draw Two count as 10; Wild and Wild Draw Four count as 1 or 11 (soft total under the bust cap). One shared community card, then hit/stand, bets, showdown. Combined hole+community uses per-zone hand totals.",
     "minPlayers": 2,
     "maxPlayers": 6,
     "category": "casino",

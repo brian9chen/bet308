@@ -216,7 +216,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
         HandView hv = new HandView(cardFitWidth);
         zoneHandViews.put(zd.id(), hv);
 
-        Label zoneLabel = new Label(formatZoneName(zd.id()));
+        Label zoneLabel = new Label(localizedZoneLabel(zd.id()));
         zoneLabel.getStyleClass().add("dealer-title");
 
         VBox zoneBox = new VBox(4, zoneLabel, hv);
@@ -278,7 +278,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
         zoneOwners.put(zoneId, playerId);
         perPlayerHandViews.put(zoneId, hv);
 
-        Label zoneLabel = new Label(formatZoneName(zd.id()));
+        Label zoneLabel = new Label(localizedZoneLabel(zd.id()));
         zoneLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #90a4ae;");
 
         VBox zoneCol = new VBox(2, zoneLabel, hv);
@@ -501,6 +501,8 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
   }
 
   private String formatPlayerInfo(PlayerState ps) {
+    String separator = uiText.containsKey("table.infoSeparator")
+        ? uiText.getString("table.infoSeparator") : "  ";
     StringBuilder sb = new StringBuilder(ps.playerId());
     if (!ps.isActive()) {
       sb.append(" [")
@@ -510,17 +512,37 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
     if (ps.score() > 0) {
       String scorePrefix = uiText.containsKey("table.scorePrefix")
           ? uiText.getString("table.scorePrefix") : "Score";
-      sb.append("  ").append(scorePrefix).append(": ").append(ps.score());
+      sb.append(separator).append(scorePrefix).append(": ").append(ps.score());
     }
     if (ps.balance() > 0) {
       String chipsPrefix = uiText.containsKey("table.chipsPrefix")
           ? uiText.getString("table.chipsPrefix") : "Chips:";
-      sb.append("  ").append(chipsPrefix).append(" $").append(ps.balance());
+      sb.append(separator).append(chipsPrefix).append(" $").append(ps.balance());
     }
     return sb.toString();
   }
 
-  private String formatZoneName(String zoneId) {
+  private String localizedZoneLabel(String zoneId) {
+    for (String key : zoneLabelKeys(zoneId)) {
+      if (uiText.containsKey(key)) {
+        return uiText.getString(key);
+      }
+    }
+    return humanizeIdentifier(zoneId);
+  }
+
+  private List<String> zoneLabelKeys(String zoneId) {
+    return switch (zoneId) {
+      case "communityCards" -> List.of("table.communityCards", "table.community");
+      case "dealerHand" -> List.of("table.dealerHand");
+      case "discardPile" -> List.of("table.discardPile");
+      case "drawPile" -> List.of("table.drawPile");
+      case "hand" -> List.of("table.hand");
+      default -> List.of("table." + zoneId);
+    };
+  }
+
+  private String humanizeIdentifier(String zoneId) {
     return zoneId.substring(0, 1).toUpperCase(Locale.ROOT)
         + zoneId.substring(1).replaceAll("([A-Z])", " $1");
   }

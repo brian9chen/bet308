@@ -19,7 +19,9 @@ class BuiltinAiProfileSupportTest {
 
   @Test
   void standardProfiles_listsPokerThenUno() {
-    assertEquals(List.of(AiProfile.POKER, AiProfile.UNO), BuiltinAiProfileSupport.standardProfiles());
+    assertEquals(
+        List.of("poker", "ace_to_five_lowball", "uno"),
+        BuiltinAiProfileSupport.standardProfiles().stream().map(AiProfile::id).toList());
   }
 
   @Test
@@ -27,13 +29,27 @@ class BuiltinAiProfileSupportTest {
     AiProfileSupportRegistry registry = new AiProfileSupportRegistry();
     BuiltinAiProfileSupport.registerAll(registry);
 
-    assertEquals(2, registry.size());
+    assertEquals(3, registry.size());
 
     AiProfileSupport poker = registry.require(AiProfile.POKER);
     assertInstanceOf(AlwaysCallEngine.class, poker.fallbackEngine());
     assertInstanceOf(PokerPromptBuilder.class, poker.promptBuilder());
     assertInstanceOf(PokerAdvicePromptBuilder.class, poker.advicePromptBuilder());
     assertNotNull(poker.adviceContextFactory());
+
+    AiProfile lowball = AiProfile.fromId("ace_to_five_lowball");
+    assertEquals("ace_to_five_lowball", lowball.id());
+    AiProfileSupport lowballSupport = registry.require(lowball);
+    assertEquals(
+        "oogasalad.model.ai.poker.AceToFiveLowballEngine",
+        lowballSupport.fallbackEngine().getClass().getName());
+    assertEquals(
+        "oogasalad.model.ai.poker.AceToFiveLowballPromptBuilder",
+        lowballSupport.promptBuilder().getClass().getName());
+    assertEquals(
+        "oogasalad.model.advice.poker.AceToFiveLowballAdvicePromptBuilder",
+        lowballSupport.advicePromptBuilder().getClass().getName());
+    assertNotNull(lowballSupport.adviceContextFactory());
 
     AiProfileSupport uno = registry.require(AiProfile.UNO);
     assertInstanceOf(UnoFallbackEngine.class, uno.fallbackEngine());

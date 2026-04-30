@@ -112,6 +112,76 @@ class ExpressionEvaluatorTest {
         "PLO constraint violated: must use exactly 2 hole cards, so Four of a Kind Aces is impossible");
   }
 
+  @Test
+  void aceToFiveLowHand_wheelBeatsSixLow_evenWhenSuited() {
+    GameState state = lowballState(Map.of(
+        "wheelFlush", List.of(
+            "ace_spades", "two_spades", "three_spades", "four_spades", "five_spades"),
+        "sixLow", List.of(
+            "ace_hearts", "two_clubs", "three_diamonds", "four_hearts", "six_clubs")));
+    ExpressionEvaluator evaluator = new ExpressionEvaluator(state);
+
+    double wheelScore = evaluator.evaluateNumber("aceToFiveLowHand('wheelFlush')");
+    double sixLowScore = evaluator.evaluateNumber("aceToFiveLowHand('sixLow')");
+
+    assertTrue(
+        wheelScore < sixLowScore,
+        "A-2-3-4-5 should be the best low even when it is a straight flush");
+  }
+
+  @Test
+  void aceToFiveLowHand_ignoresFlushesWhenRanksMatch() {
+    GameState state = lowballState(Map.of(
+        "wheelFlush", List.of(
+            "ace_spades", "two_spades", "three_spades", "four_spades", "five_spades"),
+        "wheelRainbow", List.of(
+            "ace_hearts", "two_clubs", "three_diamonds", "four_spades", "five_hearts")));
+    ExpressionEvaluator evaluator = new ExpressionEvaluator(state);
+
+    double flushScore = evaluator.evaluateNumber("aceToFiveLowHand('wheelFlush')");
+    double rainbowScore = evaluator.evaluateNumber("aceToFiveLowHand('wheelRainbow')");
+
+    assertEquals(
+        flushScore,
+        rainbowScore,
+        1e-9,
+        "Flushes should not change the ace-to-five lowball ranking");
+  }
+
+  @Test
+  void aceToFiveLowHand_unpairedHandBeatsPair() {
+    GameState state = lowballState(Map.of(
+        "sevenLow", List.of(
+            "ace_clubs", "two_diamonds", "four_spades", "five_hearts", "seven_clubs"),
+        "pairLow", List.of(
+            "ace_diamonds", "two_hearts", "three_clubs", "four_diamonds", "four_clubs")));
+    ExpressionEvaluator evaluator = new ExpressionEvaluator(state);
+
+    double sevenLowScore = evaluator.evaluateNumber("aceToFiveLowHand('sevenLow')");
+    double pairLowScore = evaluator.evaluateNumber("aceToFiveLowHand('pairLow')");
+
+    assertTrue(
+        sevenLowScore < pairLowScore,
+        "Any unpaired hand should beat a one-pair hand in ace-to-five lowball");
+  }
+
+  @Test
+  void aceToFiveLowHand_breaksTiesByNextHighestCard() {
+    GameState state = lowballState(Map.of(
+        "sixFourLow", List.of(
+            "ace_clubs", "two_spades", "three_diamonds", "four_clubs", "six_hearts"),
+        "sixFiveLow", List.of(
+            "ace_hearts", "two_clubs", "three_hearts", "five_diamonds", "six_spades")));
+    ExpressionEvaluator evaluator = new ExpressionEvaluator(state);
+
+    double sixFourLowScore = evaluator.evaluateNumber("aceToFiveLowHand('sixFourLow')");
+    double sixFiveLowScore = evaluator.evaluateNumber("aceToFiveLowHand('sixFiveLow')");
+
+    assertTrue(
+        sixFourLowScore < sixFiveLowScore,
+        "When the highest card ties, the next highest card should decide the better low");
+  }
+
   private static GameState omahaState() {
     Map<String, CardTemplate> cards = new HashMap<>();
     cards.put("two_clubs",      new CardTemplate("two_clubs",      "Two",   "clubs",    "2",   "black", List.of(2),  List.of(), null, null));
@@ -147,6 +217,69 @@ class ExpressionEvaluatorTest {
     return state;
   }
 
+  private static GameState lowballState(Map<String, List<String>> zoneCards) {
+    Map<String, CardTemplate> cards = lowballCards();
+    Map<String, ZoneDefinition> zones = new HashMap<>();
+    for (String zoneId : zoneCards.keySet()) {
+      zones.put(zoneId, new ZoneDefinition(zoneId, null, Map.of(), "list", false));
+    }
+
+    PlayerDefinition template = new PlayerDefinition(null, "Player", "human", 100);
+    GameDefinition def = new GameDefinition(cards, Map.of(), zones, Map.of(), template,
+        Map.of(), List.of(), Map.of());
+    GameState state = new GameState(def, List.of("P1"), new Random(1));
+
+    for (Map.Entry<String, List<String>> entry : zoneCards.entrySet()) {
+      List<String> handCards = entry.getValue();
+      for (int i = 0; i < handCards.size(); i++) {
+        state.zone(entry.getKey()).addToTop(
+            new CardInstance(entry.getKey() + "_" + i, handCards.get(i), true));
+      }
+    }
+
+    return state;
+  }
+
+  private static Map<String, CardTemplate> lowballCards() {
+    Map<String, CardTemplate> cards = new HashMap<>();
+    registerLowballCard(cards, "ace_spades", "Ace of Spades", "spades", "Ace", 1, "black");
+    registerLowballCard(cards, "ace_hearts", "Ace of Hearts", "hearts", "Ace", 1, "red");
+    registerLowballCard(cards, "ace_clubs", "Ace of Clubs", "clubs", "Ace", 1, "black");
+    registerLowballCard(cards, "ace_diamonds", "Ace of Diamonds", "diamonds", "Ace", 1, "red");
+    registerLowballCard(cards, "two_spades", "Two of Spades", "spades", "2", 2, "black");
+    registerLowballCard(cards, "two_hearts", "Two of Hearts", "hearts", "2", 2, "red");
+    registerLowballCard(cards, "two_clubs", "Two of Clubs", "clubs", "2", 2, "black");
+    registerLowballCard(cards, "two_diamonds", "Two of Diamonds", "diamonds", "2", 2, "red");
+    registerLowballCard(cards, "three_spades", "Three of Spades", "spades", "3", 3, "black");
+    registerLowballCard(cards, "three_hearts", "Three of Hearts", "hearts", "3", 3, "red");
+    registerLowballCard(cards, "three_clubs", "Three of Clubs", "clubs", "3", 3, "black");
+    registerLowballCard(cards, "three_diamonds", "Three of Diamonds", "diamonds", "3", 3, "red");
+    registerLowballCard(cards, "four_spades", "Four of Spades", "spades", "4", 4, "black");
+    registerLowballCard(cards, "four_hearts", "Four of Hearts", "hearts", "4", 4, "red");
+    registerLowballCard(cards, "four_clubs", "Four of Clubs", "clubs", "4", 4, "black");
+    registerLowballCard(cards, "four_diamonds", "Four of Diamonds", "diamonds", "4", 4, "red");
+    registerLowballCard(cards, "five_spades", "Five of Spades", "spades", "5", 5, "black");
+    registerLowballCard(cards, "five_hearts", "Five of Hearts", "hearts", "5", 5, "red");
+    registerLowballCard(cards, "five_diamonds", "Five of Diamonds", "diamonds", "5", 5, "red");
+    registerLowballCard(cards, "six_spades", "Six of Spades", "spades", "6", 6, "black");
+    registerLowballCard(cards, "six_hearts", "Six of Hearts", "hearts", "6", 6, "red");
+    registerLowballCard(cards, "six_clubs", "Six of Clubs", "clubs", "6", 6, "black");
+    registerLowballCard(cards, "seven_clubs", "Seven of Clubs", "clubs", "7", 7, "black");
+    return cards;
+  }
+
+  private static void registerLowballCard(
+      Map<String, CardTemplate> cards,
+      String id,
+      String name,
+      String suit,
+      String rank,
+      int value,
+      String color) {
+    cards.put(id, new CardTemplate(id, name, suit, rank, color, List.of(value), List.of(),
+        null, null));
+  }
+
   private static GameState minimalState() {
     Map<String, CardTemplate> cards =
         Map.of(
@@ -167,4 +300,3 @@ class ExpressionEvaluatorTest {
     return new GameState(def, List.of("P1", "P2"), new Random(1));
   }
 }
-

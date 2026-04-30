@@ -10,6 +10,7 @@ class AiProfileTest {
   void id_lowercaseWireValues() {
     assertEquals("none", AiProfile.NONE.id());
     assertEquals("poker", AiProfile.POKER.id());
+    assertEquals("ace_to_five_lowball", AiProfile.fromId("ace_to_five_lowball").id());
     assertEquals("uno", AiProfile.UNO.id());
   }
 
@@ -23,6 +24,7 @@ class AiProfileTest {
   @Test
   void fromId_caseInsensitiveAndTrims() {
     assertEquals(AiProfile.POKER, AiProfile.fromId("POKER"));
+    assertEquals("ace_to_five_lowball", AiProfile.fromId("  ACE_TO_FIVE_LOWBALL ").id());
     assertEquals(AiProfile.UNO, AiProfile.fromId("  Uno "));
     assertEquals(AiProfile.NONE, AiProfile.fromId("none"));
   }

@@ -1,0 +1,134 @@
+/* Emerald Felt theme overrides. */
+
+.root {
+  -fx-base: #10281f;
+  -fx-accent: #9fe3be;
+  -felt-green: #14532d;
+  -felt-green-light: #1f7a3b;
+  -surface: #0f2a24;
+  -surface-raised: #17453b;
+  -text-primary: #f2f6f3;
+  -text-secondary: #b8d5c2;
+  -theme-control-bg: #17453b;
+  -theme-control-border: #3f7f69;
+  -theme-control-focus-border: #9fe3be;
+  -theme-prompt-fill: #b8d5c2;
+  -win-color: #7be495;
+  -lose-color: #ff8a80;
+  -push-color: #ffd166;
+}
+
+.splash-screen {
+  -fx-background-color: #04150f;
+}
+
+.splash-language-bar {
+  -fx-background-color: rgba(15, 42, 36, 0.84);
+}
+
+.splash-chip-balance,
+.splash-title,
+.authoring-entry-title,
+.template-picker-title,
+.dealer-title {
+  -fx-text-fill: #9fe3be;
+}
+
+.splash-subtitle,
+.authoring-entry-subtitle,
+.template-picker-subtitle,
+.template-card-desc,
+.bet-label {
+  -fx-text-fill: #c5e4d3;
+}
+
+.language-selector,
+.authoring-entry-screen .list-view,
+.splash-screen .list-view,
+.cloud-saves-root .list-view {
+  -fx-background-color: #17453b;
+  -fx-border-color: #3f7f69;
+}
+
+.splash-game-tile,
+.template-card,
+.account-profile-avatar-choice {
+  -fx-background-color: rgba(23, 69, 59, 0.92);
+  -fx-border-color: #9fe3be;
+}
+
+.splash-game-tile:hover,
+.template-card:hover {
+  -fx-background-color: rgba(35, 94, 80, 0.95);
+  -fx-border-color: #c6f2dc;
+}
+
+.splash-profile-fab {
+  -fx-background-color: #0f2a24;
+  -fx-border-color: #9fe3be;
+}
+
+.splash-profile-fab:hover {
+  -fx-background-color: #17453b;
+  -fx-border-color: #c6f2dc;
+}
+
+.account-profile-content-panel,
+.multiplayer-lobby-bar {
+  -fx-background-color: rgba(15, 42, 36, 0.94);
+}
+
+.authoring-entry-screen,
+.template-picker-screen,
+.cloud-saves-root {
+  -fx-background-color: linear-gradient(to bottom, #082019, #0f3a2e, #14533f);
+}
+
+.game-view,
+.authoring-root,
+.action-panel,
+.action-scroll .viewport {
+  -fx-background-color: #0f2a24;
+}
+
+.blackjack-table-view,
+.table-view {
+  -fx-background-color: radial-gradient(center 50% 50%, radius 80%, #2d8f52, #17663a 70%, #0b2f19);
+  -fx-border-color: #94d2bd;
+}
+
+.action-btn {
+  -fx-background-color: #335f52;
+  -fx-text-fill: #d8efe2;
+}
+
+.action-btn:disabled {
+  -fx-background-color: #233c33;
+  -fx-text-fill: #6f9384;
+}
+
+.action-btn.btn-active,
+.sound-effects-toggle:selected,
+.btn-new-round.btn-active,
+.btn-place-bet {
+  -fx-background-color: #9fe3be;
+  -fx-text-fill: #0f2a24;
+}
+
+.action-btn.btn-active:hover,
+.sound-effects-toggle:selected:hover,
+.btn-new-round.btn-active:hover,
+.btn-place-bet:hover {
+  -fx-background-color: #c6f2dc;
+}
+
+.auth-gate-screen .auth-gate-field {
+  -fx-background-color: rgba(15, 42, 36, 0.92);
+  -fx-border-color: #74a88c;
+  -fx-text-fill: #f2f6f3;
+  -fx-prompt-text-fill: #dbece2;
+}
+
+.auth-gate-screen .auth-gate-field:focused {
+  -fx-border-color: #9fe3be;
+}
