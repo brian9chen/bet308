@@ -19,6 +19,8 @@
 
 * Michael Lei
 
+    Early on I built the original hardcoded Blackjack rules to give the team a working vertical slice to play on top of. But I pushed for and refactored the project to a fully data driven engine, deleting the hardcoded rules I had just written and replacing them with a generic interpreter that runs games described entirely in JSON. From there I authored the JSON definitions for Blackjack, Poker, and UNO, built the loader and validator that go with them, and worked on the authoring environment panels and table integration. In the final sprint I shipped the LLM authoring feature end to end, where a user describes a game in plain English and the system generates, validates, and loads a playable JSON game.
+
 * Andrew Li
 
     In the first few sprints I assisted Brian in developing the base of the repository. Later, I worked on redoing the authoring environment, making it more user friendly by removing all pseudo-code and inserting macro shortcuts for easier game development. I also fixed existing bugs and refactored existing architecture within the authoring environment (such as card effects - although I ran out of time on this). Since I implemented the login feature, I was also responsible for configuring our external database and deploying our server. Finally, I smoothed over some small UI bugs towards the final submission. Throughout the whole process, I constantly refactored both my own and other's code. 
