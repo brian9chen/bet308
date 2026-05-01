@@ -50,8 +50,10 @@ public final class PlainPoolDisplay extends PotDisplay {
     }
   }
 
-  private static String formatPoolLabel(String poolId, int value) {
-    String display = poolId.substring(0, 1).toUpperCase(Locale.ROOT) + poolId.substring(1);
+  private String formatPoolLabel(String poolId, int value) {
+    String display = uiText.containsKey("table." + poolId)
+        ? uiText.getString("table." + poolId)
+        : poolId.substring(0, 1).toUpperCase(Locale.ROOT) + poolId.substring(1);
     return display + ": $" + value;
   }
 }

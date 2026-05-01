@@ -312,7 +312,7 @@
       "id": "dealerHand",
       "owner": "dealer",
       "visibility": {
-        "default": "faceUp"
+        "default": "ownerOnly"
       },
       "ordering": "list",
       "perPlayer": false

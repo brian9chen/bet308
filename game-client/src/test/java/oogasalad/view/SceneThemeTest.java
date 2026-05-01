@@ -48,4 +48,16 @@ class SceneThemeTest {
           assertFalse(scene.getStylesheets().isEmpty());
         });
   }
+
+  @Test
+  void applyGameStylesheet_Reapplied_DoesNotDuplicateThemeStylesheet() {
+    runOnFx(
+        () -> {
+          Scene scene = new Scene(new StackPane(), 80, 60);
+          SceneTheme.applyGameStylesheet(scene);
+          SceneTheme.applyGameStylesheet(scene);
+          long distinctStylesheets = scene.getStylesheets().stream().distinct().count();
+          assertEquals(distinctStylesheets, scene.getStylesheets().size());
+        });
+  }
 }

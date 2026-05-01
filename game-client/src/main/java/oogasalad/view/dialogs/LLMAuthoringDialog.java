@@ -218,7 +218,11 @@ public final class LLMAuthoringDialog {
           GameFileProvider.resolveRelativeToGamesRoot(baseRelative), StandardCharsets.UTF_8)
           : null;
     } catch (IOException ex) {
-      showError(uiText, "Failed to read base game: " + ex.getMessage());
+      showError(
+          uiText,
+          String.format(
+              text(uiText, "llmAuthoring.baseGameReadFailed", "Failed to read base game: %s"),
+              ex.getMessage()));
       return;
     }
 

@@ -1,6 +1,7 @@
 package oogasalad.app;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -16,6 +17,7 @@ import oogasalad.net.ClientSettings;
 import oogasalad.net.GameServerClient;
 import oogasalad.net.LanguageCodes;
 import oogasalad.net.SessionStore;
+import oogasalad.view.SceneTheme;
 
 /**
  * Owns account/session lifecycle, persistence, and profile synchronization for the client app.
@@ -34,6 +36,18 @@ public class AccountSessionManager {
       new GameServerClient(ClientSettings.multiplayerBaseUrl());
   private AccountSession accountSession = AccountSession.guestSession();
   private ResourceBundle uiText;
+  private String themeId = SceneTheme.defaultThemeId();
+
+  record WindowBootstrap(
+      AccountSession accountSession, String uiBundleName, String apiBaseUrl, String themeId) {
+
+    WindowBootstrap {
+      Objects.requireNonNull(accountSession, "accountSession");
+      Objects.requireNonNull(uiBundleName, "uiBundleName");
+      Objects.requireNonNull(apiBaseUrl, "apiBaseUrl");
+      Objects.requireNonNull(themeId, "themeId");
+    }
+  }
 
   /**
    * Creates the account-session manager with a default UI language bundle.
@@ -42,6 +56,7 @@ public class AccountSessionManager {
    */
   public AccountSessionManager(String defaultBundleName) {
     uiText = ResourceBundle.getBundle(defaultBundleName);
+    loadThemeFromStoreIfPresent();
   }
 
   /** Returns the active UI text bundle used by screens and dialogs. */
@@ -62,6 +77,11 @@ public class AccountSessionManager {
   /** Returns the HTTP client used for multiplayer room creation APIs. */
   public GameServerClient multiplayerClient() {
     return multiplayerClient;
+  }
+
+  /** Returns the active application theme id. */
+  public String themeId() {
+    return themeId;
   }
 
   /**
@@ -162,6 +182,12 @@ public class AccountSessionManager {
     }
   }
 
+  /** Sets the active application theme for future scene presentations. */
+  public void setThemeId(String themeId) {
+    this.themeId = SceneTheme.normalizeThemeId(themeId);
+    persistThemePreferenceSilently();
+  }
+
   /**
    * Runs a profile patch asynchronously and updates local account state on success.
    *
@@ -207,6 +233,27 @@ public class AccountSessionManager {
     });
   }
 
+  /**
+   * Captures the current account and UI state so another top-level window can mirror this window.
+   */
+  WindowBootstrap snapshotForNewWindow() {
+    return new WindowBootstrap(
+        accountSession, uiText.getBaseBundleName(), apiClient.baseUrl(), themeId);
+  }
+
+  /**
+   * Applies account and UI state copied from another app window.
+   *
+   * @param bootstrap snapshot produced by {@link #snapshotForNewWindow()}
+   */
+  void applyWindowBootstrap(WindowBootstrap bootstrap) {
+    Objects.requireNonNull(bootstrap, "bootstrap");
+    accountSession = bootstrap.accountSession();
+    uiText = ResourceBundle.getBundle(bootstrap.uiBundleName());
+    apiClient = new GameServerClient(bootstrap.apiBaseUrl());
+    themeId = SceneTheme.normalizeThemeId(bootstrap.themeId());
+  }
+
   private void applyAccountLanguage() {
     if (accountSession.isGuest()) {
       return;
@@ -240,7 +287,31 @@ public class AccountSessionManager {
   private void clearSessionStoreSilently() {
     try {
       sessionStore.clear();
+      persistThemePreferenceSilently();
     } catch (IOException ignored) {
+    }
+  }
+
+  private void loadThemeFromStoreIfPresent() {
+    try {
+      String savedTheme = sessionStore.loadSavedThemeIdOrNull();
+      if (savedTheme != null && !savedTheme.isBlank()) {
+        themeId = SceneTheme.normalizeThemeId(savedTheme);
+      }
+    } catch (IOException e) {
+      LOG.log(Level.FINE, "No saved theme or could not read store: " + e.getMessage());
+    }
+  }
+
+  private void persistThemePreferenceSilently() {
+    try {
+      if (SceneTheme.defaultThemeId().equals(themeId)) {
+        sessionStore.saveThemeId(null);
+      } else {
+        sessionStore.saveThemeId(themeId);
+      }
+    } catch (IOException e) {
+      LOG.log(Level.FINE, "Could not persist theme preference: " + e.getMessage());
     }
   }
 }

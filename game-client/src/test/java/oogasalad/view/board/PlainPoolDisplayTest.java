@@ -90,4 +90,14 @@ class PlainPoolDisplayTest {
     panel.refresh(state);
     assertTrue(lbl.getText().contains("$42"));
   }
+
+  @Test
+  void constructor_spanishBundle_localizesPotLabel() {
+    GameState state = new GameState(definitionWithPot(), List.of("P1"), new Random(1));
+    ResourceBundle bundle = ResourceBundle.getBundle("i18n.Spanish");
+    PlainPoolDisplay panel = new PlainPoolDisplay(state, bundle);
+    Label lbl = (Label) ((javafx.scene.layout.HBox) panel.getChildren().getFirst()).getChildren().getFirst();
+    assertTrue(lbl.getText().contains("Bote"));
+    assertTrue(lbl.getText().contains("$10"));
+  }
 }

@@ -2,6 +2,7 @@ package oogasalad.view.screens;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.ResourceBundle;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -23,6 +24,10 @@ import javafx.scene.layout.VBox;
  */
 public class TemplatePickerScreen {
 
+  private static final ResourceBundle DEFAULT_UI_TEXT = ResourceBundle.getBundle("i18n.English");
+
+  private final ResourceBundle uiText;
+
   /**
    * Immutable descriptor for a single game template card.
    */
@@ -35,20 +40,24 @@ public class TemplatePickerScreen {
       String jsonPath
   ) {}
 
-  private static final List<TemplateInfo> TEMPLATES = List.of(
-      new TemplateInfo("blackjack", "\uD83C\uDCCF", "Blackjack", "1–4 players",
-          "Classic casino game — get as close to 21 as possible", "data/games/default/blackjack.json"),
-      new TemplateInfo("poker", "\uD83C\uDCA1", "Poker", "2–6 players",
-          "Five-card draw — best poker hand wins the pot", "data/games/poker.json"),
-      new TemplateInfo("uno", "\uD83C\uDF08", "UNO", "2–8 players",
-          "Match cards by color or number to empty your hand", "data/games/default/uno.json"),
-      new TemplateInfo("war", "\u2694\uFE0F", "War", "2 players",
-          "Flip and compare — highest card wins the round", "data/games/war.json"),
-      new TemplateInfo("gofish", "\uD83D\uDC1F", "Go Fish", "2–5 players",
-          "Ask opponents for cards and collect matching sets", "data/games/go_fish.json"),
-      new TemplateInfo("custom", "\u2728", "Custom", "Any",
-          "Start from a blank canvas and build your own", null)
+  private record TemplateDescriptor(String id, String emoji, String jsonPath) {}
+
+  private static final List<TemplateDescriptor> TEMPLATE_DESCRIPTORS = List.of(
+      new TemplateDescriptor("blackjack", "\uD83C\uDCCF", "data/games/default/blackjack.json"),
+      new TemplateDescriptor("poker", "\uD83C\uDCA1", "data/games/poker.json"),
+      new TemplateDescriptor("uno", "\uD83C\uDF08", "data/games/default/uno.json"),
+      new TemplateDescriptor("war", "\u2694\uFE0F", "data/games/war.json"),
+      new TemplateDescriptor("gofish", "\uD83D\uDC1F", "data/games/go_fish.json"),
+      new TemplateDescriptor("custom", "\u2728", null)
   );
+
+  public TemplatePickerScreen() {
+    this(DEFAULT_UI_TEXT);
+  }
+
+  public TemplatePickerScreen(ResourceBundle uiText) {
+    this.uiText = Objects.requireNonNull(uiText, "uiText");
+  }
 
   /**
    * Builds the template picker scene.
@@ -68,7 +77,7 @@ public class TemplatePickerScreen {
     Objects.requireNonNull(onTemplateSelected, "onTemplateSelected");
     Objects.requireNonNull(onBack, "onBack");
 
-    Button backBtn = new Button("\u2190 Back");
+    Button backBtn = new Button(uiText.getString("templatePicker.backButton"));
     backBtn.getStyleClass().addAll("action-btn", "authoring-toolbar-btn");
     backBtn.setOnAction(e -> onBack.run());
 
@@ -79,10 +88,10 @@ public class TemplatePickerScreen {
     topBar.setAlignment(Pos.CENTER_LEFT);
     topBar.setPadding(new Insets(16, 24, 0, 24));
 
-    Label title = new Label("Choose a Template");
+    Label title = new Label(uiText.getString("templatePicker.title"));
     title.getStyleClass().add("template-picker-title");
 
-    Label subtitle = new Label("Start with a pre-built game definition or create from scratch");
+    Label subtitle = new Label(uiText.getString("templatePicker.subtitle"));
     subtitle.getStyleClass().add("template-picker-subtitle");
 
     FlowPane grid = new FlowPane(24, 24);
@@ -90,7 +99,7 @@ public class TemplatePickerScreen {
     grid.setPadding(new Insets(10, 40, 40, 40));
     grid.setPrefWrapLength(780);
 
-    for (TemplateInfo info : TEMPLATES) {
+    for (TemplateInfo info : localizedTemplates(uiText)) {
       grid.getChildren().add(buildTemplateCard(info, onTemplateSelected));
     }
 
@@ -105,7 +114,19 @@ public class TemplatePickerScreen {
    * Returns the list of available templates (useful for testing).
    */
   public static List<TemplateInfo> getTemplates() {
-    return TEMPLATES;
+    return localizedTemplates(DEFAULT_UI_TEXT);
+  }
+
+  private static List<TemplateInfo> localizedTemplates(ResourceBundle bundle) {
+    return TEMPLATE_DESCRIPTORS.stream()
+        .map(descriptor -> new TemplateInfo(
+            descriptor.id(),
+            descriptor.emoji(),
+            bundle.getString("templatePicker.template." + descriptor.id() + ".name"),
+            bundle.getString("templatePicker.template." + descriptor.id() + ".players"),
+            bundle.getString("templatePicker.template." + descriptor.id() + ".description"),
+            descriptor.jsonPath()))
+        .toList();
   }
 
   private VBox buildTemplateCard(TemplateInfo info, Consumer<String> onSelect) {
