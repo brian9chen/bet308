@@ -1,0 +1,339 @@
+{
+  "meta": {
+    "name": "Royal Show Pot",
+    "description": "Multi-round chip showdown: everyone antes into a shared pot each round, then one face-up card appears on the table. Highest poker-style pip total wins the pot. Kings score bonus crown points and lucky Nines score a small bonus — tracked separately from the hand strength. After all rounds, you win, lose, or push the match by comparing chip stacks.",
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "category": "casino",
+    "icon": "poker.png",
+    "engineProfile": "generic",
+    "aiProfile": "none",
+    "tableLayout": "poker_ring"
+  },
+  "deckSource": "data/cards/standard52.json",
+  "rankValues": {
+    "2": [2],
+    "3": [3],
+    "4": [4],
+    "5": [5],
+    "6": [6],
+    "7": [7],
+    "8": [8],
+    "9": [9],
+    "10": [10],
+    "Jack": [11],
+    "Queen": [12],
+    "King": [13],
+    "Ace": [14]
+  },
+  "authoringZoneLayout": {
+    "drawPile": [0.05, 0.08],
+    "tableCard": [0.33, 0.08],
+    "discardPile": [0.61, 0.08]
+  },
+  "decks": {
+    "standard52": {
+      "id": "standard52",
+      "shuffle": { "strategy": "random" },
+      "draw": { "from": "top" },
+      "reshuffle": { "whenEmpty": false }
+    }
+  },
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "owner": null,
+      "visibility": { "default": "faceDown" },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "discardPile": {
+      "id": "discardPile",
+      "owner": null,
+      "visibility": { "default": "faceUp" },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "tableCard": {
+      "id": "tableCard",
+      "owner": null,
+      "visibility": { "default": "faceUp" },
+      "ordering": "list",
+      "perPlayer": true,
+      "effectRole": "PLAY"
+    }
+  },
+  "players": {
+    "AI_1": { "id": "AI_1", "role": "Player", "type": "ai", "balance": 1000 },
+    "AI_2": { "id": "AI_2", "role": "Player", "type": "ai", "balance": 1000 }
+  },
+  "playerTemplate": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 1000
+  },
+  "params": {
+    "ante": { "type": "number", "default": 25 },
+    "roundsPerMatch": { "type": "number", "default": 8 }
+  },
+  "pools": {
+    "pot": { "initialValue": 0 }
+  },
+  "cardEffects": {
+    "King": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "addScore", "amount": 3 }]
+    },
+    "9": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "addScore", "amount": 1 }]
+    }
+  },
+  "procedures": {
+    "standardCleanup": {
+      "params": [],
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type == 'human'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "askAction",
+              "player": "$player.id",
+              "actions": ["playAgain", "exit"],
+              "variable": "endChoice"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "condition": "endChoice == 'playAgain'",
+          "then": [
+            { "type": "action", "action": "clearAllZones" },
+            { "type": "action", "action": "clearResults" },
+            { "type": "action", "action": "gotoPhase", "phase": "setup" }
+          ]
+        }
+      ]
+    }
+  },
+  "phaseOrder": ["setup", "match", "resolution", "cleanup"],
+  "phases": {
+    "setup": {
+      "steps": [
+        { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
+        { "type": "action", "action": "shuffle", "zone": "drawPile" },
+        { "type": "action", "action": "setVar", "variable": "round", "value": 0 }
+      ]
+    },
+    "match": {
+      "steps": [
+        {
+          "type": "while",
+          "condition": "round < $params.roundsPerMatch && count('drawPile') >= playerCount()",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "if",
+                  "condition": "player.type == 'human'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "askAction",
+                      "player": "$player.id",
+                      "actions": ["bet"],
+                      "actionInputs": {
+                        "bet": [
+                          {
+                            "name": "amount",
+                            "type": "number",
+                            "label": "Ante this round:",
+                            "min": "$params.ante",
+                            "max": "$params.ante",
+                            "default": "$params.ante"
+                          }
+                        ]
+                      },
+                      "variable": "betResponse"
+                    },
+                    {
+                      "type": "action",
+                      "action": "bet",
+                      "player": "$player.id",
+                      "amount": "$amount"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "bet",
+                      "player": "$player.id",
+                      "amount": "$params.ante"
+                    }
+                  ]
+                }
+              ]
+            },
+            { "type": "action", "action": "collectBetsToPool", "pool": "pot" },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "tableCard_$player.id",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            },
+            { "type": "action", "action": "setVar", "variable": "bestScore", "value": -1 },
+            { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "" },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "cardStrength",
+                  "expression": "handTotal('tableCard_$player.id')"
+                },
+                {
+                  "type": "if",
+                  "condition": "cardStrength >= bestScore",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "bestScore",
+                      "expression": "cardStrength"
+                    },
+                    {
+                      "type": "action",
+                      "action": "setVar",
+                      "variable": "winnerPlayer",
+                      "value": "$player.id"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "action": "awardPool",
+              "pool": "pot",
+              "player": "$winnerPlayer"
+            },
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "while",
+                  "condition": "count('tableCard_$player.id') > 0",
+                  "steps": [
+                    {
+                      "type": "action",
+                      "action": "deal",
+                      "from": "tableCard_$player.id",
+                      "to": "discardPile",
+                      "amount": 1,
+                      "face": "up"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "round",
+              "expression": "round + 1"
+            }
+          ]
+        }
+      ]
+    },
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "where": "player.type == 'human'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "humanBal",
+              "expression": "playerProp(player.id, 'balance')"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "balAI1",
+              "expression": "playerProp('AI_1', 'balance')"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "balAI2",
+              "expression": "playerProp('AI_2', 'balance')"
+            },
+            {
+              "type": "if",
+              "condition": "humanBal >= balAI1 && humanBal >= balAI2",
+              "then": [
+                {
+                  "type": "if",
+                  "condition": "humanBal == balAI1 && humanBal == balAI2",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "setResult",
+                      "player": "$player.id",
+                      "result": "PUSH"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "setResult",
+                      "player": "$player.id",
+                      "result": "WIN"
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "setResult",
+                  "player": "$player.id",
+                  "result": "LOSE"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cleanup": {
+      "steps": [{ "type": "call", "procedure": "standardCleanup" }]
+    }
+  }
+}
