@@ -13,6 +13,8 @@
 
 * Allen Yao
 
+    On the team and project management side of things, I led discussions about design and features and helped ensure that the project stayed on track. On the technical side, I worked across several domains. I helped with the blackjack game initially and implemented the betting system with chips that we've continued to use. I also redesigned the project significantly as a proof-of-concept for one of our design options, though we did not end up going down that route. Later, I helped with miscellaneous features, such as building out the foundation for multiplayer networked games. In the final sprint, I took on a large refactoring role, going through each of the 5 SOLID principles and looking for any potential violations in our codebase. 
+
 * Carrie Hang
 
     I focused on initial core game-engine architecture and helped drive the transition to the data-driven runtime, specifically around making the authoring environment more user-friendly by updating the matching rule condition. I also facilitated communication around design direction by driving discussions about the tradeoffs across proposals and syncing implementation decisions after team design discussions. On feature work, I partnered with Ashley on UNO (including card/action APIs and matching behavior). I also created the AI advice feature for poker and UNO, so players can ask LLM for advice on the next move. 
