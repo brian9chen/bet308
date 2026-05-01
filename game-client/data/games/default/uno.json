@@ -168,7 +168,7 @@
                   "from": "drawPile",
                   "to": "hand_$player.id",
                   "amount": 1,
-                  "face": "up"
+                  "face": "down"
                 }
               ]
             }
@@ -269,7 +269,7 @@
                       "from": "drawPile",
                       "to": "hand_$currentPlayer",
                       "amount": 1,
-                      "face": "up"
+                      "face": "down"
                     },
                     { "type": "action", "action": "setVar", "variable": "unoAction", "value": "drawCard" }
                   ]
@@ -310,7 +310,7 @@
                   "from": "drawPile",
                   "to": "hand_$currentPlayer",
                   "amount": 1,
-                  "face": "up"
+                  "face": "down"
                 }
               ]
             },

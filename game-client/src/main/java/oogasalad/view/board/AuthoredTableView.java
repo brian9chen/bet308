@@ -450,7 +450,7 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
     for (CardInstance ci : zone.cards()) {
       Card card = toCard(ci, gameState);
       oogasalad.view.card.CardView cv = new oogasalad.view.card.CardView(card, cardWidth);
-      cv.setFaceUp(resolveVisibility(ci, visibilityMode, ownerPlayerId));
+      cv.setFaceUp(resolveVisibility(ci, visibilityMode, ownerPlayerId, gameState));
       hv.getChildren().add(cv);
     }
   }
@@ -467,10 +467,11 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
 
   /**
    * Determines whether a card should be shown face-up to the viewer. For {@code ownerOnly} zones:
-   * the hand owner always sees their cards; everyone else uses {@link CardInstance#isFaceUp()} so
-   * deal steps and flips from the engine (e.g. showdown) still show the real front when intended.
+   * the hand owner always sees their cards; human opponents follow {@link CardInstance#isFaceUp()}
+   * (e.g. showdown); AI/LLM opponents always appear face-down to others.
    */
-  private boolean resolveVisibility(CardInstance ci, String visibilityMode, String owner) {
+  private boolean resolveVisibility(
+      CardInstance ci, String visibilityMode, String owner, GameState gameState) {
     if (VISIBILITY_FACE_UP.equals(visibilityMode)) {
       return true;
     }
@@ -481,9 +482,24 @@ public class AuthoredTableView extends VBox implements GameStateRefreshable {
       if (isViewingOwnHand(owner)) {
         return true;
       }
+      if (ownerIsNonHuman(owner, gameState)) {
+        return false;
+      }
       return ci.isFaceUp();
     }
     return ci.isFaceUp();
+  }
+
+  private boolean ownerIsNonHuman(String ownerPlayerId, GameState gameState) {
+    if (ownerPlayerId == null) {
+      return false;
+    }
+    PlayerState ps = gameState.players().get(ownerPlayerId);
+    if (ps == null) {
+      return false;
+    }
+    String t = ps.type();
+    return t != null && !t.equalsIgnoreCase("human");
   }
 
   private boolean isViewingOwnHand(String handOwnerId) {

@@ -15,7 +15,7 @@
             "from": "drawPile",
             "to": "hand_$player.id",
             "amount": 1,
-            "face": "up"
+            "face": "down"
           }
         ]
       }

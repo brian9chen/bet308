@@ -70,7 +70,7 @@
                     "from": "drawPile",
                     "to": "hand_$currentPlayer",
                     "amount": 1,
-                    "face": "up"
+                    "face": "down"
                   },
                   {
                     "type": "action",
@@ -183,7 +183,7 @@
             "from": "drawPile",
             "to": "hand_$currentPlayer",
             "amount": 1,
-            "face": "up"
+            "face": "down"
           }
         ]
       },
