@@ -1,0 +1,350 @@
+{
+  "meta": {
+    "name": "Suit Shift Showdown",
+    "description": "UNO-style shedding with poker cards. Match by suit or rank; Ace is always playable; Jack skips, Queen reverses, King draws two.",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "category": "shedding",
+    "icon": "poker.png",
+    "engineProfile": "uno",
+    "aiProfile": "uno",
+    "tableLayout": "rows"
+  },
+  "deckSource": "data/cards/standard52.json",
+  "rankValues": {
+    "2": [2],
+    "3": [3],
+    "4": [4],
+    "5": [5],
+    "6": [6],
+    "7": [7],
+    "8": [8],
+    "9": [9],
+    "10": [10],
+    "Jack": [10],
+    "Queen": [10],
+    "King": [10],
+    "Ace": [15]
+  },
+  "decks": {
+    "standard52": {
+      "id": "standard52",
+      "cards": [
+        { "cardTypeId": "ace_of_hearts", "count": 1 },
+        { "cardTypeId": "2_of_hearts", "count": 1 },
+        { "cardTypeId": "3_of_hearts", "count": 1 },
+        { "cardTypeId": "4_of_hearts", "count": 1 },
+        { "cardTypeId": "5_of_hearts", "count": 1 },
+        { "cardTypeId": "6_of_hearts", "count": 1 },
+        { "cardTypeId": "7_of_hearts", "count": 1 },
+        { "cardTypeId": "8_of_hearts", "count": 1 },
+        { "cardTypeId": "9_of_hearts", "count": 1 },
+        { "cardTypeId": "10_of_hearts", "count": 1 },
+        { "cardTypeId": "jack_of_hearts", "count": 1 },
+        { "cardTypeId": "queen_of_hearts", "count": 1 },
+        { "cardTypeId": "king_of_hearts", "count": 1 },
+        { "cardTypeId": "ace_of_diamonds", "count": 1 },
+        { "cardTypeId": "2_of_diamonds", "count": 1 },
+        { "cardTypeId": "3_of_diamonds", "count": 1 },
+        { "cardTypeId": "4_of_diamonds", "count": 1 },
+        { "cardTypeId": "5_of_diamonds", "count": 1 },
+        { "cardTypeId": "6_of_diamonds", "count": 1 },
+        { "cardTypeId": "7_of_diamonds", "count": 1 },
+        { "cardTypeId": "8_of_diamonds", "count": 1 },
+        { "cardTypeId": "9_of_diamonds", "count": 1 },
+        { "cardTypeId": "10_of_diamonds", "count": 1 },
+        { "cardTypeId": "jack_of_diamonds", "count": 1 },
+        { "cardTypeId": "queen_of_diamonds", "count": 1 },
+        { "cardTypeId": "king_of_diamonds", "count": 1 },
+        { "cardTypeId": "ace_of_clubs", "count": 1 },
+        { "cardTypeId": "2_of_clubs", "count": 1 },
+        { "cardTypeId": "3_of_clubs", "count": 1 },
+        { "cardTypeId": "4_of_clubs", "count": 1 },
+        { "cardTypeId": "5_of_clubs", "count": 1 },
+        { "cardTypeId": "6_of_clubs", "count": 1 },
+        { "cardTypeId": "7_of_clubs", "count": 1 },
+        { "cardTypeId": "8_of_clubs", "count": 1 },
+        { "cardTypeId": "9_of_clubs", "count": 1 },
+        { "cardTypeId": "10_of_clubs", "count": 1 },
+        { "cardTypeId": "jack_of_clubs", "count": 1 },
+        { "cardTypeId": "queen_of_clubs", "count": 1 },
+        { "cardTypeId": "king_of_clubs", "count": 1 },
+        { "cardTypeId": "ace_of_spades", "count": 1 },
+        { "cardTypeId": "2_of_spades", "count": 1 },
+        { "cardTypeId": "3_of_spades", "count": 1 },
+        { "cardTypeId": "4_of_spades", "count": 1 },
+        { "cardTypeId": "5_of_spades", "count": 1 },
+        { "cardTypeId": "6_of_spades", "count": 1 },
+        { "cardTypeId": "7_of_spades", "count": 1 },
+        { "cardTypeId": "8_of_spades", "count": 1 },
+        { "cardTypeId": "9_of_spades", "count": 1 },
+        { "cardTypeId": "10_of_spades", "count": 1 },
+        { "cardTypeId": "jack_of_spades", "count": 1 },
+        { "cardTypeId": "queen_of_spades", "count": 1 },
+        { "cardTypeId": "king_of_spades", "count": 1 }
+      ],
+      "shuffle": { "strategy": "random" },
+      "draw": { "from": "top" },
+      "reshuffle": { "whenEmpty": false }
+    }
+  },
+  "zones": {
+    "drawPile": {
+      "id": "drawPile",
+      "owner": null,
+      "visibility": { "default": "faceDown" },
+      "ordering": "stack",
+      "perPlayer": false
+    },
+    "discardPile": {
+      "id": "discardPile",
+      "owner": null,
+      "visibility": { "default": "faceUp" },
+      "ordering": "stack",
+      "perPlayer": false,
+      "effectRole": "PLAY"
+    },
+    "hand": {
+      "id": "hand",
+      "owner": null,
+      "visibility": { "default": "ownerOnly" },
+      "ordering": "list",
+      "perPlayer": true
+    }
+  },
+  "players": {
+    "AI_1": { "id": "AI_1", "role": "Player", "type": "ai", "balance": 0 },
+    "AI_2": { "id": "AI_2", "role": "Player", "type": "ai", "balance": 0 }
+  },
+  "playerTemplate": {
+    "id": null,
+    "role": "Player",
+    "type": "human",
+    "balance": 0
+  },
+  "cardEffects": {
+    "Jack": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "skipNext" }]
+    },
+    "Queen": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "reverseDirection" }]
+    },
+    "King": {
+      "trigger": "onPlay",
+      "effects": [{ "type": "penaltyDraw", "amount": 2 }]
+    }
+  },
+  "params": {
+    "cardsPerPlayer": { "type": "number", "default": 7 }
+  },
+  "phaseOrder": ["setup", "initialDeal", "playRound", "resolution", "cleanup"],
+  "phases": {
+    "setup": {
+      "steps": [
+        { "type": "action", "action": "buildDeck", "deck": "standard52", "zone": "drawPile" },
+        { "type": "action", "action": "shuffle", "zone": "drawPile" },
+        { "type": "action", "action": "setVar", "variable": "gameOver", "value": false },
+        { "type": "action", "action": "setVar", "variable": "turnIndex", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "direction", "value": 1 },
+        { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
+        { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "" }
+      ]
+    },
+    "initialDeal": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "range($params.cardsPerPlayer)",
+          "variable": "dealRound",
+          "steps": [
+            {
+              "type": "forEach",
+              "target": "players",
+              "variable": "player",
+              "steps": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$player.id",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "deal",
+          "from": "drawPile",
+          "to": "discardPile",
+          "amount": 1,
+          "face": "up"
+        },
+        {
+          "type": "while",
+          "condition": "topCardProp('discardPile', 'rank') == 'Jack' || topCardProp('discardPile', 'rank') == 'Queen' || topCardProp('discardPile', 'rank') == 'King'",
+          "steps": [
+            {
+              "type": "action",
+              "action": "deal",
+              "from": "drawPile",
+              "to": "discardPile",
+              "amount": 1,
+              "face": "up"
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "action": "compute",
+          "variable": "currentColor",
+          "expression": "topCardProp('discardPile', 'suit')"
+        },
+        { "type": "action", "action": "setVar", "variable": "skipNext", "value": false },
+        { "type": "action", "action": "setVar", "variable": "drawPenalty", "value": 0 },
+        { "type": "action", "action": "setVar", "variable": "direction", "value": 1 }
+      ]
+    },
+    "playRound": {
+      "steps": [
+        {
+          "type": "while",
+          "condition": "gameOver == false",
+          "steps": [
+            {
+              "type": "action",
+              "action": "consumeTurnEffects",
+              "skipVariable": "skipNext",
+              "drawPenaltyVariable": "drawPenalty",
+              "directionVariable": "direction"
+            },
+            {
+              "type": "action",
+              "action": "compute",
+              "variable": "currentPlayer",
+              "expression": "playerAt(turnIndex)"
+            },
+            {
+              "type": "if",
+              "condition": "hasMatch('hand_$currentPlayer', 'suit', currentColor) || hasMatch('hand_$currentPlayer', 'rank', topCardProp('discardPile', 'rank')) || hasMatch('hand_$currentPlayer', 'rank', 'Ace')",
+              "then": [
+                {
+                  "type": "action",
+                  "action": "askAction",
+                  "player": "$currentPlayer",
+                  "actions": ["playCard", "drawCard"],
+                  "actionInputs": {
+                    "playCard": [
+                      {
+                        "name": "cardId",
+                        "type": "card",
+                        "zone": "hand_$currentPlayer",
+                        "label": "Choose a card to play",
+                        "filter": "_cardSuit == currentColor || _cardRank == topCardProp('discardPile', 'rank') || _cardRank == 'Ace'"
+                      }
+                    ]
+                  },
+                  "variable": "shedAction"
+                },
+                {
+                  "type": "if",
+                  "condition": "shedAction == 'playCard'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "move",
+                      "from": "hand_$currentPlayer",
+                      "to": "discardPile",
+                      "cardId": "$cardId"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "action",
+                      "action": "deal",
+                      "from": "drawPile",
+                      "to": "hand_$currentPlayer",
+                      "amount": 1,
+                      "face": "up"
+                    },
+                    { "type": "action", "action": "setVar", "variable": "shedAction", "value": "drawCard" }
+                  ]
+                },
+                {
+                  "type": "if",
+                  "condition": "shedAction == 'playCard'",
+                  "then": [
+                    {
+                      "type": "action",
+                      "action": "compute",
+                      "variable": "playedSuit",
+                      "expression": "topCardProp('discardPile', 'suit')"
+                    },
+                    { "type": "action", "action": "setVar", "variable": "currentColor", "value": "$playedSuit" },
+                    {
+                      "type": "if",
+                      "condition": "count('hand_$currentPlayer') == 0",
+                      "then": [
+                        { "type": "action", "action": "setVar", "variable": "gameOver", "value": true },
+                        { "type": "action", "action": "setVar", "variable": "winnerPlayer", "value": "$currentPlayer" }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "action",
+                  "action": "deal",
+                  "from": "drawPile",
+                  "to": "hand_$currentPlayer",
+                  "amount": 1,
+                  "face": "up"
+                }
+              ]
+            },
+            { "type": "action", "action": "compute", "variable": "turnIndex", "expression": "turnIndex + direction" }
+          ]
+        }
+      ]
+    },
+    "resolution": {
+      "steps": [
+        {
+          "type": "forEach",
+          "target": "players",
+          "variable": "player",
+          "steps": [
+            {
+              "type": "if",
+              "condition": "$player.id == winnerPlayer",
+              "then": [
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "WIN" }
+              ],
+              "else": [
+                { "type": "action", "action": "setResult", "player": "$player.id", "result": "LOSE" },
+                {
+                  "type": "action",
+                  "action": "compute",
+                  "variable": "handPoints",
+                  "expression": "handTotal('hand_$player.id')"
+                },
+                { "type": "action", "action": "addScore", "player": "$player.id", "amount": "$handPoints" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cleanup": {
+      "steps": [
+        { "type": "call", "procedure": "standardCleanup" }
+      ]
+    }
+  }
+}
